@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -53,9 +54,52 @@ func Options() laravel.Options {
 	}
 }
 
+type authUserProp struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+}
+
+type authPropertyProp struct {
+	Code         string `json:"code"`
+	Name         string `json:"name"`
+	Currency     string `json:"currency"`
+	BusinessDate string `json:"businessDate"`
+}
+
 func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
+	props := inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
-	}, nil
+		"auth":   map[string]any{"user": nil, "property": nil},
+	}
+
+	user := models.CurrentUser(r)
+	if user == nil {
+		return props, nil
+	}
+
+	authData := map[string]any{
+		"user": authUserProp{
+			ID:    user.ID,
+			Name:  user.Name,
+			Email: user.Email,
+		},
+		"property": nil,
+	}
+
+	if user.PropertyID != nil {
+		prop, err := model.Find[models.Property](r, *user.PropertyID)
+		if err == nil {
+			authData["property"] = authPropertyProp{
+				Code:         prop.Code,
+				Name:         prop.Name,
+				Currency:     prop.Currency,
+				BusinessDate: prop.BusinessDate.String(),
+			}
+		}
+	}
+
+	props["auth"] = authData
+	return props, nil
 }
