@@ -3,13 +3,14 @@ import { Ban, ChevronDown, Clock, RotateCcw, Undo2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
+import { RefundPaymentDialog } from '@/components/pms/folio/refund-payment-dialog';
+import { VoidPaymentDialog } from '@/components/pms/folio/void-payment-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import type { BadgeData, FolioRow, FolioRowTag, Tone } from '@/types/pms';
+import type { BadgeData, FolioRow, FolioRowTag, PaymentMethodOption, Tone } from '@/types/pms';
 
-// Adapted from Estatell's resources/js/components/pms/folio/folio-rows-table.tsx to verify Inertia v3 + Base UI parity.
 const TAG_ICONS: Record<FolioRowTag, LucideIcon> = {
     scheduled: Clock,
     reversed: Ban,
@@ -62,11 +63,18 @@ function RowTag({ tag, row }: { tag: BadgeData; row: FolioRow }) {
     );
 }
 
-export function FolioRowsTable({ rows, currency }: { rows: FolioRow[]; currency: string }) {
+type TableProps = {
+    rows: FolioRow[];
+    currency: string;
+    canRefundOtherMethod: boolean;
+    refundMethods: PaymentMethodOption[];
+};
+
+export function FolioRowsTable({ rows, currency, canRefundOtherMethod, refundMethods }: TableProps) {
     const [scheduledOpen, setScheduledOpen] = useState(true);
     const postedRows = rows.filter((row) => row.state === 'posted');
     const scheduledRows = rows.filter((row) => row.state === 'scheduled');
-    const showActions = rows.some((row) => row.canReverse);
+    const showActions = rows.some((row) => row.canReverse || row.canRefund || row.canVoidPayment);
     const colSpan = showActions ? 4 : 3;
 
     return (
@@ -79,7 +87,7 @@ export function FolioRowsTable({ rows, currency }: { rows: FolioRow[]; currency:
                             <TableHead>Description</TableHead>
                             <TableHead className="text-right">Amount ({currency})</TableHead>
                             {showActions && (
-                                <TableHead className="w-24 text-right">
+                                <TableHead className="w-36 text-right">
                                     <span className="sr-only">Actions</span>
                                 </TableHead>
                             )}
@@ -97,7 +105,14 @@ export function FolioRowsTable({ rows, currency }: { rows: FolioRow[]; currency:
                             </TableRow>
                         )}
                         {postedRows.map((row) => (
-                            <FolioRowLine key={row.id} row={row} showActions={showActions} />
+                            <FolioRowLine
+                                key={row.id}
+                                row={row}
+                                currency={currency}
+                                showActions={showActions}
+                                canRefundOtherMethod={canRefundOtherMethod}
+                                refundMethods={refundMethods}
+                            />
                         ))}
                         {scheduledRows.length > 0 && (
                             <Fragment>
@@ -126,7 +141,14 @@ export function FolioRowsTable({ rows, currency }: { rows: FolioRow[]; currency:
                                 </TableRow>
                                 {scheduledOpen &&
                                     scheduledRows.map((row) => (
-                                        <FolioRowLine key={row.id} row={row} showActions={showActions} />
+                                        <FolioRowLine
+                                            key={row.id}
+                                            row={row}
+                                            currency={currency}
+                                            showActions={showActions}
+                                            canRefundOtherMethod={canRefundOtherMethod}
+                                            refundMethods={refundMethods}
+                                        />
                                     ))}
                             </Fragment>
                         )}
@@ -144,7 +166,15 @@ export function FolioRowsTable({ rows, currency }: { rows: FolioRow[]; currency:
     );
 }
 
-function FolioRowLine({ row, showActions }: { row: FolioRow; showActions: boolean }) {
+type RowProps = {
+    row: FolioRow;
+    currency: string;
+    showActions: boolean;
+    canRefundOtherMethod: boolean;
+    refundMethods: PaymentMethodOption[];
+};
+
+function FolioRowLine({ row, currency, showActions, canRefundOtherMethod, refundMethods }: RowProps) {
     const isMuted = row.state === 'scheduled' || row.tags.some((t) => t.value === 'reversed' || t.value === 'reversal');
     const isStruck = row.tags.some((t) => t.value === 'reversed');
 
@@ -168,15 +198,30 @@ function FolioRowLine({ row, showActions }: { row: FolioRow; showActions: boolea
             <TableCell className="text-right align-top tabular-nums">{row.amount}</TableCell>
             {showActions && (
                 <TableCell className="text-right align-top">
-                    {row.canReverse && row.reverseUrl && (
-                        <Form action={row.reverseUrl} method="post">
-                            {({ processing }) => (
-                                <Button type="submit" size="sm" variant="ghost" loading={processing}>
-                                    Reverse
-                                </Button>
-                            )}
-                        </Form>
-                    )}
+                    <div className="flex items-center justify-end gap-1">
+                        {row.canReverse && row.reverseUrl && (
+                            <Form action={row.reverseUrl} method="post">
+                                {({ processing }) => (
+                                    <Button type="submit" size="sm" variant="ghost" loading={processing}>
+                                        Reverse
+                                    </Button>
+                                )}
+                            </Form>
+                        )}
+                        {row.canRefund && row.refundUrl && row.refundableAmount && (
+                            <RefundPaymentDialog
+                                actionUrl={row.refundUrl}
+                                currency={currency}
+                                defaultAmount={row.refundableAmount}
+                                paymentMethod={row.paymentMethod}
+                                canRefundOtherMethod={canRefundOtherMethod}
+                                refundMethods={refundMethods}
+                            />
+                        )}
+                        {row.canVoidPayment && row.voidPaymentUrl && (
+                            <VoidPaymentDialog actionUrl={row.voidPaymentUrl} />
+                        )}
+                    </div>
                 </TableCell>
             )}
         </TableRow>

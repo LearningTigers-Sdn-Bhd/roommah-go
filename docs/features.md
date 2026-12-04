@@ -181,7 +181,7 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
 | Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (sandbox/test mode orders + HMAC-SHA256 idempotent webhook; live mode & online refunds in later phase) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
 | Security deposits | — | New | Damage deposit hold and release |
@@ -248,11 +248,11 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed-date immutability) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Decide | |
-| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (automatic nightly posting, dirty status, exception isolation) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled daily) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | |
+| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed & auditing immutability) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Decide | Blockers & warnings built in `NightAudit/Index.tsx` — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (resumable steps: missed arrivals, overdue departures, nightly posting, dirty status, statistics, close) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled hourly) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | Done (`daily_statistics` + `daily_revenue`) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 
 ## 21 Channels
 

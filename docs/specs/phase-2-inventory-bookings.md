@@ -37,7 +37,7 @@ Paths are relative to `../estatell/estatell/`.
 - Domain terms stay **unit**, **unit type**, **unit group**, and **unit block** (replacing room/room type/room group/room block). Beds and day-use stay out of Phase 2 (both are marked `Decide` in `docs/features.md`).
 - Reservations extend the Phase 0 `stays` and `stay_nights` tables in place (adding `short_code`, `booking_source_id`, `external_reference`, `stay_guests`, `stay_remarks`, occupancy/discount/override columns on `stay_nights`, and typed status transitions) so all Phase 0 journeys stay intact without duplicate tables.
 - Permissions mirror Estatell with `units.*` in place of `rooms.*`. Post-login landing is role-aware so Cleaning staff (who hold `units.view` only) land on `/p/{code}/units` instead of receiving `403` on `/p/{code}/stays`.
-- Curlec online payments run in **sandbox/test mode only** (`mode = 'test'`) during Phase 2, with keys read from `.env` (`CURLEC_TEST_KEY_ID`, `CURLEC_TEST_KEY_SECRET`, `CURLEC_TEST_WEBHOOK_SECRET`), HMAC-SHA256 webhook verification, and idempotent `gateway_events(event_id)`.
+- Curlec online payments sit behind a `services.CurlecGateway` interface (`CreateOrder`, `FetchPayment`, `Refund`) with one real HTTP implementation (`HTTPCurlecGateway` over `go.laravel.com/httpclient`). Base URL and keys come from `.env` (`CURLEC_BASE_URL`, `CURLEC_TEST_KEY_ID`, `CURLEC_TEST_KEY_SECRET`, `CURLEC_TEST_WEBHOOK_SECRET`). When keys are missing, online payments turn off gracefully (one startup warning, property settings banner, disabled Pay online button) without crashing. Webhooks verify HMAC-SHA256, store raw `gateway_events`, and dispatch `jobs.ProcessCurlecEvent`. Online refunds go through Curlec via `gateway_refunds` and post the folio refund line when confirmed by `refund.processed`.
 
 ## Behaviour
 
@@ -69,13 +69,14 @@ Paths are relative to `../estatell/estatell/`.
    - `CloseFolio` issues sequential `invoice_number` (`INV-{CODE}-{00001}`) via `nextPropertySequence` inside the transaction (preserved on reopen/reclose).
    - `VoidFolio` (`folio.void`) requires open folio with 0.00 balance and a reason, logs `folio.voided`.
    - `BuildFolioInvoice` (`folio.print-voucher`) returns invoice data for Closed folios only (`404` for Open/Voided).
-8. **Payments, refunds, and Curlec sandbox (14):**
+8. **Payments, refunds, and Curlec (14):**
    - Supports configured payment methods with surcharge calculation (fixed/percent + surcharge tax posted as charge lines; payment line covers `amount + fee + tax` so balance falls by entered amount).
    - `RefundPayment` (`payment.refund`) and `VoidPayment` (same-day full refund, `voided = true`), sequential `refund_number` (`RFN-{CODE}-{00001}`) via `nextPropertySequence`, activity logged. Refund to another method requires `payment.refund-other-method`, reason, and never refunds non-cash to cash.
-   - Curlec sandbox orders (`mode = 'test'`) compute amount on the server from folio/stay balance. `POST /api/webhooks/curlec/test` verifies `X-Razorpay-Signature` HMAC-SHA256 against raw body, stores raw `jsonb` payload in `gateway_events` with unique `event_id`, and posts payment idempotently (`curlec:{order_id}`).
+   - Curlec orders call `services.CurlecGateway.CreateOrder` using the server-calculated amount (never browser input). `POST /api/webhooks/curlec/test` verifies `X-Razorpay-Signature` HMAC-SHA256 against raw body, stores raw `jsonb` payload in `gateway_events` (`event_id` unique), and dispatches `jobs.ProcessCurlecEvent` to verify paid amount and post `curlec:{order_id}` idempotently. Online refunds call `services.CurlecGateway.Refund`, create `gateway_refunds` (`pending`, blocking `CloseFolio` and counting against refundable remaining), and post the folio refund line on `refund.processed` (or mark `failed` on `refund.failed`).
 9. **Business dates & automatic nightly posting (20):**
-   - `business_dates` (`open` → `auditing` → `closed`, at most one active per property). Closed dates are immutable; posting against a closed date is refused.
-   - `RunNightAudit` (`night-audit.run`, `night-audit.force` for forced runs with reason) claims the business date, posts nightly charges idempotently for checked-in stays (isolating failures into `night_audit_exceptions`), marks occupied units `dirty`, closes the date, opens the next date, updates `properties.business_date`, and logs `night_audit.completed`.
+   - `business_dates` (`open` → `auditing` → `closed`, at most one active per property). Both `closed` and `auditing` dates refuse user charges, payments, refunds, reversals, and folio voids.
+   - `BuildAuditReadiness` detects blockers (`in_house_unit_unavailable`, `in_house_folio_closed`) and warnings (missed arrivals, overdue departures, open post-checkout folios, held credit). Normal runs refuse when any blocker is open; forced runs (`night-audit.force` + reason) skip blockers only and never skip the `ErrBusinessDateNotOver` check.
+   - `RunNightAudit` runs resumable, idempotent steps: `claim_business_date`, `resolve_missed_arrivals` (no-show per `missed_arrival_policy`), `resolve_overdue_departures` (`block` or `extend_one_night`), `post_nightly_charges`, `mark_units_dirty`, `snapshot_statistics` (`daily_statistics` + `daily_revenue`), and `close_and_open_next`. Failed audits stay `auditing` with `status = 'failed'` and resume from the unfinished step.
 
 ## Rules
 
@@ -88,7 +89,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Data
 
-New/altered tables in migrations `000012`–`000019`:
+New/altered tables in migrations `000012`–`000021`:
 - `000012`: grant Phase 2 default permissions to existing default roles
 - `000013`: alter `unit_types` & `units`, create `unit_groups` & `unit_blocks`
 - `000014`: alter `rate_plans`, create `rate_plan_unit_types`, `daily_rates`, `rate_occupancy_prices`, `rate_plan_stay_discounts`
@@ -97,6 +98,8 @@ New/altered tables in migrations `000012`–`000019`:
 - `000017`: alter `folios` (`invoice_number`, `voided_at`, `voided_by`, `void_reason`), create `document_sequences`
 - `000018`: alter `payments` (methods, refunds, voids, surcharges), create `gateway_payments` & `gateway_events`
 - `000019`: create `business_dates`, `night_audits`, `night_audit_steps`, `night_audit_exceptions`
+- `000020`: create `gateway_refunds`
+- `000021`: add night audit policies on `property_settings`, `late_arrival_expected` on `stays`, create `daily_statistics` & `daily_revenue`
 
 ## Tests
 
@@ -109,8 +112,9 @@ New/altered tables in migrations `000012`–`000019`:
 | `tests/feature/guests_and_privacy_test.go` | Estatell `Guests/` tests | Guest CRUD/VIP/blacklist/notes, encrypted ID docs + private scan streaming + reveal logging, PDPA anonymization, 403/404 |
 | `tests/feature/reservations_phase2_test.go` | `CreateReservationTest`, `BookingSourceTest`, `SaveReservationRemarksTest`, `ChangeNightPriceTest`, `AttachGuestTest`, `BookingSummaryTest` | Booking sources, short code, restriction override, guest change, remarks (no dietary text logged), night price change (300→220 + `:fix:1` & `:fix:2`), summary, 403/404 |
 | `tests/feature/folio_invoices_and_voids_test.go` | Estatell `Folio/` tests | Manual charges with tax, close issues sequential invoice number, invoice 404 when open/voided, void folio requires 0 balance + reason + activity log, 403/404 |
-| `tests/feature/payments_refunds_and_curlec_test.go` | Estatell `Payments/` + `CurlecSetup` | Surcharge + tax math, partial/full refunds, cash-only refund rule, same-day void, Curlec test order server amount + HMAC webhook + idempotent replay, 403/404 |
-| `tests/feature/night_audit_test.go` | Estatell `NightAudit/` tests | Business dates open→auditing→closed, idempotent automatic nightly posting, dirty housekeeping update, exception isolation, closed date immutability, force reason, 403/404 |
+| `tests/feature/folio_ui_permissions_test.go` | Estatell `Folio/` UI permission checks | Server-decided `can*` flags and row actions on `Stays/Folio`, `onlinePaymentsEnabled` toggle |
+| `tests/feature/payments_refunds_and_curlec_test.go` | Estatell `Payments/` + `CurlecSetup` | Surcharge + tax math (105.40 / 102.16), refunds, cash-only refund rule, same-day void, Curlec HTTP gateway via `httpclienttest`, queued webhook job (`queuetest`), online refunds + `refund.processed` webhook, missing-keys disablement, 403/404 |
+| `tests/feature/night_audit_test.go`, `night_audit_recovery_test.go`, `night_audit_readiness_and_stats_test.go` | Estatell `NightAudit/` tests | Business dates open→auditing→closed, readiness blockers vs force, date-not-ended gate, auditing posting refusals, missed arrivals, overdue departures, `daily_statistics` + `daily_revenue` KPIs, resume after failure, 403/404 |
 
 ## Open questions
 

@@ -17,7 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { EnumOption } from '@/types/pms';
+import type { EnumOption, PaymentMethodOption } from '@/types/pms';
 
 type Props = {
     actionUrl: string;
@@ -25,12 +25,24 @@ type Props = {
     defaultAmount: string;
     businessDate: string;
     purposes: EnumOption[];
+    paymentMethods: PaymentMethodOption[];
 };
 
-export function RecordPaymentDialog({ actionUrl, currency, defaultAmount, businessDate, purposes }: Props) {
+export function RecordPaymentDialog({
+    actionUrl,
+    currency,
+    defaultAmount,
+    businessDate,
+    purposes,
+    paymentMethods,
+}: Props) {
     const [open, setOpen] = useState(false);
     const [purpose, setPurpose] = useState(purposes[0]?.value ?? 'settlement');
+    const [methodId, setMethodId] = useState(paymentMethods[0] ? String(paymentMethods[0].id) : '');
     const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+
+    const methodOptions = paymentMethods.map((m) => ({ value: String(m.id), label: m.name }));
+    const selectedMethod = paymentMethods.find((m) => String(m.id) === methodId);
 
     function handleOpenChange(next: boolean) {
         if (next) {
@@ -43,13 +55,13 @@ export function RecordPaymentDialog({ actionUrl, currency, defaultAmount, busine
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger render={<Button variant="outline" />}>
                 <Banknote className="size-4" />
-                Record cash payment
+                Record payment
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Record cash payment</DialogTitle>
+                    <DialogTitle>Record payment</DialogTitle>
                     <DialogDescription>
-                        Manual cash payment only. Posts a negative payment line and issues a receipt number.
+                        Posts a negative payment line (plus any method surcharge) and issues a receipt number.
                     </DialogDescription>
                 </DialogHeader>
                 <Form action={actionUrl} method="post" onSuccess={() => setOpen(false)} className="flex flex-col">
@@ -57,6 +69,33 @@ export function RecordPaymentDialog({ actionUrl, currency, defaultAmount, busine
                         <>
                             <DialogPanel className="flex flex-col gap-4">
                                 <input type="hidden" name="idempotency_key" value={idempotencyKey} />
+                                {methodOptions.length > 0 && (
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label>Payment method</Label>
+                                        <Select
+                                            name="payment_method_id"
+                                            items={methodOptions}
+                                            value={methodId}
+                                            onValueChange={(v) => setMethodId(v ?? '')}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectPopup>
+                                                {methodOptions.map((item) => (
+                                                    <SelectItem key={item.value} value={item.value}>
+                                                        {item.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectPopup>
+                                        </Select>
+                                        {errors.payment_method_id && (
+                                            <p className="text-sm text-destructive-foreground">
+                                                {errors.payment_method_id}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="flex flex-col gap-1.5">
                                     <Label>Purpose</Label>
                                     <Select
@@ -111,16 +150,25 @@ export function RecordPaymentDialog({ actionUrl, currency, defaultAmount, busine
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="payment-reference">Reference (optional)</Label>
+                                    <Label htmlFor="payment-reference">
+                                        Reference {selectedMethod?.requiresReference ? '(required)' : '(optional)'}
+                                    </Label>
                                     <Input
                                         id="payment-reference"
                                         name="reference"
-                                        placeholder="Receipt slip or desk note"
+                                        placeholder="Approval code, transfer ref or slip"
+                                        required={Boolean(selectedMethod?.requiresReference)}
                                     />
+                                    {errors.reference && (
+                                        <p className="text-sm text-destructive-foreground">{errors.reference}</p>
+                                    )}
                                 </div>
                                 <div className="flex flex-col gap-1.5">
                                     <Label htmlFor="payment-notes">Notes (optional)</Label>
                                     <Input id="payment-notes" name="notes" placeholder="Optional staff note" />
+                                    {errors.notes && (
+                                        <p className="text-sm text-destructive-foreground">{errors.notes}</p>
+                                    )}
                                 </div>
                                 {errors.payment && (
                                     <p className="text-sm text-destructive-foreground">{errors.payment}</p>
@@ -129,7 +177,7 @@ export function RecordPaymentDialog({ actionUrl, currency, defaultAmount, busine
                             <DialogFooter>
                                 <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
                                 <Button type="submit" loading={processing}>
-                                    Record cash payment
+                                    Record payment
                                 </Button>
                             </DialogFooter>
                         </>

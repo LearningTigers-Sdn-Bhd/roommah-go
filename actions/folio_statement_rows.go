@@ -12,19 +12,27 @@ import (
 	"app/models"
 )
 
-func buildPostedRows(ctx context.Context, code string, stayID int64, folio models.Folio) ([]models.FolioLine, []FolioRow, numeric.Decimal, error) {
+type paymentRowState struct {
+	byLine           map[int64]models.Payment
+	refundedByOrig   map[int64]numeric.Decimal
+	pendingByOrig    map[int64]numeric.Decimal
+	pendingTotal     numeric.Decimal
+	hasAnyPaymentRow bool
+}
+
+func buildPostedRows(ctx context.Context, prop *models.Property, stayID int64, folio models.Folio) ([]models.FolioLine, []FolioRow, numeric.Decimal, bool, numeric.Decimal, error) {
 	lines, err := model.Query[models.FolioLine]().
 		WhereEq("folio_id", folio.ID).
 		OrderBy("service_date").
 		OrderBy("id").
 		Get(ctx)
 	if err != nil {
-		return nil, nil, numeric.Decimal{}, err
+		return nil, nil, numeric.Decimal{}, false, numeric.Decimal{}, err
 	}
 
-	payByLine, err := loadPaymentsByLine(ctx, folio.ID)
+	payState, err := loadPaymentRowState(ctx, folio.ID)
 	if err != nil {
-		return nil, nil, numeric.Decimal{}, err
+		return nil, nil, numeric.Decimal{}, false, numeric.Decimal{}, err
 	}
 
 	reversedIDs := map[int64]bool{}
@@ -45,40 +53,65 @@ func buildPostedRows(ctx context.Context, code string, stayID int64, folio model
 		if l.ParentLineID != nil {
 			continue
 		}
-		rows = append(rows, makePostedRow(code, stayID, folio.Status, l, 0, payByLine, reversedIDs))
+		rows = append(rows, makePostedRow(prop, stayID, folio.Status, l, 0, payState, reversedIDs))
 		for _, child := range childrenByParent[l.ID] {
-			rows = append(rows, makePostedRow(code, stayID, folio.Status, child, 1, payByLine, reversedIDs))
+			rows = append(rows, makePostedRow(prop, stayID, folio.Status, child, 1, payState, reversedIDs))
 		}
 	}
 
-	return lines, rows, total.Round(2), nil
+	return lines, rows, total.Round(2), payState.hasAnyPaymentRow, payState.pendingTotal.Round(2), nil
 }
 
-func loadPaymentsByLine(ctx context.Context, folioID int64) (map[int64]models.Payment, error) {
+func loadPaymentRowState(ctx context.Context, folioID int64) (paymentRowState, error) {
 	payments, err := model.Query[models.Payment]().WhereEq("folio_id", folioID).Get(ctx)
 	if err != nil {
-		return nil, err
+		return paymentRowState{}, err
+	}
+	gwRefunds, err := model.Query[models.GatewayRefund]().
+		WhereEq("folio_id", folioID).WhereEq("status", models.GatewayRefundPending).Get(ctx)
+	if err != nil {
+		return paymentRowState{}, err
 	}
 
-	payByLine := make(map[int64]models.Payment, len(payments))
+	state := paymentRowState{
+		byLine:           make(map[int64]models.Payment, len(payments)),
+		refundedByOrig:   map[int64]numeric.Decimal{},
+		pendingByOrig:    map[int64]numeric.Decimal{},
+		pendingTotal:     numeric.MustParse("0.00"),
+		hasAnyPaymentRow: len(payments) > 0,
+	}
 	for _, p := range payments {
-		payByLine[p.FolioLineID] = p
+		state.byLine[p.FolioLineID] = p
+		if p.RefundOfID != nil {
+			prev := state.refundedByOrig[*p.RefundOfID]
+			if prev.Equal(numeric.Decimal{}) {
+				prev = numeric.MustParse("0.00")
+			}
+			state.refundedByOrig[*p.RefundOfID] = prev.Add(p.Amount)
+		}
 	}
-
-	return payByLine, nil
+	for _, gr := range gwRefunds {
+		prev := state.pendingByOrig[gr.PaymentID]
+		if prev.Equal(numeric.Decimal{}) {
+			prev = numeric.MustParse("0.00")
+		}
+		state.pendingByOrig[gr.PaymentID] = prev.Add(gr.Amount)
+		state.pendingTotal = state.pendingTotal.Add(gr.Amount)
+	}
+	return state, nil
 }
 
 func makePostedRow(
-	code string,
+	prop *models.Property,
 	stayID int64,
 	folioStatus models.FolioStatus,
 	l models.FolioLine,
 	level int,
-	payByLine map[int64]models.Payment,
+	payState paymentRowState,
 	reversedIDs map[int64]bool,
 ) FolioRow {
-	tags := rowTagsForLine(l, reversedIDs)
-	payment, isPayment := payByLine[l.ID]
+	payment, isPayment := payState.byLine[l.ID]
+	tags := rowTagsForLine(l, payment, isPayment, reversedIDs)
 	desc, note := formatLineText(l, payment, isPayment)
 
 	var postingDate *string
@@ -90,11 +123,11 @@ func makePostedRow(
 	canReverse := folioStatus == models.FolioOpen && level == 0 && l.ReversalOfID == nil && !isPayment && !reversedIDs[l.ID]
 	var revURL *string
 	if canReverse {
-		u := fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/reversals", code, stayID, l.ID)
+		u := fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/reversals", prop.Code, stayID, l.ID)
 		revURL = &u
 	}
 
-	return FolioRow{
+	row := FolioRow{
 		ID:          fmt.Sprintf("line-%d", l.ID),
 		LineID:      new(l.ID),
 		State:       "posted",
@@ -108,9 +141,45 @@ func makePostedRow(
 		CanReverse:  canReverse,
 		ReverseURL:  revURL,
 	}
+	if isPayment && payment.RefundOfID == nil {
+		attachPaymentActions(&row, prop, stayID, folioStatus, l, payment, payState)
+	}
+	return row
 }
 
-func rowTagsForLine(l models.FolioLine, reversedIDs map[int64]bool) []models.Badge {
+func attachPaymentActions(
+	row *FolioRow,
+	prop *models.Property,
+	stayID int64,
+	folioStatus models.FolioStatus,
+	l models.FolioLine,
+	p models.Payment,
+	payState paymentRowState,
+) {
+	row.PaymentID = new(p.ID)
+	row.PaymentMethod = string(p.Method)
+	if folioStatus != models.FolioOpen {
+		return
+	}
+
+	refunded := payState.refundedByOrig[p.ID]
+	pending := payState.pendingByOrig[p.ID]
+	remaining := p.Amount.Sub(refunded).Sub(pending).Round(2)
+	if remaining.Sign() > 0 {
+		s := remaining.String()
+		u := fmt.Sprintf("/p/%s/stays/%d/payments/%d/refunds", prop.Code, stayID, p.ID)
+		row.RefundableAmount = &s
+		row.CanRefund = true
+		row.RefundURL = &u
+	}
+	if p.Method != models.PaymentOnline && l.PostingDate == prop.BusinessDate && refunded.Sign() == 0 && pending.Sign() == 0 {
+		u := fmt.Sprintf("/p/%s/stays/%d/payments/%d/voids", prop.Code, stayID, p.ID)
+		row.CanVoidPayment = true
+		row.VoidPaymentURL = &u
+	}
+}
+
+func rowTagsForLine(l models.FolioLine, payment models.Payment, isPayment bool, reversedIDs map[int64]bool) []models.Badge {
 	tags := []models.Badge{}
 	if reversedIDs[l.ID] {
 		tags = append(tags, models.Badge{Value: "reversed", Label: "Reversed", Tone: models.ToneWarning})
@@ -118,7 +187,13 @@ func rowTagsForLine(l models.FolioLine, reversedIDs map[int64]bool) []models.Bad
 	if l.ReversalOfID != nil {
 		tags = append(tags, models.Badge{Value: "reversal", Label: "Reversal", Tone: models.ToneWarning})
 	}
-
+	if isPayment && payment.RefundOfID != nil {
+		label := "Refund"
+		if payment.Voided {
+			label = "Voided"
+		}
+		tags = append(tags, models.Badge{Value: "refund", Label: label, Tone: models.ToneInfo})
+	}
 	return tags
 }
 

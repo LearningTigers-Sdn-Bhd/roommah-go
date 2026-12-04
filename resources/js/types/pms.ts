@@ -78,21 +78,59 @@ export type FolioRow = {
     tags: BadgeData[];
     canReverse: boolean;
     reverseUrl: string | null;
+    paymentId: number | null;
+    paymentMethod: string;
+    refundableAmount: string | null;
+    canRefund: boolean;
+    refundUrl: string | null;
+    canVoidPayment: boolean;
+    voidPaymentUrl: string | null;
 };
 
 export type FolioStatement = {
     status: BadgeData;
     number: string | null;
+    invoiceNumber: string | null;
     balance: string | null;
     projectedTotal: string;
+    pendingOnlineRefundTotal: string | null;
     lineCount: number;
     currency: string;
     isOpen: boolean;
     isClosed: boolean;
     canClose: boolean;
     canReopen: boolean;
+    canVoid: boolean;
+    canPrintInvoice: boolean;
     unpostedNights: number;
     nextNightDate: string | null;
     canPostNext: boolean;
     rows: FolioRow[];
+};
+
+export type FolioPermissions = {
+    postCharge: boolean;
+    reverse: boolean;
+    recordPayment: boolean;
+    refund: boolean;
+    refundOtherMethod: boolean;
+    close: boolean;
+    reopen: boolean;
+    voidFolio: boolean;
+    printInvoice: boolean;
+    nightAudit: boolean;
+};
+
+export type ChargeItemOption = {
+    id: number;
+    name: string;
+    defaultAmount: string | null;
+    allowOverride: boolean;
+};
+
+export type PaymentMethodOption = {
+    id: number;
+    name: string;
+    type: string;
+    requiresReference: boolean;
 };
