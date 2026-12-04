@@ -11,7 +11,11 @@ import (
 )
 
 func SeedPropertyDefaults(ctx context.Context, prop *models.Property) error {
-	return seedPropertySettings(ctx, prop)
+	if err := seedPropertySettings(ctx, prop); err != nil {
+		return err
+	}
+
+	return SeedDefaultRoles(ctx, prop)
 }
 
 func seedPropertySettings(ctx context.Context, prop *models.Property) error {

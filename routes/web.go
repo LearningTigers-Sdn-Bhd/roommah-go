@@ -10,20 +10,28 @@ import (
 
 	"app/handlers/adminfeatures"
 	"app/handlers/adminproperties"
+	"app/handlers/adminpropertygroups"
 	"app/handlers/adminpropertysuspensions"
 	"app/handlers/adminsettings"
 	"app/handlers/businessdates"
 	"app/handlers/design"
 	"app/handlers/folioclosures"
 	"app/handlers/folios"
+	"app/handlers/invitations"
 	"app/handlers/linereversals"
 	"app/handlers/nightcharges"
 	"app/handlers/payments"
 	"app/handlers/propertysettings"
+	"app/handlers/roles"
 	"app/handlers/sessions"
+	"app/handlers/staff"
+	"app/handlers/staffaccess"
+	"app/handlers/staffdeactivations"
+	"app/handlers/staffinvitations"
 	"app/handlers/stays"
 	"app/handlers/welcome"
 	appmiddleware "app/middleware"
+	"app/models"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -32,6 +40,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
+		route.Get("/invitations/{token}", invitations.Show).Name("invitations.show")
+		route.Post("/invitations/{token}", invitations.Store).Name("invitations.accept")
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
@@ -58,6 +68,7 @@ func registerAdminRoutes(route *routing.Router) {
 		route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")
 		route.Delete("/properties/{code}/suspensions", adminpropertysuspensions.Destroy).Name("admin.properties.suspensions.destroy")
 		route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
+		route.Post("/property-groups", adminpropertygroups.Store).Name("admin.property-groups.store")
 	})
 }
 
@@ -68,9 +79,8 @@ func registerPropertyRoutes(route *routing.Router) {
 			return web.Redirect("/p/" + prop.Code + "/stays")
 		}).Name("property.home")
 
+		registerPropertySettingsRoutes(route)
 		route.Post("/business-date", businessdates.Store).Name("business-date.store")
-		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
-		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")
 		route.Get("/stays", stays.Index).Name("stays.index")
 		route.Get("/stays/create", stays.Create).Name("stays.create")
 		route.Post("/stays", stays.Store).Name("stays.store")
@@ -80,5 +90,29 @@ func registerPropertyRoutes(route *routing.Router) {
 		route.Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
 		route.Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
 		route.Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
+	})
+}
+
+func registerPropertySettingsRoutes(route *routing.Router) {
+	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermSettingsManage}).Group(func(route *routing.Router) {
+		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
+		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")
+	})
+
+	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermStaffView}).Group(func(route *routing.Router) {
+		route.Get("/settings/staff", staff.Index).Name("settings.staff.index")
+	})
+
+	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermStaffManage}).Group(func(route *routing.Router) {
+		route.Post("/settings/invitations", staffinvitations.Store).Name("settings.staff.invitations.store")
+		route.Delete("/settings/invitations/{invitation}", staffinvitations.Destroy).Name("settings.staff.invitations.destroy")
+		route.Post("/settings/staff/{user}/deactivations", staffdeactivations.Store).Name("settings.staff.deactivations.store")
+		route.Delete("/settings/staff/{user}/deactivations", staffdeactivations.Destroy).Name("settings.staff.deactivations.destroy")
+		route.Post("/settings/staff/access", staffaccess.Store).Name("settings.staff.access.store")
+	})
+
+	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermRolesManage}).Group(func(route *routing.Router) {
+		route.Post("/settings/roles", roles.Store).Name("settings.roles.store")
+		route.Put("/settings/roles/{role}", roles.Update).Name("settings.roles.update")
 	})
 }

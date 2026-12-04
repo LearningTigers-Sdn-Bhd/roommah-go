@@ -62,6 +62,7 @@ func (s PropertyStatus) Badge() Badge {
 
 type Property struct {
 	ID                  int64           `json:"id"`
+	PropertyGroupID     *int64          `json:"property_group_id"`
 	Code                string          `json:"code"`
 	Name                string          `json:"name"`
 	PropertyType        *PropertyType   `json:"property_type"`

@@ -96,8 +96,8 @@ Paths are relative to `../estatell/estatell/`.
 | `POST /admin/property-groups` | `admin.property-groups.store` | `adminpropertygroups.Store` | redirect |
 | `GET/PUT /p/{code}/settings/property` | `settings.property.edit`, `.update` | `propertysettings` | `Settings/Property` |
 | `GET /p/{code}/settings/staff` | `settings.staff.index` | `staff.Index` | `Settings/Staff` |
-| `POST /p/{code}/settings/staff/invitations` | `settings.staff.invitations.store` | `staffinvitations.Store` | redirect |
-| `DELETE /p/{code}/settings/staff/invitations/{invitation}` | `settings.staff.invitations.destroy` | `staffinvitations.Destroy` | redirect |
+| `POST /p/{code}/settings/invitations` | `settings.staff.invitations.store` | `staffinvitations.Store` | redirect |
+| `DELETE /p/{code}/settings/invitations/{invitation}` | `settings.staff.invitations.destroy` | `staffinvitations.Destroy` | redirect |
 | `POST /p/{code}/settings/staff/{user}/deactivations` | `settings.staff.deactivations.store` | `staffdeactivations.Store` | redirect |
 | `DELETE /p/{code}/settings/staff/{user}/deactivations` | `settings.staff.deactivations.destroy` | `staffdeactivations.Destroy` | redirect |
 | `PUT /p/{code}/settings/staff/{user}/role` | `settings.staff.role.update` | `staffroles.Update` | redirect |

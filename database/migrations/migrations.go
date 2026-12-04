@@ -12,4 +12,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000004_create_folios_and_payments_tables", Run: createFoliosAndPaymentsTables},
 	{Name: "2026_12_04_000005_create_platform_tables", Run: createPlatformTables},
 	{Name: "2026_12_04_000006_create_property_settings_and_counters", Run: createPropertySettingsAndCounters},
+	{Name: "2026_12_04_000007_create_staff_roles_and_groups_tables", Run: createStaffRolesAndGroupsTables},
 }
