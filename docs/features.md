@@ -1,0 +1,564 @@
+# Feature inventory
+
+Every feature in Estatell and its sibling apps, with a proposed scope for Roommah. Nothing is dropped silently: a feature that may not fit short-term rentals is marked **Decide**, not removed.
+
+Built from Estatell's feature docs (`docs/01`–`docs/37`), every action module in `app/Actions/`, the service, controller, job, command, notification and feature-flag lists, and the READMEs of `estatell-kiosk`, `estatell-keyport` and `elock-dock`. Snapshot taken 2026-12-04.
+
+## Scope labels
+
+| Label | Meaning |
+| --- | --- |
+| **Core** | Needed for the first working Roommah. Build in phases 1–3 of the [roadmap](roadmap.md) |
+| **Port** | Port as it is in Estatell, after the core |
+| **Adapt** | Port, but change it for short-term rentals (the note says how) |
+| **Decide** | Hotel-leaning. The user decides in or out before any work starts |
+| **New** | Not in Estatell. Short-term-rental need, to confirm with the user |
+
+The scope column is a proposal. Only the user changes a label (see [AGENTS.md](../AGENTS.md#decisions-that-need-the-user)).
+
+Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell's feature-flag class in `app/Features/`.
+
+## 01 Platform (super-admin)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Platform admins | `docs/01-platform/01-platform-admins.md` | Core | |
+| Platform settings | `docs/01-platform/02-platform-settings.md` | Core | |
+| Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Estatell uses Pennant; check the Laravel for Go equivalent |
+| Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | |
+| Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | |
+| Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
+| Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | |
+| Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
+| New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | |
+| Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | |
+| Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | |
+| OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | Estatell rule: never store OTA passwords. Re-check this flow against that rule |
+| Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | |
+| Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Roommah's own marketing pages |
+
+## 02 Property
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Properties, property code, country change | `docs/02-property/01-properties.md` | Core | |
+| Property settings, profile, business details, logo, photos | `docs/02-property/02-property-settings.md` | Core | |
+| Seed property defaults | `docs/02-property/03-seed-property-defaults.md` | Core | |
+| Age groups | `docs/02-property/04-age-groups.md` | Port | |
+| Printing settings (header, documents, prefixes) | `docs/02-property/05-printing-settings.md` | Port | |
+
+## 03 Staff
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | |
+| Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | |
+| Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | |
+| Property groups | `docs/03-staff/04-property-groups.md` | Core | Management companies run many properties |
+| Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Key for management companies |
+
+## 04 Notifications
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Port each one with the feature it belongs to |
+| Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | |
+| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | |
+| Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | |
+
+## 05 Rooms → Units
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Rename to units |
+| Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | |
+| Beds (dorms), bed room types (Flag `BedRoomTypes`) | `docs/05-rooms/03-beds.md` | Decide | Hostel feature. Useful only for room-share listings |
+| Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Owner stays and maintenance blocks matter |
+
+## 06 Catalogues
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Transaction codes and versions | `docs/06-catalogues/01-transaction-codes.md` | Core | |
+| Charge items | `docs/06-catalogues/02-charge-items.md` | Core | Cleaning fee, extra guest fee |
+| Taxes (SST, tourism tax, service charge) | `docs/06-catalogues/03-taxes.md` | Core | |
+| Payment methods | `docs/06-catalogues/04-payment-methods.md` | Core | |
+| Discounts | `docs/06-catalogues/05-discounts.md` | Port | |
+| Room revenue policy | `docs/06-catalogues/06-room-revenue.md` | Core | |
+| Bank accounts | `docs/06-catalogues/07-bank-accounts.md` | Port | |
+| Code rename | `docs/06-catalogues/08-code-rename.md` | Port | |
+| Day-use taxes | `app/Actions/Catalogues/*DayUseTaxes*` | Decide | Goes with day use |
+
+## 07 Meals
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Meal periods | `docs/07-meals/01-meal-periods.md` | Decide | Rare for rentals |
+| Meal entitlements | `docs/07-meals/02-meal-entitlements.md` | Decide | |
+
+## 08 Rates
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | |
+| Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Min stay is central for rentals |
+| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Mostly per unit plus extra-guest fee |
+| Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | |
+| Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | |
+| Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | |
+| Child prices | `app/Actions/Rates/SaveRatePlanChildPrices.php` | Port | |
+
+## 09 Packages
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Inclusions | `docs/09-packages/01-inclusions.md` | Decide | |
+| Package prices | `docs/09-packages/02-package-prices.md` | Decide | |
+| Package activities | `docs/09-packages/03-package-activities.md` | Decide | |
+| Cross-property packages | `docs/09-packages/04-cross-property-packages.md` | Decide | |
+| Day packages | `docs/09-packages/05-day-packages.md` | Decide | |
+
+## 10 Availability
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Must stop double bookings across channels |
+
+## 11 Guests
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | |
+| Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Needed for police and tourism reports |
+| Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | |
+| Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | PDPA |
+| MyKad reader | `docs/11-guests/05-mykad-reader.md` | Decide | Needs a desk |
+| Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | For e-invoice |
+
+## 12 Reservations
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | |
+| Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | |
+| Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Decide | Goes with beds |
+| Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | |
+| Booking form | `docs/12-reservations/05-booking-form.md` | Core | |
+| Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | |
+| Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
+| Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | |
+| Change night price | `docs/12-reservations/09-change-night-price.md` | Core | |
+| Day use | `docs/12-reservations/10-day-use.md` | Decide | |
+| Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | |
+| Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | |
+| Sales person | `docs/12-reservations/12-sales-person.md` | Decide | |
+| Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | |
+| Change guests | `docs/12-reservations/14-change-guests.md` | Core | |
+| Market segments | `docs/12-reservations/15-market-segments.md` | Port | |
+| Remarks | `docs/12-reservations/16-remarks.md` | Core | |
+| Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | |
+| Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Decide | Goes with city ledger |
+
+## 13 Folio
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | |
+| Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | |
+| Routing rules | `docs/13-folio/03-routing.md` | Port | |
+| Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | |
+| Folio page | `docs/13-folio/05-folio-page.md` | Core | |
+| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | |
+| Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | |
+| Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
+| Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Use as the Go test spec |
+| Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Tourism tax rules for foreigners |
+| Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | For migration |
+| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | |
+
+## 14 Payments
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | |
+| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | |
+| Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
+| Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
+| Security deposits | — | New | Damage deposit hold and release |
+
+## 15 City ledger (accounts receivable)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Companies (bulk create, suspend, reactivate) | `docs/15-city-ledger/01-companies.md` | Decide | Corporate billing is hotel-leaning |
+| AR invoices, credit notes | `docs/15-city-ledger/02-ar-invoices.md` | Decide | |
+| AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Decide | |
+| Credit control and reports | `docs/15-city-ledger/04-credit-control-and-reports.md` | Decide | |
+| Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Decide | |
+| Agent payment schedule and reminders | `docs/15-city-ledger/06-agent-payment-schedule.md` | Decide | |
+
+## 16 Registration
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Card fields | `docs/16-registration/01-card-fields.md` | Core | |
+| Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | House rules for rentals |
+| Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | |
+| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Signed online before arrival |
+
+## 17 Onboarding
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Account creation | `docs/17-onboarding/01-account-creation.md` | Core | |
+| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps |
+| Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | |
+| Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | |
+| Partners | `docs/17-onboarding/05-partners.md` | Port | |
+| Test drive | `docs/17-onboarding/06-test-drive.md` | Port | |
+| Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Decide | Which old system do Roommah customers come from? |
+| Owner setup link (create property for owner) | `app/Actions/Onboarding/*Owner*` | Port | |
+
+## 18 Front desk → Operations
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Mostly self check-in |
+| Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | |
+| Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Multi-calendar is the main screen |
+| Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | |
+| Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | |
+| Dashboard performance | `docs/18-front-desk/06-dashboard-performance.md` | Port | |
+| Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | |
+| Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | |
+| Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | |
+
+## 19 Housekeeping → Cleaning
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Turnover board between stays |
+| Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | |
+| Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | |
+| Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Decide | |
+| Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | |
+| Cleaner mobile app with checklist and photos | — | New | |
+
+## 20 Night audit
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Keep business dates and nightly posting. Unattended |
+| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Decide | |
+| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Fully automatic |
+| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | |
+| Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | |
+
+## 21 Channels
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Channex |
+| Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | |
+| Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Decide | |
+| ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | |
+| Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | |
+| Staging verification | `docs/21-channels/06-staging-verification.md` | Core | |
+| Admin channels tab | `docs/21-channels/07-admin-channels-tab.md` | Port | |
+| Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | |
+| Certification | `docs/21-channels/09-certification.md` | Core | Airbnb needs its own Channex certification |
+| OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | |
+| Airbnb channel (listing content, reviews, messages) | — | New | Check what Channex supports for Airbnb |
+| iCal import and export | — | New | For hosts without a channel manager |
+
+## 22 Reports
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Core reports | `docs/22-reports/01-core-reports.md` | Core | |
+| Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | |
+| House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | |
+| History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | |
+| Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
+| Report charts | `docs/22-reports/06-report-charts.md` | Port | |
+| Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | |
+| Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Legal |
+| Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Legal |
+| Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | |
+| Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | |
+| Activity log | `app/Services/Reports/ActivityLog.php` | Port | |
+| Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Decide | |
+| Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Decide | Each follows its module |
+| Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | |
+| Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | |
+
+## 23 Company portal
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Company portal (book, cancel, payment slips, details) | `docs/23-company-portal/01-company-portal.md`, `app/Actions/Portal/` | Decide | Goes with city ledger |
+
+## 24 Transportation and boats
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview and data model (Flag `Transportation`) | `docs/24-transportation/01-overview.md`, `02-data-model.md` | Decide | Island-resort feature |
+| Routes | `docs/24-transportation/03-routes.md` | Decide | |
+| Fares | `docs/24-transportation/04-fares.md` | Decide | |
+| Vehicles and crew | `docs/24-transportation/05-vehicles-crew.md` | Decide | |
+| Legs (per-stay trips, charges) | `docs/24-transportation/06-legs.md` | Decide | |
+| Runs | `docs/24-transportation/07-runs.md` | Decide | |
+| Boat trips board, departures, sailings | `docs/24-transportation/08-boat-trips-board.md`, `app/Actions/Boats/` | Decide | |
+| Transfers page | `docs/24-transportation/09-transfers-page.md`, `app/Actions/Transfers/` | Decide | Airport pickup could still matter |
+| Manifests | `docs/24-transportation/10-manifests.md` | Decide | |
+
+## 25 Guest requests
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Guest requests (open, assign, start, resolve, reopen, cancel) | `docs/25-guest-requests/01-guest-requests.md` | Port | Maintenance requests from guests |
+
+## 26 Accounting
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Daily journal push (Bukku, Flag `AccountingIntegration`) | `docs/26-accounting/01-daily-journal.md` | Port | |
+| Company billing sync and reconcile | `docs/26-accounting/02-company-billing.md` | Decide | Goes with city ledger |
+| Account mappings, connection test | `app/Actions/Accounting/` | Port | |
+
+## 27 Door locks
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Self check-in depends on it |
+| Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Decide | Card locks are rare in rentals |
+| eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Decide | |
+
+## 28 API access
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| API tokens | `docs/28-api-access/01-api-tokens.md` | Port | |
+| Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Decide | |
+| Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Decide | |
+| Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | |
+| Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Decide | |
+| Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | |
+
+## 29 Booking engine (direct bookings)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | |
+| API | `docs/29-booking-engine/02-api.md` | Port | |
+| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | |
+| Payment | `docs/29-booking-engine/04-payment.md` | Port | |
+| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | |
+| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | |
+| Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | |
+| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | |
+| API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | |
+| Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | |
+
+## 30 Commission fees
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview | `docs/30-commission-fees/01-overview.md` | Port | Platform fee on bookings |
+| Commission rules and periods | `docs/30-commission-fees/02-commission-rules.md` | Port | |
+| Ledger | `docs/30-commission-fees/03-ledger.md` | Port | |
+| Payout vouchers | `docs/30-commission-fees/04-payout-vouchers.md` | Port | |
+| Platform pages | `docs/30-commission-fees/05-platform-pages.md` | Port | |
+| Property payouts | `docs/30-commission-fees/06-property-payouts.md` | Port | |
+
+## 30 Concierge (guest app)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Concierge (Flag `Concierge`): stay link, welcome, Wi-Fi, getting here, guidelines, FAQ, info topics, contacts, hero image | `docs/30-concierge/01-overview.md` | Core | The digital guidebook rentals need |
+| In-stay payment, check-in, check-out request, refund request, e-invoice request | `app/Actions/Concierge/` | Core | |
+| Walk-in booking and quotes | `app/Actions/Concierge/*WalkIn*`, `*Quote*` | Port | |
+
+Estatell rule that carries over: concierge pages never mention vendor offers or the AI chat. Mention e-invoice only as "later".
+
+## 31 E-invoice
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| LHDN MyInvois (Flag `EInvoicing`): submit, cancel, credit note, monthly consolidation, status refresh, email | `docs/31-einvoice/01-lhdn-myinvois.md` | Port | Malaysian legal requirement |
+
+## 32 Webhooks
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Outgoing webhooks (endpoints, secrets, retries, auto-disable, test) | `docs/32-webhooks/01-outgoing-webhooks.md` | Port | |
+
+## 33 Facilities and events
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Facilities overview (Flag `Facilities`) | `docs/33-facilities/01-overview.md` | Decide | |
+| Facility settings | `docs/33-facilities/02-facility-settings.md` | Decide | |
+| Events and event folios | `docs/33-facilities/03-events-and-event-folios.md` | Decide | |
+| Facility bookings | `docs/33-facilities/04-facility-bookings.md` | Decide | |
+| Timeline and report | `docs/33-facilities/05-timeline-and-report.md` | Decide | |
+| Guides and boats | `docs/33-facilities/06-guides-and-boats.md` | Decide | |
+| Activities and tours | `docs/33-facilities/07-activities.md` | Decide | |
+
+## 33 POS (outlets)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Outlets and postings | `docs/33-pos/01-outlets-and-postings.md` | Decide | |
+| Meal check-in | `docs/33-pos/02-meal-check-in.md` | Decide | |
+| POS API | `docs/33-pos/03-pos-api.md` | Decide | |
+| Loyverse integration | `docs/33-pos/04-loyverse-integration.md` | Decide | Doc only; not found in Estatell code |
+
+## 34 Native POS
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview (Flag `Pos`) | `docs/34-native-pos/01-overview.md` | Decide | Restaurant feature |
+| Menu catalogue, modifiers, combos, schedules | `docs/34-native-pos/02-menu-catalog.md` | Decide | |
+| Floors, tables and orders | `docs/34-native-pos/03-floors-and-orders.md` | Decide | |
+| Tax, checkout and PMS posting | `docs/34-native-pos/04-tax-checkout-and-pms.md` | Decide | |
+| Shifts, audit and e-invoice | `docs/34-native-pos/05-shifts-audit-and-einvoice.md` | Decide | |
+| Kitchen KDS and QR ordering | `docs/34-native-pos/06-kitchen-kds-and-qr.md` | Decide | |
+| Inventory and recipes | `docs/34-native-pos/07-inventory-and-recipes.md` | Decide | |
+| Posport hardware bridge | `docs/34-native-pos/08-posport-hardware-bridge.md` | Decide | |
+| UI and build plan | `docs/34-native-pos/09-ui-and-build-plan.md` | Decide | |
+| POS follow-up | `docs/34-native-pos/10-pos-follow-up.md` | Decide | |
+| POS completion waves | `docs/34-native-pos/11-pos-completion-waves.md` | Decide | |
+
+## 35 AI assistant
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Guest messaging matters for rentals |
+| Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | |
+| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | |
+| Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | |
+| Eval | `docs/35-ai-assistant/05-eval.md` | Port | |
+| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | |
+
+## 36 Unit owners
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview (Flag `UnitOwners`) | `docs/36-unit-owners/01-overview.md` | Core | Central for management companies |
+| Data model (owners, contracts, shares) | `docs/36-unit-owners/02-data-model.md` | Core | |
+| Staff pages | `docs/36-unit-owners/03-staff-pages.md` | Core | |
+| Owner portal (login, link invitation, amounts visible) | `docs/36-unit-owners/04-owner-portal.md` | Core | |
+| Build plan | `docs/36-unit-owners/05-build-plan.md` | Core | |
+
+## 37 Owner statements
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Overview | `docs/37-owner-statements/01-overview.md` | Core | |
+| Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Port with Estatell's numbers as tests |
+| Data model | `docs/37-owner-statements/03-data-model.md` | Core | |
+| Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | |
+| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | |
+| Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | |
+| Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | |
+| Free Stay rule | Estatell PR 311 | Decide | Still waiting for the business rule in Estatell |
+
+## Account and security (no module doc)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Check Laravel for Go auth docs |
+| Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | |
+| Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | |
+
+## Kiosk (in Estatell)
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Kiosk check-in, check-out, walk-in, identity, sign card, register card, pre-check-in token (Flag `Kiosks`) | `app/Actions/Kiosk/` | Decide | Online pre-check-in may replace it |
+| Online pre-check-in (ID, signature, PIN before arrival) | `app/Actions/Kiosk/IssueBookingPreCheckInToken.php` | Core | Reuse the flow without the kiosk hardware |
+
+## Sibling apps
+
+| App | Features | Scope | Note |
+| --- | --- | --- | --- |
+| `estatell-kiosk` (Rust, Tauri, Leptos) | Locked kiosk window, guest check-in, walk-in and check-out flow, ID reader (Sinosecu KR100), card dispenser (CRT-591), staff pairing, three languages, nationality picker | Decide | Only if Roommah sells lobby kiosks |
+| `estatell-keyport` (Go) | Front-desk agent, claims card jobs over HTTPS, writes eLock cards over USB, SQLite journal, local setup page | Decide | Only for card locks |
+| `elock-dock` (Go) | Local eLock manager: rooms, stays, cards, special cards, operators, cardholders, consumption ledger, reports, backup, legacy import | Decide | Standalone tool; reference only |
+
+## Cross-cutting
+
+| Feature | Estatell ref | Scope | Note |
+| --- | --- | --- | --- |
+| Soft delete rules | `docs/soft-delete.md` | Core | |
+| Routing (property code in URLs) | `docs/routing.md` | Core | |
+| Design system | `DESIGN.md`, `docs/design-system.md` | Core | Decide whether Roommah has its own brand |
+| Deployment and demo environment | `docs/deployment/` | Core | |
+| Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Each follows its module |
+| Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | |
+
+## Estatell code folders
+
+Every action folder in `app/Actions/` maps to a section above. Use it to find the code behind a feature.
+
+| Estatell folder | Section |
+| --- | --- |
+| `app/Actions/Account/`, `app/Actions/Fortify/` | Account and security |
+| `app/Actions/Accounting/` | 26 Accounting |
+| `app/Actions/AiAssistant/` | 35 AI assistant |
+| `app/Actions/ApiAccess/` | 28 API access |
+| `app/Actions/Boats/`, `app/Actions/Transfers/`, `app/Actions/Transportation/` | 24 Transportation and boats |
+| `app/Actions/BookingEngine/` | 29 Booking engine |
+| `app/Actions/Catalogues/` | 06 Catalogues |
+| `app/Actions/Channels/` | 21 Channels |
+| `app/Actions/CityLedger/` | 15 City ledger |
+| `app/Actions/Commissions/` | 30 Commission fees |
+| `app/Actions/Concierge/` | 30 Concierge |
+| `app/Actions/DoorLocks/` | 27 Door locks |
+| `app/Actions/EInvoice/` | 31 E-invoice |
+| `app/Actions/Events/`, `app/Actions/Facilities/` | 33 Facilities and events |
+| `app/Actions/Folio/` | 13 Folio |
+| `app/Actions/FrontDesk/` | 18 Front desk → Operations |
+| `app/Actions/GuestRequests/` | 25 Guest requests |
+| `app/Actions/Guests/` | 11 Guests |
+| `app/Actions/Housekeeping/` | 19 Housekeeping → Cleaning |
+| `app/Actions/Kiosk/` | Kiosk (in Estatell) |
+| `app/Actions/Meals/` | 07 Meals |
+| `app/Actions/NightAudit/` | 20 Night audit |
+| `app/Actions/Notifications/` | 04 Notifications |
+| `app/Actions/Onboarding/` | 17 Onboarding |
+| `app/Actions/OwnerStatements/` | 37 Owner statements |
+| `app/Actions/Packages/` | 09 Packages |
+| `app/Actions/Payments/` | 14 Payments |
+| `app/Actions/Platform/` | 01 Platform |
+| `app/Actions/Portal/` | 23 Company portal |
+| `app/Actions/Pos/` | 33 POS and 34 Native POS |
+| `app/Actions/Property/` | 02 Property |
+| `app/Actions/Rates/` | 08 Rates |
+| `app/Actions/Registration/` | 16 Registration |
+| `app/Actions/Reports/` | 22 Reports |
+| `app/Actions/Reservations/` | 12 Reservations |
+| `app/Actions/Rooms/` | 05 Rooms → Units |
+| `app/Actions/Staff/` | 03 Staff |
+| `app/Actions/UnitOwners/` | 36 Unit owners |
+| `app/Actions/Webhooks/` | 32 Webhooks |
+
+Read-only service folders with no action folder: `app/Services/Availability/` (10), `Dashboard/` (18), `Group/` (03 group mode), `Landing/` (01), `StayView/` (18), `Keyport/` (27).
+
+## Short-term-rental features not in Estatell
+
+To confirm with the user. None of these exist in Estatell.
+
+| Feature | Why |
+| --- | --- |
+| Airbnb channel content, reviews and messages | Airbnb is the main channel |
+| iCal import and export | Hosts without a channel manager |
+| Security deposits | Damage cover |
+| Cleaner mobile app with checklists and photos | Turnovers are the main daily work |
+| Automated guest messages (booking, pre-arrival, check-out) | No front desk |
+| Unified guest inbox across channels | Hosts answer guests on many OTAs |
+| Dynamic pricing or a pricing-tool integration | Common for rentals |
+| Owner booking blocks from the owner portal | Owners use their own units |
+| Maintenance and expense tracking per unit with receipts | Feeds owner statements |
+| Monthly or long stays (mid-term rentals) | Common in serviced apartments |

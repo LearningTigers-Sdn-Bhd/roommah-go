@@ -1,0 +1,98 @@
+name: tests
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    go:
+        runs-on: ubuntu-latest
+
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_USER: postgres
+                    POSTGRES_PASSWORD: postgres
+                    POSTGRES_DB: db_ci_roommah
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+        env:
+            # Tests never touch this database: each test package borrows its own copy (db_ci_roommah_test_N).
+            DATABASE_URL: postgres://postgres:postgres@127.0.0.1/db_ci_roommah
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+
+            - name: Setup Node
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '24'
+
+            - name: Prepare env
+              run: cp .env.example .env
+
+            - name: Install npm dependencies
+              run: npm ci
+
+            # Feature tests render Inertia pages, which read the Vite manifest.
+            - name: Build frontend
+              run: npm run build
+
+            - name: Format (gofmt)
+              run: test -z "$(gofmt -l $(git ls-files '*.go'))" || (gofmt -l $(git ls-files '*.go') && exit 1)
+
+            - name: Vet
+              if: ${{ !cancelled() }}
+              run: go vet ./...
+
+            - name: Size limits
+              if: ${{ !cancelled() }}
+              run: go run ./scripts/sizecheck
+
+            - name: Tests
+              if: ${{ !cancelled() }}
+              run: go test -count=1 ./...
+
+    frontend:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '24'
+
+            - name: Install npm dependencies
+              run: npm ci
+
+            - name: Lint and format
+              run: npm run check
+
+            - name: Types
+              if: ${{ !cancelled() }}
+              run: npm run types:check

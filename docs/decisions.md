@@ -1,0 +1,28 @@
+# Decisions
+
+Each decision, when it was made, and why. Add new ones at the bottom. Change an old one only by adding a new entry that replaces it.
+
+| # | Date | Decision | Why |
+| --- | --- | --- | --- |
+| 1 | 2026-12-04 | Split by sector: Estatell stays the hotel product, Roommah is the Airbnb and short-term-rental product | Company decision. The two markets need different workflows (units and owners, channels first, self check-in) |
+| 2 | 2026-12-04 | Build Roommah in Go, not PHP | Team preference. Go is fast enough for a database-bound booking app, quick to learn, builds in seconds, and is easier to hire for than Rust |
+| 3 | 2026-12-04 | Use Laravel for Go (beta, `go.laravel.com` v0.2.0) | The same conventions the team knows from Laravel PHP, plus Inertia support so Estatell's React pages can be reused. It sits on `net/http`, so plain Go is the fallback if the beta stalls |
+| 4 | 2026-12-04 | Not Rust (including Laravel Rust) | Rust pays off for CPU-bound work. Roommah waits on Postgres and OTA APIs. Rust would slow feature work for speed nobody would notice. One hot service can move to Rust later if needed |
+| 5 | 2026-12-04 | Port features, not code | Estatell is PHP. Its docs and tests are the spec; Roommah code is written fresh in Go |
+| 6 | 2026-12-04 | Start with a 1–2 week spike (listing → booking → payment) before the full build | Proves the beta framework can carry the product. See [roadmap.md](roadmap.md) phase 0 |
+| 7 | 2026-12-04 | UI: shadcn/ui (Nova on Base UI) + coss ui + `motion` | Same base as Estatell, so components port. coss ui adds more polished components on the same API. A different kit would mean rewriting every page |
+| 8 | 2026-12-04 | Own brand, separate from Estatell. Default colour theme Orchid, plus Horizon, Tangerine, Peach, Ponk and Absinthe | Roommah is sold as its own product. 16 other palettes were rejected; reasons are in [DESIGN.md](../DESIGN.md#1-themes) |
+| 9 | 2026-12-04 | Light, dark and system mode for everyone | Requested by the user |
+| 10 | 2026-12-04 | Size limits enforced by `scripts/sizecheck` (Go file 400, function 70, TS file 300 lines hard) | Stop god files and god functions early. The limits match Estatell Keyport's Go standard |
+
+## Open
+
+Decisions still waiting for the user. Move each one to the table when it is made.
+
+- Which **Decide** features in [features.md](features.md) are in scope.
+- Which old system Roommah customers move from (decides whether the wastays import is needed).
+- Domain terms: "unit" and "unit type" instead of room and room type.
+- Fonts (draft: Geist).
+- The staff app's main areas (navigation).
+- Whether Roommah shares any data or login with Estatell.
+- Free Stay rule for owner statements (still open in Estatell too).

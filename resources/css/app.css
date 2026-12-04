@@ -1,0 +1,283 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@source '../js';
+
+@source not '../../storage';
+
+@source inline("flex items-center justify-between gap-1 rounded-md border border-gray-200 border-gray-300 border-gray-900 bg-gray-900 hover:bg-gray-50 px-3 py-1.5 text-sm text-white text-gray-400 text-gray-700");
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-info: var(--info);
+    --color-info-foreground: var(--info-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-category-1: var(--category-1);
+    --color-category-1-foreground: var(--category-1-foreground);
+    --color-category-2: var(--category-2);
+    --color-category-2-foreground: var(--category-2-foreground);
+    --color-category-3: var(--category-3);
+    --color-category-3-foreground: var(--category-3-foreground);
+    --color-category-4: var(--category-4);
+    --color-category-4-foreground: var(--category-4-foreground);
+    --color-category-5: var(--category-5);
+    --color-category-5-foreground: var(--category-5-foreground);
+    --color-category-6: var(--category-6);
+    --color-category-6-foreground: var(--category-6-foreground);
+    --color-category-7: var(--category-7);
+    --color-category-7-foreground: var(--category-7-foreground);
+    --color-category-8: var(--category-8);
+    --color-category-8-foreground: var(--category-8-foreground);
+    --color-category-9: var(--category-9);
+    --color-category-9-foreground: var(--category-9-foreground);
+    --color-category-10: var(--category-10);
+    --color-category-10-foreground: var(--category-10-foreground);
+    --color-category-11: var(--category-11);
+    --color-category-11-foreground: var(--category-11-foreground);
+    --color-category-12: var(--category-12);
+    --color-category-12-foreground: var(--category-12-foreground);
+}
+
+/*
+ * Neutrals and status colours are the same for every colour theme. Only the accent block at the end of each theme
+ * changes. Orchid is the default theme, so its accent lives here. See DESIGN.md section 1.
+ */
+:root {
+    --radius: 0.625rem;
+
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.17 0.012 300);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.17 0.012 300);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.17 0.012 300);
+    --secondary: oklch(0.967 0.004 300);
+    --secondary-foreground: oklch(0.21 0.012 300);
+    --muted: oklch(0.967 0.004 300);
+    --muted-foreground: oklch(0.53 0.016 300);
+    --accent: oklch(0.955 0.008 300);
+    --accent-foreground: oklch(0.21 0.012 300);
+    --border: oklch(0.92 0.006 300);
+    --input: oklch(0.92 0.006 300);
+
+    --destructive: oklch(0.577 0.245 27.325);
+    /* Red text on light surfaces (coss ui and estatell use it this way). Solid destructive buttons use white text. */
+    --destructive-foreground: oklch(0.577 0.245 27.325);
+    --success: oklch(0.532 0.157 145);
+    --success-foreground: oklch(0.985 0.02 145);
+    --warning: oklch(0.666 0.179 58.318);
+    --warning-foreground: oklch(0.279 0.077 45.635);
+    --info: oklch(0.546 0.2 255);
+    --info-foreground: oklch(0.97 0.014 254.604);
+
+    --chart-1: oklch(0.55 0.15 300);
+    --chart-2: oklch(0.6 0.13 230);
+    --chart-3: oklch(0.7 0.15 70);
+    --chart-4: oklch(0.6 0.14 160);
+    --chart-5: oklch(0.6 0.18 20);
+
+    --sidebar: oklch(0.985 0.003 300);
+    --sidebar-foreground: oklch(0.17 0.012 300);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: oklch(0.955 0.008 300);
+    --sidebar-accent-foreground: oklch(0.21 0.012 300);
+    --sidebar-border: oklch(0.92 0.006 300);
+    --sidebar-ring: var(--ring);
+
+    /* Category fills: tell items apart by position. Never status. Same in light and dark (from estatell). */
+    --category-1: oklch(0.53 0.12 160);
+    --category-1-foreground: oklch(1 0 0);
+    --category-2: oklch(0.55 0.19 258);
+    --category-2-foreground: oklch(1 0 0);
+    --category-3: oklch(0.86 0.17 92);
+    --category-3-foreground: oklch(0.18 0.01 300);
+    --category-4: oklch(0.57 0.24 335);
+    --category-4-foreground: oklch(1 0 0);
+    --category-5: oklch(0.8 0.12 228);
+    --category-5-foreground: oklch(0.18 0.01 300);
+    --category-6: oklch(0.56 0.21 25);
+    --category-6-foreground: oklch(1 0 0);
+    --category-7: oklch(0.8 0.2 140);
+    --category-7-foreground: oklch(0.18 0.01 300);
+    --category-8: oklch(0.54 0.21 298);
+    --category-8-foreground: oklch(1 0 0);
+    --category-9: oklch(0.7 0.19 45);
+    --category-9-foreground: oklch(0.18 0.01 300);
+    --category-10: oklch(0.4 0.13 265);
+    --category-10-foreground: oklch(1 0 0);
+    --category-11: oklch(0.86 0.08 355);
+    --category-11-foreground: oklch(0.18 0.01 300);
+    --category-12: oklch(0.5 0.08 55);
+    --category-12-foreground: oklch(1 0 0);
+
+    /* Orchid accent (default theme). */
+    --primary: #704495;
+    --primary-foreground: #ffffff;
+    --ring: #704495;
+    --gradient: linear-gradient(180deg, #704495, #fe2785, #fe687d, #cfd1dd);
+}
+
+.dark {
+    --background: #0f0d14;
+    --foreground: oklch(0.97 0.004 300);
+    --card: oklch(0.21 0.012 300);
+    --card-foreground: oklch(0.97 0.004 300);
+    --popover: oklch(0.21 0.012 300);
+    --popover-foreground: oklch(0.97 0.004 300);
+    --secondary: oklch(0.27 0.012 300);
+    --secondary-foreground: oklch(0.97 0.004 300);
+    --muted: oklch(0.27 0.012 300);
+    --muted-foreground: oklch(0.71 0.016 300);
+    --accent: oklch(0.27 0.012 300);
+    --accent-foreground: oklch(0.97 0.004 300);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+
+    /* Solid destructive buttons keep white text, so this stays dark enough for 4.5:1 (#dc2626 is 4.83:1). */
+    --destructive: #dc2626;
+    --destructive-foreground: oklch(0.704 0.191 22.216);
+    --success: oklch(0.72 0.17 145);
+    --success-foreground: oklch(0.2 0.04 145);
+    --warning: oklch(0.77 0.16 70);
+    --warning-foreground: oklch(0.25 0.06 50);
+    --info: oklch(0.7 0.15 250);
+    --info-foreground: oklch(0.2 0.05 255);
+
+    --sidebar: oklch(0.19 0.012 300);
+    --sidebar-foreground: oklch(0.97 0.004 300);
+    --sidebar-accent: oklch(0.27 0.012 300);
+    --sidebar-accent-foreground: oklch(0.97 0.004 300);
+    --sidebar-border: oklch(1 0 0 / 10%);
+
+    /* Orchid accent (default theme). */
+    --primary: #a387bb;
+    --primary-foreground: #0f0d14;
+    --ring: #a387bb;
+}
+
+/*
+ * Colour themes. Each sets the accent only. Light accents meet 4.5:1 with white text; dark accents meet 6:1 on the
+ * dark background and take dark text. Re-check contrast before changing a value.
+ */
+:root[data-theme='horizon'] {
+    --primary: #287bba;
+    --primary-foreground: #ffffff;
+    --ring: #287bba;
+    --gradient: linear-gradient(180deg, #0a0d14, #0c3a78, #2f8fd8, #efc794);
+}
+.dark[data-theme='horizon'] {
+    --primary: #3b96da;
+    --primary-foreground: #0f0d14;
+    --ring: #3b96da;
+}
+
+:root[data-theme='tangerine'] {
+    --primary: #c94d01;
+    --primary-foreground: #ffffff;
+    --ring: #c94d01;
+    --gradient: linear-gradient(180deg, #fe4801, #fb6001, #fdae01, #fedb91);
+}
+.dark[data-theme='tangerine'] {
+    --primary: #fb6001;
+    --primary-foreground: #0f0d14;
+    --ring: #fb6001;
+}
+
+:root[data-theme='peach'] {
+    --primary: #876f76;
+    --primary-foreground: #ffffff;
+    --ring: #876f76;
+    --gradient: linear-gradient(180deg, #9d8189, #f4acb7, #ffcad4, #ffe5d9);
+}
+.dark[data-theme='peach'] {
+    --primary: #a38990;
+    --primary-foreground: #0f0d14;
+    --ring: #a38990;
+}
+
+:root[data-theme='ponk'] {
+    --primary: #d4147a;
+    --primary-foreground: #ffffff;
+    --ring: #d4147a;
+    --gradient: linear-gradient(180deg, #3b0a2e, #d4147a, #ff6ec7, #ffe6f4);
+}
+.dark[data-theme='ponk'] {
+    --primary: #e364a7;
+    --primary-foreground: #0f0d14;
+    --ring: #e364a7;
+}
+
+:root[data-theme='absinthe'] {
+    --primary: #1a7a3a;
+    --primary-foreground: #ffffff;
+    --ring: #1a7a3a;
+    --gradient: linear-gradient(180deg, #024516, #06d4cb, #d1e77d, #f6cce9);
+}
+.dark[data-theme='absinthe'] {
+    --primary: #5a9f71;
+    --primary-foreground: #0f0d14;
+    --ring: #5a9f71;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}

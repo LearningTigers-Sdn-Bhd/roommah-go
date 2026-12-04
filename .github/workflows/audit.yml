@@ -1,0 +1,63 @@
+name: audit
+
+# Checks dependencies for known vulnerabilities. Runs daily as well, because new advisories appear without a code change.
+
+on:
+    push:
+        branches:
+            - main
+    pull_request:
+    schedule:
+        # 09:00 Malaysia time.
+        - cron: '0 1 * * *'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    audit:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+
+            - name: Setup Node
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: '24'
+
+            - name: Go vulnerabilities (govulncheck)
+              run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+            # Fails on any high or critical advisory except those in IGNORED_ADVISORIES. Keep that list short, with a reason
+            # and the condition to remove each one.
+            # - GHSA-46jr-4wx8-v453, GHSA-f897-62hf-6gxq, GHSA-jm63-cq47-j5jp (@modelcontextprotocol/server, pulled in by
+            #   vgpu): vgpu only draws the scaffold welcome page's WebGPU terrain in the browser; the app never runs an MCP
+            #   server. Remove when the welcome page and vgpu are replaced, or when vgpu ships a fixed version.
+            - name: npm audit (production, high and above)
+              if: ${{ !cancelled() }}
+              env:
+                  IGNORED_ADVISORIES: GHSA-46jr-4wx8-v453 GHSA-f897-62hf-6gxq GHSA-jm63-cq47-j5jp
+              run: |
+                  npm audit --omit=dev --json > npm-audit.json || true
+                  jq -r --arg ignored "$IGNORED_ADVISORIES" '
+                    ($ignored | split(" ")) as $skip
+                    | [.vulnerabilities[].via[] | objects
+                       | select(.severity == "high" or .severity == "critical")
+                       | select((.url | split("/") | last) as $id | $skip | index($id) | not)
+                       | "\(.severity) \(.name): \(.title) \(.url)"]
+                    | unique | .[]' npm-audit.json > npm-audit-failures.txt
+                  if [ -s npm-audit-failures.txt ]; then
+                    cat npm-audit-failures.txt
+                    exit 1
+                  fi
+                  echo "No high or critical npm advisories (ignored: $IGNORED_ADVISORIES)."

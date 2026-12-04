@@ -1,0 +1,171 @@
+# Roommah
+
+Roommah is a property management system for short-term rentals in Malaysia and Southeast Asia: Airbnb hosts, homestays, serviced apartments, vacation rentals and the management companies that run units for owners. It is the short-term-rental sibling of [Estatell](../estatell/estatell), which stays the product for hotels, hostels and resorts.
+
+It is a full-stack Laravel for Go application with an Inertia + React + TypeScript + Tailwind frontend.
+
+## Read first (token-lean)
+
+Read only what the task needs.
+
+| Task | Read |
+| --- | --- |
+| Any change | This file, then the skill under `.agents/skills/` for the area |
+| UI work | `DESIGN.md` |
+| Background, rules, what to avoid | `docs/overview.md` |
+| Is a feature in scope, and where is its Estatell reference | `docs/features.md` |
+| What to build next | `docs/roadmap.md` |
+| Build a feature | Its spec in `docs/specs/` (start from `docs/specs/_template.md`) |
+
+If the docs and the code disagree, stop and ask the user. Do not silently follow either.
+
+## Porting from Estatell
+
+Roommah ports **features, not code**. Estatell is PHP. Roommah is Go.
+
+- Estatell is the reference for behaviour, money rules and edge cases. Its feature docs live in `../estatell/estatell/docs/{NN-module}/`. Its tests in `../estatell/estatell/tests/` show the expected results.
+- Before you build a feature, write or update its spec in `docs/specs/`. List the Estatell docs and tests it comes from.
+- Port each money rule (tax, fees, owner shares, refunds, commissions) with a Go test that uses the same numbers as the Estatell test.
+- The React pages in `../estatell/estatell/resources/js/` are the same language. You may copy and adapt them, but match Roommah's Inertia v3 setup and design rules.
+- Do not copy Estatell's PHP structure (Actions/Services classes). Follow Laravel for Go conventions below.
+- Do not change Estatell from this repo. If Estatell has a bug, tell the user.
+
+## Architecture rules
+
+These rules carry over from Estatell. They are product rules, not framework rules.
+
+- **Every domain query is scoped by property.** Staff URLs carry the property code. Prefer `404` over `403` across properties.
+- **The ledger is immutable.** Folio lines, payments and owner-statement entries are never edited or deleted. Corrections are reversal lines.
+- **Postings are idempotent.** Every automatic posting (nightly charges, channel bookings, payment webhooks) has a unique idempotency key stored in a real column.
+- **Closed periods are immutable.** A closed business date or an issued owner statement does not change.
+- **Money uses `numeric.Decimal`**, never `float64`. A property has one currency; do not store currency per row.
+- **The server decides** prices, availability, tax and balances. The browser only displays them.
+- **Statuses are typed enums** with labels and allowed transitions. No free-text statuses.
+- **Store data once.** No copied guest fields, no copied room-number strings, no stored derived totals (calculate balances from the ledger).
+- **jsonb only for:** raw payment gateway payloads, raw channel booking revisions, audit diffs, frozen snapshots on issued documents, and raw AI provider messages.
+- **Never store third-party passwords** (OTA extranet logins). Use API keys or OAuth tokens, encrypted.
+- **Settings items are never deleted** once records point at them. Turn them off instead.
+- **Guest-facing errors are specific.** Name the problem and the next step (for example "This booking is already checked in. Your door PIN is 4821."). Never a generic "please see the front desk".
+
+## Size limits (no god files, no god functions)
+
+| Thing | Soft limit | Hard limit | If you hit it |
+| --- | --- | --- | --- |
+| Go file (not a test) | 250 lines | 400 lines | Split by responsibility into sibling files, or a sub-package if the pieces have their own API |
+| Go test file | 400 lines | 700 lines | Split by behaviour (`booking_create_test.go`, `booking_cancel_test.go`) |
+| Go function | 40 lines | 70 lines | Extract named steps |
+| TypeScript or TSX file | 200 lines | 300 lines | Split into components in `components/pms/{feature}/` |
+| Handler package | 7 CRUD actions | — | Add a sub-resource package, not a custom verb |
+
+- `npm run check:size` (`go run ./scripts/sizecheck`) fails on a hard limit and warns on a soft one. CI runs it.
+- A real exception needs a `// why: <reason>` comment: on the line above the function, or in the first 5 lines of the file. Say so in your report.
+- `resources/js/components/ui/` is exempt. Those files come from shadcn and coss ui, and you update them with the CLI, not by hand.
+- One model, one enum set, one policy per file. No `utils.go` or `helpers.ts` dumping grounds: name files by what they do.
+
+## Decisions that need the user
+
+Ask before you:
+
+- Add, remove or upgrade a Go module or npm package.
+- Create a new top-level folder.
+- Change a decision recorded in `docs/`.
+- Mark a feature in `docs/features.md` as in or out of scope.
+- Do anything destructive (delete data, drop tables, remove files you did not create).
+
+## Definition of done
+
+1. Tests for the changed behaviour pass: `go test ./...`.
+2. `go vet ./...` and `gofmt -l .` are clean, and `npm run check:size` passes.
+3. `npm run types:check` and `npm run check` pass. Run `npm run build` after frontend changes.
+4. The matching spec in `docs/specs/` and the row in `docs/features.md` are updated in the same change.
+5. Run all checks locally before you push. CI must not go red after a push.
+
+## Commits
+
+Every commit follows [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). Always, for every agent and every person.
+
+```
+<type>(<scope>): <summary>
+
+<body: what changed and why, wrapped at 72 characters>
+
+<footer: BREAKING CHANGE:, Refs:, Co-Authored-By:>
+```
+
+| Type | Use for |
+| --- | --- |
+| `feat` | A new feature for users |
+| `fix` | A bug fix |
+| `refactor` | A code change that neither fixes a bug nor adds a feature |
+| `perf` | A performance improvement |
+| `test` | Adding or fixing tests only |
+| `docs` | Documentation only |
+| `style` | Formatting only, no code change |
+| `build` | Dependencies, build tooling, `go.mod`, `package.json` |
+| `ci` | CI workflows |
+| `chore` | Other maintenance (repo setup, config) |
+| `revert` | Reverting an earlier commit |
+
+Rules:
+
+- **Summary:** imperative mood, lower case, no full stop, 72 characters or fewer. `feat(reservations): add group bookings`, not `Added group bookings.`
+- **Scope:** the module or area in kebab case, matching `docs/features.md` where it can: `units`, `rates`, `reservations`, `folio`, `channels`, `owner-statements`, `ui`, `ci`, `deps`. Leave it out only when the change has no single area.
+- **Body:** say what changed and why, not how. Required for anything bigger than a one-line change.
+- **Breaking change:** add `!` after the type or scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer that says what callers must change.
+- **One logical change per commit.** Do not mix a feature with an unrelated refactor or formatting.
+- Commit only after the [definition of done](#definition-of-done) checks pass.
+- Never commit `.env`, keys, tokens or customer data.
+- Commit or push only when the user asks.
+
+## Writing style (docs and messages)
+
+- Plain English, short sentences, active voice.
+- Tables for comparisons, lists for steps. No filler.
+- When reporting work: what was done, what was verified (with the command), and what is still open.
+
+# Laravel for Go
+
+## Project Layout
+
+- `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
+- `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
+- `handlers/` — Request handler packages organized by resource.
+- `models/` — Database models (and `CurrentUser`).
+- `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
+- `commands/` — Console commands and scheduled tasks.
+- `jobs/` — Queued jobs.
+- `events/` & `listeners/` — Application events and listeners.
+- `database/` — Migrations, seeders, and factories.
+- `resources/js/pages/` — Inertia React page components.
+- `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
+
+## Commands
+
+- Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
+- Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
+- Vet Go: `go vet ./...`
+- Format Go: `gofmt -w .`
+- Typecheck frontend: `npm run types:check`
+- Lint/format frontend: `npm run check` / `npm run check:fix`
+- Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
+
+## Conventions
+
+- Check the installed framework docs first. Never guess Laravel for Go APIs from Laravel PHP or other Go frameworks—use the `writing-laravel-go-apps` skill to locate and read the exact Markdown docs for the installed `go.laravel.com` version.
+- Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's authorization policy alongside the model (or in `policies/` if the project uses one), and group small sets of events or listeners together rather than splitting every type into its own file.
+- Keep handlers lean and resource-oriented, using standard CRUD actions (`Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler package rather than adding custom verb functions to an existing resource.
+- Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
+- Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
+
+## Skills
+
+Load the relevant skill under `.agents/skills/` when working on these areas:
+
+- `writing-laravel-go-apps` — Locating version-matched framework docs, application structure, resource handlers, action functions, and Go style.
+- `database-and-models` — Models, queries, relationships, forward-only migrations, schema builder, and factories.
+- `validation-and-input` — Typed request bodies (`r.Validate`), query structs (`r.Query`), `validation.For` rules, and custom rules.
+- `auth-and-authorization` — Session/request authentication, `models.CurrentUser`, `auth.Ability` policies, and permission checks.
+- `queues-and-workflows` — Queued jobs, durable workflows, events, listeners, and scheduled tasks.
+- `testing-laravel-go-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
+- `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
+- `upgrading-laravel-go` — Upgrading `go.laravel.com` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
