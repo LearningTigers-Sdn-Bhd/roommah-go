@@ -1,5 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
-import { Building2, CalendarDays, LogOut } from 'lucide-react';
+import { Building2, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -16,17 +16,19 @@ export function AppLayout({ title, actions, children }: { title: string; actions
     const auth = page.props.auth;
     const flashToast = typeof page.flash?.toast === 'string' ? page.flash.toast : null;
     const prop = auth?.property ?? null;
+    const navItems = auth?.nav ?? [];
+    const currentPath = page.url.split('?')[0];
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
             <header className="border-b bg-card text-card-foreground">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
-                    <div className="flex items-center gap-4">
+                    <div className="flex min-w-0 items-center gap-4">
                         <Link
-                            href={prop ? `/p/${prop.code}/stays` : '/'}
-                            className="flex items-center gap-2 font-semibold tracking-tight"
+                            href={prop ? `/p/${prop.code}` : '/'}
+                            className="flex shrink-0 items-center gap-2 font-semibold tracking-tight"
                         >
-                            <Building2 className="size-4 text-primary" />
+                            <Building2 className="size-4 text-primary" aria-hidden="true" />
                             <span>{prop ? prop.name : 'Roommah'}</span>
                             {prop && (
                                 <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
@@ -34,21 +36,30 @@ export function AppLayout({ title, actions, children }: { title: string; actions
                                 </span>
                             )}
                         </Link>
-                        {prop && (
-                            <nav className="flex items-center gap-1">
-                                <Link
-                                    href={`/p/${prop.code}/stays`}
-                                    className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                                >
-                                    <CalendarDays className="size-4" />
-                                    Stays
-                                </Link>
+                        {prop && navItems.length > 0 && (
+                            <nav aria-label="Property navigation" className="flex items-center gap-1 overflow-x-auto">
+                                {navItems.map((item) => {
+                                    const active = currentPath === item.href || currentPath.startsWith(item.href + '/');
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={buttonVariants({
+                                                size: 'sm',
+                                                variant: active ? 'secondary' : 'ghost',
+                                            })}
+                                        >
+                                            {item.label}
+                                        </Link>
+                                    );
+                                })}
                             </nav>
                         )}
                     </div>
-                    <div className="flex items-center gap-3 text-sm">
+                    <div className="flex shrink-0 items-center gap-3 text-sm">
                         {prop && (
-                            <span className="hidden text-muted-foreground tabular-nums sm:inline">
+                            <span className="hidden text-muted-foreground tabular-nums lg:inline">
                                 Business date: {prop.businessDate}
                             </span>
                         )}
@@ -56,7 +67,7 @@ export function AppLayout({ title, actions, children }: { title: string; actions
                             <Form action="/logout" method="post">
                                 {({ processing }) => (
                                     <Button type="submit" variant="outline" size="sm" loading={processing}>
-                                        <LogOut className="size-3.5" />
+                                        <LogOut className="size-3.5" aria-hidden="true" />
                                         Sign out
                                     </Button>
                                 )}

@@ -59,6 +59,10 @@ func FreeUnits(ctx context.Context, propertyID, unitTypeID int64, arrival, depar
 }
 
 func IsUnitFree(ctx context.Context, propertyID, unitID int64, arrival, departure date.Date) (bool, error) {
+	return IsUnitFreeExcludingStay(ctx, propertyID, unitID, 0, arrival, departure)
+}
+
+func IsUnitFreeExcludingStay(ctx context.Context, propertyID, unitID, excludeStayID int64, arrival, departure date.Date) (bool, error) {
 	if !departure.After(arrival) {
 		return false, nil
 	}
@@ -69,10 +73,11 @@ func IsUnitFree(ctx context.Context, propertyID, unitID int64, arrival, departur
 		join stays s on s.id = sn.stay_id
 		where s.property_id = ?
 			and sn.unit_id = ?
+			and s.id <> ?
 			and sn.date >= ?
 			and sn.date < ?
 			and s.status in ('confirmed', 'checked_in', 'checked_out')
-	`, propertyID, unitID, arrival, departure)
+	`, propertyID, unitID, excludeStayID, arrival, departure)
 	if err != nil {
 		return false, fmt.Errorf("check unit availability: %w", err)
 	}

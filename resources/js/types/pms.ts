@@ -11,6 +11,11 @@ export type EnumOption = {
     label: string;
 };
 
+export type NavItem = {
+    label: string;
+    href: string;
+};
+
 export type AuthShared = {
     user: {
         id: number;
@@ -23,6 +28,7 @@ export type AuthShared = {
         currency: string;
         businessDate: string;
     } | null;
+    nav?: NavItem[];
 };
 
 export type UnitSummary = {

@@ -34,6 +34,14 @@ const (
 	PermPaymentRefundOtherMethod Permission = "payment.refund-other-method"
 	PermNightAuditRun            Permission = "night-audit.run"
 	PermNightAuditForce          Permission = "night-audit.force"
+	PermCleaningView             Permission = "cleaning.view"
+	PermCleaningUpdate           Permission = "cleaning.update"
+	PermCleaningAssign           Permission = "cleaning.assign"
+	PermCleaningInspect          Permission = "cleaning.inspect"
+	PermNotificationsView        Permission = "notifications.view"
+	PermRegistrationCardView     Permission = "registration-card.view"
+	PermRegistrationCardSendLink Permission = "registration-card.send-link"
+	PermRegistrationCardVoid     Permission = "registration-card.void"
 )
 
 func AllPermissions() []Permission {
@@ -46,6 +54,9 @@ func AllPermissions() []Permission {
 		PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
 		PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 		PermNightAuditRun, PermNightAuditForce,
+		PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
+		PermNotificationsView,
+		PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 	}
 }
 
@@ -103,6 +114,9 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 			PermNightAuditRun, PermNightAuditForce,
+			PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
+			PermNotificationsView,
+			PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 		}
 	case RoleOperations:
 		return []Permission{
@@ -111,14 +125,18 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermReservationsView, PermReservationsManage,
 			PermFolioPostCharge, PermFolioClose, PermFolioPrintVoucher,
 			PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
+			PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
+			PermNotificationsView,
+			PermRegistrationCardView, PermRegistrationCardSendLink,
 		}
 	case RoleCleaning:
-		return []Permission{PermUnitsView}
+		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView}
 	case RoleFinance:
 		return []Permission{
 			PermGuestsView, PermReservationsView, PermReservationsChangePrice,
 			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
+			PermNotificationsView,
 		}
 	default:
 		return nil

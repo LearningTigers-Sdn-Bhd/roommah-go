@@ -103,8 +103,15 @@ func Index(r *web.Request) *web.Response {
 	})
 }
 
+type CreateQuery struct {
+	UnitID    int64  `json:"unit_id"`
+	Arrival   string `json:"arrival"`
+	Departure string `json:"departure"`
+}
+
 func Create(r *web.Request) *web.Response {
 	prop := appmiddleware.CurrentProperty(r)
+	q, _ := r.Query[CreateQuery]()
 
 	unitTypes, err := model.Query[models.UnitType]().
 		WhereEq("property_id", prop.ID).
@@ -133,14 +140,40 @@ func Create(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	arrival := prop.BusinessDate
+	if q.Arrival != "" {
+		if parsed, err := date.Parse(q.Arrival); err == nil && !parsed.Before(prop.BusinessDate) {
+			arrival = parsed
+		}
+	}
+	departure := arrival.AddDays(2)
+	if q.Departure != "" {
+		if parsed, err := date.Parse(q.Departure); err == nil && parsed.After(arrival) {
+			departure = parsed
+		}
+	}
+	var prefillUnitID *int64
+	var prefillUnitTypeID *int64
+	if q.UnitID > 0 {
+		for _, u := range units {
+			if u.ID == q.UnitID {
+				prefillUnitID = new(u.ID)
+				prefillUnitTypeID = new(u.UnitTypeID)
+				break
+			}
+		}
+	}
+
 	return inertia.Render("Stays/Create", inertia.Props{
 		"unitTypes": unitTypes,
 		"units":     units,
 		"ratePlans": ratePlans,
 		"defaults": map[string]any{
-			"arrivalDate":   prop.BusinessDate.String(),
-			"departureDate": prop.BusinessDate.AddDays(2).String(),
+			"arrivalDate":   arrival.String(),
+			"departureDate": departure.String(),
 			"adults":        2,
+			"unitId":        prefillUnitID,
+			"unitTypeId":    prefillUnitTypeID,
 		},
 		"storeUrl": "/p/" + prop.Code + "/stays",
 		"indexUrl": "/p/" + prop.Code + "/stays",

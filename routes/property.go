@@ -7,9 +7,11 @@ import (
 	"app/actions"
 	"app/handlers/availability"
 	"app/handlers/bookingsources"
+	"app/handlers/calendar"
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
 	"app/handlers/curlecorders"
+	"app/handlers/dashboard"
 	"app/handlers/foliocharges"
 	"app/handlers/folioclosures"
 	"app/handlers/folioinvoices"
@@ -27,6 +29,7 @@ import (
 	"app/handlers/nightaudits"
 	"app/handlers/nightcharges"
 	"app/handlers/nightprices"
+	"app/handlers/operations"
 	"app/handlers/paymentmethods"
 	"app/handlers/paymentrefunds"
 	"app/handlers/payments"
@@ -47,6 +50,8 @@ import (
 	"app/handlers/stays"
 	"app/handlers/staystatuses"
 	"app/handlers/staysummaries"
+	"app/handlers/staytimelinepreviews"
+	"app/handlers/staytimelines"
 	"app/handlers/taxes"
 	"app/handlers/unitarchives"
 	"app/handlers/unitblockcompletions"
@@ -152,6 +157,11 @@ func registerUnitRoutes(route *routing.Router) {
 }
 
 func registerOperationsRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermReservationsView)).Group(func(route *routing.Router) {
+		route.Get("/dashboard", dashboard.Show).Name("dashboard.show")
+		route.Get("/calendar", calendar.Index).Name("calendar.index")
+		route.Get("/operations", operations.Index).Name("operations.index")
+	})
 	route.Middleware(can(models.PermNightAuditRun)).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
 	route.Middleware(can(models.PermNightAuditRun)).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
@@ -162,6 +172,8 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/guests", stayguests.Update).Name("stays.guests.update")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/remarks", stayremarks.Update).Name("stays.remarks.update")
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
+	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
+	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
 	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
 	route.Middleware(can(models.PermFolioPrintVoucher)).Get("/stays/{stay}/invoice", folioinvoices.Show).Name("stays.invoice")

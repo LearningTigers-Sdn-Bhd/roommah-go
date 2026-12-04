@@ -72,13 +72,18 @@ type authPropertyProp struct {
 	BusinessDate string `json:"businessDate"`
 }
 
+type navItemProp struct {
+	Label string `json:"label"`
+	Href  string `json:"href"`
+}
+
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{
 		"name":             config.From(r).App.Name,
 		"status":           r.Session().Get("status"),
 		"toast":            r.Session().Get("toast"),
 		"supportTwoFactor": nil,
-		"auth":             map[string]any{"user": nil, "property": nil},
+		"auth":             map[string]any{"user": nil, "property": nil, "nav": []navItemProp{}},
 	}
 
 	user := models.CurrentUser(r)
@@ -98,10 +103,12 @@ func share(r *web.Request) (inertia.Props, error) {
 			IsAdmin: user.IsAdmin,
 		},
 		"property": nil,
+		"nav":      []navItemProp{},
 	}
 
 	if prop := appmiddleware.CurrentProperty(r); prop != nil {
 		authData["property"] = propToShared(prop)
+		authData["nav"] = buildPropertyNav(r, prop.Code)
 	} else if user.PropertyID != nil {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
 			authData["property"] = propToShared(&prop)
@@ -110,6 +117,35 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	props["auth"] = authData
 	return props, nil
+}
+
+func buildPropertyNav(r *web.Request, code string) []navItemProp {
+	base := "/p/" + code
+	var items []navItemProp
+	if appmiddleware.HasPermission(r, models.PermReservationsView) {
+		items = append(items,
+			navItemProp{Label: "Dashboard", Href: base + "/dashboard"},
+			navItemProp{Label: "Calendar", Href: base + "/calendar"},
+			navItemProp{Label: "Operations", Href: base + "/operations"},
+			navItemProp{Label: "Stays", Href: base + "/stays"},
+		)
+	}
+	if appmiddleware.HasPermission(r, models.PermUnitsView) {
+		items = append(items, navItemProp{Label: "Units", Href: base + "/units"})
+	}
+	if appmiddleware.HasPermission(r, models.PermGuestsView) {
+		items = append(items, navItemProp{Label: "Guests", Href: base + "/guests"})
+	}
+	if appmiddleware.HasPermission(r, models.PermRatesView) {
+		items = append(items, navItemProp{Label: "Rates", Href: base + "/rates/calendar"})
+	}
+	if appmiddleware.HasPermission(r, models.PermNightAuditRun) {
+		items = append(items, navItemProp{Label: "Night audit", Href: base + "/night-audit"})
+	}
+	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
+		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
+	}
+	return items
 }
 
 func propToShared(prop *models.Property) authPropertyProp {
