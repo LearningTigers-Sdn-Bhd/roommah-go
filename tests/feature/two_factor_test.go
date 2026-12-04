@@ -43,7 +43,7 @@ func enableAndConfirmTwoFactor(t *testing.T, client *laraveltest.Client, user *m
 func TestTwoFactorEnableRequiresPasswordAndStaysInactiveUntilConfirmed(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, user)
 
 	// Wrong password cannot start 2FA setup.
@@ -91,7 +91,7 @@ func TestTwoFactorEnableRequiresPasswordAndStaysInactiveUntilConfirmed(t *testin
 func TestTwoFactorConfirmActivatesAndShowsRecoveryCodesOnce(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, user)
 
 	setup, err := actions.BeginTwoFactorSetup(client.Context(), &user)
@@ -138,7 +138,7 @@ func TestTwoFactorLoginChallengeSkewWrongCodeAndReplayProtection(t *testing.T) {
 	client := tests.New(t)
 	client.Freeze()
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 
 	// Guest without pending challenge is sent back to login.
 	client.Get("/two-factor-challenge").AssertRedirect("/login")
@@ -193,7 +193,7 @@ func TestTwoFactorLoginChallengeSkewWrongCodeAndReplayProtection(t *testing.T) {
 func TestTwoFactorRecoveryCodeWorksOnceAndRegenerates(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 
 	_, recoveryCodes := enableAndConfirmTwoFactor(t, client, &user)
 	if len(recoveryCodes) != 8 {
@@ -242,7 +242,7 @@ func TestTwoFactorRecoveryCodeWorksOnceAndRegenerates(t *testing.T) {
 func TestTwoFactorChallengeRateLimitAndDisableRequiresPassword(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, user)
 
 	enableAndConfirmTwoFactor(t, client, &user)

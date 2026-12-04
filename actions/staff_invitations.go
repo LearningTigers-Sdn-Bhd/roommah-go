@@ -145,6 +145,9 @@ func findAssignableRole(ctx context.Context, propertyID, roleID int64, actorIsOw
 	if role.IsOwner() && !actorIsOwner {
 		return models.Role{}, ErrOnlyOwnerAssignsOwner
 	}
+	if err := ensureActorHoldsRole(ctx, actorIsOwner, role); err != nil {
+		return models.Role{}, err
+	}
 
 	return role, nil
 }

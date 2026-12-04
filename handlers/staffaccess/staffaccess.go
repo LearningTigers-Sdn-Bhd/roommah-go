@@ -41,7 +41,7 @@ func Store(r *web.Request) *web.Response {
 		switch {
 		case errors.Is(err, actions.ErrNotInSamePropertyGroup), errors.Is(err, actions.ErrAlreadyPropertyMember):
 			return web.Invalid("user_id", err.Error())
-		case errors.Is(err, actions.ErrRoleNotFound), errors.Is(err, actions.ErrOnlyOwnerAssignsOwner):
+		case errors.Is(err, actions.ErrRoleNotFound), errors.Is(err, actions.ErrOnlyOwnerAssignsOwner), errors.Is(err, actions.ErrRoleExceedsActor):
 			return web.Invalid("role_id", err.Error())
 		default:
 			return web.Fail(err)

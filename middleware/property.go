@@ -71,21 +71,11 @@ func resolvePropertyAccess(ctx context.Context, prop *models.Property, user *mod
 		perms, err := loadRolePermissions(ctx, membership.Role)
 		return perms, membership.Role, true, err
 	}
-	if !db.IsNotFound(err) {
-		return nil, nil, false, err
+	if db.IsNotFound(err) {
+		return nil, nil, false, nil
 	}
 
-	// Home-property fallback for users created before explicit memberships exist.
-	if user.PropertyID != nil && *user.PropertyID == prop.ID {
-		perms := map[models.Permission]bool{}
-		for _, p := range models.AllPermissions() {
-			perms[p] = true
-		}
-		owner := models.RoleOwner
-		return perms, &models.Role{PropertyID: prop.ID, Name: "Owner", DefaultRole: &owner}, true, nil
-	}
-
-	return nil, nil, false, nil
+	return nil, nil, false, err
 }
 
 func loadRolePermissions(ctx context.Context, role *models.Role) (map[models.Permission]bool, error) {

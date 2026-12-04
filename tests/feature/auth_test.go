@@ -17,7 +17,7 @@ func TestLoginPageRendersForGuests(t *testing.T) {
 func TestStaffCanLogInAndLogOut(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, user)
 
 	client.Post("/login", url.Values{
@@ -49,7 +49,7 @@ func TestCrossPropertyAccessReturnsNotFound(t *testing.T) {
 	client := tests.New(t)
 	propA := client.Create(factories.Property)
 	propB := client.Create(factories.Property)
-	userA := client.Create(factories.User.State(factories.ForProperty(propA)))
+	userA := client.Create(factories.OwnerOf(propA))
 
 	client.ActingAs(&userA).Get("/p/" + propA.Code).AssertRedirect("/p/" + propA.Code + "/stays")
 	client.ActingAs(&userA).Get("/p/" + propB.Code).AssertNotFound()

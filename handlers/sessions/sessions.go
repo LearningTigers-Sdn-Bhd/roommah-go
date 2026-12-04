@@ -72,6 +72,7 @@ func completeSignIn(r *web.Request, user *models.User, remember bool) *web.Respo
 	if user.HasConfirmedTwoFactor() {
 		r.Session().Put(twofactorchallenges.SessionUserKey, user.ID)
 		r.Session().Put(twofactorchallenges.SessionRememberKey, remember)
+		actions.MarkPendingLogin(r)
 		return web.RedirectRoute("two-factor.login")
 	}
 
@@ -109,5 +110,6 @@ func handleNewDeviceCheck(r *web.Request, user *models.User, remember bool) *web
 
 	r.Session().Put(deviceverifications.SessionUserKey, user.ID)
 	r.Session().Put(deviceverifications.SessionRememberKey, remember)
+	actions.MarkPendingLogin(r)
 	return web.RedirectRoute("login.otp.show")
 }

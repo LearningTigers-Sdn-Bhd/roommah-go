@@ -73,6 +73,10 @@ func PendingUser(r *web.Request) *models.User {
 	if !ok || id <= 0 {
 		return nil
 	}
+	if actions.PendingLoginExpired(r) {
+		r.Session().Forget(SessionUserKey, SessionRememberKey)
+		return nil
+	}
 
 	user, err := model.Find[models.User](r, id)
 	if err != nil {

@@ -70,7 +70,7 @@ func TestAdminCreatesSuspendsAndReactivatesProperty(t *testing.T) {
 func TestStaffCanEditPropertySettingsAndSeedDefaultsIsIdempotent(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 
 	settingsURL := "/p/" + prop.Code + "/settings/property"
 	client.ActingAs(&staff).Get(settingsURL).AssertOK().AssertInertia("Settings/Property")

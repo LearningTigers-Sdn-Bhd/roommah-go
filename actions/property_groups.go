@@ -79,6 +79,9 @@ func GrantPropertyAccess(ctx context.Context, prop *models.Property, actor *mode
 		if role.IsOwner() && !actorIsOwner {
 			return models.PropertyMembership{}, ErrOnlyOwnerAssignsOwner
 		}
+		if err := ensureActorHoldsRole(ctx, actorIsOwner, role); err != nil {
+			return models.PropertyMembership{}, err
+		}
 
 		membership := models.PropertyMembership{
 			PropertyID: prop.ID,

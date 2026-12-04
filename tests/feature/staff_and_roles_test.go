@@ -69,7 +69,7 @@ func TestStaffInvitationLifecycleAndPermissions(t *testing.T) {
 func TestExpiredAndRevokedInvitationsCannotBeAccepted(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	owner := client.Create(factories.User.State(factories.ForProperty(prop)))
+	owner := client.Create(factories.OwnerOf(prop))
 	managerRole := seedRoleByDefault(t, client, prop, models.RoleManager)
 
 	res, err := actions.InviteStaff(client.Context(), &prop, &owner, true, "late@roommah.test", managerRole.ID)

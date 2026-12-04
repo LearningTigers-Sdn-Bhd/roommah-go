@@ -36,9 +36,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	role, err := actions.CreateCustomRole(r, prop, models.CurrentUser(r), form.Name, toPermissions(form.Permissions))
+	role, err := actions.CreateCustomRole(r, prop, models.CurrentUser(r), actorIsOwner(r), form.Name, toPermissions(form.Permissions))
 	if err != nil {
-		if errors.Is(err, actions.ErrInvalidPermission) {
+		if errors.Is(err, actions.ErrInvalidPermission) || errors.Is(err, actions.ErrRoleExceedsActor) {
 			return web.Invalid("permissions", err.Error())
 		}
 		return web.Fail(err)
@@ -60,12 +60,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = actions.UpdateRolePermissions(r, prop, models.CurrentUser(r), roleID, toPermissions(form.Permissions))
+	_, err = actions.UpdateRolePermissions(r, prop, models.CurrentUser(r), actorIsOwner(r), roleID, toPermissions(form.Permissions))
 	if err != nil {
 		switch {
 		case errors.Is(err, actions.ErrOwnerRoleLocked), errors.Is(err, actions.ErrRoleNotFound):
 			return web.Invalid("role", err.Error())
-		case errors.Is(err, actions.ErrInvalidPermission):
+		case errors.Is(err, actions.ErrInvalidPermission), errors.Is(err, actions.ErrRoleExceedsActor):
 			return web.Invalid("permissions", err.Error())
 		default:
 			return web.Fail(err)
@@ -82,4 +82,9 @@ func toPermissions(raw []string) []models.Permission {
 		out = append(out, models.Permission(s))
 	}
 	return out
+}
+
+func actorIsOwner(r *web.Request) bool {
+	role := appmiddleware.CurrentRole(r)
+	return role != nil && role.IsOwner()
 }

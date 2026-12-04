@@ -15,7 +15,7 @@ import (
 func TestAdminCanAccessPlatformSettingsAndNonAdminsGetNotFound(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 	admin := client.Create(factories.User.State(factories.Admin))
 
 	client.Get("/admin/settings").AssertRedirect("/login")
@@ -36,7 +36,7 @@ func TestAdminLoginRedirectsToAdminSettings(t *testing.T) {
 func TestDeactivatedStaffCannotLogInAndIsLoggedOutOnNextRequest(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	deactivated := client.Create(factories.User.State(factories.ForProperty(prop), factories.Deactivated))
+	deactivated := client.Create(factories.OwnerOf(prop).State(factories.Deactivated))
 
 	client.From("/login").Post("/login", url.Values{
 		"email":    {deactivated.Email},
@@ -44,7 +44,7 @@ func TestDeactivatedStaffCannotLogInAndIsLoggedOutOnNextRequest(t *testing.T) {
 	}).AssertRedirect("/login").AssertInvalid("email")
 
 	// A signed-in staff user who gets deactivated is logged out on their next request.
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, staff)
 	client.Post("/login", url.Values{
 		"email":    {staff.Email},

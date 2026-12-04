@@ -46,8 +46,11 @@ func SeedDefaultRoles(ctx context.Context, prop *models.Property) error {
 	return nil
 }
 
-func CreateCustomRole(ctx context.Context, prop *models.Property, actor *models.User, name string, perms []models.Permission) (models.Role, error) {
+func CreateCustomRole(ctx context.Context, prop *models.Property, actor *models.User, actorIsOwner bool, name string, perms []models.Permission) (models.Role, error) {
 	if err := validatePermissions(perms); err != nil {
+		return models.Role{}, err
+	}
+	if err := ensureActorHolds(ctx, actorIsOwner, perms); err != nil {
 		return models.Role{}, err
 	}
 
@@ -68,8 +71,11 @@ func CreateCustomRole(ctx context.Context, prop *models.Property, actor *models.
 	})
 }
 
-func UpdateRolePermissions(ctx context.Context, prop *models.Property, actor *models.User, roleID int64, perms []models.Permission) (models.Role, error) {
+func UpdateRolePermissions(ctx context.Context, prop *models.Property, actor *models.User, actorIsOwner bool, roleID int64, perms []models.Permission) (models.Role, error) {
 	if err := validatePermissions(perms); err != nil {
+		return models.Role{}, err
+	}
+	if err := ensureActorHolds(ctx, actorIsOwner, perms); err != nil {
 		return models.Role{}, err
 	}
 

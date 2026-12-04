@@ -22,7 +22,7 @@ func spike(ctx context.Context) error {
 		return err
 	}
 
-	if _, err := factories.User.State(factories.ForProperty(prop)).Create(ctx, func(u *models.User) {
+	if _, err := factories.OwnerOf(prop).Create(ctx, func(u *models.User) {
 		u.Name = "Aina Rahman"
 		u.Email = "host@roommah.test"
 	}); err != nil {

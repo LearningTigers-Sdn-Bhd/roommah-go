@@ -2,11 +2,13 @@ package feature_test
 
 import (
 	"fmt"
+	"net/url"
 	"testing"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -56,4 +58,31 @@ func TestSuspendedPropertyRefusesStaff(t *testing.T) {
 	}
 	client.ActingAs(&fx.user).Get("/p/" + fx.prop.Code + "/stays").AssertForbidden()
 	client.ActingAs(&fx.user).Post("/p/"+fx.prop.Code+"/business-date", nil).AssertForbidden()
+}
+
+func TestNonOwnerCannotGrantPermissionsTheyLack(t *testing.T) {
+	client := tests.New(t)
+	prop := client.Create(factories.Property)
+	owner := client.Create(factories.OwnerOf(prop))
+	manager := client.Create(factories.User)
+	attachMembership(t, client, prop, manager, seedRoleByDefault(t, client, prop, models.RoleManager))
+
+	// A custom role holding roles.manage, which the manager does not have.
+	powerful, err := actions.CreateCustomRole(client.Context(), &prop, &owner, true, "Admin helper", []models.Permission{models.PermRolesManage})
+	if err != nil {
+		t.Fatal(err)
+	}
+	staffURL := "/p/" + prop.Code + "/settings/staff"
+
+	client.ActingAs(&manager).From(staffURL).Post("/p/"+prop.Code+"/settings/invitations", url.Values{
+		"email":   {"helper@roommah.test"},
+		"role_id": {fmt.Sprint(powerful.ID)},
+	}).AssertInvalid("role_id")
+	client.AssertDatabaseMissing("staff_invitations", db.Values{"email": "helper@roommah.test"})
+
+	// The owner may.
+	client.ActingAs(&owner).Post("/p/"+prop.Code+"/settings/invitations", url.Values{
+		"email":   {"helper@roommah.test"},
+		"role_id": {fmt.Sprint(powerful.ID)},
+	}).AssertRedirect(staffURL)
 }

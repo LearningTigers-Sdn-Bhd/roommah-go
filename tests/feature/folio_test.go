@@ -73,7 +73,7 @@ func TestFolioRouteReturnsNotFoundAcrossProperties(t *testing.T) {
 	stayA := createBookedStay(t, fxA, date.Date{Year: 2026, Month: 10, Day: 12}, date.Date{Year: 2026, Month: 10, Day: 13}, client)
 
 	propB := client.Create(factories.Property)
-	userB := client.Create(factories.User.State(factories.ForProperty(propB)))
+	userB := client.Create(factories.OwnerOf(propB))
 
 	client.ActingAs(&userB).Get(fmt.Sprintf("/p/%s/stays/%d/folio", fxA.prop.Code, stayA.ID)).AssertNotFound()
 	client.ActingAs(&userB).Get(fmt.Sprintf("/p/%s/stays/%d/folio", propB.Code, stayA.ID)).AssertNotFound()

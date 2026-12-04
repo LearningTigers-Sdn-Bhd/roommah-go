@@ -17,7 +17,7 @@ import (
 func TestSeedCataloguesPopulatesSystemCodesItemsTaxesMethodsAndPolicies(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	owner := client.Create(factories.User.State(factories.ForProperty(prop)))
+	owner := client.Create(factories.OwnerOf(prop))
 
 	client.ActingAs(&owner).Get("/p/" + prop.Code + "/settings/catalogues").AssertOK().AssertInertia("Settings/Catalogues")
 
@@ -39,7 +39,7 @@ func TestSeedCataloguesPopulatesSystemCodesItemsTaxesMethodsAndPolicies(t *testi
 func TestChargeItemLifecycleRecordsCodeVersionsAndDeactivatesCode(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	owner := client.Create(factories.User.State(factories.ForProperty(prop)))
+	owner := client.Create(factories.OwnerOf(prop))
 	_ = actions.SeedCatalogues(client.Context(), &prop)
 
 	base := "/p/" + prop.Code + "/settings/charge-items"
@@ -84,7 +84,7 @@ func TestChargeItemLifecycleRecordsCodeVersionsAndDeactivatesCode(t *testing.T) 
 func TestPaymentMethodSurchargeValidationAndCustomTaxCreation(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
-	owner := client.Create(factories.User.State(factories.ForProperty(prop)))
+	owner := client.Create(factories.OwnerOf(prop))
 	_ = actions.SeedCatalogues(client.Context(), &prop)
 
 	feeItem, err := model.Query[models.ChargeItem]().WhereEq("property_id", prop.ID).WhereEq("name", "General fee").First(client.Context())

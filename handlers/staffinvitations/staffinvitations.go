@@ -41,7 +41,7 @@ func Store(r *web.Request) *web.Response {
 		switch {
 		case errors.Is(err, actions.ErrEmailAlreadyRegistered), errors.Is(err, actions.ErrInvitationAlreadyOpen):
 			return web.Invalid("email", err.Error())
-		case errors.Is(err, actions.ErrRoleNotFound), errors.Is(err, actions.ErrOnlyOwnerAssignsOwner):
+		case errors.Is(err, actions.ErrRoleNotFound), errors.Is(err, actions.ErrOnlyOwnerAssignsOwner), errors.Is(err, actions.ErrRoleExceedsActor):
 			return web.Invalid("role_id", err.Error())
 		default:
 			return web.Fail(err)

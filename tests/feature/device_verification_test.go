@@ -49,7 +49,7 @@ func TestNewDeviceGetsEmailOTPAndTrustsBrowserFor90Days(t *testing.T) {
 	client.Freeze()
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop), func(_ *factory.Faker, u *models.User) {
+	staff := client.Create(factories.OwnerOf(prop).State(func(_ *factory.Faker, u *models.User) {
 		u.Email = "aina@pulauinn.my"
 	}))
 
@@ -107,8 +107,8 @@ func TestTrustedBrowserSkipsEmailOTPSharedBrowserAndExpiredTrust(t *testing.T) {
 	client.Freeze()
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
-	other := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
+	other := client.Create(factories.OwnerOf(prop))
 
 	token := tests.TrustBrowser(t, client, staff)
 	_, err := db.Exec(client.Context(), "update user_trusted_devices set expires_at = ? where user_id = ?",
@@ -160,7 +160,7 @@ func TestTOTPUsersAdminsDisabledCheckAndWrongPasswordSkipEmailOTP(t *testing.T) 
 	prop := client.Create(factories.Property)
 
 	// Confirmed TOTP user gets TOTP challenge, never email OTP.
-	totpUser := client.Create(factories.User.State(factories.ForProperty(prop)))
+	totpUser := client.Create(factories.OwnerOf(prop))
 	enableAndConfirmTwoFactor(t, client, &totpUser)
 	client.Post("/login", url.Values{"email": {totpUser.Email}, "password": {"password"}}).
 		AssertRedirect("/two-factor-challenge")
@@ -174,7 +174,7 @@ func TestTOTPUsersAdminsDisabledCheckAndWrongPasswordSkipEmailOTP(t *testing.T) 
 	client.Post("/logout", nil)
 
 	// Staff with email_device_check = false skips email OTP.
-	tempStaff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	tempStaff := client.Create(factories.OwnerOf(prop))
 	_, err := db.Exec(client.Context(), "update users set email_device_check = false where id = ?", tempStaff.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -185,7 +185,7 @@ func TestTOTPUsersAdminsDisabledCheckAndWrongPasswordSkipEmailOTP(t *testing.T) 
 	client.Post("/logout", nil)
 
 	// Wrong password never sends an email OTP.
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 	client.From("/login").Post("/login", url.Values{"email": {staff.Email}, "password": {"wrong"}}).
 		AssertInvalid("email")
 	emails.AssertNothingSent()
@@ -198,15 +198,15 @@ func TestEmailOTPExpiryWrongCodeLimitSingleUseAndDeactivatedUser(t *testing.T) {
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
 
-	// Expired code (after 15 minutes) is rejected.
-	staffA := client.Create(factories.User.State(factories.ForProperty(prop)))
+	// After 15 minutes the pending sign-in and its code expire: back to the login page.
+	staffA := client.Create(factories.OwnerOf(prop))
 	expiredCode := signInExpectingDeviceCode(t, client, emails, staffA)
 	client.Travel(16 * time.Minute)
 	client.From("/login/verify-device").Post("/login/verify-device", url.Values{"code": {expiredCode}}).
-		AssertInvalid("code").AssertGuest()
+		AssertRedirect("/login").AssertGuest()
 
 	// Five wrong tries exhaust the code so even the real code fails afterward.
-	staffB := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staffB := client.Create(factories.OwnerOf(prop))
 	realCode := signInExpectingDeviceCode(t, client, emails, staffB)
 	wrongCode := "000000"
 	if realCode == wrongCode {
@@ -224,7 +224,7 @@ func TestEmailOTPExpiryWrongCodeLimitSingleUseAndDeactivatedUser(t *testing.T) {
 		AssertInvalid("code").AssertGuest()
 
 	// Deactivated user cannot complete verification.
-	staffC := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staffC := client.Create(factories.OwnerOf(prop))
 	codeC := signInExpectingDeviceCode(t, client, emails, staffC)
 	_, err = db.Exec(client.Context(), "update users set deactivated_at = ? where id = ?", date.Now(client.Context()), staffC.ID)
 	if err != nil {
@@ -239,7 +239,7 @@ func TestEmailOTPResendCooldownSingleUseAndPendingSessionRequired(t *testing.T) 
 	client.Freeze()
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 
 	// Visiting routes without a pending sign-in redirects to login.
 	client.Get("/login/verify-device").AssertRedirect("/login")
@@ -276,7 +276,7 @@ func TestDeviceCodesAreCappedPerHour(t *testing.T) {
 	client.Freeze()
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
-	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	staff := client.Create(factories.OwnerOf(prop))
 
 	signInExpectingDeviceCode(t, client, emails, staff)
 	for range actions.NewDeviceCodesPerHour - 1 {

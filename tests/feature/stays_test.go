@@ -27,7 +27,7 @@ type spikeFixture struct {
 
 func createSpikeFixture(client *laraveltest.Client) spikeFixture {
 	prop := client.Create(factories.Property)
-	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	user := client.Create(factories.OwnerOf(prop))
 	ut := client.Create(factories.UnitType.For("property", prop))
 	unitA := client.Create(factories.Unit.For("property", prop).For("unit_type", ut), func(u *models.Unit) {
 		u.Name = "A-101"
