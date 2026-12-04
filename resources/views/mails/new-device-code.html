@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+  <p>Hello {{.UserName}},</p>
+  <p>Someone signed in to your Roommah account on a new device or browser. Enter this code to finish signing in:</p>
+  <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">{{.Code}}</p>
+  <ul>
+    {{if .Device}}<li><strong>Device:</strong> {{.Device}}</li>{{end}}
+    {{if .IPAddress}}<li><strong>IP address:</strong> {{.IPAddress}}</li>{{end}}
+  </ul>
+  <p>The code expires in {{.ValidMinutes}} minutes.</p>
+  <p>If this was not you, do not share the code and change your password right away.</p>
+</body>
+</html>

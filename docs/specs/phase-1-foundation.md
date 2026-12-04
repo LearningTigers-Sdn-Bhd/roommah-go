@@ -25,7 +25,7 @@ Paths are relative to `../estatell/estatell/`.
 - Default roles adapt hotel labels for short-term rentals while keeping Estatell's permission model: `owner`, `manager`, `operations` (front desk), `cleaning` (housekeeping), `finance`.
 - Property types focus on short-term rentals (`homestay`, `serviced_apartment`, `vacation_rental`, `villa`, `hotel`).
 - Feature flags use Laravel for Go's native `go.laravel.com/feature` package (database store, scoped to `property:{id}`) instead of `laravel/pennant`.
-- Password reset uses Laravel for Go's native `auth.SendResetLink` / `auth.ResetPassword`. Two-factor TOTP requires an external TOTP dependency (which needs user approval per `AGENTS.md`), so TOTP is deferred and recorded in `docs/decisions.md`.
+- Password reset uses Laravel for Go's native `auth.SendResetLink` / `auth.ResetPassword`. TOTP two-factor and new-device email OTP are specified in [account-security.md](account-security.md).
 
 ## Behaviour
 
@@ -122,4 +122,4 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Open questions
 
-- Two-factor authentication (TOTP) requires adding an OTP Go package (approval needed per `AGENTS.md`). Deferred until approved.
+None — TOTP two-factor and new-device email OTP are built under [account-security.md](account-security.md).

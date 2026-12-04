@@ -30,7 +30,7 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 | Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
 | Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | |
 | Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
-| New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | |
+| New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |
 | Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | |
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | |
 | OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | Estatell rule: never store OTA passwords. Re-check this flow against that rule |
@@ -468,7 +468,7 @@ Estatell rule that carries over: concierge pages never mention vendor offers or 
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Check Laravel for Go auth docs |
+| Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (login, reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
 | Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | |
 | Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | |
 

@@ -74,14 +74,20 @@ type authPropertyProp struct {
 
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-		"auth":   map[string]any{"user": nil, "property": nil},
+		"name":             config.From(r).App.Name,
+		"status":           r.Session().Get("status"),
+		"toast":            r.Session().Get("toast"),
+		"supportTwoFactor": nil,
+		"auth":             map[string]any{"user": nil, "property": nil},
 	}
 
 	user := models.CurrentUser(r)
 	if user == nil {
 		return props, nil
+	}
+
+	if stf := appmiddleware.SupportTwoFactorProp(r, user); stf != nil {
+		props["supportTwoFactor"] = stf
 	}
 
 	authData := map[string]any{

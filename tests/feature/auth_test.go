@@ -18,6 +18,7 @@ func TestStaffCanLogInAndLogOut(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	tests.TrustBrowser(t, client, user)
 
 	client.Post("/login", url.Values{
 		"email":    {user.Email},

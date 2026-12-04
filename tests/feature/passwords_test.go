@@ -17,6 +17,7 @@ func TestUserCanResetPasswordViaEmailedLink(t *testing.T) {
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
 	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	tests.TrustBrowser(t, client, user)
 
 	client.Get("/forgot-password").AssertOK().AssertInertia("Auth/ForgotPassword")
 
@@ -54,6 +55,7 @@ func TestAuthenticatedUserCanChangeOwnPassword(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	user := client.Create(factories.User.State(factories.ForProperty(prop)))
+	tests.TrustBrowser(t, client, user)
 
 	client.ActingAs(&user).Get("/account/password").AssertOK().AssertInertia("Account/Password")
 

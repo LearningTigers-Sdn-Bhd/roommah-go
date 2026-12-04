@@ -1,0 +1,11 @@
+Hello {{.UserName}},
+
+Someone signed in to your Roommah account on a new device or browser. Enter this code to finish signing in:
+
+{{.Code}}
+
+{{if .Device}}Device: {{.Device}}
+{{end}}{{if .IPAddress}}IP address: {{.IPAddress}}
+{{end}}
+The code expires in {{.ValidMinutes}} minutes.
+If this was not you, do not share the code and change your password right away.

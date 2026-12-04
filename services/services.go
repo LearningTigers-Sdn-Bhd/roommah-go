@@ -7,10 +7,14 @@ import (
 	"go.laravel.com/config"
 )
 
-type Services struct{}
+type Services struct {
+	SupportRequireTwoFactor bool
+}
 
 func New(env *config.Env, app *laravel.App) Services {
-	return Services{}
+	return Services{
+		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
+	}
 }
 
 func From(ctx context.Context) *Services {

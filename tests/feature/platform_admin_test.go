@@ -45,6 +45,7 @@ func TestDeactivatedStaffCannotLogInAndIsLoggedOutOnNextRequest(t *testing.T) {
 
 	// A signed-in staff user who gets deactivated is logged out on their next request.
 	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+	tests.TrustBrowser(t, client, staff)
 	client.Post("/login", url.Values{
 		"email":    {staff.Email},
 		"password": {"password"},

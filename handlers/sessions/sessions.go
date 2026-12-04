@@ -3,12 +3,14 @@ package sessions
 import (
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
+	"app/handlers/deviceverifications"
+	"app/handlers/twofactorchallenges"
 	"app/models"
 )
 
@@ -53,12 +55,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("email", "This account has been deactivated.")
 	}
 
-	if err := auth.Login(r, user, form.Remember); err != nil {
-		return web.Fail(err)
-	}
 	_ = rate.Clear(r, throttleKey)
-
-	return redirectAfterLogin(r, user)
+	return completeSignIn(r, user, form.Remember)
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -70,21 +68,46 @@ func Destroy(r *web.Request) *web.Response {
 	return web.RedirectRoute("login")
 }
 
-func redirectAfterLogin(r *web.Request, user *models.User) *web.Response {
-	if user.IsAdmin {
-		return auth.RedirectIntended("/admin/settings")
+func completeSignIn(r *web.Request, user *models.User, remember bool) *web.Response {
+	if user.HasConfirmedTwoFactor() {
+		r.Session().Put(twofactorchallenges.SessionUserKey, user.ID)
+		r.Session().Put(twofactorchallenges.SessionRememberKey, remember)
+		return web.RedirectRoute("two-factor.login")
 	}
 
-	if user.LastPropertyID != nil {
-		if prop, err := model.Find[models.Property](r, *user.LastPropertyID); err == nil {
-			return auth.RedirectIntended("/p/" + prop.Code + "/stays")
-		}
-	}
-	if user.PropertyID != nil {
-		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
-			return auth.RedirectIntended("/p/" + prop.Code + "/stays")
-		}
+	if actions.RequiresNewDeviceCheck(r, user) {
+		return handleNewDeviceCheck(r, user, remember)
 	}
 
-	return auth.RedirectIntended("/")
+	if err := auth.Login(r, user, remember); err != nil {
+		return web.Fail(err)
+	}
+
+	return actions.RedirectAfterLogin(r, user)
+}
+
+func handleNewDeviceCheck(r *web.Request, user *models.User, remember bool) *web.Response {
+	trusted, err := actions.FindTrustedDevice(r, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	if trusted != nil {
+		deviceCookie, err := actions.TrustDevice(r, user, trusted)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if err := auth.Login(r, user, remember); err != nil {
+			return web.Fail(err)
+		}
+		return actions.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
+	}
+
+	if _, err := actions.SendNewDeviceCode(r, user); err != nil {
+		return web.Fail(err)
+	}
+
+	r.Session().Put(deviceverifications.SessionUserKey, user.ID)
+	r.Session().Put(deviceverifications.SessionRememberKey, remember)
+	return web.RedirectRoute("login.otp.show")
 }

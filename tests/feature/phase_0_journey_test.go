@@ -36,6 +36,11 @@ func loadSeededSpike(t *testing.T, client *laraveltest.Client) (models.Property,
 func TestPhase0SpikeEndToEndJourney(t *testing.T) {
 	client := tests.New(t)
 	prop, unitType, plan := loadSeededSpike(t, client)
+	host, err := model.Query[models.User]().WhereEq("email", "host@roommah.test").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests.TrustBrowser(t, client, host)
 
 	client.Post("/login", url.Values{
 		"email":    {"host@roommah.test"},

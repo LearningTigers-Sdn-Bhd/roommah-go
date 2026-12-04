@@ -5,10 +5,12 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
 	"app/handlers/accountpasswords"
+	"app/handlers/accountsecurity"
 	"app/handlers/adminfeatures"
 	"app/handlers/adminproperties"
 	"app/handlers/adminpropertygroups"
@@ -18,6 +20,8 @@ import (
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
 	"app/handlers/design"
+	"app/handlers/deviceverificationresends"
+	"app/handlers/deviceverifications"
 	"app/handlers/folioclosures"
 	"app/handlers/folios"
 	"app/handlers/invitations"
@@ -28,6 +32,7 @@ import (
 	"app/handlers/paymentmethods"
 	"app/handlers/payments"
 	"app/handlers/propertysettings"
+	"app/handlers/recoverycodes"
 	"app/handlers/roles"
 	"app/handlers/sessions"
 	"app/handlers/staff"
@@ -36,6 +41,9 @@ import (
 	"app/handlers/staffinvitations"
 	"app/handlers/stays"
 	"app/handlers/taxes"
+	"app/handlers/twofactorchallenges"
+	"app/handlers/twofactorconfirmations"
+	"app/handlers/twofactorsetup"
 	"app/handlers/welcome"
 	appmiddleware "app/middleware"
 	"app/models"
@@ -44,21 +52,11 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
 
-	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
-		route.Get("/login", sessions.Create).Name("login")
-		route.Post("/login", sessions.Store).Name("login.store")
-		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
-		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
-		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
-		route.Post("/reset-password", passwordresets.Store).Name("password.update")
-		route.Get("/invitations/{token}", invitations.Show).Name("invitations.show")
-		route.Post("/invitations/{token}", invitations.Store).Name("invitations.accept")
-	})
+	registerGuestRoutes(route)
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
-		route.Get("/account/password", accountpasswords.Edit).Name("account.password.edit")
-		route.Put("/account/password", accountpasswords.Update).Name("account.password.update")
+		registerAccountRoutes(route)
 		registerAdminRoutes(route)
 		registerPropertyRoutes(route)
 	})
@@ -72,16 +70,48 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 }
 
+func registerGuestRoutes(route *routing.Router) {
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store).Name("login.store")
+		route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
+		route.Post("/two-factor-challenge", twofactorchallenges.Store).Name("two-factor.login.store")
+		route.Get("/login/verify-device", deviceverifications.Create).Name("login.otp.show")
+		route.Middleware(middleware.ThrottlePerMinute(10).WithBucket("login-otp")).
+			Post("/login/verify-device", deviceverifications.Store).Name("login.otp.store")
+		route.Post("/login/verify-device/resend", deviceverificationresends.Store).Name("login.otp.resend")
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
+		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
+		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
+		route.Post("/reset-password", passwordresets.Store).Name("password.update")
+		route.Get("/invitations/{token}", invitations.Show).Name("invitations.show")
+		route.Post("/invitations/{token}", invitations.Store).Name("invitations.accept")
+	})
+}
+
+func registerAccountRoutes(route *routing.Router) {
+	route.Get("/account/password", accountpasswords.Edit).Name("account.password.edit")
+	route.Put("/account/password", accountpasswords.Update).Name("account.password.update")
+	route.Get("/account/security", accountsecurity.Edit).Name("account.security.edit")
+	route.Post("/account/two-factor", twofactorsetup.Store).Name("account.two-factor.store")
+	route.Delete("/account/two-factor", twofactorsetup.Destroy).Name("account.two-factor.destroy")
+	route.Post("/account/two-factor/confirm", twofactorconfirmations.Store).Name("account.two-factor.confirm")
+	route.Post("/account/two-factor/recovery-codes", recoverycodes.Store).Name("account.two-factor.recovery-codes.store")
+}
+
 func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(appmiddleware.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
-		route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
-		route.Post("/properties", adminproperties.Store).Name("admin.properties.store")
-		route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")
-		route.Delete("/properties/{code}/suspensions", adminpropertysuspensions.Destroy).Name("admin.properties.suspensions.destroy")
-		route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
-		route.Post("/property-groups", adminpropertygroups.Store).Name("admin.property-groups.store")
+
+		route.Middleware(appmiddleware.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
+			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
+			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")
+			route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")
+			route.Delete("/properties/{code}/suspensions", adminpropertysuspensions.Destroy).Name("admin.properties.suspensions.destroy")
+			route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
+			route.Post("/property-groups", adminpropertygroups.Store).Name("admin.property-groups.store")
+		})
 	})
 }
 

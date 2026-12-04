@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000006_create_property_settings_and_counters", Run: createPropertySettingsAndCounters},
 	{Name: "2026_12_04_000007_create_staff_roles_and_groups_tables", Run: createStaffRolesAndGroupsTables},
 	{Name: "2026_12_04_000008_create_catalogues_tables", Run: createCataloguesTables},
+	{Name: "2026_12_04_000009_create_two_factor_and_device_tables", Run: createTwoFactorAndDeviceTables},
 }
