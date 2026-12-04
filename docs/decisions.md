@@ -20,6 +20,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 14 | 2026-12-04 | Scope staff users to one property via `users.property_id` for Phase 0 and enforce property access with `404` across properties | Matches Estatell's tenant isolation rule (`404` over `403`) without pulling Phase 1's full roles/property-groups system into the spike |
 | 15 | 2026-12-04 | Add `POST /p/{code}/business-date` in Phase 0 to advance `properties.business_date` by 1 day | Preserves Estatell's strict `service_date <= posting_date` CHECK constraint on `folio_lines` while letting staff post multi-night stays end to end before Phase 2's night audit |
 | 16 | 2026-12-04 | Phase 0 exit: Laravel for Go `v0.2.0` passed with zero blockers; proceed to Phase 1 | `numeric.Decimal` (half-away-from-zero `Round(2)`), `date.Date`, `auth.DenyAsNotFound`, `db.TransactionValue`, `laraveltest.RefreshDatabase`, and Inertia v3 + Base UI + coss ui (`FolioRowsTable` ported from Estatell) all worked cleanly. Minor gaps: no schema-builder helper for partial unique indexes or Postgres triggers (solved cleanly with `db.Exec`/`db.Unprepared` in migrations) |
+| 17 | 2026-12-04 | Use Laravel for Go's built-in `go.laravel.com/feature` (scoped to `property:{id}`) for per-property feature flags, and defer TOTP 2FA until a Go TOTP module is approved | Keeps `go.mod` free of unapproved dependencies (per `AGENTS.md`) while delivering the full database-backed per-property feature flag system |
 
 ## Open
 
