@@ -115,7 +115,7 @@ func writeCashPayment(
 	receivedOn date.Date,
 	lineKey string,
 ) (PaymentResult, error) {
-	count, err := db.SelectOne[int64](ctx, "select count(*) from payments where property_id = ?", prop.ID)
+	next, err := nextPropertySequence(ctx, "payments", prop.ID)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -152,7 +152,7 @@ func writeCashPayment(
 		Reference:     trimOptional(input.Reference),
 		Notes:         trimOptional(input.Notes),
 		ReceivedOn:    receivedOn,
-		ReceiptNumber: fmt.Sprintf("RCP-%s-%05d", prop.Code, count+1),
+		ReceiptNumber: fmt.Sprintf("RCP-%s-%05d", prop.Code, next),
 		FolioLineID:   line.ID,
 		ReceivedBy:    userID,
 		ReceivedAt:    date.Now(ctx),

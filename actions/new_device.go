@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/rate"
 	"go.laravel.com/web"
 
 	"app/models"
@@ -25,6 +26,7 @@ const (
 	NewDeviceCodeValidMinutes  = 15
 	NewDeviceCodeResendSeconds = 60
 	NewDeviceCodeMaxAttempts   = 5
+	NewDeviceCodesPerHour      = 5
 )
 
 func SecondsUntilNewDeviceResend(ctx context.Context, user *models.User) (int, error) {
@@ -54,6 +56,10 @@ func SendNewDeviceCode(r *web.Request, user *models.User) (bool, error) {
 	}
 	if wait > 0 {
 		return false, nil
+	}
+	// Each new code resets the 5-try limit, so cap codes per hour or the limit means little.
+	if _, err := rate.Attempt(r, fmt.Sprintf("device-code:%d", user.ID), rate.PerHour(NewDeviceCodesPerHour)); err != nil {
+		return false, err
 	}
 
 	code, err := generateSixDigitCode()

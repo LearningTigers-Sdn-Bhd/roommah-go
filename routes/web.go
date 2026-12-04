@@ -123,17 +123,25 @@ func registerPropertyRoutes(route *routing.Router) {
 		}).Name("property.home")
 
 		registerPropertySettingsRoutes(route)
-		route.Post("/business-date", businessdates.Store).Name("business-date.store")
-		route.Get("/stays", stays.Index).Name("stays.index")
-		route.Get("/stays/create", stays.Create).Name("stays.create")
-		route.Post("/stays", stays.Store).Name("stays.store")
-		route.Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
-		route.Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
-		route.Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
-		route.Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
-		route.Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
-		route.Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
+		registerOperationsRoutes(route)
 	})
+}
+
+func registerOperationsRoutes(route *routing.Router) {
+	can := func(p models.Permission) appmiddleware.RequirePermission {
+		return appmiddleware.RequirePermission{Permission: p}
+	}
+
+	route.Middleware(can(models.PermNightAuditRun)).Post("/business-date", businessdates.Store).Name("business-date.store")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
+	route.Middleware(can(models.PermReservationsManage)).Get("/stays/create", stays.Create).Name("stays.create")
+	route.Middleware(can(models.PermReservationsManage)).Post("/stays", stays.Store).Name("stays.store")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
+	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
+	route.Middleware(can(models.PermPaymentRecord)).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
+	route.Middleware(can(models.PermFolioReverse)).Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
+	route.Middleware(can(models.PermFolioClose)).Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
+	route.Middleware(can(models.PermFolioReopen)).Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
 }
 
 func registerPropertySettingsRoutes(route *routing.Router) {

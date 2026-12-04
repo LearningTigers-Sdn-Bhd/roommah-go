@@ -216,10 +216,10 @@ func insertStayAndNights(
 }
 
 func nextStayReference(ctx context.Context, propertyID int64, code string) (string, error) {
-	count, err := db.SelectOne[int64](ctx, "select count(*) from stays where property_id = ?", propertyID)
+	next, err := nextPropertySequence(ctx, "stays", propertyID)
 	if err != nil {
 		return "", err
 	}
 
-	return fmt.Sprintf("%s-%05d", code, count+1), nil
+	return fmt.Sprintf("%s-%05d", code, next), nil
 }

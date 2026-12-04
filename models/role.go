@@ -21,6 +21,7 @@ const (
 	PermFolioReopen        Permission = "folio.reopen"
 	PermPaymentRecord      Permission = "payment.record"
 	PermPaymentRefund      Permission = "payment.refund"
+	PermNightAuditRun      Permission = "night-audit.run"
 )
 
 func AllPermissions() []Permission {
@@ -29,7 +30,7 @@ func AllPermissions() []Permission {
 		PermUnitsView, PermUnitsManage, PermRatesView, PermRatesManage,
 		PermReservationsView, PermReservationsManage,
 		PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen,
-		PermPaymentRecord, PermPaymentRefund,
+		PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
 	}
 }
 
@@ -83,12 +84,13 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermUnitsView, PermUnitsManage, PermRatesView, PermRatesManage,
 			PermReservationsView, PermReservationsManage,
 			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen,
-			PermPaymentRecord, PermPaymentRefund,
+			PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
 		}
 	case RoleOperations:
 		return []Permission{
 			PermUnitsView, PermRatesView, PermReservationsView, PermReservationsManage,
 			PermFolioPostCharge, PermFolioClose, PermPaymentRecord, PermPaymentRefund,
+			PermNightAuditRun,
 		}
 	case RoleCleaning:
 		return []Permission{PermUnitsView}

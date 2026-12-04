@@ -270,3 +270,23 @@ func TestEmailOTPResendCooldownSingleUseAndPendingSessionRequired(t *testing.T) 
 	// Code row is gone, so it cannot be reused even from a fresh untrusted browser.
 	client.AssertDatabaseEmpty("email_otps")
 }
+
+func TestDeviceCodesAreCappedPerHour(t *testing.T) {
+	client := tests.New(t)
+	client.Freeze()
+	emails := mailtest.New(client)
+	prop := client.Create(factories.Property)
+	staff := client.Create(factories.User.State(factories.ForProperty(prop)))
+
+	signInExpectingDeviceCode(t, client, emails, staff)
+	for range actions.NewDeviceCodesPerHour - 1 {
+		client.Travel(61 * time.Second)
+		client.Post("/login/verify-device/resend", nil).AssertRedirect("/login/verify-device")
+	}
+	emails.AssertSentTimes[actions.NewDeviceCodeMail](actions.NewDeviceCodesPerHour)
+
+	// Each code resets the 5-try limit, so a sixth code within the hour is refused.
+	client.Travel(61 * time.Second)
+	client.Post("/login/verify-device/resend", nil).AssertTooManyRequests()
+	emails.AssertSentTimes[actions.NewDeviceCodeMail](actions.NewDeviceCodesPerHour)
+}

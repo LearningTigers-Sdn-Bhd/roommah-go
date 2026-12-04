@@ -40,7 +40,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	folio, err := actions.ReopenFolio(r, prop, stayID)
+	folio, err := actions.ReopenFolio(r, prop, models.CurrentUser(r), stayID)
 	if err != nil {
 		if errors.Is(err, actions.ErrFolioNotClosed) {
 			return web.Invalid("folio", err.Error())

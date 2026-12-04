@@ -119,6 +119,7 @@ func TestFolioClosureRequiresZeroBalanceAndClosedFolioRefusesPostings(t *testing
 
 	client.ActingAs(&fx.user).Post(closeURL, nil).AssertRedirect(folioURL)
 	client.AssertDatabaseHas("folios", db.Values{"stay_id": stay.ID, "status": "closed"})
+	client.AssertDatabaseHas("activity_logs", db.Values{"event": "folio.closed", "causer_id": fx.user.ID})
 
 	// Closed folio refuses another payment.
 	client.ActingAs(&fx.user).From(folioURL).Post(fmt.Sprintf("/p/%s/stays/%d/payments", fx.prop.Code, stay.ID), url.Values{
@@ -130,4 +131,5 @@ func TestFolioClosureRequiresZeroBalanceAndClosedFolioRefusesPostings(t *testing
 	// Reopen returns status to open.
 	client.ActingAs(&fx.user).Delete(closeURL).AssertRedirect(folioURL)
 	client.AssertDatabaseHas("folios", db.Values{"stay_id": stay.ID, "status": "open"})
+	client.AssertDatabaseHas("activity_logs", db.Values{"event": "folio.reopened", "causer_id": fx.user.ID})
 }

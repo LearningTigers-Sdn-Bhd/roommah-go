@@ -35,7 +35,7 @@ func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.
 		return models.Folio{}, err
 	}
 
-	count, err := db.SelectOne[int64](ctx, "select count(*) from folios where property_id = ?", prop.ID)
+	next, err := nextPropertySequence(ctx, "folios", prop.ID)
 	if err != nil {
 		return models.Folio{}, err
 	}
@@ -43,7 +43,7 @@ func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.
 	created := models.Folio{
 		PropertyID: prop.ID,
 		StayID:     stay.ID,
-		Number:     fmt.Sprintf("F-%s-%05d", prop.Code, count+1),
+		Number:     fmt.Sprintf("F-%s-%05d", prop.Code, next),
 		Status:     models.FolioOpen,
 	}
 	if err := model.Create(ctx, &created); err != nil {
@@ -81,11 +81,12 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Folio{}, err
 		}
 
-		return folio, nil
+		err = LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{"number": folio.Number})
+		return folio, err
 	})
 }
 
-func ReopenFolio(ctx context.Context, prop *models.Property, stayID int64) (models.Folio, error) {
+func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64) (models.Folio, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
@@ -102,7 +103,8 @@ func ReopenFolio(ctx context.Context, prop *models.Property, stayID int64) (mode
 			return models.Folio{}, err
 		}
 
-		return folio, nil
+		err = LogActivity(ctx, new(prop.ID), actor, "folio.reopened", "folio", folio.ID, map[string]any{"number": folio.Number})
+		return folio, err
 	})
 }
 

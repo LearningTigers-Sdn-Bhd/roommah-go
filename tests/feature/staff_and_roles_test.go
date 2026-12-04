@@ -162,8 +162,9 @@ func TestPropertyGroupAccessGrantsDistinctRolesWithoutLeaking(t *testing.T) {
 		"role_id": {fmt.Sprint(cleaningRoleB.ID)},
 	}).AssertRedirect("/p/" + propB.Code + "/settings/staff")
 
-	// staffA is Manager on propA (can view settings) but Cleaning on propB (403 on settings)!
+	// staffA is Manager on propA (can view settings) but Cleaning on propB: now a member (403, not 404), with no
+	// reservations or settings permission there.
 	client.ActingAs(&staffA).Get("/p/" + propA.Code + "/settings/property").AssertOK()
-	client.ActingAs(&staffA).Get("/p/" + propB.Code + "/stays").AssertOK()
+	client.ActingAs(&staffA).Get("/p/" + propB.Code + "/stays").AssertForbidden()
 	client.ActingAs(&staffA).Get("/p/" + propB.Code + "/settings/property").AssertForbidden()
 }
