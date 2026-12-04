@@ -11,6 +11,7 @@ import (
 	"app/handlers/businessdates"
 	"app/handlers/design"
 	"app/handlers/folioclosures"
+	"app/handlers/folios"
 	"app/handlers/linereversals"
 	"app/handlers/nightcharges"
 	"app/handlers/payments"
@@ -41,6 +42,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Get("/stays", stays.Index).Name("stays.index")
 			route.Get("/stays/create", stays.Create).Name("stays.create")
 			route.Post("/stays", stays.Store).Name("stays.store")
+			route.Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
 			route.Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
 			route.Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
 			route.Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")

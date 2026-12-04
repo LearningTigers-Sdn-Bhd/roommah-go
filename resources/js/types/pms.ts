@@ -93,5 +93,6 @@ export type FolioStatement = {
     canReopen: boolean;
     unpostedNights: number;
     nextNightDate: string | null;
+    canPostNext: boolean;
     rows: FolioRow[];
 };

@@ -1,0 +1,162 @@
+package actions
+
+import (
+	"context"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/numeric"
+
+	"app/models"
+)
+
+type FolioRow struct {
+	ID          string         `json:"id"`
+	LineID      *int64         `json:"lineId"`
+	State       string         `json:"state"`
+	Level       int            `json:"level"`
+	ServiceDate string         `json:"serviceDate"`
+	PostingDate *string        `json:"postingDate"`
+	Description string         `json:"description"`
+	Note        *string        `json:"note"`
+	Amount      string         `json:"amount"`
+	Tags        []models.Badge `json:"tags"`
+	CanReverse  bool           `json:"canReverse"`
+	ReverseURL  *string        `json:"reverseUrl"`
+}
+
+type FolioStatement struct {
+	Status         models.Badge `json:"status"`
+	Number         *string      `json:"number"`
+	Balance        *string      `json:"balance"`
+	ProjectedTotal string       `json:"projectedTotal"`
+	LineCount      int          `json:"lineCount"`
+	Currency       string       `json:"currency"`
+	IsOpen         bool         `json:"isOpen"`
+	IsClosed       bool         `json:"isClosed"`
+	CanClose       bool         `json:"canClose"`
+	CanReopen      bool         `json:"canReopen"`
+	UnpostedNights int          `json:"unpostedNights"`
+	NextNightDate  *string      `json:"nextNightDate"`
+	CanPostNext    bool         `json:"canPostNext"`
+	Rows           []FolioRow   `json:"rows"`
+}
+
+type postedSummary struct {
+	status  models.Badge
+	number  *string
+	balance *string
+	total   numeric.Decimal
+	count   int
+	rows    []FolioRow
+	keys    map[string]bool
+}
+
+func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *models.Stay) (FolioStatement, error) {
+	folio, hasFolio, err := loadActiveFolio(ctx, prop.ID, stay.ID)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+
+	nights, taxes, err := loadStayNightsAndTaxes(ctx, prop.ID, stay.ID)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+
+	posted, err := summarizePostedFolio(ctx, prop.Code, stay.ID, folio, hasFolio)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+
+	schedRows, schedTotal, unpostedNights, nextNight := buildScheduledRows(nights, taxes, posted.keys)
+	nextNightStr, canPostNext := nextNightAction(prop.BusinessDate, stay.Status, folio.Status, hasFolio, nextNight)
+
+	return FolioStatement{
+		Status:         posted.status,
+		Number:         posted.number,
+		Balance:        posted.balance,
+		ProjectedTotal: posted.total.Add(schedTotal).Round(2).String(),
+		LineCount:      posted.count,
+		Currency:       prop.Currency,
+		IsOpen:         !hasFolio || folio.Status == models.FolioOpen,
+		IsClosed:       hasFolio && folio.Status == models.FolioClosed,
+		CanClose:       hasFolio && folio.Status == models.FolioOpen && posted.total.IsZero(),
+		CanReopen:      hasFolio && folio.Status == models.FolioClosed,
+		UnpostedNights: unpostedNights,
+		NextNightDate:  nextNightStr,
+		CanPostNext:    canPostNext,
+		Rows:           append(posted.rows, schedRows...),
+	}, nil
+}
+
+func loadActiveFolio(ctx context.Context, propertyID, stayID int64) (models.Folio, bool, error) {
+	folio, err := model.Query[models.Folio]().
+		WhereEq("property_id", propertyID).
+		WhereEq("stay_id", stayID).
+		Where("status", "<>", models.FolioVoided).
+		First(ctx)
+	if db.IsNotFound(err) {
+		return models.Folio{}, false, nil
+	}
+
+	return folio, err == nil, err
+}
+
+func loadStayNightsAndTaxes(ctx context.Context, propertyID, stayID int64) ([]models.StayNight, []models.Tax, error) {
+	nights, err := model.Query[models.StayNight]().
+		WhereEq("stay_id", stayID).
+		With("rate_plan").
+		OrderBy("date").
+		Get(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	taxes, err := model.Query[models.Tax]().
+		WhereEq("property_id", propertyID).
+		WhereEq("enabled", true).
+		OrderBy("id").
+		Get(ctx)
+
+	return nights, taxes, err
+}
+
+func summarizePostedFolio(ctx context.Context, code string, stayID int64, folio models.Folio, hasFolio bool) (postedSummary, error) {
+	summary := postedSummary{
+		status: models.Badge{Value: "not_started", Label: "Not started", Tone: models.ToneNeutral},
+		total:  numeric.MustParse("0.00"),
+		rows:   []FolioRow{},
+		keys:   map[string]bool{},
+	}
+	if !hasFolio {
+		return summary, nil
+	}
+
+	lines, rows, total, err := buildPostedRows(ctx, code, stayID, folio)
+	if err != nil {
+		return postedSummary{}, err
+	}
+
+	balStr := total.Round(2).String()
+	summary.status = folio.Status.Badge()
+	summary.number = new(folio.Number)
+	summary.balance = &balStr
+	summary.total = total
+	summary.count = len(lines)
+	summary.rows = rows
+	for _, l := range lines {
+		summary.keys[l.IdempotencyKey] = true
+	}
+
+	return summary, nil
+}
+
+func nextNightAction(businessDate date.Date, stayStatus models.StayStatus, folioStatus models.FolioStatus, hasFolio bool, nextNight *date.Date) (*string, bool) {
+	if nextNight == nil || stayStatus == models.StayCancelled || (hasFolio && folioStatus != models.FolioOpen) {
+		return nil, false
+	}
+
+	s := nextNight.String()
+	return &s, !nextNight.After(businessDate)
+}
