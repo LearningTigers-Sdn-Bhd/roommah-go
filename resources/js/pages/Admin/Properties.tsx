@@ -1,0 +1,118 @@
+import { Form, Head } from '@inertiajs/react';
+
+import { StatusBadge } from '@/components/pms/status-badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AppLayout } from '@/layouts/app-layout';
+import type { BadgeData } from '@/types/pms';
+
+type PropertyRow = {
+    id: number;
+    code: string;
+    name: string;
+    currency: string;
+    status: BadgeData;
+};
+
+type Props = {
+    properties: PropertyRow[];
+    storeUrl: string;
+};
+
+export default function Properties({ properties, storeUrl }: Props) {
+    return (
+        <AppLayout title="Properties">
+            <Head title="Admin · Properties" />
+            <Card>
+                <CardHeader>
+                    <CardTitle>Create property</CardTitle>
+                    <CardDescription>Issues the next sequential RM code and seeds default settings.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form action={storeUrl} method="post" className="grid gap-4 sm:grid-cols-4 sm:items-end">
+                        {({ errors, processing }) => (
+                            <>
+                                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                                    <Label htmlFor="prop-name">Property name</Label>
+                                    <Input id="prop-name" name="name" required placeholder="Bukit Bintang Suites" />
+                                    {errors.name && (
+                                        <p className="text-sm text-destructive-foreground">{errors.name}</p>
+                                    )}
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <Label htmlFor="prop-country">Country</Label>
+                                    <Input id="prop-country" name="country_code" defaultValue="MY" maxLength={2} />
+                                </div>
+                                <Button type="submit" loading={processing}>
+                                    Create property
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>All properties</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Code</TableHead>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Currency</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead className="text-right">Action</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {properties.map((p) => (
+                                <TableRow key={p.id}>
+                                    <TableCell className="font-mono text-xs">{p.code}</TableCell>
+                                    <TableCell className="font-medium">{p.name}</TableCell>
+                                    <TableCell>{p.currency}</TableCell>
+                                    <TableCell>
+                                        <StatusBadge badge={p.status} />
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        {p.status.value === 'suspended' ? (
+                                            <Form action={`/admin/properties/${p.code}/suspensions`} method="delete">
+                                                {({ processing }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        loading={processing}
+                                                    >
+                                                        Reactivate
+                                                    </Button>
+                                                )}
+                                            </Form>
+                                        ) : (
+                                            <Form action={`/admin/properties/${p.code}/suspensions`} method="post">
+                                                {({ processing }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="destructive"
+                                                        loading={processing}
+                                                    >
+                                                        Suspend
+                                                    </Button>
+                                                )}
+                                            </Form>
+                                        )}
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </AppLayout>
+    );
+}

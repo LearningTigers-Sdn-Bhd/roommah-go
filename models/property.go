@@ -9,14 +9,80 @@ import (
 	"go.laravel.com/feature"
 )
 
+type PropertyType string
+
+const (
+	PropertyHomestay          PropertyType = "homestay"
+	PropertyServicedApartment PropertyType = "serviced_apartment"
+	PropertyVacationRental    PropertyType = "vacation_rental"
+	PropertyVilla             PropertyType = "villa"
+	PropertyHotel             PropertyType = "hotel"
+)
+
+type PropertyStatus string
+
+const (
+	PropertyOnboarding      PropertyStatus = "onboarding"
+	PropertyPendingApproval PropertyStatus = "pending_approval"
+	PropertyLive            PropertyStatus = "live"
+	PropertySuspended       PropertyStatus = "suspended"
+)
+
+func (s PropertyStatus) Label() string {
+	switch s {
+	case PropertyOnboarding:
+		return "Onboarding"
+	case PropertyPendingApproval:
+		return "Pending approval"
+	case PropertyLive:
+		return "Live"
+	case PropertySuspended:
+		return "Suspended"
+	default:
+		return string(s)
+	}
+}
+
+func (s PropertyStatus) Tone() Tone {
+	switch s {
+	case PropertyLive:
+		return ToneSuccess
+	case PropertyPendingApproval:
+		return ToneWarning
+	case PropertySuspended:
+		return ToneDanger
+	default:
+		return ToneInfo
+	}
+}
+
+func (s PropertyStatus) Badge() Badge {
+	return Badge{Value: string(s), Label: s.Label(), Tone: s.Tone()}
+}
+
 type Property struct {
-	ID           int64     `json:"id"`
-	Code         string    `json:"code"`
-	Name         string    `json:"name"`
-	Currency     string    `json:"currency" db:",default"`
-	BusinessDate date.Date `json:"business_date"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID                  int64           `json:"id"`
+	Code                string          `json:"code"`
+	Name                string          `json:"name"`
+	PropertyType        *PropertyType   `json:"property_type"`
+	Status              PropertyStatus  `json:"status" db:",default"`
+	Currency            string          `json:"currency" db:",default"`
+	CountryCode         string          `json:"country_code" db:",default"`
+	BusinessDate        date.Date       `json:"business_date"`
+	AddressLine1        *string         `json:"address_line1"`
+	City                *string         `json:"city"`
+	StateCode           *string         `json:"state_code"`
+	PostalCode          *string         `json:"postal_code"`
+	ContactEmail        *string         `json:"contact_email"`
+	ContactPhone        *string         `json:"contact_phone"`
+	LegalName           *string         `json:"legal_name"`
+	RegistrationNumber  *string         `json:"registration_number"`
+	TIN                 *string         `json:"tin"`
+	About               *string         `json:"about"`
+	SuspendedAt         *time.Time      `json:"suspended_at"`
+	SuspendedFromStatus *PropertyStatus `json:"suspended_from_status"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
 func (p *Property) FeatureScope() string {

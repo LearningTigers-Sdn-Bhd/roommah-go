@@ -11,4 +11,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000003_create_guests_and_stays_tables", Run: createGuestsAndStaysTables},
 	{Name: "2026_12_04_000004_create_folios_and_payments_tables", Run: createFoliosAndPaymentsTables},
 	{Name: "2026_12_04_000005_create_platform_tables", Run: createPlatformTables},
+	{Name: "2026_12_04_000006_create_property_settings_and_counters", Run: createPropertySettingsAndCounters},
 }

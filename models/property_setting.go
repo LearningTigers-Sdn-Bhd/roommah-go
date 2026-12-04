@@ -1,0 +1,46 @@
+package models
+
+import "time"
+
+type Locale string
+
+const (
+	LocaleEnglish Locale = "en"
+	LocaleMalay   Locale = "ms"
+)
+
+type WeekendNights string
+
+const (
+	WeekendFriSat WeekendNights = "fri_sat"
+	WeekendSatSun WeekendNights = "sat_sun"
+)
+
+func LocaleOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(LocaleEnglish), Label: "English"},
+		{Value: string(LocaleMalay), Label: "Bahasa Malaysia"},
+	}
+}
+
+func WeekendNightOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(WeekendFriSat), Label: "Friday + Saturday"},
+		{Value: string(WeekendSatSun), Label: "Saturday + Sunday"},
+	}
+}
+
+type PropertySetting struct {
+	ID                           int64         `json:"id"`
+	PropertyID                   int64         `json:"property_id"`
+	TimeZone                     string        `json:"time_zone" db:",default"`
+	DefaultLocale                Locale        `json:"default_locale" db:",default"`
+	CheckInTime                  string        `json:"check_in_time" db:",default"`
+	CheckOutTime                 string        `json:"check_out_time" db:",default"`
+	AutoAssignUnits              bool          `json:"auto_assign_units" db:",default"`
+	WeekendNights                WeekendNights `json:"weekend_nights" db:",default"`
+	AllowSupportAccess           bool          `json:"allow_support_access" db:",default"`
+	AllowSupportMoneyCorrections bool          `json:"allow_support_money_corrections" db:",default"`
+	CreatedAt                    time.Time     `json:"created_at"`
+	UpdatedAt                    time.Time     `json:"updated_at"`
+}
