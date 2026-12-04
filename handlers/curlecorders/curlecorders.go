@@ -42,7 +42,8 @@ func mapOrderError(err error, isInertia bool) *web.Response {
 	case errors.Is(err, actions.ErrCurlecNotConfigured),
 		errors.Is(err, actions.ErrCurlecNothingDue),
 		errors.Is(err, actions.ErrStayNotPostable),
-		errors.Is(err, actions.ErrBusinessDateClosed):
+		errors.Is(err, actions.ErrBusinessDateClosed),
+		errors.Is(err, actions.ErrBusinessDateAuditing):
 		if isInertia {
 			return web.Invalid("curlec", err.Error())
 		}

@@ -59,6 +59,9 @@ func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.
 
 func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64) (models.Folio, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return models.Folio{}, err
+		}
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Folio{}, err
@@ -119,6 +122,9 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return models.Folio{}, err
+		}
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Folio{}, err
@@ -174,6 +180,9 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 
 func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64) (models.Folio, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return models.Folio{}, err
+		}
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Folio{}, err
@@ -196,6 +205,9 @@ func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User,
 
 func ReverseFolioLine(ctx context.Context, prop *models.Property, actor *models.User, stayID, lineID int64) ([]models.FolioLine, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.FolioLine, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return nil, err
+		}
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
 			return nil, err

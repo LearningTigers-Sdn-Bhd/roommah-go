@@ -46,7 +46,9 @@ func Store(r *web.Request) *web.Response {
 		case errors.Is(err, actions.ErrVoidReasonRequired),
 			errors.Is(err, actions.ErrFolioNotOpen),
 			errors.Is(err, actions.ErrBalanceNotZero),
-			errors.Is(err, actions.ErrFolioHasPayments):
+			errors.Is(err, actions.ErrFolioHasPayments),
+			errors.Is(err, actions.ErrBusinessDateClosed),
+			errors.Is(err, actions.ErrBusinessDateAuditing):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)

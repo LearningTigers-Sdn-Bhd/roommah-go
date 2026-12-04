@@ -1,0 +1,254 @@
+package actions
+
+import (
+	"context"
+	"fmt"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/numeric"
+
+	"app/models"
+)
+
+type AuditReadinessItem struct {
+	Check     string `json:"check"`
+	Label     string `json:"label"`
+	Blocker   bool   `json:"blocker"`
+	StayID    *int64 `json:"stayId"`
+	StayRef   string `json:"stayRef"`
+	GuestName string `json:"guestName"`
+	Detail    string `json:"detail"`
+	Advice    string `json:"advice"`
+	StayURL   string `json:"stayUrl"`
+	FolioURL  string `json:"folioUrl"`
+}
+
+type AuditReadinessReport struct {
+	BusinessDate string               `json:"businessDate"`
+	Status       string               `json:"status"`
+	DateEnded    bool                 `json:"dateEnded"`
+	BlockerCount int                  `json:"blockerCount"`
+	WarningCount int                  `json:"warningCount"`
+	Blockers     []AuditReadinessItem `json:"blockers"`
+	Warnings     []AuditReadinessItem `json:"warnings"`
+}
+
+func BuildAuditReadiness(ctx context.Context, prop *models.Property) (AuditReadinessReport, error) {
+	bdDate := prop.BusinessDate
+	bdStatus := models.BusinessDateOpen
+	if bd, err := model.Query[models.BusinessDate]().
+		WhereEq("property_id", prop.ID).Where("status", "<>", models.BusinessDateClosed).First(ctx); err == nil {
+		bdDate = bd.Date
+		bdStatus = bd.Status
+	} else if !db.IsNotFound(err) {
+		return AuditReadinessReport{}, err
+	}
+
+	dateEnded := ensureBusinessDateEnded(ctx, prop.ID, bdDate) == nil
+	blockers, err := collectAuditBlockers(ctx, prop, bdDate)
+	if err != nil {
+		return AuditReadinessReport{}, err
+	}
+	warnings, err := collectAuditWarnings(ctx, prop, bdDate)
+	if err != nil {
+		return AuditReadinessReport{}, err
+	}
+
+	status := computeReadinessStatus(ctx, prop.ID, bdStatus, dateEnded, len(blockers))
+	return AuditReadinessReport{
+		BusinessDate: bdDate.String(),
+		Status:       status,
+		DateEnded:    dateEnded,
+		BlockerCount: len(blockers),
+		WarningCount: len(warnings),
+		Blockers:     blockers,
+		Warnings:     warnings,
+	}, nil
+}
+
+func computeReadinessStatus(ctx context.Context, propertyID int64, bdStatus models.BusinessDateStatus, dateEnded bool, blockerCount int) string {
+	if bdStatus == models.BusinessDateAuditing {
+		failed, _ := db.SelectOne[bool](ctx, `
+			select exists(
+				select 1 from night_audits na
+				join business_dates bd on bd.id = na.business_date_id
+				where na.property_id = ? and bd.status = 'auditing' and na.status = 'failed'
+			)
+		`, propertyID)
+		if failed {
+			return "auditing_failed"
+		}
+		return "auditing_running"
+	}
+	if !dateEnded {
+		return "not_ended"
+	}
+	if blockerCount > 0 {
+		return "blocked"
+	}
+	return "ready"
+}
+
+type stayReadinessRow struct {
+	ID            int64     `db:"id"`
+	Reference     string    `db:"reference"`
+	GuestName     string    `db:"guest_name"`
+	UnitName      string    `db:"unit_name"`
+	ArrivalDate   date.Date `db:"arrival_date"`
+	DepartureDate date.Date `db:"departure_date"`
+}
+
+func collectAuditBlockers(ctx context.Context, prop *models.Property, d date.Date) ([]AuditReadinessItem, error) {
+	items := []AuditReadinessItem{}
+
+	// Blocker 1: CheckedIn stay with a night on D whose unit is archived or blocked on D.
+	unavailRows, err := db.Select[stayReadinessRow](ctx, `
+		select distinct s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		from stays s
+		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
+		join guests g on g.id = s.guest_id
+		join units u on u.id = s.unit_id
+		where s.property_id = ?
+		  and s.status = 'checked_in'
+		  and (
+			u.archived_at is not null
+			or exists (
+				select 1 from unit_blocks ub
+				where ub.unit_id = u.id and ub.completed_at is null
+				  and ub.starts_on <= ? and ub.ends_on >= ?
+			)
+		  )
+		order by s.id asc
+	`, d, prop.ID, d, d)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range unavailRows {
+		items = append(items, makeReadinessItem(prop.Code, r, "in_house_unit_unavailable", "Unit unavailable tonight", true,
+			fmt.Sprintf("%s is archived or blocked on %s.", r.UnitName, d.String()),
+			"Reassign or unblock the unit before running the audit."))
+	}
+
+	// Blocker 2: CheckedIn stay with an unposted night on D whose active folio is Closed.
+	closedFolioRows, err := db.Select[stayReadinessRow](ctx, `
+		select distinct s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		from stays s
+		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
+		join folios f on f.stay_id = s.id and f.status = 'closed'
+		join guests g on g.id = s.guest_id
+		join units u on u.id = s.unit_id
+		where s.property_id = ?
+		  and s.status = 'checked_in'
+		  and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
+		order by s.id asc
+	`, d, prop.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range closedFolioRows {
+		items = append(items, makeReadinessItem(prop.Code, r, "in_house_folio_closed", "Folio closed while in-house", true,
+			fmt.Sprintf("%s has a closed folio so tonight's charge cannot post.", r.UnitName),
+			"Reopen the folio before running the audit."))
+	}
+
+	return items, nil
+}
+
+func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Date) ([]AuditReadinessItem, error) {
+	items := []AuditReadinessItem{}
+
+	// Warning 1: Confirmed arrivals on or before D with late_arrival_expected off.
+	arrivals, err := db.Select[stayReadinessRow](ctx, `
+		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		from stays s
+		join guests g on g.id = s.guest_id
+		join units u on u.id = s.unit_id
+		where s.property_id = ? and s.status = 'confirmed'
+		  and s.arrival_date <= ? and s.late_arrival_expected = false
+		order by s.arrival_date asc, s.id asc
+	`, prop.ID, d)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range arrivals {
+		items = append(items, makeReadinessItem(prop.Code, r, "arrival_not_checked_in", "Not checked in", false,
+			fmt.Sprintf("%s expected on %s.", r.UnitName, r.ArrivalDate.String()),
+			"Handled by the property's missed-arrival policy."))
+	}
+
+	// Warning 2: CheckedIn departures on or before D.
+	departures, err := db.Select[stayReadinessRow](ctx, `
+		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		from stays s
+		join guests g on g.id = s.guest_id
+		join units u on u.id = s.unit_id
+		where s.property_id = ? and s.status = 'checked_in' and s.departure_date <= ?
+		order by s.departure_date asc, s.id asc
+	`, prop.ID, d)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range departures {
+		items = append(items, makeReadinessItem(prop.Code, r, "departure_not_checked_out", "Not checked out", false,
+			fmt.Sprintf("%s was due to depart on %s.", r.UnitName, r.DepartureDate.String()),
+			"Handled by the property's overdue-departure policy."))
+	}
+
+	folioWarnings, err := collectFolioAndExceptionWarnings(ctx, prop)
+	if err != nil {
+		return nil, err
+	}
+	return append(items, folioWarnings...), nil
+}
+
+func collectFolioAndExceptionWarnings(ctx context.Context, prop *models.Property) ([]AuditReadinessItem, error) {
+	items := []AuditReadinessItem{}
+
+	type folioWarnRow struct {
+		ID        int64           `db:"id"`
+		Reference string          `db:"reference"`
+		GuestName string          `db:"guest_name"`
+		Status    string          `db:"status"`
+		Balance   numeric.Decimal `db:"balance"`
+	}
+	rows, err := db.Select[folioWarnRow](ctx, `
+		select s.id, s.reference, g.name as guest_name, s.status, coalesce(sum(fl.amount), 0) as balance
+		from folios f
+		join stays s on s.id = f.stay_id
+		join guests g on g.id = s.guest_id
+		left join folio_lines fl on fl.folio_id = f.id
+		where f.property_id = ? and f.status = 'open'
+		  and s.status in ('checked_out', 'cancelled', 'no_show')
+		group by s.id, s.reference, g.name, s.status
+		having coalesce(sum(fl.amount), 0) <> 0
+		order by s.id asc
+	`, prop.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		check, label, detail := "folio_open_after_check_out", "Folio still open", fmt.Sprintf("Balance %s %s.", prop.Currency, r.Balance.Round(2).String())
+		if r.Status != "checked_out" && r.Balance.Sign() < 0 {
+			check, label = "money_held_on_closed_booking", "Money held on closed booking"
+			detail = fmt.Sprintf("Credit of %s %s held.", prop.Currency, r.Balance.Neg().Round(2).String())
+		}
+		items = append(items, AuditReadinessItem{
+			Check: check, Label: label, Blocker: false, StayID: new(r.ID), StayRef: r.Reference, GuestName: r.GuestName,
+			Detail: detail, Advice: "The audit does not touch it; settle or refund on the folio.",
+			StayURL:  fmt.Sprintf("/p/%s/stays/%d", prop.Code, r.ID),
+			FolioURL: fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, r.ID),
+		})
+	}
+	return items, nil
+}
+
+func makeReadinessItem(code string, r stayReadinessRow, check, label string, blocker bool, detail, advice string) AuditReadinessItem {
+	return AuditReadinessItem{
+		Check: check, Label: label, Blocker: blocker, StayID: new(r.ID),
+		StayRef: r.Reference, GuestName: r.GuestName, Detail: detail, Advice: advice,
+		StayURL:  fmt.Sprintf("/p/%s/stays/%d", code, r.ID),
+		FolioURL: fmt.Sprintf("/p/%s/stays/%d/folio", code, r.ID),
+	}
+}

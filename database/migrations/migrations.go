@@ -26,4 +26,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000018_expand_payments_and_curlec", Run: expandPaymentsAndCurlec},
 	{Name: "2026_12_04_000019_create_business_dates_and_night_audits", Run: createBusinessDatesAndNightAudits},
 	{Name: "2026_12_04_000020_create_gateway_refunds", Run: createGatewayRefunds},
+	{Name: "2026_12_04_000021_expand_night_audit_and_statistics", Run: expandNightAuditAndStatistics},
 }

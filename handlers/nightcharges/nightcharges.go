@@ -35,7 +35,9 @@ func Store(r *web.Request) *web.Response {
 		case errors.Is(err, actions.ErrStayNotPostable),
 			errors.Is(err, actions.ErrNightNotFound),
 			errors.Is(err, actions.ErrNightAfterBusinessDate),
-			errors.Is(err, actions.ErrFolioNotOpen):
+			errors.Is(err, actions.ErrFolioNotOpen),
+			errors.Is(err, actions.ErrBusinessDateClosed),
+			errors.Is(err, actions.ErrBusinessDateAuditing):
 			return web.Invalid("night_charge", err.Error())
 		default:
 			return web.Fail(err)

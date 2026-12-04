@@ -25,9 +25,23 @@ type NightChargeResult struct {
 }
 
 func PostNightCharge(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, nightDate *date.Date) (NightChargeResult, error) {
+	return postNightCharge(ctx, prop, actor, stayID, nightDate, false)
+}
+
+func postNightChargeForAudit(ctx context.Context, prop *models.Property, stayID int64, nightDate *date.Date) (NightChargeResult, error) {
+	return postNightCharge(ctx, prop, nil, stayID, nightDate, true)
+}
+
+func postNightCharge(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, nightDate *date.Date, duringAudit bool) (NightChargeResult, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (NightChargeResult, error) {
-		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-			return NightChargeResult{}, err
+		if duringAudit {
+			if err := EnsureBusinessDateNotClosed(ctx, prop.ID, prop.BusinessDate); err != nil {
+				return NightChargeResult{}, err
+			}
+		} else {
+			if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+				return NightChargeResult{}, err
+			}
 		}
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {

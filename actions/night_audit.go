@@ -15,10 +15,12 @@ import (
 )
 
 var (
-	ErrBusinessDateClosed  = errors.New("closed business dates are immutable and reject postings")
-	ErrForceReasonRequired = errors.New("a reason is required for a forced night audit")
-	ErrAuditAlreadyRunning = errors.New("a night audit is already running for this business date")
-	ErrBusinessDateNotOver = errors.New("this business date has not ended yet in the property's time zone")
+	ErrBusinessDateClosed   = errors.New("closed business dates are immutable and reject postings")
+	ErrBusinessDateAuditing = errors.New("a night audit is in progress for this business date; try again once it finishes")
+	ErrForceReasonRequired  = errors.New("a reason is required for a forced night audit")
+	ErrAuditAlreadyRunning  = errors.New("a night audit is already running for this business date")
+	ErrBusinessDateNotOver  = errors.New("this business date has not ended yet in the property's time zone")
+	ErrBlockedByReadiness   = errors.New("open readiness blockers must be resolved before running the night audit")
 )
 
 type NightAuditResult struct {
@@ -31,6 +33,26 @@ type NightAuditResult struct {
 }
 
 func EnsureBusinessDateOpen(ctx context.Context, propertyID int64, targetDate date.Date) error {
+	status, err := db.SelectOne[string](
+		ctx, "select status from business_dates where property_id = ? and date = ?", propertyID, targetDate,
+	)
+	if db.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch models.BusinessDateStatus(status) {
+	case models.BusinessDateClosed:
+		return ErrBusinessDateClosed
+	case models.BusinessDateAuditing:
+		return ErrBusinessDateAuditing
+	default:
+		return nil
+	}
+}
+
+func EnsureBusinessDateNotClosed(ctx context.Context, propertyID int64, targetDate date.Date) error {
 	status, err := db.SelectOne[string](
 		ctx, "select status from business_dates where property_id = ? and date = ?", propertyID, targetDate,
 	)
@@ -60,15 +82,10 @@ func ensureCurrentBusinessDateTx(ctx context.Context, prop *models.Property) (mo
 	}
 
 	created := models.BusinessDate{
-		PropertyID: prop.ID,
-		Date:       prop.BusinessDate,
-		Status:     models.BusinessDateOpen,
-		OpenedAt:   date.Now(ctx),
+		PropertyID: prop.ID, Date: prop.BusinessDate,
+		Status: models.BusinessDateOpen, OpenedAt: date.Now(ctx),
 	}
-	if err := model.Create(ctx, &created); err != nil {
-		return models.BusinessDate{}, err
-	}
-	return created, nil
+	return created, model.Create(ctx, &created)
 }
 
 func RunNightAudit(
@@ -89,33 +106,41 @@ func RunNightAudit(
 		return NightAuditResult{}, err
 	}
 
-	// Reload property using the claimed business date so postings target bd.Date.
 	auditProp := *prop
 	auditProp.BusinessDate = bd.Date
 
-	posted, exceptions, err := runPostNightlyChargesStep(ctx, &auditProp, audit.ID, bd.Date)
+	_, missedErrs, err := runResolveMissedArrivalsStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
-
+	_, overdueErrs, err := runResolveOverdueDeparturesStep(ctx, &auditProp, audit.ID, bd.Date)
+	if err != nil {
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+	}
+	posted, postErrs, err := runPostNightlyChargesStep(ctx, &auditProp, audit.ID, bd.Date)
+	if err != nil {
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+	}
 	dirtyUnits, err := runMarkUnitsDirtyStep(ctx, auditProp.ID, audit.ID, bd.Date)
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
-
-	nextDate, finishedAudit, err := runCloseAndOpenNextStep(ctx, &auditProp, actor, bd, audit, posted, exceptions, dirtyUnits)
-	if err != nil {
+	if err := runSnapshotStatisticsStep(ctx, auditProp.ID, audit.ID, bd.Date); err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
 
+	totalExceptions := missedErrs + overdueErrs + postErrs
+	nextDate, finishedAudit, err := runCloseAndOpenNextStep(ctx, &auditProp, actor, bd, audit, posted, totalExceptions, dirtyUnits)
+	if err != nil {
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+	}
 	return NightAuditResult{
 		Audit: finishedAudit, ClosedDate: bd.Date, NextDate: nextDate,
-		PostedCount: posted, ExceptionCount: exceptions, DirtyUnits: dirtyUnits,
+		PostedCount: posted, ExceptionCount: totalExceptions, DirtyUnits: dirtyUnits,
 	}, nil
 }
 
-// failNightAudit marks the audit Failed and leaves the date Auditing, so the next run resumes it
-// instead of being refused as already running. Every step is replay-safe.
+// failNightAudit marks the audit Failed and leaves the date Auditing so the next run resumes cleanly.
 func failNightAudit(ctx context.Context, auditID int64, cause error) error {
 	if _, err := db.Exec(ctx, "update night_audits set status = ?, updated_at = now() where id = ? and status = ?",
 		models.AuditStatusFailed, auditID, models.AuditStatusRunning); err != nil {
@@ -129,8 +154,6 @@ type claimedAudit struct {
 	audit models.NightAudit
 }
 
-// claimBusinessDateForAudit moves the open date to Auditing and starts its audit, or takes back a Failed audit.
-// A new audit only starts once the business date has ended in the property's time zone; forcing never skips that.
 func claimBusinessDateForAudit(
 	ctx context.Context,
 	propertyID int64,
@@ -153,6 +176,15 @@ func claimBusinessDateForAudit(
 		}
 		if err := ensureBusinessDateEnded(ctx, propertyID, bd.Date); err != nil {
 			return claimedAudit{}, err
+		}
+		if !forced {
+			readiness, err := BuildAuditReadiness(ctx, &lockedProp)
+			if err != nil {
+				return claimedAudit{}, err
+			}
+			if readiness.BlockerCount > 0 {
+				return claimedAudit{}, ErrBlockedByReadiness
+			}
 		}
 		return startAuditTx(ctx, bd, actor, trigger, forced, cleanReason)
 	})
@@ -227,85 +259,7 @@ func startAuditTx(
 	if err := model.Create(ctx, &audit); err != nil {
 		return claimedAudit{}, err
 	}
-
-	step := models.NightAuditStep{
-		PropertyID: bd.PropertyID, NightAuditID: audit.ID, Step: "claim_business_date",
-		Status: models.AuditStepCompleted, ProcessedCount: 1, StartedAt: now, FinishedAt: &now,
-	}
-	return claimedAudit{bd: bd, audit: audit}, model.Create(ctx, &step)
-}
-
-func runPostNightlyChargesStep(ctx context.Context, prop *models.Property, auditID int64, bizDate date.Date) (int, int, error) {
-	started := date.Now(ctx)
-	stayIDs, err := db.Select[int64](ctx, `
-		select distinct s.id
-		from stays s
-		join stay_nights sn on sn.stay_id = s.id
-		where s.property_id = ?
-		  and s.status = 'checked_in'
-		  and sn.date = ?
-		order by s.id asc
-	`, prop.ID, bizDate)
-	if err != nil {
-		return 0, 0, err
-	}
-
-	processed, failed := 0, 0
-	for _, stayID := range stayIDs {
-		_, err := PostNightCharge(ctx, prop, nil, stayID, &bizDate)
-		if err != nil {
-			failed++
-			ex := models.NightAuditException{
-				PropertyID: prop.ID, NightAuditID: auditID, Step: "post_nightly_charges",
-				StayID: new(stayID), Type: "room_charge", Message: err.Error(),
-			}
-			if createErr := model.Create(ctx, &ex); createErr != nil {
-				return processed, failed, createErr
-			}
-			continue
-		}
-		processed++
-	}
-
-	finished := date.Now(ctx)
-	step := models.NightAuditStep{
-		PropertyID: prop.ID, NightAuditID: auditID, Step: "post_nightly_charges",
-		Status: models.AuditStepCompleted, ProcessedCount: processed, FailedCount: failed,
-		StartedAt: started, FinishedAt: &finished,
-	}
-	return processed, failed, model.Create(ctx, &step)
-}
-
-func runMarkUnitsDirtyStep(ctx context.Context, propertyID, auditID int64, bizDate date.Date) (int, error) {
-	started := date.Now(ctx)
-	unitIDs, err := db.Select[int64](ctx, `
-		select distinct s.unit_id
-		from stays s
-		join stay_nights sn on sn.stay_id = s.id
-		where s.property_id = ?
-		  and s.status = 'checked_in'
-		  and s.unit_id is not null
-		  and sn.date = ?
-	`, propertyID, bizDate)
-	if err != nil {
-		return 0, err
-	}
-
-	updated := 0
-	for _, uid := range unitIDs {
-		if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", uid, propertyID); err != nil {
-			return updated, err
-		}
-		updated++
-	}
-
-	finished := date.Now(ctx)
-	step := models.NightAuditStep{
-		PropertyID: propertyID, NightAuditID: auditID, Step: "mark_units_dirty",
-		Status: models.AuditStepCompleted, ProcessedCount: updated,
-		StartedAt: started, FinishedAt: &finished,
-	}
-	return updated, model.Create(ctx, &step)
+	return claimedAudit{bd: bd, audit: audit}, upsertAuditStep(ctx, bd.PropertyID, audit.ID, "claim_business_date", 1, 0)
 }
 
 func runCloseAndOpenNextStep(
@@ -331,13 +285,10 @@ func runCloseAndOpenNextStep(
 			return models.NightAudit{}, err
 		}
 
-		nextBD := models.BusinessDate{
-			PropertyID: prop.ID, Date: nextDate, Status: models.BusinessDateOpen, OpenedAt: now,
-		}
+		nextBD := models.BusinessDate{PropertyID: prop.ID, Date: nextDate, Status: models.BusinessDateOpen, OpenedAt: now}
 		if err := model.Create(ctx, &nextBD); err != nil {
 			return models.NightAudit{}, err
 		}
-
 		if _, err := db.Exec(ctx, "update properties set business_date = ?, updated_at = now() where id = ?", nextDate, prop.ID); err != nil {
 			return models.NightAudit{}, err
 		}
@@ -347,12 +298,7 @@ func runCloseAndOpenNextStep(
 		if err := model.Save(ctx, &audit); err != nil {
 			return models.NightAudit{}, err
 		}
-
-		step := models.NightAuditStep{
-			PropertyID: prop.ID, NightAuditID: audit.ID, Step: "close_and_open_next",
-			Status: models.AuditStepCompleted, ProcessedCount: 1, StartedAt: now, FinishedAt: &now,
-		}
-		if err := model.Create(ctx, &step); err != nil {
+		if err := upsertAuditStep(ctx, prop.ID, audit.ID, "close_and_open_next", 1, 0); err != nil {
 			return models.NightAudit{}, err
 		}
 
@@ -374,10 +320,9 @@ func RunScheduledNightAudits(ctx context.Context) (int, error) {
 	var errs []error
 	for i := range props {
 		if _, err := RunNightAudit(ctx, &props[i], nil, models.AuditTriggerScheduled, false, ""); err != nil {
-			if errors.Is(err, ErrAuditAlreadyRunning) || errors.Is(err, ErrBusinessDateNotOver) {
+			if errors.Is(err, ErrAuditAlreadyRunning) || errors.Is(err, ErrBusinessDateNotOver) || errors.Is(err, ErrBlockedByReadiness) {
 				continue
 			}
-			// One property failing must not stop the others; its audit is left Failed to resume.
 			errs = append(errs, fmt.Errorf("property %s: %w", props[i].Code, err))
 			continue
 		}

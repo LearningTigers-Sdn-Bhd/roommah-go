@@ -30,17 +30,33 @@ func WeekendNightOptions() []EnumOption {
 	}
 }
 
+type MissedArrivalPolicy string
+
+const (
+	MissedArrivalMarkNoShow        MissedArrivalPolicy = "mark_no_show"
+	MissedArrivalKeepAsLateArrival MissedArrivalPolicy = "keep_as_late_arrival"
+)
+
+type OverdueDeparturePolicy string
+
+const (
+	OverdueDepartureExtendOneNight OverdueDeparturePolicy = "extend_one_night"
+	OverdueDepartureBlock          OverdueDeparturePolicy = "block"
+)
+
 type PropertySetting struct {
-	ID                           int64         `json:"id"`
-	PropertyID                   int64         `json:"property_id"`
-	TimeZone                     string        `json:"time_zone" db:",default"`
-	DefaultLocale                Locale        `json:"default_locale" db:",default"`
-	CheckInTime                  string        `json:"check_in_time" db:",default"`
-	CheckOutTime                 string        `json:"check_out_time" db:",default"`
-	AutoAssignUnits              bool          `json:"auto_assign_units" db:",default"`
-	WeekendNights                WeekendNights `json:"weekend_nights" db:",default"`
-	AllowSupportAccess           bool          `json:"allow_support_access" db:",default"`
-	AllowSupportMoneyCorrections bool          `json:"allow_support_money_corrections" db:",default"`
-	CreatedAt                    time.Time     `json:"created_at"`
-	UpdatedAt                    time.Time     `json:"updated_at"`
+	ID                           int64                  `json:"id"`
+	PropertyID                   int64                  `json:"property_id"`
+	TimeZone                     string                 `json:"time_zone" db:",default"`
+	DefaultLocale                Locale                 `json:"default_locale" db:",default"`
+	CheckInTime                  string                 `json:"check_in_time" db:",default"`
+	CheckOutTime                 string                 `json:"check_out_time" db:",default"`
+	AutoAssignUnits              bool                   `json:"auto_assign_units" db:",default"`
+	WeekendNights                WeekendNights          `json:"weekend_nights" db:",default"`
+	MissedArrivalPolicy          MissedArrivalPolicy    `json:"missed_arrival_policy" db:",default"`
+	OverdueDeparturePolicy       OverdueDeparturePolicy `json:"overdue_departure_policy" db:",default"`
+	AllowSupportAccess           bool                   `json:"allow_support_access" db:",default"`
+	AllowSupportMoneyCorrections bool                   `json:"allow_support_money_corrections" db:",default"`
+	CreatedAt                    time.Time              `json:"created_at"`
+	UpdatedAt                    time.Time              `json:"updated_at"`
 }

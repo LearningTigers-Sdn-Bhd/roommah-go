@@ -124,7 +124,14 @@ func TestNightAuditIsolatesPerStayExceptionsAndEnforcesForceRules(t *testing.T) 
 	}
 	assertBalance(t, ctx, folio2.ID, "200.00")
 
-	// Scheduled audit helper also works cleanly for active properties.
+	// Scheduled audit skips the property while stay1's closed folio blocks the next date, then runs once reopened.
+	if ranBlocked, err := actions.RunScheduledNightAudits(ctx); err != nil || ranBlocked != 0 {
+		t.Fatalf("expected scheduled audit to skip blocked property, got ran=%d err=%v", ranBlocked, err)
+	}
+	reloadedProp, _ := model.Find[models.Property](ctx, prop.ID)
+	if _, err := actions.ReopenFolio(ctx, &reloadedProp, &owner, stay1.ID); err != nil {
+		t.Fatalf("reopen stay1 folio: %v", err)
+	}
 	ran, err := actions.RunScheduledNightAudits(ctx)
 	if err != nil || ran < 1 {
 		t.Fatalf("expected scheduled night audit to run >= 1 property, got ran=%d err=%v", ran, err)

@@ -89,6 +89,7 @@ func mapRefundError(err error) *web.Response {
 	case errors.Is(err, actions.ErrNotRefundable),
 		errors.Is(err, actions.ErrFolioNotOpen),
 		errors.Is(err, actions.ErrBusinessDateClosed),
+		errors.Is(err, actions.ErrBusinessDateAuditing),
 		errors.Is(err, actions.ErrCurlecNotConfigured),
 		errors.Is(err, actions.ErrCurlecRefundFailed):
 		return web.Invalid("refund", err.Error())

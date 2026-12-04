@@ -29,7 +29,9 @@ func Store(r *web.Request) *web.Response {
 			errors.Is(err, actions.ErrLineIsChild),
 			errors.Is(err, actions.ErrAlreadyReversed),
 			errors.Is(err, actions.ErrLineIsReversal),
-			errors.Is(err, actions.ErrPaymentLine):
+			errors.Is(err, actions.ErrPaymentLine),
+			errors.Is(err, actions.ErrBusinessDateClosed),
+			errors.Is(err, actions.ErrBusinessDateAuditing):
 			return web.Invalid("line", err.Error())
 		default:
 			return web.Fail(err)

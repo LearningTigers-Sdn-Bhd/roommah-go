@@ -75,7 +75,9 @@ func mapChargeError(err error) *web.Response {
 		errors.Is(err, actions.ErrChargeAmountInvalid),
 		errors.Is(err, actions.ErrChargeOverrideNotAllowed),
 		errors.Is(err, actions.ErrChargeServiceDateInvalid),
-		errors.Is(err, actions.ErrChargeIdempotencyMismatch):
+		errors.Is(err, actions.ErrChargeIdempotencyMismatch),
+		errors.Is(err, actions.ErrBusinessDateClosed),
+		errors.Is(err, actions.ErrBusinessDateAuditing):
 		return web.Invalid("charge", err.Error())
 	default:
 		return web.Fail(err)

@@ -27,21 +27,43 @@ func (f *StoreNightAudit) Rules() validation.Rules {
 	)
 }
 
-type auditHistoryRow struct {
-	ID             int64  `json:"id"`
-	Date           string `json:"date"`
-	Trigger        string `json:"trigger"`
+type auditStepRow struct {
+	Step           string `json:"step"`
 	Status         string `json:"status"`
-	Forced         bool   `json:"forced"`
-	ForceReason    string `json:"forceReason"`
-	ExceptionCount int    `json:"exceptionCount"`
+	ProcessedCount int    `json:"processedCount"`
+	FailedCount    int    `json:"failedCount"`
+}
+
+type auditExceptionRow struct {
+	ID      int64  `json:"id"`
+	Step    string `json:"step"`
+	StayID  *int64 `json:"stayId"`
+	Type    string `json:"type"`
+	Message string `json:"message"`
+}
+
+type auditHistoryRow struct {
+	ID             int64               `json:"id"`
+	Date           string              `json:"date"`
+	Trigger        string              `json:"trigger"`
+	Status         string              `json:"status"`
+	Forced         bool                `json:"forced"`
+	ForceReason    string              `json:"forceReason"`
+	ExceptionCount int                 `json:"exceptionCount"`
+	Steps          []auditStepRow      `json:"steps"`
+	Exceptions     []auditExceptionRow `json:"exceptions"`
 }
 
 func Index(r *web.Request) *web.Response {
 	prop := appmiddleware.CurrentProperty(r)
+	readiness, err := actions.BuildAuditReadiness(r, prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	audits, err := model.Query[models.NightAudit]().
 		WhereEq("property_id", prop.ID).
-		With("business_date", "exceptions").
+		With("business_date", "steps", "exceptions").
 		OrderByDesc("id").
 		Limit(20).
 		Get(r)
@@ -49,30 +71,47 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	rows := make([]auditHistoryRow, 0, len(audits))
-	for _, a := range audits {
-		dateStr := ""
-		if a.BusinessDate != nil {
-			dateStr = a.BusinessDate.Date.String()
-		}
-		reason := ""
-		if a.ForceReason != nil {
-			reason = *a.ForceReason
-		}
-		rows = append(rows, auditHistoryRow{
-			ID: a.ID, Date: dateStr, Trigger: string(a.Trigger), Status: string(a.Status),
-			Forced: a.Forced, ForceReason: reason, ExceptionCount: len(a.Exceptions),
-		})
-	}
-
 	return inertia.Render("NightAudit/Index", inertia.Props{
 		"businessDate": prop.BusinessDate.String(),
 		"canForce":     appmiddleware.HasPermission(r, models.PermNightAuditForce),
-		"audits":       rows,
+		"readiness":    readiness,
+		"audits":       mapAuditHistory(audits),
 		"urls": map[string]string{
 			"run": fmt.Sprintf("/p/%s/night-audit", prop.Code),
 		},
 	})
+}
+
+func mapAuditHistory(audits []models.NightAudit) []auditHistoryRow {
+	rows := make([]auditHistoryRow, 0, len(audits))
+	for _, a := range audits {
+		dateStr, reason := "", ""
+		if a.BusinessDate != nil {
+			dateStr = a.BusinessDate.Date.String()
+		}
+		if a.ForceReason != nil {
+			reason = *a.ForceReason
+		}
+		steps := make([]auditStepRow, 0, len(a.Steps))
+		for _, s := range a.Steps {
+			steps = append(steps, auditStepRow{
+				Step: s.Step, Status: string(s.Status),
+				ProcessedCount: s.ProcessedCount, FailedCount: s.FailedCount,
+			})
+		}
+		exRows := make([]auditExceptionRow, 0, len(a.Exceptions))
+		for _, ex := range a.Exceptions {
+			exRows = append(exRows, auditExceptionRow{
+				ID: ex.ID, Step: ex.Step, StayID: ex.StayID, Type: ex.Type, Message: ex.Message,
+			})
+		}
+		rows = append(rows, auditHistoryRow{
+			ID: a.ID, Date: dateStr, Trigger: string(a.Trigger), Status: string(a.Status),
+			Forced: a.Forced, ForceReason: reason, ExceptionCount: len(a.Exceptions),
+			Steps: steps, Exceptions: exRows,
+		})
+	}
+	return rows
 }
 
 func Store(r *web.Request) *web.Response {
@@ -91,7 +130,9 @@ func Store(r *web.Request) *web.Response {
 		switch {
 		case errors.Is(err, actions.ErrForceReasonRequired):
 			return web.Invalid("force_reason", err.Error())
-		case errors.Is(err, actions.ErrAuditAlreadyRunning), errors.Is(err, actions.ErrBusinessDateNotOver):
+		case errors.Is(err, actions.ErrAuditAlreadyRunning),
+			errors.Is(err, actions.ErrBusinessDateNotOver),
+			errors.Is(err, actions.ErrBlockedByReadiness):
 			return web.Invalid("night_audit", err.Error())
 		default:
 			return web.Fail(err)

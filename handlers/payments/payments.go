@@ -85,7 +85,9 @@ func mapPaymentError(err error) *web.Response {
 		return web.Invalid("payment_method_id", err.Error())
 	case errors.Is(err, actions.ErrReferenceRequired):
 		return web.Invalid("reference", err.Error())
-	case errors.Is(err, actions.ErrFolioNotOpen):
+	case errors.Is(err, actions.ErrFolioNotOpen),
+		errors.Is(err, actions.ErrBusinessDateClosed),
+		errors.Is(err, actions.ErrBusinessDateAuditing):
 		return web.Invalid("payment", err.Error())
 	default:
 		return web.Fail(err)

@@ -85,6 +85,7 @@ type Stay struct {
 	Adults                    int        `json:"adults" db:",default"`
 	Children                  int        `json:"children" db:",default"`
 	Status                    StayStatus `json:"status" db:",default"`
+	LateArrivalExpected       bool       `json:"late_arrival_expected"`
 	Notes                     *string    `json:"notes"`
 	RestrictionOverrideReason *string    `json:"restriction_override_reason"`
 	CheckedInAt               *time.Time `json:"checked_in_at"`
