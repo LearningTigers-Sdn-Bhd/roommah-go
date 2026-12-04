@@ -14,12 +14,15 @@ import (
 	"app/handlers/adminpropertysuspensions"
 	"app/handlers/adminsettings"
 	"app/handlers/businessdates"
+	"app/handlers/catalogues"
+	"app/handlers/chargeitems"
 	"app/handlers/design"
 	"app/handlers/folioclosures"
 	"app/handlers/folios"
 	"app/handlers/invitations"
 	"app/handlers/linereversals"
 	"app/handlers/nightcharges"
+	"app/handlers/paymentmethods"
 	"app/handlers/payments"
 	"app/handlers/propertysettings"
 	"app/handlers/roles"
@@ -29,6 +32,7 @@ import (
 	"app/handlers/staffdeactivations"
 	"app/handlers/staffinvitations"
 	"app/handlers/stays"
+	"app/handlers/taxes"
 	"app/handlers/welcome"
 	appmiddleware "app/middleware"
 	"app/models"
@@ -97,6 +101,13 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermSettingsManage}).Group(func(route *routing.Router) {
 		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
 		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")
+		route.Get("/settings/catalogues", catalogues.Index).Name("settings.catalogues.index")
+		route.Post("/settings/charge-items", chargeitems.Store).Name("settings.charge-items.store")
+		route.Put("/settings/charge-items/{item}", chargeitems.Update).Name("settings.charge-items.update")
+		route.Post("/settings/taxes", taxes.Store).Name("settings.taxes.store")
+		route.Put("/settings/taxes/{tax}", taxes.Update).Name("settings.taxes.update")
+		route.Post("/settings/payment-methods", paymentmethods.Store).Name("settings.payment-methods.store")
+		route.Put("/settings/payment-methods/{method}", paymentmethods.Update).Name("settings.payment-methods.update")
 	})
 
 	route.Middleware(appmiddleware.RequirePermission{Permission: models.PermStaffView}).Group(func(route *routing.Router) {
