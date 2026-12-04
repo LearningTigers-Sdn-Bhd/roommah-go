@@ -77,7 +77,8 @@ func mapRefundError(err error) *web.Response {
 		return web.Invalid("amount", err.Error())
 	case errors.Is(err, actions.ErrMethodNotAvailable),
 		errors.Is(err, actions.ErrOtherMethodNotAllowed),
-		errors.Is(err, actions.ErrRefundMethodMismatch):
+		errors.Is(err, actions.ErrRefundMethodMismatch),
+		errors.Is(err, actions.ErrOnlineRefundNotBuilt):
 		return web.Invalid("payment_method_id", err.Error())
 	case errors.Is(err, actions.ErrRefundReasonRequired):
 		return web.Invalid("reason", err.Error())

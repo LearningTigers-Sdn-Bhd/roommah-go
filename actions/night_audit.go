@@ -3,7 +3,9 @@ package actions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -16,6 +18,7 @@ var (
 	ErrBusinessDateClosed  = errors.New("closed business dates are immutable and reject postings")
 	ErrForceReasonRequired = errors.New("a reason is required for a forced night audit")
 	ErrAuditAlreadyRunning = errors.New("a night audit is already running for this business date")
+	ErrBusinessDateNotOver = errors.New("this business date has not ended yet in the property's time zone")
 )
 
 type NightAuditResult struct {
@@ -92,17 +95,17 @@ func RunNightAudit(
 
 	posted, exceptions, err := runPostNightlyChargesStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, err
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
 
 	dirtyUnits, err := runMarkUnitsDirtyStep(ctx, auditProp.ID, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, err
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
 
 	nextDate, finishedAudit, err := runCloseAndOpenNextStep(ctx, &auditProp, actor, bd, audit, posted, exceptions, dirtyUnits)
 	if err != nil {
-		return NightAuditResult{}, err
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
 
 	return NightAuditResult{
@@ -111,6 +114,23 @@ func RunNightAudit(
 	}, nil
 }
 
+// failNightAudit marks the audit Failed and leaves the date Auditing, so the next run resumes it
+// instead of being refused as already running. Every step is replay-safe.
+func failNightAudit(ctx context.Context, auditID int64, cause error) error {
+	if _, err := db.Exec(ctx, "update night_audits set status = ?, updated_at = now() where id = ? and status = ?",
+		models.AuditStatusFailed, auditID, models.AuditStatusRunning); err != nil {
+		return errors.Join(cause, err)
+	}
+	return cause
+}
+
+type claimedAudit struct {
+	bd    models.BusinessDate
+	audit models.NightAudit
+}
+
+// claimBusinessDateForAudit moves the open date to Auditing and starts its audit, or takes back a Failed audit.
+// A new audit only starts once the business date has ended in the property's time zone; forcing never skips that.
 func claimBusinessDateForAudit(
 	ctx context.Context,
 	propertyID int64,
@@ -119,56 +139,100 @@ func claimBusinessDateForAudit(
 	forced bool,
 	cleanReason string,
 ) (models.BusinessDate, models.NightAudit, error) {
-	type claimed struct {
-		bd    models.BusinessDate
-		audit models.NightAudit
-	}
-	res, err := db.TransactionValue(ctx, func(ctx context.Context) (claimed, error) {
+	res, err := db.TransactionValue(ctx, func(ctx context.Context) (claimedAudit, error) {
 		lockedProp, err := db.SelectOne[models.Property](ctx, "select * from properties where id = ? for update", propertyID)
 		if err != nil {
-			return claimed{}, err
+			return claimedAudit{}, err
 		}
 		bd, err := ensureCurrentBusinessDateTx(ctx, &lockedProp)
 		if err != nil {
-			return claimed{}, err
+			return claimedAudit{}, err
 		}
 		if bd.Status == models.BusinessDateAuditing {
-			return claimed{}, ErrAuditAlreadyRunning
+			return resumeFailedAuditTx(ctx, bd, actor, forced, cleanReason)
 		}
-
-		bd.Status = models.BusinessDateAuditing
-		if err := model.Save(ctx, &bd); err != nil {
-			return claimed{}, err
+		if err := ensureBusinessDateEnded(ctx, propertyID, bd.Date); err != nil {
+			return claimedAudit{}, err
 		}
-
-		var runBy *int64
-		if actor != nil {
-			runBy = new(actor.ID)
-		}
-		var reasonPtr *string
-		if forced {
-			reasonPtr = &cleanReason
-		}
-		now := date.Now(ctx)
-		audit := models.NightAudit{
-			PropertyID: propertyID, BusinessDateID: bd.ID, Trigger: trigger,
-			Status: models.AuditStatusRunning, StartedAt: now, RunBy: runBy,
-			Forced: forced, ForceReason: reasonPtr,
-		}
-		if err := model.Create(ctx, &audit); err != nil {
-			return claimed{}, err
-		}
-
-		step := models.NightAuditStep{
-			PropertyID: propertyID, NightAuditID: audit.ID, Step: "claim_business_date",
-			Status: models.AuditStepCompleted, ProcessedCount: 1, StartedAt: now, FinishedAt: &now,
-		}
-		if err := model.Create(ctx, &step); err != nil {
-			return claimed{}, err
-		}
-		return claimed{bd: bd, audit: audit}, nil
+		return startAuditTx(ctx, bd, actor, trigger, forced, cleanReason)
 	})
 	return res.bd, res.audit, err
+}
+
+func ensureBusinessDateEnded(ctx context.Context, propertyID int64, bizDate date.Date) error {
+	tz, err := db.SelectOne[string](ctx, "select time_zone from property_settings where property_id = ?", propertyID)
+	if db.IsNotFound(err) || (err == nil && tz == "") {
+		tz = "Asia/Kuala_Lumpur"
+	} else if err != nil {
+		return err
+	}
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		return err
+	}
+	if !bizDate.Before(date.TodayIn(ctx, loc)) {
+		return ErrBusinessDateNotOver
+	}
+	return nil
+}
+
+func resumeFailedAuditTx(ctx context.Context, bd models.BusinessDate, actor *models.User, forced bool, cleanReason string) (claimedAudit, error) {
+	audit, err := db.SelectOne[models.NightAudit](ctx,
+		"select * from night_audits where business_date_id = ? and status = ? order by id desc limit 1 for update",
+		bd.ID, models.AuditStatusFailed)
+	if db.IsNotFound(err) {
+		return claimedAudit{}, ErrAuditAlreadyRunning
+	}
+	if err != nil {
+		return claimedAudit{}, err
+	}
+	audit.Status = models.AuditStatusRunning
+	if actor != nil {
+		audit.RunBy = new(actor.ID)
+	}
+	if forced {
+		audit.Forced = true
+		audit.ForceReason = &cleanReason
+	}
+	return claimedAudit{bd: bd, audit: audit}, model.Save(ctx, &audit)
+}
+
+func startAuditTx(
+	ctx context.Context,
+	bd models.BusinessDate,
+	actor *models.User,
+	trigger models.AuditTrigger,
+	forced bool,
+	cleanReason string,
+) (claimedAudit, error) {
+	bd.Status = models.BusinessDateAuditing
+	if err := model.Save(ctx, &bd); err != nil {
+		return claimedAudit{}, err
+	}
+
+	var runBy *int64
+	if actor != nil {
+		runBy = new(actor.ID)
+	}
+	var reasonPtr *string
+	if forced {
+		reasonPtr = &cleanReason
+	}
+	now := date.Now(ctx)
+	audit := models.NightAudit{
+		PropertyID: bd.PropertyID, BusinessDateID: bd.ID, Trigger: trigger,
+		Status: models.AuditStatusRunning, StartedAt: now, RunBy: runBy,
+		Forced: forced, ForceReason: reasonPtr,
+	}
+	if err := model.Create(ctx, &audit); err != nil {
+		return claimedAudit{}, err
+	}
+
+	step := models.NightAuditStep{
+		PropertyID: bd.PropertyID, NightAuditID: audit.ID, Step: "claim_business_date",
+		Status: models.AuditStepCompleted, ProcessedCount: 1, StartedAt: now, FinishedAt: &now,
+	}
+	return claimedAudit{bd: bd, audit: audit}, model.Create(ctx, &step)
 }
 
 func runPostNightlyChargesStep(ctx context.Context, prop *models.Property, auditID int64, bizDate date.Date) (int, int, error) {
@@ -307,14 +371,17 @@ func RunScheduledNightAudits(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	ran := 0
+	var errs []error
 	for i := range props {
 		if _, err := RunNightAudit(ctx, &props[i], nil, models.AuditTriggerScheduled, false, ""); err != nil {
-			if errors.Is(err, ErrAuditAlreadyRunning) {
+			if errors.Is(err, ErrAuditAlreadyRunning) || errors.Is(err, ErrBusinessDateNotOver) {
 				continue
 			}
-			return ran, err
+			// One property failing must not stop the others; its audit is left Failed to resume.
+			errs = append(errs, fmt.Errorf("property %s: %w", props[i].Code, err))
+			continue
 		}
 		ran++
 	}
-	return ran, nil
+	return ran, errors.Join(errs...)
 }

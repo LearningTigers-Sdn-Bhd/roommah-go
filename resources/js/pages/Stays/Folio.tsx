@@ -34,7 +34,7 @@ type Props = {
         postNight: string;
         recordPayment: string;
         closeFolio: string;
-        advanceBusinessDate: string;
+        nightAudit: string;
     };
 };
 
@@ -90,14 +90,10 @@ export default function Folio({ stay, folio, businessDate, paymentPurposes, urls
                             </Form>
                         )}
                         {!folio.canPostNext && folio.nextNightDate && folio.isOpen && (
-                            <Form action={urls.advanceBusinessDate} method="post">
-                                {({ processing }) => (
-                                    <Button type="submit" variant="secondary" loading={processing}>
-                                        <CalendarPlus className="size-4" />
-                                        Advance business date (+1 day)
-                                    </Button>
-                                )}
-                            </Form>
+                            <Link href={urls.nightAudit} className={buttonVariants({ variant: 'secondary' })}>
+                                <CalendarPlus className="size-4" />
+                                Run night audit
+                            </Link>
                         )}
                         {folio.isOpen && (
                             <RecordPaymentDialog

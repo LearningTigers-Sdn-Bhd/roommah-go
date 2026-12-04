@@ -70,7 +70,7 @@ func TestPhase0SpikeEndToEndJourney(t *testing.T) {
 
 	nightURL := fmt.Sprintf("/p/RM1101/stays/%d/night-charges", stay.ID)
 	client.Post(nightURL, url.Values{"date": {"2026-10-12"}}).AssertRedirect(folioURL)
-	client.From(folioURL).Post("/p/RM1101/business-date", nil).AssertRedirect(folioURL)
+	client.Post("/p/RM1101/night-audit", nil).AssertRedirect("/p/RM1101/night-audit")
 	client.Post(nightURL, url.Values{"date": {"2026-10-13"}}).AssertRedirect(folioURL)
 
 	client.Get(folioURL).AssertOK().

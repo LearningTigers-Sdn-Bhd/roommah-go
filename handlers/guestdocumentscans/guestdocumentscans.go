@@ -35,5 +35,8 @@ func Show(r *web.Request) *web.Response {
 	return web.Stream(func(w io.Writer) error {
 		_, err := w.Write(data)
 		return err
-	}).WithHeader("Content-Type", mime).WithHeader("Cache-Control", "no-store")
+	}).WithHeader("Content-Type", mime).
+		WithHeader("Cache-Control", "no-store").
+		WithHeader("X-Content-Type-Options", "nosniff").
+		WithHeader("Content-Disposition", "inline")
 }

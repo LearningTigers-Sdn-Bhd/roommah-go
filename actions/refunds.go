@@ -22,6 +22,7 @@ var (
 	ErrRefundMethodMismatch  = errors.New("only a cash payment can be refunded in cash")
 	ErrVoidHasRefund         = errors.New("this payment already has a refund and cannot be voided")
 	ErrVoidNotSameDay        = errors.New("only a payment posted on the current business date can be voided")
+	ErrOnlineRefundNotBuilt  = errors.New("online payments cannot be refunded or voided here yet; refund to another method with a reason")
 )
 
 type RefundPaymentInput struct {
@@ -133,6 +134,11 @@ func resolveRefundMethod(
 	input RefundPaymentInput,
 ) (*int64, models.PaymentMethod, *string, error) {
 	if input.TargetMethodID == nil || (orig.PaymentMethodID != nil && *input.TargetMethodID == *orig.PaymentMethodID) {
+		// shortcut: no gateway refund call exists, so recording one would claim money went back when it did not.
+		// Remove once Curlec refunds are built.
+		if orig.Method == models.PaymentOnline {
+			return nil, "", nil, ErrOnlineRefundNotBuilt
+		}
 		return orig.PaymentMethodID, orig.Method, nil, nil
 	}
 

@@ -91,7 +91,7 @@ func Store(r *web.Request) *web.Response {
 		switch {
 		case errors.Is(err, actions.ErrForceReasonRequired):
 			return web.Invalid("force_reason", err.Error())
-		case errors.Is(err, actions.ErrAuditAlreadyRunning):
+		case errors.Is(err, actions.ErrAuditAlreadyRunning), errors.Is(err, actions.ErrBusinessDateNotOver):
 			return web.Invalid("night_audit", err.Error())
 		default:
 			return web.Fail(err)

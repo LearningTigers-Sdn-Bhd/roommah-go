@@ -35,14 +35,14 @@ func TestOperationsRoutesRequireMatchingPermission(t *testing.T) {
 	as.Post(stayURL+"/folio-lines/1/reversals", nil).AssertForbidden()
 	as.Post(stayURL+"/folio-closures", nil).AssertForbidden()
 	as.Delete(stayURL + "/folio-closures").AssertForbidden()
-	as.Post(base+"/business-date", nil).AssertForbidden()
+	as.Post(base+"/night-audit", nil).AssertForbidden()
 
 	ops := client.Create(factories.User)
 	attachMembership(t, client, fx.prop, ops, seedRoleByDefault(t, client, fx.prop, models.RoleOperations))
 
 	// Operations runs the night audit and views stays, but cannot reverse lines or reopen folios.
 	client.ActingAs(&ops).Get(base + "/stays").AssertOK()
-	client.ActingAs(&ops).From(base+"/stays").Post(base+"/business-date", nil).AssertRedirect(base + "/stays")
+	client.ActingAs(&ops).Post(base+"/night-audit", nil).AssertRedirect(base + "/night-audit")
 	client.ActingAs(&ops).Post(stayURL+"/folio-lines/1/reversals", nil).AssertForbidden()
 	client.ActingAs(&ops).Delete(stayURL + "/folio-closures").AssertForbidden()
 }
@@ -57,7 +57,7 @@ func TestSuspendedPropertyRefusesStaff(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.ActingAs(&fx.user).Get("/p/" + fx.prop.Code + "/stays").AssertForbidden()
-	client.ActingAs(&fx.user).Post("/p/"+fx.prop.Code+"/business-date", nil).AssertForbidden()
+	client.ActingAs(&fx.user).Post("/p/"+fx.prop.Code+"/night-audit", nil).AssertForbidden()
 }
 
 func TestNonOwnerCannotGrantPermissionsTheyLack(t *testing.T) {

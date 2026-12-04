@@ -8,5 +8,6 @@ import (
 
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("inspire").Hourly()
-	s.Command("night-audit:run").Daily()
+	// Hourly so every time zone closes soon after its local midnight; the action refuses dates that have not ended.
+	s.Command("night-audit:run").Hourly()
 }

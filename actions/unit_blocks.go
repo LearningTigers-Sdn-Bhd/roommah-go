@@ -47,6 +47,9 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		if unit.IsArchived() {
 			return models.UnitBlock{}, ErrBlockUnitArchived
 		}
+		if err := lockUnitTypeRow(ctx, prop.ID, unit.UnitTypeID); err != nil {
+			return models.UnitBlock{}, err
+		}
 		if err := checkBlockClashes(ctx, prop.ID, unit.ID, input.StartsOn, input.EndsOn, 0); err != nil {
 			return models.UnitBlock{}, err
 		}
@@ -86,7 +89,11 @@ func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 			return models.UnitBlock{}, ErrBlockNotEditable
 		}
 
-		if _, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", block.UnitID, prop.ID); err != nil {
+		unit, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", block.UnitID, prop.ID)
+		if err != nil {
+			return models.UnitBlock{}, err
+		}
+		if err := lockUnitTypeRow(ctx, prop.ID, unit.UnitTypeID); err != nil {
 			return models.UnitBlock{}, err
 		}
 
@@ -214,4 +221,11 @@ func checkBlockClashes(ctx context.Context, propertyID, unitID int64, startsOn, 
 	}
 
 	return nil
+}
+
+// lockUnitTypeRow takes the same lock CreateStay takes, so a block and a booking for the same unit type
+// cannot both pass their clash checks at once.
+func lockUnitTypeRow(ctx context.Context, propertyID, unitTypeID int64) error {
+	_, err := db.Exec(ctx, "select id from unit_types where id = ? and property_id = ? for update", unitTypeID, propertyID)
+	return err
 }

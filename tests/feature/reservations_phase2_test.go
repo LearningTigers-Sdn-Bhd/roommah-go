@@ -115,7 +115,10 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	if _, err := actions.PostNightCharge(client.Context(), &prop, &owner, stay.ID, &nights[0].Date); err != nil {
 		t.Fatal(err)
 	}
-	prop, _ = actions.AdvanceBusinessDate(client.Context(), &prop)
+	if _, err := actions.RunNightAudit(client.Context(), &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
+		t.Fatal(err)
+	}
+	prop, _ = model.Find[models.Property](client.Context(), prop.ID)
 	client.ActingAs(&owner).PostJSON("/p/"+prop.Code+"/stays/"+itoa(stay.ID)+"/night-prices", map[string]any{
 		"night_ids": []int64{nights[0].ID}, "price": "220.00", "reason": "Corporate rate agreed",
 	}).AssertRedirect("/p/" + prop.Code + "/stays/" + itoa(stay.ID))

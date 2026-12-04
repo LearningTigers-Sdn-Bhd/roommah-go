@@ -18,6 +18,7 @@ var (
 	ErrFolioNotClosed     = errors.New("only a closed folio can be reopened")
 	ErrBalanceNotZero     = errors.New("folio balance must be 0.00 before closing")
 	ErrVoidReasonRequired = errors.New("a reason is required to void a folio")
+	ErrFolioHasPayments   = errors.New("a folio with payments cannot be voided; reverse the charges and close it at 0.00")
 	ErrLineIsChild        = errors.New("child tax lines reverse automatically with their parent charge")
 	ErrAlreadyReversed    = errors.New("this folio line has already been reversed")
 	ErrLineIsReversal     = errors.New("a reversal line cannot be reversed")
@@ -121,6 +122,14 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 		}
 		if !balance.IsZero() {
 			return models.Folio{}, ErrBalanceNotZero
+		}
+		// Voiding hides the folio from statements, so it must never hold money that was taken.
+		hasPayments, err := db.SelectOne[bool](ctx, "select exists(select 1 from payments where folio_id = ?)", folio.ID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if hasPayments {
+			return models.Folio{}, ErrFolioHasPayments
 		}
 
 		now := date.Now(ctx)

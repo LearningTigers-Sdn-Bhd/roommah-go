@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/webtest"
 
 	"app/actions"
 	"app/models"
@@ -186,7 +188,7 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 	}).AssertInvalid("void")
 
 	// Advance business date -> same-day void on yesterday's payment is refused.
-	if _, err := actions.AdvanceBusinessDate(ctx, &prop); err != nil {
+	if _, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
 		t.Fatalf("advance date: %v", err)
 	}
 	client.ActingAs(&owner).From(folioURL).Post(void2URL, url.Values{
@@ -225,7 +227,10 @@ func TestCurlecSandboxServerAmountSignedWebhookAndIdempotency(t *testing.T) {
 		t.Fatalf("unexpected curlec order: %+v", created)
 	}
 
-	payload := `{"event":"order.paid","payload":{"order":{"entity":{"id":"` + created.OrderID + `"}},"payment":{"entity":{"id":"pay_test_777","order_id":"` + created.OrderID + `"}}}}`
+	curlecPaid := func(amountSen string) string {
+		return `{"event":"order.paid","payload":{"order":{"entity":{"id":"` + created.OrderID + `"}},"payment":{"entity":{"id":"pay_test_777","order_id":"` + created.OrderID + `","amount":` + amountSen + `}}}}`
+	}
+	payload := curlecPaid("40000")
 
 	// Bad signature returns 400 and writes nothing.
 	client.WithHeader("X-Razorpay-Signature", "bad-sig").
@@ -235,17 +240,14 @@ func TestCurlecSandboxServerAmountSignedWebhookAndIdempotency(t *testing.T) {
 	client.AssertDatabaseCount("gateway_events", 0)
 	client.AssertDatabaseCount("payments", 0)
 
+	// A signed event whose paid amount differs from the order posts nothing.
+	postSignedCurlec(client, webhookSecret, "evt_short_1", curlecPaid("100")).AssertOK()
+	client.AssertDatabaseCount("payments", 0)
+	client.AssertDatabaseHas("gateway_payments", db.Values{"order_id": created.OrderID, "status": "created"})
+
 	// Valid HMAC-SHA256 signature stores raw payload and posts online payment once.
-	mac := hmac.New(sha256.New, []byte(webhookSecret))
-	mac.Write([]byte(payload))
-	validSig := hex.EncodeToString(mac.Sum(nil))
-
-	client.WithHeader("X-Razorpay-Signature", validSig).
-		WithHeader("X-Razorpay-Event-Id", "evt_paid_1").
-		PostJSON("/api/webhooks/curlec/test", json.RawMessage(payload)).
-		AssertOK()
-
-	client.AssertDatabaseCount("gateway_events", 1)
+	postSignedCurlec(client, webhookSecret, "evt_paid_1", payload).AssertOK()
+	client.AssertDatabaseCount("gateway_events", 2)
 	client.AssertDatabaseHas("gateway_payments", db.Values{
 		"order_id": created.OrderID, "mode": "test", "status": "paid", "gateway_payment_id": "pay_test_777",
 	})
@@ -254,12 +256,34 @@ func TestCurlecSandboxServerAmountSignedWebhookAndIdempotency(t *testing.T) {
 	})
 
 	// Duplicate webhook delivery with same event_id is idempotent no-op.
-	client.WithHeader("X-Razorpay-Signature", validSig).
-		WithHeader("X-Razorpay-Event-Id", "evt_paid_1").
-		PostJSON("/api/webhooks/curlec/test", json.RawMessage(payload)).
-		AssertOK()
-	client.AssertDatabaseCount("gateway_events", 1)
+	postSignedCurlec(client, webhookSecret, "evt_paid_1", payload).AssertOK()
+	client.AssertDatabaseCount("gateway_events", 2)
 	client.AssertDatabaseCount("payments", 1)
+
+	assertOnlineRefundRefused(t, client, &prop, &owner, stay.ID)
+}
+
+func postSignedCurlec(client *laraveltest.Client, secret, eventID, payload string) *webtest.Response {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(payload))
+	return client.WithHeader("X-Razorpay-Signature", hex.EncodeToString(mac.Sum(nil))).
+		WithHeader("X-Razorpay-Event-Id", eventID).
+		PostJSON("/api/webhooks/curlec/test", json.RawMessage(payload))
+}
+
+// No gateway refund exists yet, so an online payment cannot be refunded to itself.
+func assertOnlineRefundRefused(t *testing.T, client *laraveltest.Client, prop *models.Property, owner *models.User, stayID int64) {
+	t.Helper()
+	online, err := model.Query[models.Payment]().WhereEq("method", "online").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = actions.RefundPayment(client.Context(), prop, owner, stayID, online.ID, actions.RefundPaymentInput{
+		Amount: numeric.MustParse("10.00"), IdempotencyKey: "online-refund-1",
+	})
+	if !errors.Is(err, actions.ErrOnlineRefundNotBuilt) {
+		t.Fatalf("expected ErrOnlineRefundNotBuilt, got %v", err)
+	}
 }
 
 func TestPaymentRefundAndCurlecRoutesEnforcePermissionsAndIsolation(t *testing.T) {

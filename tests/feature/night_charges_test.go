@@ -69,10 +69,9 @@ func TestNightAfterBusinessDateRefusedUntilDateAdvances(t *testing.T) {
 		AssertInvalid("night_charge")
 	client.AssertDatabaseCount("folio_lines", 0)
 
-	// Advance business date to 2026-10-13 and post night 2.
-	client.ActingAs(&fx.user).From("/p/"+fx.prop.Code+"/stays").
-		Post("/p/"+fx.prop.Code+"/business-date", nil).
-		AssertRedirect("/p/" + fx.prop.Code + "/stays")
+	// The night audit closes 2026-10-12; post night 2.
+	client.ActingAs(&fx.user).Post("/p/"+fx.prop.Code+"/night-audit", nil).
+		AssertRedirect("/p/" + fx.prop.Code + "/night-audit")
 
 	client.ActingAs(&fx.user).Post(nightURL, url.Values{"date": {"2026-10-13"}}).
 		AssertRedirect(fmt.Sprintf("/p/%s/stays/%d/folio", fx.prop.Code, stay.ID))

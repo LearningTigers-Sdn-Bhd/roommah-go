@@ -136,6 +136,7 @@ type curlecWebhookEnvelope struct {
 			Entity struct {
 				ID      string `json:"id"`
 				OrderID string `json:"order_id"`
+				Amount  *int64 `json:"amount"` // smallest currency unit (sen)
 			} `json:"entity"`
 		} `json:"payment"`
 	} `json:"payload"`
@@ -208,6 +209,17 @@ func processCurlecEventTx(ctx context.Context, env curlecWebhookEnvelope, rawPay
 
 	switch env.Event {
 	case "order.paid":
+		paid := env.Payload.Payment.Entity.Amount
+		if paid == nil || !numeric.New(*paid, 2).Equal(gp.Amount) {
+			// Never post an amount the gateway did not confirm; leave the order for staff to check.
+			gp.GatewayPayload = &rawPayload
+			if err := model.Save(ctx, &gp); err != nil {
+				return false, err
+			}
+			return false, LogActivity(ctx, new(gp.PropertyID), nil, "curlec.amount_mismatch", "gateway_payment", gp.ID, map[string]any{
+				"order_id": gp.OrderID, "expected": gp.Amount.String(),
+			})
+		}
 		return settleCurlecOrderPaidTx(ctx, &gp, env.Payload.Payment.Entity.ID, rawPayload)
 	case "payment.failed":
 		if gp.Status == models.GatewayPaymentCreated {

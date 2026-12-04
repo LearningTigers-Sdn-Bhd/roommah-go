@@ -31,6 +31,9 @@ func (f *DocumentForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.DocType, rule.Required),
 		rule.Field(&f.Number, rule.Required),
+		// MIME types only: rule.Mimes checks these against the file's bytes; extensions come from the client.
+		rule.Field(&f.FrontScan, rule.Mimes(scanMimes...), rule.Max(maxScanBytes/1024)),
+		rule.Field(&f.BackScan, rule.Mimes(scanMimes...), rule.Max(maxScanBytes/1024)),
 	)
 }
 
@@ -136,6 +139,10 @@ func Destroy(r *web.Request) *web.Response {
 	return web.Redirect("/p/" + prop.Code + "/guests/" + strconv.FormatInt(guestID, 10))
 }
 
+const maxScanBytes = 10 << 20
+
+var scanMimes = []string{"image/jpeg", "image/png", "image/webp", "application/pdf"}
+
 func readUpload(u *web.Upload) ([]byte, string) {
 	if u == nil {
 		return nil, ""
@@ -146,13 +153,11 @@ func readUpload(u *web.Upload) ([]byte, string) {
 	}
 	defer file.Close()
 
-	data, err := io.ReadAll(io.LimitReader(file, 10<<20))
-	if err != nil || len(data) == 0 {
+	// Read one byte past the limit so an oversized file is refused, not stored truncated.
+	data, err := io.ReadAll(io.LimitReader(file, maxScanBytes+1))
+	if err != nil || len(data) == 0 || len(data) > maxScanBytes {
 		return nil, ""
 	}
-	mime := u.ContentType()
-	if mime == "" || mime == "application/octet-stream" {
-		mime = http.DetectContentType(data)
-	}
-	return data, mime
+	// The MIME type comes from the bytes, never the client's header, so a disguised file is refused.
+	return data, http.DetectContentType(data)
 }

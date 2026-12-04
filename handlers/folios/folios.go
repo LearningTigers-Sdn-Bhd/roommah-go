@@ -82,11 +82,11 @@ func Show(r *web.Request) *web.Response {
 		"businessDate":    prop.BusinessDate.String(),
 		"paymentPurposes": models.PaymentPurposeOptions(),
 		"urls": map[string]string{
-			"index":               fmt.Sprintf("/p/%s/stays", prop.Code),
-			"postNight":           fmt.Sprintf("/p/%s/stays/%d/night-charges", prop.Code, stay.ID),
-			"recordPayment":       fmt.Sprintf("/p/%s/stays/%d/payments", prop.Code, stay.ID),
-			"closeFolio":          fmt.Sprintf("/p/%s/stays/%d/folio-closures", prop.Code, stay.ID),
-			"advanceBusinessDate": fmt.Sprintf("/p/%s/business-date", prop.Code),
+			"index":         fmt.Sprintf("/p/%s/stays", prop.Code),
+			"postNight":     fmt.Sprintf("/p/%s/stays/%d/night-charges", prop.Code, stay.ID),
+			"recordPayment": fmt.Sprintf("/p/%s/stays/%d/payments", prop.Code, stay.ID),
+			"closeFolio":    fmt.Sprintf("/p/%s/stays/%d/folio-closures", prop.Code, stay.ID),
+			"nightAudit":    fmt.Sprintf("/p/%s/night-audit", prop.Code),
 		},
 	})
 }

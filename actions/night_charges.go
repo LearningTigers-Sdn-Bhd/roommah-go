@@ -66,39 +66,6 @@ func PostNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 	})
 }
 
-func AdvanceBusinessDate(ctx context.Context, prop *models.Property) (models.Property, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Property, error) {
-		locked, err := db.SelectOne[models.Property](ctx, "select * from properties where id = ? for update", prop.ID)
-		if err != nil {
-			return models.Property{}, err
-		}
-
-		bd, err := ensureCurrentBusinessDateTx(ctx, &locked)
-		if err != nil {
-			return models.Property{}, err
-		}
-		now := date.Now(ctx)
-		bd.Status = models.BusinessDateClosed
-		bd.ClosedAt = &now
-		if err := model.Save(ctx, &bd); err != nil {
-			return models.Property{}, err
-		}
-
-		nextDate := locked.BusinessDate.AddDays(1)
-		nextBD := models.BusinessDate{PropertyID: locked.ID, Date: nextDate, Status: models.BusinessDateOpen, OpenedAt: now}
-		if err := model.Create(ctx, &nextBD); err != nil {
-			return models.Property{}, err
-		}
-
-		locked.BusinessDate = nextDate
-		if err := model.Save(ctx, &locked); err != nil {
-			return models.Property{}, err
-		}
-
-		return locked, nil
-	})
-}
-
 func lockStay(ctx context.Context, propertyID, stayID int64) (models.Stay, error) {
 	return db.SelectOne[models.Stay](
 		ctx,
