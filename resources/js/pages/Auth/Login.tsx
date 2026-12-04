@@ -1,6 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -66,6 +66,12 @@ export default function Login() {
                                         <Button type="submit" loading={processing} className="w-full">
                                             Sign in
                                         </Button>
+                                        <Link
+                                            href="/forgot-password"
+                                            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                                        >
+                                            Forgot password?
+                                        </Link>
                                     </>
                                 )}
                             </Form>

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/accountpasswords"
 	"app/handlers/adminfeatures"
 	"app/handlers/adminproperties"
 	"app/handlers/adminpropertygroups"
@@ -22,6 +23,8 @@ import (
 	"app/handlers/invitations"
 	"app/handlers/linereversals"
 	"app/handlers/nightcharges"
+	"app/handlers/passwordresetlinks"
+	"app/handlers/passwordresets"
 	"app/handlers/paymentmethods"
 	"app/handlers/payments"
 	"app/handlers/propertysettings"
@@ -44,12 +47,18 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
+		route.Post("/forgot-password", passwordresetlinks.Store).Name("password.email")
+		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
+		route.Post("/reset-password", passwordresets.Store).Name("password.update")
 		route.Get("/invitations/{token}", invitations.Show).Name("invitations.show")
 		route.Post("/invitations/{token}", invitations.Store).Name("invitations.accept")
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+		route.Get("/account/password", accountpasswords.Edit).Name("account.password.edit")
+		route.Put("/account/password", accountpasswords.Update).Name("account.password.update")
 		registerAdminRoutes(route)
 		registerPropertyRoutes(route)
 	})
