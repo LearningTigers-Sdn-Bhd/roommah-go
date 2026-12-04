@@ -2,11 +2,13 @@ package actions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclient"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -47,16 +49,7 @@ func requestOnlineRefund(
 		Notes:     map[string]string{"app": "roommah", "gateway_refund_id": strconv.FormatInt(gr.ID, 10)},
 	})
 	if gwErr != nil {
-		msg := gwErr.Error()
-		if len(msg) > 480 {
-			msg = msg[:480]
-		}
-		_, _ = db.Exec(ctx, "update gateway_refunds set status = ?, failure_reason = ?, updated_at = now() where id = ?",
-			models.GatewayRefundFailed, msg, gr.ID)
-		_ = LogActivity(ctx, new(prop.ID), actor, "curlec.refund_failed", "gateway_refund", gr.ID, map[string]any{
-			"payment_id": paymentID, "amount": gr.Amount.String(), "error": msg,
-		})
-		return PaymentResult{}, fmt.Errorf("%w: %v", ErrCurlecRefundFailed, gwErr)
+		return PaymentResult{}, recordGatewayRefundError(ctx, prop, actor, paymentID, gr, gwErr)
 	}
 
 	return finalizeSubmittedGatewayRefundTx(ctx, prop, actor, folio, gr.ID, gwRes)
@@ -303,4 +296,43 @@ func remainingRefundableAmountTx(ctx context.Context, orig models.Payment) (nume
 		return numeric.Decimal{}, err
 	}
 	return orig.Amount.Sub(refunded).Sub(pending).Round(2), nil
+}
+
+// recordGatewayRefundError marks the refund Failed only when Curlec clearly refused it (a permanent 4xx).
+// A timeout, connection error or 5xx may still have refunded the guest, so the row stays Pending: it keeps
+// counting against the refundable amount and the refund webhook settles it.
+// shortcut: a Pending row whose request never reached Curlec stays Pending; add a reconcile that looks the
+// refund up by receipt before go-live.
+func recordGatewayRefundError(
+	ctx context.Context,
+	prop *models.Property,
+	actor *models.User,
+	paymentID int64,
+	gr models.GatewayRefund,
+	gwErr error,
+) error {
+	msg := gwErr.Error()
+	if len(msg) > 480 {
+		msg = msg[:480]
+	}
+	var statusErr *httpclient.StatusError
+	refused := errors.As(gwErr, &statusErr) && statusErr.Permanent()
+
+	status, event, userErr := models.GatewayRefundPending, "curlec.refund_unconfirmed", ErrCurlecRefundUnconfirmed
+	if refused {
+		status, event, userErr = models.GatewayRefundFailed, "curlec.refund_failed", ErrCurlecRefundFailed
+	}
+	if _, err := db.Exec(ctx, "update gateway_refunds set status = ?, failure_reason = ?, updated_at = now() where id = ?",
+		status, msg, gr.ID); err != nil {
+		return errors.Join(userErr, err)
+	}
+	if err := LogActivity(ctx, new(prop.ID), actor, event, "gateway_refund", gr.ID, map[string]any{
+		"payment_id": paymentID, "amount": gr.Amount.String(), "error": msg,
+	}); err != nil {
+		return errors.Join(userErr, err)
+	}
+	if refused {
+		return fmt.Errorf("%w: %v", userErr, gwErr)
+	}
+	return userErr
 }

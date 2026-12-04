@@ -26,6 +26,8 @@ var (
 	ErrCurlecNothingDue    = errors.New("no positive balance or unposted room total is due for this stay")
 	ErrCurlecBadSignature  = errors.New("invalid Curlec webhook signature")
 	ErrCurlecRefundFailed  = errors.New("Curlec rejected the refund request")
+	// The guest may already be refunded, so staff must not refund again.
+	ErrCurlecRefundUnconfirmed = errors.New("Curlec did not confirm the refund. It stays pending until Curlec reports back; do not refund again.")
 )
 
 type CurlecOrderResult struct {
