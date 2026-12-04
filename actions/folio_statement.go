@@ -27,20 +27,23 @@ type FolioRow struct {
 }
 
 type FolioStatement struct {
-	Status         models.Badge `json:"status"`
-	Number         *string      `json:"number"`
-	Balance        *string      `json:"balance"`
-	ProjectedTotal string       `json:"projectedTotal"`
-	LineCount      int          `json:"lineCount"`
-	Currency       string       `json:"currency"`
-	IsOpen         bool         `json:"isOpen"`
-	IsClosed       bool         `json:"isClosed"`
-	CanClose       bool         `json:"canClose"`
-	CanReopen      bool         `json:"canReopen"`
-	UnpostedNights int          `json:"unpostedNights"`
-	NextNightDate  *string      `json:"nextNightDate"`
-	CanPostNext    bool         `json:"canPostNext"`
-	Rows           []FolioRow   `json:"rows"`
+	Status          models.Badge `json:"status"`
+	Number          *string      `json:"number"`
+	InvoiceNumber   *string      `json:"invoiceNumber"`
+	Balance         *string      `json:"balance"`
+	ProjectedTotal  string       `json:"projectedTotal"`
+	LineCount       int          `json:"lineCount"`
+	Currency        string       `json:"currency"`
+	IsOpen          bool         `json:"isOpen"`
+	IsClosed        bool         `json:"isClosed"`
+	CanClose        bool         `json:"canClose"`
+	CanReopen       bool         `json:"canReopen"`
+	CanVoid         bool         `json:"canVoid"`
+	CanPrintInvoice bool         `json:"canPrintInvoice"`
+	UnpostedNights  int          `json:"unpostedNights"`
+	NextNightDate   *string      `json:"nextNightDate"`
+	CanPostNext     bool         `json:"canPostNext"`
+	Rows            []FolioRow   `json:"rows"`
 }
 
 type postedSummary struct {
@@ -73,20 +76,23 @@ func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *model
 	nextNightStr, canPostNext := nextNightAction(prop.BusinessDate, stay.Status, folio.Status, hasFolio, nextNight)
 
 	return FolioStatement{
-		Status:         posted.status,
-		Number:         posted.number,
-		Balance:        posted.balance,
-		ProjectedTotal: posted.total.Add(schedTotal).Round(2).String(),
-		LineCount:      posted.count,
-		Currency:       prop.Currency,
-		IsOpen:         !hasFolio || folio.Status == models.FolioOpen,
-		IsClosed:       hasFolio && folio.Status == models.FolioClosed,
-		CanClose:       hasFolio && folio.Status == models.FolioOpen && posted.total.IsZero(),
-		CanReopen:      hasFolio && folio.Status == models.FolioClosed,
-		UnpostedNights: unpostedNights,
-		NextNightDate:  nextNightStr,
-		CanPostNext:    canPostNext,
-		Rows:           append(posted.rows, schedRows...),
+		Status:          posted.status,
+		Number:          posted.number,
+		InvoiceNumber:   folio.InvoiceNumber,
+		Balance:         posted.balance,
+		ProjectedTotal:  posted.total.Add(schedTotal).Round(2).String(),
+		LineCount:       posted.count,
+		Currency:        prop.Currency,
+		IsOpen:          !hasFolio || folio.Status == models.FolioOpen,
+		IsClosed:        hasFolio && folio.Status == models.FolioClosed,
+		CanClose:        hasFolio && folio.Status == models.FolioOpen && posted.total.IsZero(),
+		CanReopen:       hasFolio && folio.Status == models.FolioClosed,
+		CanVoid:         hasFolio && folio.Status == models.FolioOpen && posted.total.IsZero(),
+		CanPrintInvoice: hasFolio && folio.Status == models.FolioClosed && folio.InvoiceNumber != nil,
+		UnpostedNights:  unpostedNights,
+		NextNightDate:   nextNightStr,
+		CanPostNext:     canPostNext,
+		Rows:            append(posted.rows, schedRows...),
 	}, nil
 }
 

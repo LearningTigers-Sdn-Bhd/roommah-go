@@ -52,15 +52,19 @@ func (s FolioStatus) CanTransitionTo(next FolioStatus) bool {
 }
 
 type Folio struct {
-	ID         int64       `json:"id"`
-	PropertyID int64       `json:"property_id"`
-	StayID     int64       `json:"stay_id"`
-	Number     string      `json:"number"`
-	Status     FolioStatus `json:"status" db:",default"`
-	ClosedAt   *time.Time  `json:"closed_at"`
-	ClosedBy   *int64      `json:"closed_by"`
-	CreatedAt  time.Time   `json:"created_at"`
-	UpdatedAt  time.Time   `json:"updated_at"`
+	ID            int64       `json:"id"`
+	PropertyID    int64       `json:"property_id"`
+	StayID        int64       `json:"stay_id"`
+	Number        string      `json:"number"`
+	InvoiceNumber *string     `json:"invoice_number"`
+	Status        FolioStatus `json:"status" db:",default"`
+	ClosedAt      *time.Time  `json:"closed_at"`
+	ClosedBy      *int64      `json:"closed_by"`
+	VoidedAt      *time.Time  `json:"voided_at"`
+	VoidedBy      *int64      `json:"voided_by"`
+	VoidReason    *string     `json:"void_reason"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
 
 	Property *Property   `json:"property,omitzero" model:"belongs_to"`
 	Stay     *Stay       `json:"stay,omitzero" model:"belongs_to"`

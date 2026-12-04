@@ -22,4 +22,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000014_expand_rates_and_discounts", Run: expandRatesAndDiscounts},
 	{Name: "2026_12_04_000015_expand_guests_and_identity_documents", Run: expandGuestsAndIdentityDocuments},
 	{Name: "2026_12_04_000016_expand_reservations_and_sources", Run: expandReservationsAndSources},
+	{Name: "2026_12_04_000017_expand_folios_and_sequences", Run: expandFoliosAndSequences},
 }

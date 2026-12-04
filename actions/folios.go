@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -13,13 +14,14 @@ import (
 )
 
 var (
-	ErrFolioNotOpen    = errors.New("this folio is closed; reopen it first, then try again")
-	ErrFolioNotClosed  = errors.New("only a closed folio can be reopened")
-	ErrBalanceNotZero  = errors.New("folio balance must be 0.00 before closing")
-	ErrLineIsChild     = errors.New("child tax lines reverse automatically with their parent charge")
-	ErrAlreadyReversed = errors.New("this folio line has already been reversed")
-	ErrLineIsReversal  = errors.New("a reversal line cannot be reversed")
-	ErrPaymentLine     = errors.New("payment lines cannot be reversed directly")
+	ErrFolioNotOpen       = errors.New("this folio is closed; reopen it first, then try again")
+	ErrFolioNotClosed     = errors.New("only a closed folio can be reopened")
+	ErrBalanceNotZero     = errors.New("folio balance must be 0.00 before closing")
+	ErrVoidReasonRequired = errors.New("a reason is required to void a folio")
+	ErrLineIsChild        = errors.New("child tax lines reverse automatically with their parent charge")
+	ErrAlreadyReversed    = errors.New("this folio line has already been reversed")
+	ErrLineIsReversal     = errors.New("a reversal line cannot be reversed")
+	ErrPaymentLine        = errors.New("payment lines cannot be reversed directly")
 )
 
 func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.Stay) (models.Folio, error) {
@@ -71,6 +73,15 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Folio{}, ErrBalanceNotZero
 		}
 
+		if folio.InvoiceNumber == nil {
+			next, err := nextPropertySequence(ctx, "invoices", prop.ID)
+			if err != nil {
+				return models.Folio{}, err
+			}
+			inv := fmt.Sprintf("INV-%s-%05d", prop.Code, next)
+			folio.InvoiceNumber = &inv
+		}
+
 		now := date.Now(ctx)
 		folio.Status = models.FolioClosed
 		folio.ClosedAt = &now
@@ -81,7 +92,52 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Folio{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{"number": folio.Number})
+		err = LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{
+			"number":         folio.Number,
+			"invoice_number": folio.InvoiceNumber,
+		})
+		return folio, err
+	})
+}
+
+func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, reason string) (models.Folio, error) {
+	cleanReason := strings.TrimSpace(reason)
+	if cleanReason == "" {
+		return models.Folio{}, ErrVoidReasonRequired
+	}
+
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if folio.Status != models.FolioOpen {
+			return models.Folio{}, ErrFolioNotOpen
+		}
+
+		balance, err := FolioBalance(ctx, folio.ID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if !balance.IsZero() {
+			return models.Folio{}, ErrBalanceNotZero
+		}
+
+		now := date.Now(ctx)
+		folio.Status = models.FolioVoided
+		folio.VoidedAt = &now
+		if actor != nil {
+			folio.VoidedBy = new(actor.ID)
+		}
+		folio.VoidReason = &cleanReason
+		if err := model.Save(ctx, &folio); err != nil {
+			return models.Folio{}, err
+		}
+
+		err = LogActivity(ctx, new(prop.ID), actor, "folio.voided", "folio", folio.ID, map[string]any{
+			"number": folio.Number,
+			"reason": cleanReason,
+		})
 		return folio, err
 	})
 }

@@ -10,8 +10,11 @@ import (
 	"app/handlers/businessdates"
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
+	"app/handlers/foliocharges"
 	"app/handlers/folioclosures"
+	"app/handlers/folioinvoices"
 	"app/handlers/folios"
+	"app/handlers/foliovoids"
 	"app/handlers/guestanonymizations"
 	"app/handlers/guestblacklists"
 	"app/handlers/guestdocumentreveals"
@@ -157,11 +160,14 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
 	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
+	route.Middleware(can(models.PermFolioPrintVoucher)).Get("/stays/{stay}/invoice", folioinvoices.Show).Name("stays.invoice")
+	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/charges", foliocharges.Store).Name("stays.charges.store")
 	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
 	route.Middleware(can(models.PermPaymentRecord)).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
 	route.Middleware(can(models.PermFolioReverse)).Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
 	route.Middleware(can(models.PermFolioClose)).Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
 	route.Middleware(can(models.PermFolioReopen)).Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
+	route.Middleware(can(models.PermFolioVoid)).Post("/stays/{stay}/folio-voids", foliovoids.Store).Name("stays.folio-voids.store")
 }
 
 func registerPropertySettingsRoutes(route *routing.Router) {
