@@ -134,6 +134,7 @@ func RunNightAudit(
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
+	_ = NotifyNightAuditCompleted(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
 	return NightAuditResult{
 		Audit: finishedAudit, ClosedDate: bd.Date, NextDate: nextDate,
 		PostedCount: posted, ExceptionCount: totalExceptions, DirtyUnits: dirtyUnits,

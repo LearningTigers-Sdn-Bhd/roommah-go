@@ -213,7 +213,7 @@ func applyCleaningStatusFields(ctx context.Context, task *models.CleaningTask, n
 }
 
 func UpdateCleaningTaskAssignment(ctx context.Context, prop *models.Property, actor *models.User, taskID int64, assignedTo *int64, isPriority bool, clearMaintenance bool) (models.CleaningTask, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.CleaningTask, error) {
+	task, err := db.TransactionValue(ctx, func(ctx context.Context) (models.CleaningTask, error) {
 		task, err := lockCleaningTask(ctx, prop.ID, taskID)
 		if err != nil {
 			return models.CleaningTask{}, err
@@ -238,10 +238,17 @@ func UpdateCleaningTaskAssignment(ctx context.Context, prop *models.Property, ac
 		})
 		return task, err
 	})
+	if err != nil {
+		return models.CleaningTask{}, err
+	}
+	if task.AssignedTo != nil {
+		_ = NotifyCleaningAssigned(ctx, prop, actor, task)
+	}
+	return task, nil
 }
 
 func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *models.User, taskID int64, remark *string, raiseMaintenance bool) (models.CleaningTask, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.CleaningTask, error) {
+	task, err := db.TransactionValue(ctx, func(ctx context.Context) (models.CleaningTask, error) {
 		task, err := lockCleaningTask(ctx, prop.ID, taskID)
 		if err != nil {
 			return models.CleaningTask{}, err
@@ -265,6 +272,13 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 		})
 		return task, err
 	})
+	if err != nil {
+		return models.CleaningTask{}, err
+	}
+	if raiseMaintenance {
+		_ = NotifyUnitNeedsMaintenance(ctx, prop, actor, task)
+	}
+	return task, nil
 }
 
 func lockCleaningTask(ctx context.Context, propertyID, taskID int64) (models.CleaningTask, error) {

@@ -1,0 +1,25 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.PropertyName}}</h1>
+
+{{range .Paragraphs}}
+<p>{{.}}</p>
+{{end}}
+
+{{template "mail::panel" (render "details" .)}}
+
+{{if and .ActionLabel .ActionURL}}
+{{template "mail::button" (dict "Label" .ActionLabel "URL" .ActionURL)}}
+{{end}}
+{{end}}
+
+{{define "details"}}
+<strong>Reference:</strong> {{.Reference}}<br>
+{{if .UnitName}}<strong>Unit:</strong> {{.UnitName}}<br>{{end}}
+{{if .ArrivalDate}}<strong>Check-in:</strong> {{.ArrivalDate}}<br>{{end}}
+{{if .DepartureDate}}<strong>Check-out:</strong> {{.DepartureDate}}<br>{{end}}
+{{if .Amount}}<strong>Amount:</strong> {{.Amount}}{{end}}
+{{end}}
+
+{{define "footer"}}{{template "mail::footer" .PropertyName}}{{end}}

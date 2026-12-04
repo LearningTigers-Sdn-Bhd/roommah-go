@@ -52,7 +52,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		return models.Stay{}, ErrInvalidStayDates
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
+	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
 		unitType, err := lockUnitType(ctx, prop.ID, input.UnitTypeID)
 		if err != nil {
 			return models.Stay{}, err
@@ -88,6 +88,16 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 
 		return insertStayAndNights(ctx, prop, actor, unitType, unit, plan, guest, quote, input)
 	})
+	if err != nil {
+		return models.Stay{}, err
+	}
+
+	confirmKey := fmt.Sprintf("booking_confirmation:%d", stay.ID)
+	_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailBookingConfirmation, GuestEmailOptions{
+		IdempotencyKey: &confirmKey, SkipIfNoEmail: true,
+	})
+	_ = NotifyBookingCreated(ctx, prop, actor, stay)
+	return stay, nil
 }
 
 func lockUnitType(ctx context.Context, propertyID, unitTypeID int64) (models.UnitType, error) {

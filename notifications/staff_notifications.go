@@ -1,0 +1,73 @@
+package notifications
+
+import (
+	"go.laravel.com/notification"
+
+	"app/mails"
+	"app/models"
+)
+
+type StaffEventPayload struct {
+	PropertyName string
+	Title        string
+	Body         string
+	ActionLabel  string
+	ActionURL    string
+}
+
+func (p StaffEventPayload) mailMessage() notification.Messages {
+	return notification.Messages{
+		Mail: mails.StaffAlert{
+			PropertyName: p.PropertyName,
+			Title:        p.Title,
+			Body:         p.Body,
+			ActionLabel:  p.ActionLabel,
+			ActionURL:    p.ActionURL,
+		},
+	}
+}
+
+type BookingCreated struct {
+	StayID int64
+	StaffEventPayload
+}
+
+func (n BookingCreated) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type CleaningAssigned struct {
+	TaskID int64
+	StaffEventPayload
+}
+
+func (n CleaningAssigned) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type UnitNeedsMaintenance struct {
+	TaskID int64
+	StaffEventPayload
+}
+
+func (n UnitNeedsMaintenance) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type PreCheckInCompleted struct {
+	StayID int64
+	StaffEventPayload
+}
+
+func (n PreCheckInCompleted) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type NightAuditCompleted struct {
+	AuditID int64
+	StaffEventPayload
+}
+
+func (n NightAuditCompleted) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}

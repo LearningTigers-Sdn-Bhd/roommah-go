@@ -101,7 +101,7 @@ func RecordPayment(ctx context.Context, prop *models.Property, actor *models.Use
 		receivedOn = *input.ReceivedOn
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (PaymentResult, error) {
+	res, err := db.TransactionValue(ctx, func(ctx context.Context) (PaymentResult, error) {
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return PaymentResult{}, err
 		}
@@ -134,6 +134,18 @@ func RecordPayment(ctx context.Context, prop *models.Property, actor *models.Use
 
 		return writePaymentLedger(ctx, prop, actor, folio, stay.ID, methodCfg, methodKind, methodLabel, quote, input, receivedOn, lineKey)
 	})
+	if err != nil {
+		return PaymentResult{}, err
+	}
+	if !res.Replayed {
+		key := fmt.Sprintf("payment_receipt:%d", res.Payment.ID)
+		_, _ = QueueGuestEmail(ctx, prop, actor, stayID, models.EmailReceipt, GuestEmailOptions{
+			Amount:         prop.Currency + " " + res.Payment.Amount.Round(2).String(),
+			IdempotencyKey: &key,
+			SkipIfNoEmail:  true,
+		})
+	}
+	return res, nil
 }
 
 func resolvePaymentMethod(ctx context.Context, propertyID int64, input RecordPaymentInput) (*models.PaymentMethodConfig, models.PaymentMethod, string, error) {

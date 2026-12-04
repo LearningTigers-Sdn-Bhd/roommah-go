@@ -27,13 +27,18 @@ import (
 	"app/handlers/guestdocumentreveals"
 	"app/handlers/guestdocuments"
 	"app/handlers/guestdocumentscans"
+	"app/handlers/guestemailsettings"
 	"app/handlers/guestnotes"
 	"app/handlers/guests"
 	"app/handlers/guestvip"
 	"app/handlers/linereversals"
+	"app/handlers/maillogs"
 	"app/handlers/nightaudits"
 	"app/handlers/nightcharges"
 	"app/handlers/nightprices"
+	"app/handlers/notificationpreferences"
+	"app/handlers/notificationreadalls"
+	"app/handlers/notificationreads"
 	"app/handlers/operations"
 	"app/handlers/paymentmethods"
 	"app/handlers/paymentrefunds"
@@ -50,6 +55,8 @@ import (
 	"app/handlers/staffaccess"
 	"app/handlers/staffdeactivations"
 	"app/handlers/staffinvitations"
+	"app/handlers/staffnotifications"
+	"app/handlers/stayemails"
 	"app/handlers/stayguests"
 	"app/handlers/stayremarks"
 	"app/handlers/stays"
@@ -193,6 +200,7 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
+	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")
 	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
 	route.Middleware(can(models.PermFolioPrintVoucher)).Get("/stays/{stay}/invoice", folioinvoices.Show).Name("stays.invoice")
@@ -223,6 +231,18 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 		route.Post("/settings/booking-sources", bookingsources.Store).Name("settings.booking-sources.store")
 		route.Put("/settings/booking-sources/{source}", bookingsources.Update).Name("settings.booking-sources.update")
 		route.Delete("/settings/booking-sources/{source}", bookingsources.Destroy).Name("settings.booking-sources.destroy")
+		route.Get("/settings/emails", guestemailsettings.Index).Name("settings.emails.index")
+		route.Put("/settings/emails/{kind}", guestemailsettings.Update).Name("settings.emails.update")
+		route.Delete("/settings/emails/{kind}", guestemailsettings.Destroy).Name("settings.emails.destroy")
+		route.Get("/settings/mail-log", maillogs.Index).Name("settings.mail-log.index")
+	})
+
+	route.Middleware(can(models.PermNotificationsView)).Group(func(route *routing.Router) {
+		route.Get("/notifications", staffnotifications.Index).Name("notifications.index")
+		route.Post("/notifications/read-all", notificationreadalls.Store).Name("notifications.read-all")
+		route.Post("/notifications/{notification}/read", notificationreads.Store).Name("notifications.read")
+		route.Get("/settings/notifications", notificationpreferences.Edit).Name("settings.notifications.edit")
+		route.Put("/settings/notifications", notificationpreferences.Update).Name("settings.notifications.update")
 	})
 
 	route.Middleware(can(models.PermStaffView)).Get("/settings/staff", staff.Index).Name("settings.staff.index")

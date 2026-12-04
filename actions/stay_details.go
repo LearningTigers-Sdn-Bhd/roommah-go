@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -127,7 +128,7 @@ func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.U
 }
 
 func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus) (models.Stay, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
+	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Stay{}, err
@@ -171,6 +172,22 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 		})
 		return stay, err
 	})
+	if err != nil {
+		return models.Stay{}, err
+	}
+
+	if next == models.StayCheckedIn {
+		key := fmt.Sprintf("check_in_details:%d", stay.ID)
+		_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailCheckInDetails, GuestEmailOptions{
+			IdempotencyKey: &key, SkipIfNoEmail: true,
+		})
+	} else if next == models.StayCheckedOut {
+		key := fmt.Sprintf("checkout_receipt:%d", stay.ID)
+		_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailReceipt, GuestEmailOptions{
+			IdempotencyKey: &key, SkipIfNoEmail: true,
+		})
+	}
+	return stay, nil
 }
 
 func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) (StaySummary, error) {

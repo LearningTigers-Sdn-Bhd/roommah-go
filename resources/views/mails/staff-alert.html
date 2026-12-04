@@ -1,0 +1,12 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+<h1>{{.Title}}</h1>
+<p>{{.Body}}</p>
+
+{{if and .ActionLabel .ActionURL}}
+{{template "mail::button" (dict "Label" .ActionLabel "URL" .ActionURL)}}
+{{end}}
+{{end}}
+
+{{define "footer"}}{{template "mail::footer" .PropertyName}}{{end}}
