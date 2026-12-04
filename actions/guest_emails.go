@@ -66,19 +66,24 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 	mailable := mailableForKind(kind, payload)
 	recipient := mail.Addr(strings.TrimSpace(*stay.Guest.Email), stay.Guest.Name)
 
-	if err := mail.To(recipient).Queue(ctx, mailable); err != nil {
-		return false, err
-	}
-
-	if err := recordMailLog(ctx, prop.ID, new(stay.ID), models.RecipientGuest, nil, string(kind), opts.IdempotencyKey, actor); err != nil {
-		return false, err
-	}
-
-	// Never log guest email, guest name, phone, or document number.
-	err = LogActivity(ctx, new(prop.ID), actor, "guest_email.queued", "stay", stay.ID, map[string]any{
-		"email_type": string(kind), "recipient_kind": string(models.RecipientGuest),
+	// The mail log row is written first and the mail queued in the same transaction (database queue), so the
+	// unique idempotency key stops a second send and a failed log insert never leaves a queued mail behind.
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		if err := recordMailLog(ctx, prop.ID, new(stay.ID), models.RecipientGuest, nil, string(kind), opts.IdempotencyKey, actor); err != nil {
+			return err
+		}
+		if err := mail.To(recipient).Queue(ctx, mailable); err != nil {
+			return err
+		}
+		// Never log guest email, guest name, phone, or document number.
+		return LogActivity(ctx, new(prop.ID), actor, "guest_email.queued", "stay", stay.ID, map[string]any{
+			"email_type": string(kind), "recipient_kind": string(models.RecipientGuest),
+		})
 	})
-	return true, err
+	if opts.IdempotencyKey != nil && db.IsUniqueViolation(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func QueuePreArrivalEmails(ctx context.Context) (int, error) {
@@ -87,14 +92,16 @@ func QueuePreArrivalEmails(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	queued := 0
+	var errs []error
 	for i := range props {
 		n, err := queuePropertyPreArrivals(ctx, &props[i])
-		if err != nil {
-			return queued, err
-		}
 		queued += n
+		if err != nil {
+			// One property failing must not stop reminders for the others.
+			errs = append(errs, fmt.Errorf("property %s: %w", props[i].Code, err))
+		}
 	}
-	return queued, nil
+	return queued, errors.Join(errs...)
 }
 
 func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, error) {
@@ -110,7 +117,10 @@ func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, 
 	count := 0
 	for _, s := range stays {
 		key := fmt.Sprintf("pre_arrival:%d", s.ID)
-		actionURL, _ := BuildGuestPreCheckInURL(ctx, prop, s.ID)
+		actionURL, err := BuildGuestPreCheckInURL(ctx, prop, s.ID)
+		if err != nil {
+			return count, err
+		}
 		sent, err := QueueGuestEmail(ctx, prop, nil, s.ID, models.EmailPreArrival, GuestEmailOptions{
 			ActionLabel:    "Complete online pre-check-in",
 			ActionURL:      actionURL,
