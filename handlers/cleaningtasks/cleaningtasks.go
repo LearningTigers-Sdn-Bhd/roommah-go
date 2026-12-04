@@ -1,0 +1,83 @@
+package cleaningtasks
+
+import (
+	"errors"
+	"net/http"
+
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+type IndexQuery struct {
+	Mine string `json:"mine"`
+}
+
+type StoreTaskForm struct {
+	UnitID     int64   `json:"unit_id"`
+	AssignedTo *int64  `json:"assigned_to"`
+	IsPriority bool    `json:"is_priority"`
+	Remark     *string `json:"remark"`
+}
+
+func (f *StoreTaskForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.UnitID, rule.Required, rule.Min(1)),
+		rule.Field(&f.Remark, rule.Max(500)),
+	)
+}
+
+func Index(r *web.Request) *web.Response {
+	prop := appmiddleware.CurrentProperty(r)
+	q, _ := r.Query[IndexQuery]()
+	mineOnly := q.Mine == "1" || q.Mine == "true"
+
+	canUpdate := appmiddleware.HasPermission(r, models.PermCleaningUpdate)
+	canAssign := appmiddleware.HasPermission(r, models.PermCleaningAssign)
+	canInspect := appmiddleware.HasPermission(r, models.PermCleaningInspect)
+
+	board, err := actions.BuildCleaningBoard(r, prop, models.CurrentUser(r), mineOnly, canUpdate, canInspect)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Cleaning/Index", inertia.Props{
+		"board":      board,
+		"canUpdate":  canUpdate,
+		"canAssign":  canAssign,
+		"canInspect": canInspect,
+		"baseUrl":    "/p/" + prop.Code,
+	})
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StoreTaskForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	prop := appmiddleware.CurrentProperty(r)
+	_, err = actions.CreateManualCleaningTask(r, prop, models.CurrentUser(r), actions.ManualCleaningTaskInput{
+		UnitID:     form.UnitID,
+		AssignedTo: form.AssignedTo,
+		IsPriority: form.IsPriority,
+		Remark:     form.Remark,
+	})
+	if err != nil {
+		if db.IsNotFound(err) {
+			return web.Abort(http.StatusNotFound)
+		}
+		if errors.Is(err, actions.ErrAssigneeNotInProperty) {
+			return web.Invalid("assigned_to", err.Error())
+		}
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "toast", "Cleaning task created.")
+	return web.Redirect("/p/" + prop.Code + "/cleaning")
+}

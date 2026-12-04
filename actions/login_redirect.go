@@ -31,6 +31,8 @@ func PropertyLandingPath(ctx context.Context, prop *models.Property, user *model
 	switch {
 	case perms[models.PermReservationsView]:
 		return base + "/stays"
+	case perms[models.PermCleaningView]:
+		return base + "/cleaning"
 	case perms[models.PermUnitsView]:
 		return base + "/units"
 	case perms[models.PermRatesView]:

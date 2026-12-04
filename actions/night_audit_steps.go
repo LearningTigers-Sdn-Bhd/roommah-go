@@ -260,8 +260,12 @@ func runMarkUnitsDirtyStep(ctx context.Context, propertyID, auditID int64, bizDa
 	if done, p, _, err := auditStepCompleted(ctx, auditID, "mark_units_dirty"); err != nil || done {
 		return p, err
 	}
-	unitIDs, err := db.Select[int64](ctx, `
-		select distinct s.unit_id
+	type dirtyUnitRow struct {
+		UnitID int64 `db:"unit_id"`
+		StayID int64 `db:"stay_id"`
+	}
+	rows, err := db.Select[dirtyUnitRow](ctx, `
+		select distinct s.unit_id, s.id as stay_id
 		from stays s
 		join stay_nights sn on sn.stay_id = s.id
 		where s.property_id = ? and s.status = 'checked_in' and sn.date = ?
@@ -269,9 +273,13 @@ func runMarkUnitsDirtyStep(ctx context.Context, propertyID, auditID int64, bizDa
 	if err != nil {
 		return 0, err
 	}
+	nextDate := bizDate.AddDays(1)
 	updated := 0
-	for _, uid := range unitIDs {
-		if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", uid, propertyID); err != nil {
+	for _, r := range rows {
+		if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", r.UnitID, propertyID); err != nil {
+			return updated, err
+		}
+		if err := CreateTurnoverTaskFromAudit(ctx, propertyID, r.UnitID, new(r.StayID), nextDate); err != nil {
 			return updated, err
 		}
 		updated++

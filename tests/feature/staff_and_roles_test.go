@@ -55,7 +55,7 @@ func TestStaffInvitationLifecycleAndPermissions(t *testing.T) {
 	client.Post("/invitations/"+res.PlainToken, url.Values{
 		"name":     {"Siti Aminah"},
 		"password": {"securepass123"},
-	}).AssertRedirect("/p/" + prop.Code + "/units").AssertOK()
+	}).AssertRedirect("/p/" + prop.Code + "/cleaning").AssertOK()
 
 	// Cleaner has units.view, NOT settings.manage or staff.view -> 403!
 	client.Get("/p/" + prop.Code + "/settings/property").AssertForbidden()

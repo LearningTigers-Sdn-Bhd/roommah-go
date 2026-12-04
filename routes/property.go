@@ -10,6 +10,11 @@ import (
 	"app/handlers/calendar"
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
+	"app/handlers/cleaningtaskassignments"
+	"app/handlers/cleaningtasknotes"
+	"app/handlers/cleaningtasks"
+	"app/handlers/cleaningtaskstarts"
+	"app/handlers/cleaningtaskstatuses"
 	"app/handlers/curlecorders"
 	"app/handlers/dashboard"
 	"app/handlers/foliocharges"
@@ -77,6 +82,7 @@ func registerPropertyRoutes(route *routing.Router) {
 
 		registerPropertySettingsRoutes(route)
 		registerUnitRoutes(route)
+		registerCleaningRoutes(route)
 		registerRateRoutes(route)
 		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
@@ -153,6 +159,19 @@ func registerUnitRoutes(route *routing.Router) {
 		route.Put("/unit-blocks/{block}", unitblocks.Update).Name("unit-blocks.update")
 		route.Delete("/unit-blocks/{block}", unitblocks.Destroy).Name("unit-blocks.destroy")
 		route.Post("/unit-blocks/{block}/completions", unitblockcompletions.Store).Name("unit-blocks.completions.store")
+	})
+}
+
+func registerCleaningRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermCleaningView)).Get("/cleaning", cleaningtasks.Index).Name("cleaning.index")
+	route.Middleware(can(models.PermCleaningAssign)).Group(func(route *routing.Router) {
+		route.Post("/cleaning/tasks", cleaningtasks.Store).Name("cleaning.tasks.store")
+		route.Put("/cleaning/tasks/{task}/assignment", cleaningtaskassignments.Update).Name("cleaning.tasks.assignment.update")
+	})
+	route.Middleware(can(models.PermCleaningUpdate)).Group(func(route *routing.Router) {
+		route.Post("/cleaning/tasks/{task}/start", cleaningtaskstarts.Store).Name("cleaning.tasks.start")
+		route.Put("/cleaning/tasks/{task}/status", cleaningtaskstatuses.Update).Name("cleaning.tasks.status.update")
+		route.Put("/cleaning/tasks/{task}/notes", cleaningtasknotes.Update).Name("cleaning.tasks.notes.update")
 	})
 }
 

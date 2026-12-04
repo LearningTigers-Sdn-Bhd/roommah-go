@@ -9,7 +9,7 @@ import (
 	"app/tests"
 )
 
-func TestCleanerLandsOnUnitsPageAfterLoginAndNeverGetsForbidden(t *testing.T) {
+func TestCleanerLandsOnCleaningPageAfterLoginAndNeverGetsForbidden(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	cleaningRole := seedRoleByDefault(t, client, prop, models.RoleCleaning)
@@ -20,9 +20,9 @@ func TestCleanerLandsOnUnitsPageAfterLoginAndNeverGetsForbidden(t *testing.T) {
 	client.Post("/login", url.Values{
 		"email":    {cleaner.Email},
 		"password": {"password"},
-	}).AssertRedirect("/p/" + prop.Code + "/units").AssertOK().AssertInertia("Units/Index")
+	}).AssertRedirect("/p/" + prop.Code + "/cleaning").AssertOK().AssertInertia("Cleaning/Index")
 
-	client.Get("/p/" + prop.Code).AssertRedirect("/p/" + prop.Code + "/units").AssertOK()
+	client.Get("/p/" + prop.Code).AssertRedirect("/p/" + prop.Code + "/cleaning").AssertOK()
 	client.Get("/p/" + prop.Code + "/stays").AssertStatus(403)
 }
 

@@ -160,6 +160,11 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 		if err := model.Save(ctx, &stay); err != nil {
 			return models.Stay{}, err
 		}
+		if next == models.StayCheckedOut {
+			if err := CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
+				return models.Stay{}, err
+			}
+		}
 
 		err = LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, map[string]any{
 			"from": prev, "to": next,

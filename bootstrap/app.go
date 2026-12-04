@@ -130,6 +130,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			navItemProp{Label: "Stays", Href: base + "/stays"},
 		)
 	}
+	if appmiddleware.HasPermission(r, models.PermCleaningView) {
+		items = append(items, navItemProp{Label: "Cleaning", Href: base + "/cleaning"})
+	}
 	if appmiddleware.HasPermission(r, models.PermUnitsView) {
 		items = append(items, navItemProp{Label: "Units", Href: base + "/units"})
 	}
