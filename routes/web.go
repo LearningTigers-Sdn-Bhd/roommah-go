@@ -17,6 +17,7 @@ import (
 	"app/handlers/adminpropertygroups"
 	"app/handlers/adminpropertysuspensions"
 	"app/handlers/adminsettings"
+	"app/handlers/availability"
 	"app/handlers/businessdates"
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
@@ -33,6 +34,11 @@ import (
 	"app/handlers/paymentmethods"
 	"app/handlers/payments"
 	"app/handlers/propertysettings"
+	"app/handlers/ratecalendar"
+	"app/handlers/ratediscounts"
+	"app/handlers/rateextensions"
+	"app/handlers/rateplanarchives"
+	"app/handlers/rateplans"
 	"app/handlers/recoverycodes"
 	"app/handlers/roles"
 	"app/handlers/sessions"
@@ -132,8 +138,31 @@ func registerPropertyRoutes(route *routing.Router) {
 
 		registerPropertySettingsRoutes(route)
 		registerUnitRoutes(route)
+		registerRateRoutes(route)
 		registerOperationsRoutes(route)
 	})
+}
+
+func registerRateRoutes(route *routing.Router) {
+	can := func(p models.Permission) appmiddleware.RequirePermission {
+		return appmiddleware.RequirePermission{Permission: p}
+	}
+
+	route.Middleware(can(models.PermRatesView)).Group(func(route *routing.Router) {
+		route.Get("/rates/plans", rateplans.Index).Name("rates.plans.index")
+		route.Get("/rates/calendar", ratecalendar.Index).Name("rates.calendar")
+	})
+
+	route.Middleware(can(models.PermRatesManage)).Group(func(route *routing.Router) {
+		route.Post("/rates/plans", rateplans.Store).Name("rates.plans.store")
+		route.Put("/rates/plans/{plan}", rateplans.Update).Name("rates.plans.update")
+		route.Post("/rates/plans/{plan}/archives", rateplanarchives.Store).Name("rates.plans.archives.store")
+		route.Put("/rates/plans/{plan}/discounts", ratediscounts.Update).Name("rates.plans.discounts.update")
+		route.Put("/rates/calendar", ratecalendar.Update).Name("rates.calendar.update")
+		route.Post("/rates/plans/{plan}/extensions", rateextensions.Store).Name("rates.plans.extensions.store")
+	})
+
+	route.Middleware(can(models.PermReservationsView)).Get("/availability", availability.Index).Name("availability.index")
 }
 
 func registerUnitRoutes(route *routing.Router) {

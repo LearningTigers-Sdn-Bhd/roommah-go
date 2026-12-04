@@ -19,4 +19,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000011_backfill_home_property_owners", Run: backfillHomePropertyOwners},
 	{Name: "2026_12_04_000012_grant_phase_2_permissions", Run: grantPhase2Permissions},
 	{Name: "2026_12_04_000013_expand_units_and_blocks", Run: expandUnitsAndBlocks},
+	{Name: "2026_12_04_000014_expand_rates_and_discounts", Run: expandRatesAndDiscounts},
 }

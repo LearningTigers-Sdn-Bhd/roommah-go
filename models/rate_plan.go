@@ -6,16 +6,72 @@ import (
 	"go.laravel.com/numeric"
 )
 
+type PricingBasis string
+
+const (
+	PricingPerUnit  PricingBasis = "per_unit"
+	PricingPerGuest PricingBasis = "per_guest"
+)
+
+func (b PricingBasis) Label() string {
+	switch b {
+	case PricingPerUnit:
+		return "Per unit"
+	case PricingPerGuest:
+		return "Per guest"
+	default:
+		return string(b)
+	}
+}
+
+func IsValidPricingBasis(b PricingBasis) bool {
+	return b == PricingPerUnit || b == PricingPerGuest
+}
+
+type StayDiscountType string
+
+const (
+	StayDiscountPercent StayDiscountType = "percent"
+	StayDiscountAmount  StayDiscountType = "amount"
+)
+
+func IsValidStayDiscountType(t StayDiscountType) bool {
+	return t == StayDiscountPercent || t == StayDiscountAmount
+}
+
 type RatePlan struct {
-	ID          int64           `json:"id"`
-	PropertyID  int64           `json:"property_id"`
-	UnitTypeID  int64           `json:"unit_type_id"`
-	Name        string          `json:"name"`
-	NightlyRate numeric.Decimal `json:"nightly_rate"`
-	Active      bool            `json:"active" db:",default"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID               int64           `json:"id"`
+	PropertyID       int64           `json:"property_id"`
+	UnitTypeID       int64           `json:"unit_type_id"`
+	Name             string          `json:"name"`
+	Description      *string         `json:"description"`
+	PricingBasis     PricingBasis    `json:"pricing_basis" db:",default"`
+	NightlyRate      numeric.Decimal `json:"nightly_rate"`
+	ExtraAdultAmount numeric.Decimal `json:"extra_adult_amount" db:",default"`
+	ExtraChildAmount numeric.Decimal `json:"extra_child_amount" db:",default"`
+	SingleSupplement numeric.Decimal `json:"single_supplement" db:",default"`
+	IsComplimentary  bool            `json:"is_complimentary" db:",default"`
+	Position         int             `json:"position" db:",default"`
+	Active           bool            `json:"active" db:",default"`
+	ArchivedAt       *time.Time      `json:"archived_at"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
 
 	Property *Property `json:"property,omitzero" model:"belongs_to"`
 	UnitType *UnitType `json:"unit_type,omitzero" model:"belongs_to"`
+}
+
+func (p RatePlan) IsArchived() bool {
+	return p.ArchivedAt != nil || !p.Active
+}
+
+type RatePlanStayDiscount struct {
+	ID           int64            `json:"id"`
+	RatePlanID   int64            `json:"rate_plan_id"`
+	MinNights    int              `json:"min_nights"`
+	DiscountType StayDiscountType `json:"discount_type"`
+	Value        numeric.Decimal  `json:"value"`
+	FromNight    int              `json:"from_night" db:",default"`
+	CreatedAt    time.Time        `json:"created_at"`
+	UpdatedAt    time.Time        `json:"updated_at"`
 }
