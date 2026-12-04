@@ -135,7 +135,7 @@ func formatLineText(l models.FolioLine, payment models.Payment, isPayment bool) 
 		parts = append(parts, "Ref "+*payment.Reference)
 	}
 
-	noteParts := []string{payment.ReceiptNumber}
+	noteParts := []string{payment.DocumentNumber()}
 	if payment.ReceivedOn != l.PostingDate {
 		noteParts = append(noteParts, "Received "+payment.ReceivedOn.String())
 	}

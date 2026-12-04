@@ -164,7 +164,7 @@ func collectInvoiceSections(
 			paidTot = paidTot.Add(l.Amount)
 			docNo, method := "", ""
 			if p, ok := payByLine[l.ID]; ok {
-				docNo = p.ReceiptNumber
+				docNo = p.DocumentNumber()
 				method = string(p.Method)
 			}
 			payRows = append(payRows, InvoicePaymentRow{

@@ -3,8 +3,10 @@ package payments
 import (
 	"errors"
 	"fmt"
+	"net/http"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
@@ -17,12 +19,13 @@ import (
 )
 
 type StorePayment struct {
-	Purpose        string          `json:"purpose"`
-	Amount         numeric.Decimal `json:"amount"`
-	ReceivedOn     *date.Date      `json:"received_on"`
-	Reference      *string         `json:"reference"`
-	Notes          *string         `json:"notes"`
-	IdempotencyKey string          `json:"idempotency_key"`
+	PaymentMethodID *int64          `json:"payment_method_id"`
+	Purpose         string          `json:"purpose"`
+	Amount          numeric.Decimal `json:"amount"`
+	ReceivedOn      *date.Date      `json:"received_on"`
+	Reference       *string         `json:"reference"`
+	Notes           *string         `json:"notes"`
+	IdempotencyKey  string          `json:"idempotency_key"`
 }
 
 func (f *StorePayment) Rules() validation.Rules {
@@ -47,31 +50,41 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	res, err := actions.RecordCashPayment(r, prop, models.CurrentUser(r), stayID, actions.RecordPaymentInput{
-		Purpose:        models.PaymentPurpose(form.Purpose),
-		Amount:         form.Amount,
-		ReceivedOn:     form.ReceivedOn,
-		Reference:      form.Reference,
-		Notes:          form.Notes,
-		IdempotencyKey: form.IdempotencyKey,
+	res, err := actions.RecordPayment(r, prop, models.CurrentUser(r), stayID, actions.RecordPaymentInput{
+		PaymentMethodID: form.PaymentMethodID,
+		Purpose:         models.PaymentPurpose(form.Purpose),
+		Amount:          form.Amount,
+		ReceivedOn:      form.ReceivedOn,
+		Reference:       form.Reference,
+		Notes:           form.Notes,
+		IdempotencyKey:  form.IdempotencyKey,
 	})
 	if err != nil {
 		return mapPaymentError(err)
 	}
 
-	msg := fmt.Sprintf("Recorded %s %s cash payment (%s).", prop.Currency, res.Payment.Amount.String(), res.Payment.ReceiptNumber)
+	msg := fmt.Sprintf("Recorded %s %s payment (%s).", prop.Currency, res.Payment.Amount.String(), res.Payment.DocumentNumber())
+	if res.Replayed {
+		msg = fmt.Sprintf("Payment %s was already recorded.", res.Payment.DocumentNumber())
+	}
 	inertia.Flash(r, "toast", msg)
 	return web.Redirect(fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID))
 }
 
 func mapPaymentError(err error) *web.Response {
 	switch {
+	case db.IsNotFound(err):
+		return web.Abort(http.StatusNotFound)
 	case errors.Is(err, actions.ErrAmountInvalid):
 		return web.Invalid("amount", err.Error())
 	case errors.Is(err, actions.ErrReceivedOnInFuture):
 		return web.Invalid("received_on", err.Error())
 	case errors.Is(err, actions.ErrPurposeInvalid):
 		return web.Invalid("purpose", err.Error())
+	case errors.Is(err, actions.ErrMethodNotAvailable):
+		return web.Invalid("payment_method_id", err.Error())
+	case errors.Is(err, actions.ErrReferenceRequired):
+		return web.Invalid("reference", err.Error())
 	case errors.Is(err, actions.ErrFolioNotOpen):
 		return web.Invalid("payment", err.Error())
 	default:

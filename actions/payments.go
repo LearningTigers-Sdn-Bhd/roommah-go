@@ -18,15 +18,26 @@ var (
 	ErrAmountInvalid      = errors.New("amount must be greater than 0.00 with at most 2 decimal places")
 	ErrReceivedOnInFuture = errors.New("received date cannot be after the property's current business date")
 	ErrPurposeInvalid     = errors.New("payment purpose is invalid")
+	ErrMethodNotAvailable = errors.New("payment method is not available for this property")
+	ErrReferenceRequired  = errors.New("this payment method requires a reference")
 )
 
 type RecordPaymentInput struct {
-	Purpose        models.PaymentPurpose
-	Amount         numeric.Decimal
-	ReceivedOn     *date.Date
-	Reference      *string
-	Notes          *string
-	IdempotencyKey string
+	PaymentMethodID *int64
+	Purpose         models.PaymentPurpose
+	Amount          numeric.Decimal
+	ReceivedOn      *date.Date
+	Reference       *string
+	Notes           *string
+	IdempotencyKey  string
+}
+
+type PaymentQuoteResult struct {
+	BillAmount     numeric.Decimal
+	Surcharge      numeric.Decimal
+	SurchargeTax   numeric.Decimal
+	TotalToCollect numeric.Decimal
+	TaxResult      TaxResult
 }
 
 type PaymentResult struct {
@@ -37,6 +48,49 @@ type PaymentResult struct {
 }
 
 func RecordCashPayment(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input RecordPaymentInput) (PaymentResult, error) {
+	return RecordPayment(ctx, prop, actor, stayID, input)
+}
+
+func QuotePayment(ctx context.Context, prop *models.Property, method *models.PaymentMethodConfig, amount numeric.Decimal) (PaymentQuoteResult, error) {
+	if amount.Sign() <= 0 || !amount.Equal(amount.Round(2)) {
+		return PaymentQuoteResult{}, ErrAmountInvalid
+	}
+	bill := amount.Round(2)
+	zero := numeric.MustParse("0.00")
+	if method == nil || method.Type == models.MethodOtaCollected || method.SurchargeType == models.SurchargeNone {
+		return PaymentQuoteResult{BillAmount: bill, Surcharge: zero, SurchargeTax: zero, TotalToCollect: bill}, nil
+	}
+
+	var fee numeric.Decimal
+	switch method.SurchargeType {
+	case models.SurchargeFixed:
+		fee = method.SurchargeValue.Round(2)
+	case models.SurchargePercent:
+		fee = bill.Mul(method.SurchargeValue).Div(numeric.FromInt(100), 2).Round(2)
+	default:
+		fee = zero
+	}
+	if fee.Sign() <= 0 {
+		return PaymentQuoteResult{BillAmount: bill, Surcharge: zero, SurchargeTax: zero, TotalToCollect: bill}, nil
+	}
+
+	taxes, err := model.Query[models.Tax]().WhereEq("property_id", prop.ID).WhereEq("enabled", true).OrderBy("id").Get(ctx)
+	if err != nil {
+		return PaymentQuoteResult{}, err
+	}
+	taxRes, err := CalculateTaxes(fee, 1, taxes)
+	if err != nil {
+		return PaymentQuoteResult{}, err
+	}
+
+	surchargeTax := taxRes.Gross.Sub(fee).Round(2)
+	total := bill.Add(taxRes.Gross).Round(2)
+	return PaymentQuoteResult{
+		BillAmount: bill, Surcharge: fee, SurchargeTax: surchargeTax, TotalToCollect: total, TaxResult: taxRes,
+	}, nil
+}
+
+func RecordPayment(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input RecordPaymentInput) (PaymentResult, error) {
 	if err := validatePaymentInput(prop, input); err != nil {
 		return PaymentResult{}, err
 	}
@@ -57,6 +111,15 @@ func RecordCashPayment(ctx context.Context, prop *models.Property, actor *models
 			return replayed, err
 		}
 
+		methodCfg, methodKind, methodLabel, err := resolvePaymentMethod(ctx, prop.ID, input)
+		if err != nil {
+			return PaymentResult{}, err
+		}
+		quote, err := QuotePayment(ctx, prop, methodCfg, input.Amount)
+		if err != nil {
+			return PaymentResult{}, err
+		}
+
 		folio, err := FindOrCreateFolio(ctx, prop, &stay)
 		if err != nil {
 			return PaymentResult{}, err
@@ -65,8 +128,33 @@ func RecordCashPayment(ctx context.Context, prop *models.Property, actor *models
 			return PaymentResult{}, ErrFolioNotOpen
 		}
 
-		return writeCashPayment(ctx, prop, actor, folio, input, receivedOn, lineKey)
+		return writePaymentLedger(ctx, prop, actor, folio, stay.ID, methodCfg, methodKind, methodLabel, quote, input, receivedOn, lineKey)
 	})
+}
+
+func resolvePaymentMethod(ctx context.Context, propertyID int64, input RecordPaymentInput) (*models.PaymentMethodConfig, models.PaymentMethod, string, error) {
+	if input.PaymentMethodID == nil {
+		return nil, models.PaymentCash, models.PaymentCash.Label(), nil
+	}
+
+	cfg, err := model.Query[models.PaymentMethodConfig]().
+		WhereEq("id", *input.PaymentMethodID).
+		WhereEq("property_id", propertyID).
+		WhereEq("active", true).
+		First(ctx)
+	if db.IsNotFound(err) {
+		return nil, "", "", ErrMethodNotAvailable
+	}
+	if err != nil {
+		return nil, "", "", err
+	}
+	if cfg.Type == models.MethodDirectBill {
+		return nil, "", "", ErrMethodNotAvailable
+	}
+	if cfg.RequiresReference && trimOptional(input.Reference) == nil {
+		return nil, "", "", ErrReferenceRequired
+	}
+	return &cfg, models.PaymentMethod(cfg.Type), cfg.Name, nil
 }
 
 func validatePaymentInput(prop *models.Property, input RecordPaymentInput) error {
@@ -106,11 +194,16 @@ func findRecordedPayment(ctx context.Context, propertyID, stayID int64, lineKey 
 	return PaymentResult{Folio: folio, Payment: payment, Line: line, Replayed: true}, true, nil
 }
 
-func writeCashPayment(
+func writePaymentLedger(
 	ctx context.Context,
 	prop *models.Property,
 	actor *models.User,
 	folio models.Folio,
+	stayID int64,
+	methodCfg *models.PaymentMethodConfig,
+	methodKind models.PaymentMethod,
+	methodLabel string,
+	quote PaymentQuoteResult,
 	input RecordPaymentInput,
 	receivedOn date.Date,
 	lineKey string,
@@ -120,48 +213,91 @@ func writeCashPayment(
 		return PaymentResult{}, err
 	}
 
-	var userID *int64
+	var userID, methodID *int64
 	if actor != nil {
 		userID = new(actor.ID)
 	}
+	if methodCfg != nil {
+		methodID = new(methodCfg.ID)
+	}
 
-	amount := input.Amount.Round(2)
+	surchargeLineID, err := writeSurchargeLines(ctx, prop, userID, folio.ID, stayID, methodCfg, quote, lineKey)
+	if err != nil {
+		return PaymentResult{}, err
+	}
+
+	collected := quote.TotalToCollect.Round(2)
 	line := models.FolioLine{
-		FolioID:        folio.ID,
-		Kind:           models.TransactionPayment,
-		Description:    models.PaymentCash.Label(),
-		Quantity:       1,
-		UnitAmount:     amount,
-		Amount:         amount.Neg().Round(2),
-		PostingDate:    prop.BusinessDate,
-		ServiceDate:    prop.BusinessDate,
-		IdempotencyKey: lineKey,
-		UserID:         userID,
+		FolioID: folio.ID, Kind: models.TransactionPayment, Description: methodLabel,
+		Quantity: 1, UnitAmount: collected, Amount: collected.Neg().Round(2),
+		PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
+		IdempotencyKey: lineKey, UserID: userID,
 	}
 	if err := model.Create(ctx, &line); err != nil {
 		return PaymentResult{}, err
 	}
 
+	receiptNo := fmt.Sprintf("RCP-%s-%05d", prop.Code, next)
 	payment := models.Payment{
-		PropertyID:    prop.ID,
-		FolioID:       folio.ID,
-		Method:        models.PaymentCash,
-		Purpose:       input.Purpose,
-		Status:        models.PaymentCompleted,
-		Amount:        amount,
-		Reference:     trimOptional(input.Reference),
-		Notes:         trimOptional(input.Notes),
-		ReceivedOn:    receivedOn,
-		ReceiptNumber: fmt.Sprintf("RCP-%s-%05d", prop.Code, next),
-		FolioLineID:   line.ID,
-		ReceivedBy:    userID,
-		ReceivedAt:    date.Now(ctx),
+		PropertyID: prop.ID, FolioID: folio.ID, PaymentMethodID: methodID,
+		Method: methodKind, Purpose: input.Purpose, Status: models.PaymentCompleted,
+		Amount: collected, Reference: trimOptional(input.Reference), Notes: trimOptional(input.Notes),
+		ReceivedOn: receivedOn, ReceiptNumber: &receiptNo, FolioLineID: line.ID,
+		SurchargeLineID: surchargeLineID, ReceivedBy: userID, ReceivedAt: date.Now(ctx),
 	}
 	if err := model.Create(ctx, &payment); err != nil {
 		return PaymentResult{}, err
 	}
 
-	return PaymentResult{Folio: folio, Payment: payment, Line: line, Replayed: false}, nil
+	err = LogActivity(ctx, new(prop.ID), actor, "payment.recorded", "payment", payment.ID, map[string]any{
+		"receipt_number": receiptNo, "method": string(methodKind), "amount": collected.String(),
+	})
+	return PaymentResult{Folio: folio, Payment: payment, Line: line}, err
+}
+
+func writeSurchargeLines(
+	ctx context.Context,
+	prop *models.Property,
+	userID *int64,
+	folioID, stayID int64,
+	methodCfg *models.PaymentMethodConfig,
+	quote PaymentQuoteResult,
+	lineKey string,
+) (*int64, error) {
+	if quote.Surcharge.Sign() <= 0 {
+		return nil, nil
+	}
+	surchargeKey := lineKey + ":surcharge"
+	sourceType := "stay"
+	var itemID *int64
+	desc := "Payment surcharge"
+	if methodCfg != nil {
+		itemID = methodCfg.SurchargeChargeItemID
+		desc = methodCfg.Name + " surcharge"
+	}
+
+	charge := models.FolioLine{
+		FolioID: folioID, ChargeItemID: itemID, Kind: models.TransactionCharge,
+		Description: desc, Quantity: 1, UnitAmount: quote.Surcharge.Round(2),
+		Amount: quote.TaxResult.Net.Round(2), PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
+		SourceType: &sourceType, SourceID: new(stayID), IdempotencyKey: surchargeKey, UserID: userID,
+	}
+	if err := model.Create(ctx, &charge); err != nil {
+		return nil, err
+	}
+
+	for _, comp := range quote.TaxResult.Taxes {
+		taxLine := models.FolioLine{
+			FolioID: folioID, Kind: models.TransactionTax, Description: comp.Name,
+			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
+			PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
+			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", surchargeKey, comp.TaxID), UserID: userID,
+		}
+		if err := model.Create(ctx, &taxLine); err != nil {
+			return nil, err
+		}
+	}
+	return new(charge.ID), nil
 }
 
 func trimOptional(s *string) *string {

@@ -10,6 +10,7 @@ import (
 	"app/handlers/businessdates"
 	"app/handlers/catalogues"
 	"app/handlers/chargeitems"
+	"app/handlers/curlecorders"
 	"app/handlers/foliocharges"
 	"app/handlers/folioclosures"
 	"app/handlers/folioinvoices"
@@ -27,7 +28,9 @@ import (
 	"app/handlers/nightcharges"
 	"app/handlers/nightprices"
 	"app/handlers/paymentmethods"
+	"app/handlers/paymentrefunds"
 	"app/handlers/payments"
+	"app/handlers/paymentvoids"
 	"app/handlers/propertysettings"
 	"app/handlers/ratecalendar"
 	"app/handlers/ratediscounts"
@@ -164,6 +167,9 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/charges", foliocharges.Store).Name("stays.charges.store")
 	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
 	route.Middleware(can(models.PermPaymentRecord)).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
+	route.Middleware(can(models.PermPaymentRecord)).Post("/stays/{stay}/curlec-orders", curlecorders.Store).Name("stays.curlec-orders.store")
+	route.Middleware(can(models.PermPaymentRefund)).Post("/stays/{stay}/payments/{payment}/refunds", paymentrefunds.Store).Name("stays.payments.refunds.store")
+	route.Middleware(can(models.PermPaymentRefund)).Post("/stays/{stay}/payments/{payment}/voids", paymentvoids.Store).Name("stays.payments.voids.store")
 	route.Middleware(can(models.PermFolioReverse)).Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
 	route.Middleware(can(models.PermFolioClose)).Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
 	route.Middleware(can(models.PermFolioReopen)).Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")

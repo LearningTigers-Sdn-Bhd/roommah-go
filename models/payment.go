@@ -10,13 +10,28 @@ import (
 type PaymentMethod string
 
 const (
-	PaymentCash PaymentMethod = "cash"
+	PaymentCash         PaymentMethod = "cash"
+	PaymentCard         PaymentMethod = "card"
+	PaymentBankTransfer PaymentMethod = "bank_transfer"
+	PaymentEWallet      PaymentMethod = "e_wallet"
+	PaymentOnline       PaymentMethod = "online"
+	PaymentOtaCollected PaymentMethod = "ota_collected"
 )
 
 func (m PaymentMethod) Label() string {
 	switch m {
 	case PaymentCash:
 		return "Cash"
+	case PaymentCard:
+		return "Card"
+	case PaymentBankTransfer:
+		return "Bank transfer"
+	case PaymentEWallet:
+		return "E-wallet"
+	case PaymentOnline:
+		return "Online"
+	case PaymentOtaCollected:
+		return "OTA collected"
 	default:
 		return string(m)
 	}
@@ -67,23 +82,39 @@ const (
 )
 
 type Payment struct {
-	ID            int64           `json:"id"`
-	PropertyID    int64           `json:"property_id"`
-	FolioID       int64           `json:"folio_id"`
-	Method        PaymentMethod   `json:"method" db:",default"`
-	Purpose       PaymentPurpose  `json:"purpose"`
-	Status        PaymentStatus   `json:"status" db:",default"`
-	Amount        numeric.Decimal `json:"amount"`
-	Reference     *string         `json:"reference"`
-	Notes         *string         `json:"notes"`
-	ReceivedOn    date.Date       `json:"received_on"`
-	ReceiptNumber string          `json:"receipt_number"`
-	FolioLineID   int64           `json:"folio_line_id"`
-	ReceivedBy    *int64          `json:"received_by"`
-	ReceivedAt    time.Time       `json:"received_at"`
-	CreatedAt     time.Time       `json:"created_at"`
-	UpdatedAt     time.Time       `json:"updated_at"`
+	ID              int64           `json:"id"`
+	PropertyID      int64           `json:"property_id"`
+	FolioID         int64           `json:"folio_id"`
+	PaymentMethodID *int64          `json:"payment_method_id"`
+	Method          PaymentMethod   `json:"method" db:",default"`
+	Purpose         PaymentPurpose  `json:"purpose"`
+	Status          PaymentStatus   `json:"status" db:",default"`
+	Amount          numeric.Decimal `json:"amount"`
+	Reference       *string         `json:"reference"`
+	Notes           *string         `json:"notes"`
+	ReceivedOn      date.Date       `json:"received_on"`
+	ReceiptNumber   *string         `json:"receipt_number"`
+	RefundOfID      *int64          `json:"refund_of_id"`
+	RefundNumber    *string         `json:"refund_number"`
+	RefundReason    *string         `json:"refund_reason"`
+	Voided          bool            `json:"voided"`
+	FolioLineID     int64           `json:"folio_line_id"`
+	SurchargeLineID *int64          `json:"surcharge_line_id"`
+	ReceivedBy      *int64          `json:"received_by"`
+	ReceivedAt      time.Time       `json:"received_at"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 
 	Folio     *Folio     `json:"folio,omitzero" model:"belongs_to"`
 	FolioLine *FolioLine `json:"folio_line,omitzero" model:"belongs_to"`
+}
+
+func (p Payment) DocumentNumber() string {
+	if p.ReceiptNumber != nil {
+		return *p.ReceiptNumber
+	}
+	if p.RefundNumber != nil {
+		return *p.RefundNumber
+	}
+	return ""
 }
