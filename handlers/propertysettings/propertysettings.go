@@ -12,6 +12,7 @@ import (
 	"app/actions"
 	appmiddleware "app/middleware"
 	"app/models"
+	"app/services"
 )
 
 type UpdateProperty struct {
@@ -50,11 +51,12 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Settings/Property", inertia.Props{
-		"property":       prop,
-		"setting":        setting,
-		"localeOptions":  models.LocaleOptions(),
-		"weekendOptions": models.WeekendNightOptions(),
-		"updateUrl":      fmt.Sprintf("/p/%s/settings/property", prop.Code),
+		"property":              prop,
+		"setting":               setting,
+		"localeOptions":         models.LocaleOptions(),
+		"weekendOptions":        models.WeekendNightOptions(),
+		"updateUrl":             fmt.Sprintf("/p/%s/settings/property", prop.Code),
+		"onlinePaymentsEnabled": services.From(r).CurlecConfigured(),
 	})
 }
 

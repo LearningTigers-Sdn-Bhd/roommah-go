@@ -4,9 +4,11 @@ import (
 	"io"
 	"net/http"
 
+	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/jobs"
 	"app/services"
 )
 
@@ -27,15 +29,20 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	eventID := r.Request.Header.Get("X-Razorpay-Event-Id")
-	res, err := actions.HandleCurlecTestWebhook(r, eventID, rawBody)
+	stored, err := actions.StoreCurlecWebhookEvent(r, eventID, rawBody)
 	if err != nil {
 		return web.Fail(err)
 	}
 
+	if !stored.Replayed {
+		if _, err := queue.Dispatch(r, jobs.ProcessCurlecEvent{EventRowID: stored.EventRowID}); err != nil {
+			return web.Fail(err)
+		}
+	}
+
 	return web.JSON(map[string]any{
 		"status":   "ok",
-		"event_id": res.EventID,
-		"replayed": res.Replayed,
-		"applied":  res.Applied,
+		"event_id": stored.EventID,
+		"replayed": stored.Replayed,
 	})
 }

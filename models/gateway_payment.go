@@ -31,6 +31,33 @@ type GatewayPayment struct {
 	UpdatedAt        time.Time            `json:"updated_at"`
 }
 
+type GatewayRefundStatus string
+
+const (
+	GatewayRefundPending   GatewayRefundStatus = "pending"
+	GatewayRefundProcessed GatewayRefundStatus = "processed"
+	GatewayRefundFailed    GatewayRefundStatus = "failed"
+)
+
+type GatewayRefund struct {
+	ID               int64               `json:"id"`
+	PropertyID       int64               `json:"property_id"`
+	FolioID          int64               `json:"folio_id"`
+	PaymentID        int64               `json:"payment_id"`
+	GatewayPaymentID int64               `json:"gateway_payment_id"`
+	GatewayRefundID  *string             `json:"gateway_refund_id"`
+	IdempotencyKey   string              `json:"idempotency_key"`
+	Amount           numeric.Decimal     `json:"amount"`
+	Status           GatewayRefundStatus `json:"status"`
+	Attempts         int                 `json:"attempts"`
+	Reason           *string             `json:"reason"`
+	FailureReason    *string             `json:"failure_reason"`
+	RequestedBy      *int64              `json:"requested_by"`
+	GatewayPayload   *string             `json:"gateway_payload"`
+	CreatedAt        time.Time           `json:"created_at"`
+	UpdatedAt        time.Time           `json:"updated_at"`
+}
+
 type GatewayEvent struct {
 	ID             int64      `json:"id"`
 	GatewayAccount string     `json:"gateway_account"`

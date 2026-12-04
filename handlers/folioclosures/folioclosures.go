@@ -26,7 +26,9 @@ func Store(r *web.Request) *web.Response {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, actions.ErrFolioNotOpen), errors.Is(err, actions.ErrBalanceNotZero):
+		case errors.Is(err, actions.ErrFolioNotOpen),
+			errors.Is(err, actions.ErrBalanceNotZero),
+			errors.Is(err, actions.ErrOnlineRefundPending):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)

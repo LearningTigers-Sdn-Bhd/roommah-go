@@ -14,15 +14,16 @@ import (
 )
 
 var (
-	ErrFolioNotOpen       = errors.New("this folio is closed; reopen it first, then try again")
-	ErrFolioNotClosed     = errors.New("only a closed folio can be reopened")
-	ErrBalanceNotZero     = errors.New("folio balance must be 0.00 before closing")
-	ErrVoidReasonRequired = errors.New("a reason is required to void a folio")
-	ErrFolioHasPayments   = errors.New("a folio with payments cannot be voided; reverse the charges and close it at 0.00")
-	ErrLineIsChild        = errors.New("child tax lines reverse automatically with their parent charge")
-	ErrAlreadyReversed    = errors.New("this folio line has already been reversed")
-	ErrLineIsReversal     = errors.New("a reversal line cannot be reversed")
-	ErrPaymentLine        = errors.New("payment lines cannot be reversed directly")
+	ErrFolioNotOpen        = errors.New("this folio is closed; reopen it first, then try again")
+	ErrFolioNotClosed      = errors.New("only a closed folio can be reopened")
+	ErrBalanceNotZero      = errors.New("folio balance must be 0.00 before closing")
+	ErrVoidReasonRequired  = errors.New("a reason is required to void a folio")
+	ErrFolioHasPayments    = errors.New("a folio with payments cannot be voided; reverse the charges and close it at 0.00")
+	ErrOnlineRefundPending = errors.New("an online refund is pending Curlec confirmation; wait until it completes before closing")
+	ErrLineIsChild         = errors.New("child tax lines reverse automatically with their parent charge")
+	ErrAlreadyReversed     = errors.New("this folio line has already been reversed")
+	ErrLineIsReversal      = errors.New("a reversal line cannot be reversed")
+	ErrPaymentLine         = errors.New("payment lines cannot be reversed directly")
 )
 
 func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.Stay) (models.Folio, error) {
@@ -64,6 +65,16 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		}
 		if folio.Status != models.FolioOpen {
 			return models.Folio{}, ErrFolioNotOpen
+		}
+
+		hasPendingRefund, err := db.SelectOne[bool](
+			ctx, "select exists(select 1 from gateway_refunds where folio_id = ? and status = 'pending')", folio.ID,
+		)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if hasPendingRefund {
+			return models.Folio{}, ErrOnlineRefundPending
 		}
 
 		balance, err := FolioBalance(ctx, folio.ID)
@@ -114,6 +125,16 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 		}
 		if folio.Status != models.FolioOpen {
 			return models.Folio{}, ErrFolioNotOpen
+		}
+
+		hasPendingRefund, err := db.SelectOne[bool](
+			ctx, "select exists(select 1 from gateway_refunds where folio_id = ? and status = 'pending')", folio.ID,
+		)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if hasPendingRefund {
+			return models.Folio{}, ErrOnlineRefundPending
 		}
 
 		balance, err := FolioBalance(ctx, folio.ID)

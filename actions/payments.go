@@ -41,10 +41,11 @@ type PaymentQuoteResult struct {
 }
 
 type PaymentResult struct {
-	Folio    models.Folio
-	Payment  models.Payment
-	Line     models.FolioLine
-	Replayed bool
+	Folio                models.Folio
+	Payment              models.Payment
+	Line                 models.FolioLine
+	PendingGatewayRefund *models.GatewayRefund
+	Replayed             bool
 }
 
 func RecordCashPayment(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input RecordPaymentInput) (PaymentResult, error) {

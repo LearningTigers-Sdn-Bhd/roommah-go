@@ -28,15 +28,31 @@ type Props = {
     localeOptions: EnumOption[];
     weekendOptions: EnumOption[];
     updateUrl: string;
+    onlinePaymentsEnabled: boolean;
 };
 
-export default function Property({ property, setting, localeOptions, weekendOptions, updateUrl }: Props) {
+export default function Property({
+    property,
+    setting,
+    localeOptions,
+    weekendOptions,
+    updateUrl,
+    onlinePaymentsEnabled,
+}: Props) {
     const [locale, setLocale] = useState(setting.default_locale);
     const [weekend, setWeekend] = useState(setting.weekend_nights);
 
     return (
         <AppLayout title="Property settings">
             <Head title="Property settings" />
+            {!onlinePaymentsEnabled && (
+                <div
+                    role="alert"
+                    className="max-w-2xl rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"
+                >
+                    Online payments are off: Curlec keys are not set.
+                </div>
+            )}
             <Card className="max-w-2xl">
                 <CardHeader>
                     <CardTitle>{property.name}</CardTitle>

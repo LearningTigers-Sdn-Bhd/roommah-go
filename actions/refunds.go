@@ -15,14 +15,15 @@ import (
 )
 
 var (
-	ErrNotRefundable         = errors.New("only a completed non-refund payment can be refunded")
-	ErrRefundExceedsPayment  = errors.New("refund amount exceeds the remaining refundable amount")
-	ErrOtherMethodNotAllowed = errors.New("you can only refund to the original payment method")
-	ErrRefundReasonRequired  = errors.New("a reason is required when refunding to another method")
-	ErrRefundMethodMismatch  = errors.New("only a cash payment can be refunded in cash")
-	ErrVoidHasRefund         = errors.New("this payment already has a refund and cannot be voided")
-	ErrVoidNotSameDay        = errors.New("only a payment posted on the current business date can be voided")
-	ErrOnlineRefundNotBuilt  = errors.New("online payments cannot be refunded or voided here yet; refund to another method with a reason")
+	ErrNotRefundable           = errors.New("only a completed non-refund payment can be refunded")
+	ErrRefundExceedsPayment    = errors.New("refund amount exceeds the remaining refundable amount")
+	ErrOtherMethodNotAllowed   = errors.New("you can only refund to the original payment method")
+	ErrRefundReasonRequired    = errors.New("a reason is required when refunding to another method")
+	ErrRefundMethodMismatch    = errors.New("only a cash payment can be refunded in cash")
+	ErrVoidHasRefund           = errors.New("this payment already has a refund and cannot be voided")
+	ErrVoidNotSameDay          = errors.New("only a payment posted on the current business date can be voided")
+	ErrOnlineRefundOnly        = errors.New("online payments can only be refunded through Curlec")
+	ErrOnlinePaymentCannotVoid = errors.New("online payments cannot be voided; issue a refund through Curlec instead")
 )
 
 type RefundPaymentInput struct {
@@ -42,6 +43,9 @@ func VoidPayment(ctx context.Context, prop *models.Property, actor *models.User,
 		if err != nil {
 			return PaymentResult{}, err
 		}
+		if orig.Method == models.PaymentOnline {
+			return PaymentResult{}, ErrOnlinePaymentCannotVoid
+		}
 		return executeRefundTx(ctx, prop, actor, stayID, orig, RefundPaymentInput{
 			Amount: orig.Amount, Notes: notes, IdempotencyKey: key, Void: true,
 		})
@@ -52,12 +56,21 @@ func RefundPayment(ctx context.Context, prop *models.Property, actor *models.Use
 	if input.Amount.Sign() <= 0 || !input.Amount.Equal(input.Amount.Round(2)) {
 		return PaymentResult{}, ErrAmountInvalid
 	}
+
+	orig, err := findPaymentForStay(ctx, prop.ID, stayID, paymentID)
+	if err != nil {
+		return PaymentResult{}, err
+	}
+	if orig.Method == models.PaymentOnline {
+		return requestOnlineRefund(ctx, prop, actor, stayID, paymentID, input)
+	}
+
 	return db.TransactionValue(ctx, func(ctx context.Context) (PaymentResult, error) {
-		orig, err := lockPaymentForStay(ctx, prop.ID, stayID, paymentID)
+		locked, err := lockPaymentForStay(ctx, prop.ID, stayID, paymentID)
 		if err != nil {
 			return PaymentResult{}, err
 		}
-		return executeRefundTx(ctx, prop, actor, stayID, orig, input)
+		return executeRefundTx(ctx, prop, actor, stayID, locked, input)
 	})
 }
 
@@ -100,7 +113,10 @@ func executeRefundTx(
 			return PaymentResult{}, err
 		}
 	}
-	remaining := orig.Amount.Sub(refundedSoFar).Round(2)
+	remaining, err := remainingRefundableAmountTx(ctx, orig)
+	if err != nil {
+		return PaymentResult{}, err
+	}
 	if input.Amount.Round(2).Cmp(remaining) > 0 {
 		return PaymentResult{}, ErrRefundExceedsPayment
 	}
@@ -134,11 +150,6 @@ func resolveRefundMethod(
 	input RefundPaymentInput,
 ) (*int64, models.PaymentMethod, *string, error) {
 	if input.TargetMethodID == nil || (orig.PaymentMethodID != nil && *input.TargetMethodID == *orig.PaymentMethodID) {
-		// shortcut: no gateway refund call exists, so recording one would claim money went back when it did not.
-		// Remove once Curlec refunds are built.
-		if orig.Method == models.PaymentOnline {
-			return nil, "", nil, ErrOnlineRefundNotBuilt
-		}
 		return orig.PaymentMethodID, orig.Method, nil, nil
 	}
 
@@ -227,6 +238,14 @@ func writeRefundLedger(
 		"method": string(methodKind), "amount": amt.String(), "reason": reason,
 	})
 	return PaymentResult{Folio: folio, Payment: refund, Line: line}, err
+}
+
+func findPaymentForStay(ctx context.Context, propertyID, stayID, paymentID int64) (models.Payment, error) {
+	return db.SelectOne[models.Payment](ctx, `
+		select p.* from payments p
+		join folios f on f.id = p.folio_id
+		where p.id = ? and p.property_id = ? and f.stay_id = ?
+	`, paymentID, propertyID, stayID)
 }
 
 func lockPaymentForStay(ctx context.Context, propertyID, stayID, paymentID int64) (models.Payment, error) {

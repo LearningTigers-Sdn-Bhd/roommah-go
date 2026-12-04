@@ -51,9 +51,10 @@ func Store(r *web.Request) *web.Response {
 			return web.Abort(http.StatusNotFound)
 		case errors.Is(err, actions.ErrNotRefundable),
 			errors.Is(err, actions.ErrFolioNotOpen),
+			errors.Is(err, actions.ErrBusinessDateClosed),
 			errors.Is(err, actions.ErrVoidHasRefund),
 			errors.Is(err, actions.ErrVoidNotSameDay),
-			errors.Is(err, actions.ErrOnlineRefundNotBuilt):
+			errors.Is(err, actions.ErrOnlinePaymentCannotVoid):
 			return web.Invalid("void", err.Error())
 		default:
 			return web.Fail(err)

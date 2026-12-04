@@ -65,7 +65,11 @@ func Store(r *web.Request) *web.Response {
 		return mapRefundError(err)
 	}
 
-	inertia.Flash(r, "toast", fmt.Sprintf("Refund %s recorded.", res.Payment.DocumentNumber()))
+	if res.PendingGatewayRefund != nil {
+		inertia.Flash(r, "toast", fmt.Sprintf("Online refund of %s %s submitted to Curlec (waiting confirmation).", prop.Currency, res.PendingGatewayRefund.Amount.String()))
+	} else {
+		inertia.Flash(r, "toast", fmt.Sprintf("Refund %s recorded.", res.Payment.DocumentNumber()))
+	}
 	return web.Redirect(fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID))
 }
 
@@ -78,11 +82,15 @@ func mapRefundError(err error) *web.Response {
 	case errors.Is(err, actions.ErrMethodNotAvailable),
 		errors.Is(err, actions.ErrOtherMethodNotAllowed),
 		errors.Is(err, actions.ErrRefundMethodMismatch),
-		errors.Is(err, actions.ErrOnlineRefundNotBuilt):
+		errors.Is(err, actions.ErrOnlineRefundOnly):
 		return web.Invalid("payment_method_id", err.Error())
 	case errors.Is(err, actions.ErrRefundReasonRequired):
 		return web.Invalid("reason", err.Error())
-	case errors.Is(err, actions.ErrNotRefundable), errors.Is(err, actions.ErrFolioNotOpen):
+	case errors.Is(err, actions.ErrNotRefundable),
+		errors.Is(err, actions.ErrFolioNotOpen),
+		errors.Is(err, actions.ErrBusinessDateClosed),
+		errors.Is(err, actions.ErrCurlecNotConfigured),
+		errors.Is(err, actions.ErrCurlecRefundFailed):
 		return web.Invalid("refund", err.Error())
 	default:
 		return web.Fail(err)

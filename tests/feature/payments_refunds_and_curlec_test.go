@@ -6,16 +6,20 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"net/url"
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
 	"app/actions"
+	"app/jobs"
 	"app/models"
 	"app/tests"
 )
@@ -54,7 +58,6 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 	payURL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/payments"
 	folioURL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/folio"
 
-	// Missing reference is refused when requires_reference is true.
 	client.ActingAs(&owner).From(folioURL).Post(payURL, url.Values{
 		"payment_method_id": {itoa(fixedCard.ID)}, "purpose": {"settlement"},
 		"amount": {"100.00"}, "idempotency_key": {"card-noref"},
@@ -112,7 +115,6 @@ func TestRefundsOtherMethodRulesAndCashOnlyRestriction(t *testing.T) {
 	folioURL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/folio"
 	refundURL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/payments/" + itoa(recorded.Payment.ID) + "/refunds"
 
-	// Front desk can refund to original method, but not to another method.
 	client.ActingAs(&frontDesk).From(folioURL).Post(refundURL, url.Values{
 		"amount": {"50.00"}, "payment_method_id": {itoa(bankMethod.ID)}, "reason": {"Guest asked"}, "idempotency_key": {"ref-fd-other"},
 	}).AssertInvalid("payment_method_id")
@@ -121,12 +123,10 @@ func TestRefundsOtherMethodRulesAndCashOnlyRestriction(t *testing.T) {
 		"amount": {"50.00"}, "idempotency_key": {"ref-fd-same"},
 	}).AssertRedirect(folioURL)
 
-	// Card payment can never be refunded in cash, even by owner with payment.refund-other-method.
 	client.ActingAs(&owner).From(folioURL).Post(refundURL, url.Values{
 		"amount": {"50.00"}, "payment_method_id": {itoa(cashMethod.ID)}, "reason": {"Cash request"}, "idempotency_key": {"ref-cash-bad"},
 	}).AssertInvalid("payment_method_id")
 
-	// Owner refunding Card -> Bank Transfer requires a reason, then succeeds and issues sequential RFN-.
 	client.ActingAs(&owner).From(folioURL).Post(refundURL, url.Values{
 		"amount": {"100.00"}, "payment_method_id": {itoa(bankMethod.ID)}, "idempotency_key": {"ref-noreason"},
 	}).AssertInvalid("reason")
@@ -135,7 +135,6 @@ func TestRefundsOtherMethodRulesAndCashOnlyRestriction(t *testing.T) {
 		"amount": {"100.00"}, "payment_method_id": {itoa(bankMethod.ID)}, "reason": {"Card expired"}, "idempotency_key": {"ref-bank-ok"},
 	}).AssertRedirect(folioURL)
 
-	// Over-refund beyond remaining RM 50.00 is refused.
 	client.ActingAs(&owner).From(folioURL).Post(refundURL, url.Values{
 		"amount": {"50.01"}, "idempotency_key": {"ref-over"},
 	}).AssertInvalid("amount")
@@ -174,7 +173,6 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 	void1URL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/payments/" + itoa(pay1.Payment.ID) + "/voids"
 	void2URL := "/p/" + prop.Code + "/stays/" + itoa(stay.ID) + "/payments/" + itoa(pay2.Payment.ID) + "/voids"
 
-	// Same-day void succeeds and writes payment.voided activity log.
 	client.ActingAs(&owner).Post(void1URL, url.Values{
 		"notes": {"Wrong amount"}, "idempotency_key": {"void-1"},
 	}).AssertRedirect(folioURL)
@@ -182,12 +180,10 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 	client.AssertDatabaseHas("payments", db.Values{
 		"refund_of_id": pay1.Payment.ID, "voided": true, "amount": "120.00",
 	})
-	// Second void on already-voided payment fails.
 	client.ActingAs(&owner).From(folioURL).Post(void1URL, url.Values{
 		"idempotency_key": {"void-1-again"},
 	}).AssertInvalid("void")
 
-	// Advance business date -> same-day void on yesterday's payment is refused.
 	if _, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
 		t.Fatalf("advance date: %v", err)
 	}
@@ -202,18 +198,27 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 	}
 }
 
-func TestCurlecSandboxServerAmountSignedWebhookAndIdempotency(t *testing.T) {
+func TestCurlecHTTPGatewayQueuedWebhookAndOnlineRefunds(t *testing.T) {
 	const webhookSecret = "whsec_test_sandbox_secret_999"
 	client := tests.New(t, laraveltest.Env(map[string]string{
+		"CURLEC_BASE_URL":            "https://curlec.fake.test",
 		"CURLEC_TEST_KEY_ID":         "rzp_test_roommah_123",
 		"CURLEC_TEST_KEY_SECRET":     "rzp_test_secret_456",
 		"CURLEC_TEST_WEBHOOK_SECRET": webhookSecret,
 	}))
+	httpFake := httpclienttest.New(client).
+		Respond("curlec.fake.test/v1/orders", httpclienttest.JSON(map[string]any{
+			"id": "order_curlec_real_001", "amount": 40000, "currency": "MYR", "status": "created",
+		})).
+		Respond("curlec.fake.test/v1/payments/*/refund", httpclienttest.JSON(map[string]any{
+			"id": "rfnd_curlec_001", "payment_id": "pay_test_777", "amount": 15000, "status": "pending",
+		}))
+
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
 
-	// Browser sends tampered amount "1.00"; server ignores it and computes exact RM 400.00 due.
+	// Browser sends tampered amount "1.00"; server calls Curlec HTTP API with exact 40000 sen (RM 400.00).
 	orderRes := client.ActingAs(&owner).Post("/p/"+prop.Code+"/stays/"+itoa(stay.ID)+"/curlec-orders", url.Values{
 		"amount": {"1.00"},
 	})
@@ -223,44 +228,130 @@ func TestCurlecSandboxServerAmountSignedWebhookAndIdempotency(t *testing.T) {
 	if err := json.Unmarshal([]byte(orderRes.Body), &created); err != nil {
 		t.Fatalf("decode curlec order: %v", err)
 	}
-	if created.Amount != "400.00" || created.Mode != "test" || created.KeyID != "rzp_test_roommah_123" {
+	if created.OrderID != "order_curlec_real_001" || created.Amount != "400.00" || created.KeyID != "rzp_test_roommah_123" {
 		t.Fatalf("unexpected curlec order: %+v", created)
 	}
+	httpFake.AssertSent(func(req *httpclienttest.Request) bool {
+		return req.Method == http.MethodPost && req.URL == "https://curlec.fake.test/v1/orders"
+	})
 
 	curlecPaid := func(amountSen string) string {
-		return `{"event":"order.paid","payload":{"order":{"entity":{"id":"` + created.OrderID + `"}},"payment":{"entity":{"id":"pay_test_777","order_id":"` + created.OrderID + `","amount":` + amountSen + `}}}}`
+		return `{"event":"order.paid","payload":{"order":{"entity":{"id":"order_curlec_real_001"}},"payment":{"entity":{"id":"pay_test_777","order_id":"order_curlec_real_001","amount":` + amountSen + `}}}}`
 	}
-	payload := curlecPaid("40000")
 
 	// Bad signature returns 400 and writes nothing.
 	client.WithHeader("X-Razorpay-Signature", "bad-sig").
 		WithHeader("X-Razorpay-Event-Id", "evt_bad_1").
-		PostJSON("/api/webhooks/curlec/test", json.RawMessage(payload)).
+		PostJSON("/api/webhooks/curlec/test", json.RawMessage(curlecPaid("40000"))).
 		AssertStatus(400)
 	client.AssertDatabaseCount("gateway_events", 0)
-	client.AssertDatabaseCount("payments", 0)
 
-	// A signed event whose paid amount differs from the order posts nothing.
+	// Short paid amount posts nothing and logs mismatch.
 	postSignedCurlec(client, webhookSecret, "evt_short_1", curlecPaid("100")).AssertOK()
 	client.AssertDatabaseCount("payments", 0)
-	client.AssertDatabaseHas("gateway_payments", db.Values{"order_id": created.OrderID, "status": "created"})
+	client.AssertDatabaseHas("gateway_payments", db.Values{"order_id": "order_curlec_real_001", "status": "created"})
 
-	// Valid HMAC-SHA256 signature stores raw payload and posts online payment once.
-	postSignedCurlec(client, webhookSecret, "evt_paid_1", payload).AssertOK()
-	client.AssertDatabaseCount("gateway_events", 2)
-	client.AssertDatabaseHas("gateway_payments", db.Values{
-		"order_id": created.OrderID, "mode": "test", "status": "paid", "gateway_payment_id": "pay_test_777",
-	})
-	client.AssertDatabaseHas("payments", db.Values{
-		"property_id": prop.ID, "method": "online", "amount": "400.00", "reference": "pay_test_777",
-	})
-
-	// Duplicate webhook delivery with same event_id is idempotent no-op.
-	postSignedCurlec(client, webhookSecret, "evt_paid_1", payload).AssertOK()
-	client.AssertDatabaseCount("gateway_events", 2)
+	// Valid order.paid webhook posts online payment once; replay is idempotent.
+	postSignedCurlec(client, webhookSecret, "evt_paid_1", curlecPaid("40000")).AssertOK()
+	postSignedCurlec(client, webhookSecret, "evt_paid_1", curlecPaid("40000")).AssertOK()
 	client.AssertDatabaseCount("payments", 1)
+	client.AssertDatabaseHas("payments", db.Values{"method": "online", "amount": "400.00", "reference": "pay_test_777"})
 
-	assertOnlineRefundRefused(t, client, &prop, &owner, stay.ID)
+	verifyOnlineRefundFlow(t, client, httpFake, webhookSecret, &prop, &owner, stay.ID)
+}
+
+func verifyOnlineRefundFlow(
+	t *testing.T,
+	client *laraveltest.Client,
+	httpFake *httpclienttest.Fake,
+	webhookSecret string,
+	prop *models.Property,
+	owner *models.User,
+	stayID int64,
+) {
+	t.Helper()
+	ctx := client.Context()
+	online, err := model.Query[models.Payment]().WhereEq("method", "online").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Online payments cannot be voided directly.
+	if _, err := actions.VoidPayment(ctx, prop, owner, stayID, online.ID, "void-online-1", nil); !errors.Is(err, actions.ErrOnlinePaymentCannotVoid) {
+		t.Fatalf("expected ErrOnlinePaymentCannotVoid, got %v", err)
+	}
+
+	// Request online refund via gateway: creates pending gateway_refunds row, does NOT post folio line yet.
+	res, err := actions.RefundPayment(ctx, prop, owner, stayID, online.ID, actions.RefundPaymentInput{
+		Amount: numeric.MustParse("150.00"), IdempotencyKey: "online-ref-1",
+	})
+	if err != nil || res.PendingGatewayRefund == nil {
+		t.Fatalf("expected pending gateway refund, got res=%+v err=%v", res, err)
+	}
+	client.AssertDatabaseHas("gateway_refunds", db.Values{
+		"gateway_refund_id": "rfnd_curlec_001", "status": "pending", "amount": "150.00",
+	})
+	client.AssertDatabaseCount("payments", 1)
+	httpFake.AssertSent(func(req *httpclienttest.Request) bool {
+		return req.Method == http.MethodPost && req.URL == "https://curlec.fake.test/v1/payments/pay_test_777/refund"
+	})
+
+	// Pending refund counts against refundable limit (remaining 250.00, so 250.01 fails) and blocks CloseFolio.
+	if _, err := actions.RefundPayment(ctx, prop, owner, stayID, online.ID, actions.RefundPaymentInput{
+		Amount: numeric.MustParse("250.01"), IdempotencyKey: "online-ref-over",
+	}); !errors.Is(err, actions.ErrRefundExceedsPayment) {
+		t.Fatalf("expected ErrRefundExceedsPayment, got %v", err)
+	}
+	if _, err := actions.CloseFolio(ctx, prop, owner, stayID); !errors.Is(err, actions.ErrOnlineRefundPending) {
+		t.Fatalf("expected ErrOnlineRefundPending, got %v", err)
+	}
+
+	// Webhook refund.processed completes the refund and posts the immutable folio refund line once.
+	refundPayload := `{"event":"refund.processed","payload":{"refund":{"entity":{"id":"rfnd_curlec_001","payment_id":"pay_test_777","amount":15000,"status":"processed"}}}}`
+	postSignedCurlec(client, webhookSecret, "evt_ref_done_1", refundPayload).AssertOK()
+	postSignedCurlec(client, webhookSecret, "evt_ref_done_1", refundPayload).AssertOK()
+
+	client.AssertDatabaseHas("gateway_refunds", db.Values{"gateway_refund_id": "rfnd_curlec_001", "status": "processed"})
+	client.AssertDatabaseHas("payments", db.Values{
+		"refund_of_id": online.ID, "method": "online", "amount": "150.00", "refund_number": "RFN-" + prop.Code + "-00001",
+	})
+}
+
+func TestCurlecWebhookQueuesJobAndDisabledWhenKeysMissing(t *testing.T) {
+	const webhookSecret = "whsec_queue_test_123"
+	client := tests.New(t, laraveltest.Env(map[string]string{
+		"CURLEC_BASE_URL":            "https://curlec.fake.test",
+		"CURLEC_TEST_KEY_ID":         "rzp_test_q",
+		"CURLEC_TEST_KEY_SECRET":     "rzp_test_q_sec",
+		"CURLEC_TEST_WEBHOOK_SECRET": webhookSecret,
+	}))
+	queued := queuetest.New(client)
+
+	payload := `{"event":"payment.failed","payload":{"payment":{"entity":{"id":"pay_fail_1","order_id":"order_unknown"}}}}`
+	postSignedCurlec(client, webhookSecret, "evt_q_1", payload).AssertOK()
+
+	queued.AssertPushed(func(j queuetest.Job[jobs.ProcessCurlecEvent]) bool {
+		return j.Job.EventRowID > 0
+	})
+
+	ev, err := model.Query[models.GatewayEvent]().WhereEq("event_id", "evt_q_1").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.Attempt(jobs.ProcessCurlecEvent{EventRowID: ev.ID}).AssertSucceeded()
+
+	// Missing Curlec keys disables online orders cleanly with exact message, without crashing, and flags property settings.
+	clientNoKeys := tests.New(t, laraveltest.Env(map[string]string{
+		"CURLEC_TEST_KEY_ID":         "",
+		"CURLEC_TEST_KEY_SECRET":     "",
+		"CURLEC_TEST_WEBHOOK_SECRET": "",
+	}))
+	prop, owner, stay := seedStayForFolioTests(t, clientNoKeys)
+	res := clientNoKeys.ActingAs(&owner).Post("/p/"+prop.Code+"/stays/"+itoa(stay.ID)+"/curlec-orders", nil)
+	res.AssertStatus(422).AssertSee("Online payments are off: Curlec keys are not set.")
+	clientNoKeys.ActingAs(&owner).Get("/p/" + prop.Code + "/settings/property").
+		AssertOK().
+		AssertSee(`"onlinePaymentsEnabled":false`)
 }
 
 func postSignedCurlec(client *laraveltest.Client, secret, eventID, payload string) *webtest.Response {
@@ -271,26 +362,14 @@ func postSignedCurlec(client *laraveltest.Client, secret, eventID, payload strin
 		PostJSON("/api/webhooks/curlec/test", json.RawMessage(payload))
 }
 
-// No gateway refund exists yet, so an online payment cannot be refunded to itself.
-func assertOnlineRefundRefused(t *testing.T, client *laraveltest.Client, prop *models.Property, owner *models.User, stayID int64) {
-	t.Helper()
-	online, err := model.Query[models.Payment]().WhereEq("method", "online").First(client.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = actions.RefundPayment(client.Context(), prop, owner, stayID, online.ID, actions.RefundPaymentInput{
-		Amount: numeric.MustParse("10.00"), IdempotencyKey: "online-refund-1",
-	})
-	if !errors.Is(err, actions.ErrOnlineRefundNotBuilt) {
-		t.Fatalf("expected ErrOnlineRefundNotBuilt, got %v", err)
-	}
-}
-
 func TestPaymentRefundAndCurlecRoutesEnforcePermissionsAndIsolation(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{
-		"CURLEC_TEST_KEY_ID":     "rzp_test_1",
-		"CURLEC_TEST_KEY_SECRET": "rzp_test_sec",
+		"CURLEC_BASE_URL":            "https://curlec.fake.test",
+		"CURLEC_TEST_KEY_ID":         "rzp_test_1",
+		"CURLEC_TEST_KEY_SECRET":     "rzp_test_sec",
+		"CURLEC_TEST_WEBHOOK_SECRET": "whsec_perm_1",
 	}))
+	httpclienttest.New(client).Respond("curlec.fake.test/*", httpclienttest.JSON(map[string]any{"id": "order_perm_1"}))
 	ctx := client.Context()
 	propA, ownerA, stayA := seedStayForFolioTests(t, client)
 	propB, ownerB, _ := seedStayForFolioTests(t, client)
