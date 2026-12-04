@@ -14,6 +14,10 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 8 | 2026-12-04 | Own brand, separate from Estatell. Default colour theme Orchid, plus Horizon, Tangerine, Peach, Ponk and Absinthe | Roommah is sold as its own product. 16 other palettes were rejected; reasons are in [DESIGN.md](../DESIGN.md#1-themes) |
 | 9 | 2026-12-04 | Light, dark and system mode for everyone | Requested by the user |
 | 10 | 2026-12-04 | Size limits enforced by `scripts/sizecheck` (Go file 400, function 70, TS file 300 lines hard) | Stop god files and god functions early. The limits match Estatell Keyport's Go standard |
+| 11 | 2026-12-04 | Use "unit" and "unit type" as the domain terms (replacing Estatell's "room" and "room type") | Confirmed by the user for short-term rentals |
+| 12 | 2026-12-04 | Phase 0 payments are manual/cash only, with no payment gateway | Confirmed by the user to keep the spike focused on proving Laravel for Go |
+| 13 | 2026-12-04 | Phase 0 uses `stays` + `stay_nights` (one unit per stay) and `properties.business_date` + `rate_plans.nightly_rate` | Keeps the spike schema lean while preserving Estatell's per-night quote snapshot, live availability, and business-date posting rules. Phase 2 expands to multi-unit reservations, `business_dates`, and `daily_rates` |
+| 14 | 2026-12-04 | Scope staff users to one property via `users.property_id` for Phase 0 and enforce property access with `404` across properties | Matches Estatell's tenant isolation rule (`404` over `403`) without pulling Phase 1's full roles/property-groups system into the spike |
 
 ## Open
 
@@ -21,7 +25,6 @@ Decisions still waiting for the user. Move each one to the table when it is made
 
 - Which **Decide** features in [features.md](features.md) are in scope.
 - Which old system Roommah customers move from (decides whether the wastays import is needed).
-- Domain terms: "unit" and "unit type" instead of room and room type.
 - Fonts (draft: Geist).
 - The staff app's main areas (navigation).
 - Whether Roommah shares any data or login with Estatell.
