@@ -70,10 +70,10 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Rename to units |
-| Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | |
+| Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Done (unit types CRUD, archive/restore) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Beds (dorms), bed room types (Flag `BedRoomTypes`) | `docs/05-rooms/03-beds.md` | Decide | Hostel feature. Useful only for room-share listings |
-| Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Owner stays and maintenance blocks matter |
+| Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 
 ## 06 Catalogues
 
@@ -100,12 +100,12 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | |
-| Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Min stay is central for rentals |
-| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Mostly per unit plus extra-guest fee |
+| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | |
-| Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | |
-| Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | |
+| Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Child prices | `app/Actions/Rates/SaveRatePlanChildPrices.php` | Port | |
 
 ## 09 Packages
@@ -122,16 +122,16 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Must stop double bookings across channels |
+| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Done (nightly & free units; day use deferred as Decide) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 
 ## 11 Guests
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | |
-| Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Needed for police and tourism reports |
+| Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Done (encrypted numbers, private scan streaming, reveal logs) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | |
-| Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | PDPA |
+| Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | MyKad reader | `docs/11-guests/05-mykad-reader.md` | Decide | Needs a desk |
 | Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | For e-invoice |
 
@@ -139,23 +139,23 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | |
+| Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | |
 | Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Decide | Goes with beds |
 | Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | |
-| Booking form | `docs/12-reservations/05-booking-form.md` | Core | |
-| Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | |
+| Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
-| Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | |
-| Change night price | `docs/12-reservations/09-change-night-price.md` | Core | |
+| Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Day use | `docs/12-reservations/10-day-use.md` | Decide | |
-| Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | |
+| Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | |
 | Sales person | `docs/12-reservations/12-sales-person.md` | Decide | |
 | Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | |
-| Change guests | `docs/12-reservations/14-change-guests.md` | Core | |
+| Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Market segments | `docs/12-reservations/15-market-segments.md` | Port | |
-| Remarks | `docs/12-reservations/16-remarks.md` | Core | |
+| Remarks | `docs/12-reservations/16-remarks.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | |
 | Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Decide | Goes with city ledger |
 
@@ -163,25 +163,25 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | |
-| Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | |
+| Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Routing rules | `docs/13-folio/03-routing.md` | Port | |
 | Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | |
-| Folio page | `docs/13-folio/05-folio-page.md` | Core | |
-| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | |
+| Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page; PDF export deferred until PDF library approved) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | |
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
-| Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Use as the Go test spec |
+| Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Tourism tax rules for foreigners |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | For migration |
-| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | |
+| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 
 ## 14 Payments
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | |
-| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | |
+| Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (sandbox/test mode orders + HMAC-SHA256 idempotent webhook; live mode & online refunds in later phase) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
 | Security deposits | — | New | Damage deposit hold and release |
@@ -248,10 +248,10 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Keep business dates and nightly posting. Unattended |
+| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed-date immutability) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Decide | |
-| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Fully automatic |
-| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | |
+| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (automatic nightly posting, dirty status, exception isolation) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled daily) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
 | Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | |
 
 ## 21 Channels

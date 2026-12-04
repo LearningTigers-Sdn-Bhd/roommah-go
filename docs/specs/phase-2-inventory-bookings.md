@@ -1,7 +1,7 @@
 # Phase 2: Inventory and Bookings
 
 **Scope:** Core (modules 05, 08, 10, 11, 12, 13, 14, 20 in [features.md](../features.md))
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 

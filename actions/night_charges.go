@@ -26,6 +26,9 @@ type NightChargeResult struct {
 
 func PostNightCharge(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, nightDate *date.Date) (NightChargeResult, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (NightChargeResult, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return NightChargeResult{}, err
+		}
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return NightChargeResult{}, err
@@ -70,7 +73,24 @@ func AdvanceBusinessDate(ctx context.Context, prop *models.Property) (models.Pro
 			return models.Property{}, err
 		}
 
-		locked.BusinessDate = locked.BusinessDate.AddDays(1)
+		bd, err := ensureCurrentBusinessDateTx(ctx, &locked)
+		if err != nil {
+			return models.Property{}, err
+		}
+		now := date.Now(ctx)
+		bd.Status = models.BusinessDateClosed
+		bd.ClosedAt = &now
+		if err := model.Save(ctx, &bd); err != nil {
+			return models.Property{}, err
+		}
+
+		nextDate := locked.BusinessDate.AddDays(1)
+		nextBD := models.BusinessDate{PropertyID: locked.ID, Date: nextDate, Status: models.BusinessDateOpen, OpenedAt: now}
+		if err := model.Create(ctx, &nextBD); err != nil {
+			return models.Property{}, err
+		}
+
+		locked.BusinessDate = nextDate
 		if err := model.Save(ctx, &locked); err != nil {
 			return models.Property{}, err
 		}

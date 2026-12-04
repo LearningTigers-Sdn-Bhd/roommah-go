@@ -68,6 +68,9 @@ func executeRefundTx(
 	orig models.Payment,
 	input RefundPaymentInput,
 ) (PaymentResult, error) {
+	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+		return PaymentResult{}, err
+	}
 	if orig.RefundOfID != nil || orig.Status != models.PaymentCompleted {
 		return PaymentResult{}, ErrNotRefundable
 	}

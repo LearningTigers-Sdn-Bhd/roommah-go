@@ -25,6 +25,7 @@ import (
 	"app/handlers/guests"
 	"app/handlers/guestvip"
 	"app/handlers/linereversals"
+	"app/handlers/nightaudits"
 	"app/handlers/nightcharges"
 	"app/handlers/nightprices"
 	"app/handlers/paymentmethods"
@@ -153,6 +154,8 @@ func registerUnitRoutes(route *routing.Router) {
 
 func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermNightAuditRun)).Post("/business-date", businessdates.Store).Name("business-date.store")
+	route.Middleware(can(models.PermNightAuditRun)).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
+	route.Middleware(can(models.PermNightAuditRun)).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
 	route.Middleware(can(models.PermReservationsManage)).Get("/stays/create", stays.Create).Name("stays.create")
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays", stays.Store).Name("stays.store")

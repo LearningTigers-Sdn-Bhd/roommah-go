@@ -62,6 +62,9 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (ManualChargeResult, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return ManualChargeResult{}, err
+		}
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return ManualChargeResult{}, err

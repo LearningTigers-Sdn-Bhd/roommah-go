@@ -101,6 +101,9 @@ func RecordPayment(ctx context.Context, prop *models.Property, actor *models.Use
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (PaymentResult, error) {
+		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return PaymentResult{}, err
+		}
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return PaymentResult{}, err
