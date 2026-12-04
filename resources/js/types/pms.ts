@@ -1,0 +1,97 @@
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+export type BadgeData = {
+    value: string;
+    label: string;
+    tone: Tone;
+};
+
+export type EnumOption = {
+    value: string;
+    label: string;
+};
+
+export type AuthShared = {
+    user: {
+        id: number;
+        name: string;
+        email: string;
+    } | null;
+    property: {
+        code: string;
+        name: string;
+        currency: string;
+        businessDate: string;
+    } | null;
+};
+
+export type UnitSummary = {
+    id: number;
+    unit_type_id: number;
+    name: string;
+    status: string;
+};
+
+export type UnitTypeSummary = {
+    id: number;
+    name: string;
+    max_adults: number;
+    base_occupancy: number;
+    units?: UnitSummary[];
+};
+
+export type RatePlanSummary = {
+    id: number;
+    unit_type_id: number;
+    name: string;
+    nightly_rate: string;
+    active: boolean;
+};
+
+export type StaySummary = {
+    id: number;
+    reference: string;
+    guestName: string;
+    unitName: string;
+    unitTypeName: string;
+    ratePlanName: string;
+    arrivalDate: string;
+    departureDate: string;
+    nights: number;
+    adults: number;
+    status: BadgeData;
+    folioUrl: string;
+};
+
+export type FolioRowTag = 'scheduled' | 'reversed' | 'reversal' | 'refund';
+
+export type FolioRow = {
+    id: string;
+    lineId: number | null;
+    state: 'posted' | 'scheduled';
+    level: number;
+    serviceDate: string;
+    postingDate: string | null;
+    description: string;
+    note: string | null;
+    amount: string;
+    tags: BadgeData[];
+    canReverse: boolean;
+    reverseUrl: string | null;
+};
+
+export type FolioStatement = {
+    status: BadgeData;
+    number: string | null;
+    balance: string | null;
+    projectedTotal: string;
+    lineCount: number;
+    currency: string;
+    isOpen: boolean;
+    isClosed: boolean;
+    canClose: boolean;
+    canReopen: boolean;
+    unpostedNights: number;
+    nextNightDate: string | null;
+    rows: FolioRow[];
+};

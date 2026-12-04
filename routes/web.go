@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/design"
 	"app/handlers/sessions"
+	"app/handlers/stays"
 	"app/handlers/welcome"
 	appmiddleware "app/middleware"
 )
@@ -30,6 +31,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 				prop := appmiddleware.CurrentProperty(r)
 				return web.Redirect("/p/" + prop.Code + "/stays")
 			}).Name("property.home")
+
+			route.Get("/stays", stays.Index).Name("stays.index")
+			route.Get("/stays/create", stays.Create).Name("stays.create")
+			route.Post("/stays", stays.Store).Name("stays.store")
 		})
 	})
 
