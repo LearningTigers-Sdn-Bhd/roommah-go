@@ -24,3 +24,12 @@ func ForProperty(property models.Property) func(*factory.Faker, *models.User) {
 		user.PropertyID = new(property.ID)
 	}
 }
+
+func Admin(_ *factory.Faker, user *models.User) {
+	user.IsAdmin = true
+	user.PropertyID = nil
+}
+
+func Deactivated(fake *factory.Faker, user *models.User) {
+	user.DeactivatedAt = new(fake.Now())
+}

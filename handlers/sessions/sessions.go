@@ -41,14 +41,24 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := auth.Attempt(r, form.Email, form.Password, form.Remember); err != nil {
-		_ = rate.Hit(r, throttleKey, limit)
+	user, err := auth.Validate[models.User](r, form.Email, form.Password)
+	if err != nil {
 		return web.Fail(err)
 	}
+	if user == nil {
+		_ = rate.Hit(r, throttleKey, limit)
+		return web.Invalid("email", "These credentials do not match our records.")
+	}
+	if !user.IsActive() {
+		return web.Invalid("email", "This account has been deactivated.")
+	}
 
+	if err := auth.Login(r, user, form.Remember); err != nil {
+		return web.Fail(err)
+	}
 	_ = rate.Clear(r, throttleKey)
 
-	return redirectAfterLogin(r)
+	return redirectAfterLogin(r, user)
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -60,11 +70,18 @@ func Destroy(r *web.Request) *web.Response {
 	return web.RedirectRoute("login")
 }
 
-func redirectAfterLogin(r *web.Request) *web.Response {
-	user := models.CurrentUser(r)
-	if user != nil && user.PropertyID != nil {
-		prop, err := model.Find[models.Property](r, *user.PropertyID)
-		if err == nil {
+func redirectAfterLogin(r *web.Request, user *models.User) *web.Response {
+	if user.IsAdmin {
+		return auth.RedirectIntended("/admin/settings")
+	}
+
+	if user.LastPropertyID != nil {
+		if prop, err := model.Find[models.Property](r, *user.LastPropertyID); err == nil {
+			return auth.RedirectIntended("/p/" + prop.Code + "/stays")
+		}
+	}
+	if user.PropertyID != nil {
+		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
 			return auth.RedirectIntended("/p/" + prop.Code + "/stays")
 		}
 	}

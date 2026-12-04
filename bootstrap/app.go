@@ -14,8 +14,10 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/features"
 	"app/jobs"
 	"app/listeners"
+	appmiddleware "app/middleware"
 	"app/models"
 	"app/resources"
 	"app/routes"
@@ -32,6 +34,7 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(appmiddleware.LogoutDeactivatedUsers{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -49,15 +52,17 @@ func Options() laravel.Options {
 		Schedule:  commands.Schedule,
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
+		Features:  features.All,
 
 		Services: laravel.BuildServices(services.New),
 	}
 }
 
 type authUserProp struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Email   string `json:"email"`
+	IsAdmin bool   `json:"isAdmin"`
 }
 
 type authPropertyProp struct {
@@ -81,25 +86,31 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	authData := map[string]any{
 		"user": authUserProp{
-			ID:    user.ID,
-			Name:  user.Name,
-			Email: user.Email,
+			ID:      user.ID,
+			Name:    user.Name,
+			Email:   user.Email,
+			IsAdmin: user.IsAdmin,
 		},
 		"property": nil,
 	}
 
-	if user.PropertyID != nil {
-		prop, err := model.Find[models.Property](r, *user.PropertyID)
-		if err == nil {
-			authData["property"] = authPropertyProp{
-				Code:         prop.Code,
-				Name:         prop.Name,
-				Currency:     prop.Currency,
-				BusinessDate: prop.BusinessDate.String(),
-			}
+	if prop := appmiddleware.CurrentProperty(r); prop != nil {
+		authData["property"] = propToShared(prop)
+	} else if user.PropertyID != nil {
+		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
+			authData["property"] = propToShared(&prop)
 		}
 	}
 
 	props["auth"] = authData
 	return props, nil
+}
+
+func propToShared(prop *models.Property) authPropertyProp {
+	return authPropertyProp{
+		Code:         prop.Code,
+		Name:         prop.Name,
+		Currency:     prop.Currency,
+		BusinessDate: prop.BusinessDate.String(),
+	}
 }

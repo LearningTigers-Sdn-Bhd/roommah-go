@@ -6,6 +6,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
+	"go.laravel.com/feature"
 )
 
 type Property struct {
@@ -18,9 +19,16 @@ type Property struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+func (p *Property) FeatureScope() string {
+	if p == nil {
+		return ""
+	}
+	return feature.KeyOf("property", p.ID)
+}
+
 func AccessProperty(property *Property) auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
-		if user != nil && user.PropertyID != nil && *user.PropertyID == property.ID {
+		if user != nil && user.IsActive() && user.PropertyID != nil && *user.PropertyID == property.ID {
 			return nil
 		}
 

@@ -8,6 +8,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/adminfeatures"
+	"app/handlers/adminsettings"
 	"app/handlers/businessdates"
 	"app/handlers/design"
 	"app/handlers/folioclosures"
@@ -31,6 +33,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Prefix("/admin").Middleware(appmiddleware.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
+			route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
+			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
+			route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
+		})
 
 		route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}).Group(func(route *routing.Router) {
 			route.Get("", func(r *web.Request) *web.Response {
