@@ -1,0 +1,44 @@
+# Production notes
+
+Things to get right before Roommah runs for customers. Add to this file as you learn. Each item says what to do and why.
+
+Nothing here is deployed yet. Hosting is not decided.
+
+## Build
+
+- **Build once, in CI.** Compile the Go binary and the Vite assets in CI, then ship the artifacts. Never run `go build`, `go run` or `npm run build` on a production server: compiling takes far more memory than serving.
+- **Small static binary.** Build with `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w"`. Smaller image, faster start, no C toolchain on the server.
+- **No dev tools in the image.** No `air`, Node, Vite dev server or Go toolchain at runtime. Use a multi-stage Docker build or ship only the binary and `public/build`.
+
+## Memory and CPU
+
+- **Set `GOMEMLIMIT`** to about 80–90% of the container's memory limit (for example `GOMEMLIMIT=900MiB` for a 1 GiB container). Without it, the Go garbage collector does not know the container limit and the process can be killed.
+- **Set `GOMAXPROCS`** to the container's CPU limit. Go 1.25+ reads cgroup CPU limits by default; check the running Go version does, or set it.
+- **Give every container a memory and CPU limit.** One runaway process must not take the host down.
+
+## Web, queue and scheduler
+
+- **Run web, queue worker and scheduler as separate processes** (not `laravel dev`). Scale web and workers independently.
+- **Cap queue concurrency.** Channel sync and email jobs can pile up. Set a fixed worker count per queue and measure memory per worker before raising it.
+- **Graceful shutdown.** On deploy, stop taking new requests and jobs, finish the current ones, then exit. Postings must not be cut halfway (they are idempotent, but a half-done sync is still noise).
+- **Timeouts on every outbound call** (OTA APIs, payment gateways, email). A slow partner must not hold workers forever.
+
+## Database
+
+- **Size the connection pool.** Total connections across all web and worker processes must stay under Postgres `max_connections`. Use PgBouncer if the process count grows.
+- **Statement timeout** on the app's database role, so one bad query cannot lock the database.
+- **Indexes for every property-scoped query.** Most queries filter by `property_id`; index it first in composite indexes.
+- **Backups and a tested restore.** The ledger is immutable and is the money record. A backup nobody has restored is not a backup.
+
+## Observability
+
+- **Health and readiness endpoints** for the load balancer.
+- **Structured logs** with property code and request id. Never log guest documents, card data, tokens or OTA credentials.
+- **Metrics:** request latency, queue depth and age, memory per process, database pool usage, failed jobs.
+- **Alerts** on failed postings, channel sync falling behind, and memory near the limit.
+
+## Open
+
+- Hosting provider and region (Malaysia data residency for guest data?).
+- Docker or plain binaries with systemd.
+- Whether Roommah and Estatell share any infrastructure.

@@ -15,6 +15,7 @@ Read only what the task needs.
 | Background, rules, what to avoid | `docs/overview.md` |
 | Is a feature in scope, and where is its Estatell reference | `docs/features.md` |
 | What to build next | `docs/roadmap.md` |
+| Deploying, performance, memory, workers | `docs/production.md` |
 | Build a feature | Its spec in `docs/specs/` (start from `docs/specs/_template.md`) |
 
 If the docs and the code disagree, stop and ask the user. Do not silently follow either.
@@ -74,11 +75,25 @@ Ask before you:
 
 ## Definition of done
 
-1. Tests for the changed behaviour pass: `go test ./...`.
+1. Tests for the changed behaviour pass: `go test -p 4 ./...`.
 2. `go vet ./...` and `gofmt -l .` are clean, and `npm run check:size` passes.
 3. `npm run types:check` and `npm run check` pass. Run `npm run build` after frontend changes.
 4. The matching spec in `docs/specs/` and the row in `docs/features.md` are updated in the same change.
 5. Run all checks locally before you push. CI must not go red after a push.
+
+## Protect the developer machine
+
+Go builds use a lot of memory and CPU. These rules keep the developer machine responsive.
+
+- **Never start `laravel dev`, `go run .` (the server) or `npm run dev`.** The user runs one `laravel dev` on port 8000. Use it. If it is not running, ask the user to start it.
+- **Cap Go build parallelism.** Run tests with `go test -p 4 ./...`. Prefer one package or one test while working (`go test -p 4 ./tests/feature -run Booking`), and run the whole suite once before a commit.
+- **One heavy command at a time.** Do not run `go test`, `go build`, `npm run build` or `vp check` in parallel, in the background, or from several agents on the same machine.
+- **No watchers.** Do not start `air`, `vite`, `go test` in watch mode, `nodemon` or a loop that re-runs commands. The user's `laravel dev` already watches files.
+- **Clean up.** Anything you start (a one-off server for a check, a background job) you stop before you finish. Before you start a long command, check nothing of yours is still running: `pgrep -fl 'go-build|compile|vite'`.
+- **Stop when the machine is slow.** If a command hangs or `uptime` shows a load average above twice the CPU count, stop your work and tell the user. Do not retry in a loop.
+- **Keep it fast as the code grows.** If the full test suite takes longer than 2 minutes, or a single package longer than 30 seconds, tell the user and propose a fix (shared fixtures, fewer database copies, splitting slow tests). Do not just wait it out.
+
+Production has its own limits. Write anything you learn about memory, CPU, workers or build cost into `docs/production.md`.
 
 ## Commits
 
@@ -141,7 +156,7 @@ Rules:
 
 ## Commands
 
-- Run tests: `go test ./...` (filter by name, e.g. `go test ./tests/feature -run Posts`)
+- Run tests: `go test -p 4 ./...` (filter by name, e.g. `go test -p 4 ./tests/feature -run Posts`). Never start the dev server; see "Protect the developer machine"
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`

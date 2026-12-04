@@ -414,6 +414,7 @@ Open decisions that block parts of these are listed in [docs/decisions.md](docs/
 | [docs/features.md](docs/features.md) | Every Estatell feature with its Roommah scope |
 | [docs/roadmap.md](docs/roadmap.md) | Build phases and open questions |
 | [docs/decisions.md](docs/decisions.md) | Decisions made and still open |
+| [docs/production.md](docs/production.md) | Notes for running in production: build, memory, workers, database |
 | [docs/specs/](docs/specs/) | One spec per feature, from `_template.md` |
 
 ## Troubleshooting
@@ -428,6 +429,7 @@ Open decisions that block parts of these are listed in [docs/decisions.md](docs/
 | A new job, listener or command does nothing | It is not registered in its `All` slice |
 | Page shows old styles | Check `laravel dev` (Vite) is running, then hard-refresh |
 | Port 8000 already in use | Another `laravel dev` (Estatell or a second Roommah) is running. Stop it first |
+| Mac slows down, freezes or reboots during builds | Too many Go builds at once (often several dev servers or AI agents). Run one `laravel dev`, test with `go test -p 4 ./...`, and add `export GOFLAGS=-p=4` to `~/.zshrc`. See "Protect the developer machine" in `AGENTS.md` |
 | `npm install` refuses a package | `.npmrc` blocks versions younger than 7 days. For an urgent security fix: `npm install <pkg>@<version> --min-release-age=0` |
 
 ## License
