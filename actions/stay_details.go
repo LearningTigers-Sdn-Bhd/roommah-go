@@ -1,0 +1,225 @@
+package actions
+
+import (
+	"context"
+	"errors"
+	"sort"
+	"strings"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/numeric"
+
+	"app/models"
+)
+
+var (
+	ErrStayTransitionInvalid = errors.New("this status transition is not allowed")
+	ErrStayGuestsEmpty       = errors.New("a reservation must have at least one guest")
+	ErrRemarkKindInvalid     = errors.New("invalid remark kind")
+)
+
+type StaySummary struct {
+	Stay            models.Stay         `json:"stay"`
+	Guests          []models.StayGuest  `json:"guests"`
+	Remarks         []models.StayRemark `json:"remarks"`
+	Nights          []models.StayNight  `json:"nights"`
+	TotalStayAmount numeric.Decimal     `json:"total_stay_amount"`
+	FolioBalance    numeric.Decimal     `json:"folio_balance"`
+}
+
+func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.User, stayID, primaryGuestID int64, guestIDs []int64) ([]models.StayGuest, error) {
+	if len(guestIDs) == 0 && primaryGuestID > 0 {
+		guestIDs = []int64{primaryGuestID}
+	}
+	if len(guestIDs) == 0 {
+		return nil, ErrStayGuestsEmpty
+	}
+
+	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.StayGuest, error) {
+		stay, err := lockStay(ctx, prop.ID, stayID)
+		if err != nil {
+			return nil, err
+		}
+
+		unique := dedupeIDs(guestIDs, primaryGuestID)
+		for _, gid := range unique {
+			if _, err := model.Query[models.Guest]().WhereEq("id", gid).WhereEq("property_id", prop.ID).First(ctx); err != nil {
+				return nil, err
+			}
+		}
+
+		if primaryGuestID == 0 {
+			primaryGuestID = unique[0]
+		}
+		if _, err := db.Exec(ctx, "update stays set guest_id = ?, updated_at = ? where id = ?", primaryGuestID, date.Now(ctx), stay.ID); err != nil {
+			return nil, err
+		}
+		if _, err := db.Exec(ctx, "delete from stay_guests where stay_id = ?", stay.ID); err != nil {
+			return nil, err
+		}
+
+		saved := make([]models.StayGuest, 0, len(unique))
+		for _, gid := range unique {
+			sg := models.StayGuest{StayID: stay.ID, GuestID: gid, IsPrimary: gid == primaryGuestID}
+			if err := model.Create(ctx, &sg); err != nil {
+				return nil, err
+			}
+			saved = append(saved, sg)
+		}
+
+		err = LogActivity(ctx, new(prop.ID), actor, "reservation.guests_updated", "stay", stay.ID, map[string]any{"primary_guest_id": primaryGuestID, "count": len(saved)})
+		return saved, err
+	})
+}
+
+func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, remarks map[models.RemarkKind]string) ([]models.StayRemark, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.StayRemark, error) {
+		stay, err := lockStay(ctx, prop.ID, stayID)
+		if err != nil {
+			return nil, err
+		}
+
+		existing, err := model.Query[models.StayRemark]().WhereEq("stay_id", stay.ID).Get(ctx)
+		if err != nil {
+			return nil, err
+		}
+		existingMap := map[models.RemarkKind]string{}
+		for _, r := range existing {
+			existingMap[r.Kind] = r.Body
+		}
+
+		var changedKinds []string
+		for _, kind := range models.AllRemarkKinds() {
+			nextBody := strings.TrimSpace(remarks[kind])
+			prevBody := existingMap[kind]
+			if nextBody == prevBody {
+				continue
+			}
+			changedKinds = append(changedKinds, string(kind))
+			if nextBody == "" {
+				if _, err := db.Exec(ctx, "delete from stay_remarks where stay_id = ? and kind = ?", stay.ID, kind); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			_, err := db.Exec(ctx, `
+				insert into stay_remarks (property_id, stay_id, kind, body, created_at, updated_at)
+				values (?, ?, ?, ?, now(), now())
+				on conflict (stay_id, kind) do update set body = excluded.body, updated_at = now()
+			`, prop.ID, stay.ID, kind, nextBody)
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		if len(changedKinds) > 0 {
+			sort.Strings(changedKinds)
+			// Log changed remark kinds only, never the text (dietary remarks can contain health info).
+			if err := LogActivity(ctx, new(prop.ID), actor, "reservation.remarks_updated", "stay", stay.ID, map[string]any{"kinds": changedKinds}); err != nil {
+				return nil, err
+			}
+		}
+
+		return model.Query[models.StayRemark]().WhereEq("stay_id", stay.ID).OrderBy("kind").Get(ctx)
+	})
+}
+
+func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus) (models.Stay, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
+		stay, err := lockStay(ctx, prop.ID, stayID)
+		if err != nil {
+			return models.Stay{}, err
+		}
+		if !stay.Status.CanTransitionTo(next) {
+			return models.Stay{}, ErrStayTransitionInvalid
+		}
+
+		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed {
+			free, err := IsUnitFree(ctx, prop.ID, stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
+			if err != nil {
+				return models.Stay{}, err
+			}
+			if !free {
+				return models.Stay{}, ErrUnitNotAvailable
+			}
+		}
+
+		prev := stay.Status
+		now := date.Now(ctx)
+		stay.Status = next
+		switch next {
+		case models.StayCheckedIn:
+			stay.CheckedInAt = &now
+		case models.StayCheckedOut:
+			stay.CheckedOutAt = &now
+		case models.StayCancelled:
+			stay.CancelledAt = &now
+		}
+		if err := model.Save(ctx, &stay); err != nil {
+			return models.Stay{}, err
+		}
+
+		err = LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, map[string]any{
+			"from": prev, "to": next,
+		})
+		return stay, err
+	})
+}
+
+func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) (StaySummary, error) {
+	stay, err := model.Query[models.Stay]().
+		WhereEq("id", stayID).WhereEq("property_id", prop.ID).
+		With("guest", "unit", "unit_type", "rate_plan", "booking_source").First(ctx)
+	if err != nil {
+		return StaySummary{}, err
+	}
+
+	guests, err := model.Query[models.StayGuest]().WhereEq("stay_id", stay.ID).With("guest").OrderBy("id").Get(ctx)
+	if err != nil {
+		return StaySummary{}, err
+	}
+	remarks, err := model.Query[models.StayRemark]().WhereEq("stay_id", stay.ID).OrderBy("kind").Get(ctx)
+	if err != nil {
+		return StaySummary{}, err
+	}
+	nights, err := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
+	if err != nil {
+		return StaySummary{}, err
+	}
+
+	total := numeric.MustParse("0.00")
+	for _, n := range nights {
+		total = total.Add(n.Amount).Round(2)
+	}
+
+	balance := numeric.MustParse("0.00")
+	folio, err := model.Query[models.Folio]().WhereEq("stay_id", stay.ID).WhereEq("property_id", prop.ID).Where("status", "<>", models.FolioVoided).First(ctx)
+	if err == nil {
+		if b, bErr := FolioBalance(ctx, folio.ID); bErr == nil {
+			balance = b
+		}
+	}
+
+	return StaySummary{
+		Stay: stay, Guests: guests, Remarks: remarks, Nights: nights,
+		TotalStayAmount: total, FolioBalance: balance,
+	}, nil
+}
+
+func dedupeIDs(ids []int64, primary int64) []int64 {
+	seen := map[int64]bool{}
+	var out []int64
+	if primary > 0 {
+		seen[primary] = true
+		out = append(out, primary)
+	}
+	for _, id := range ids {
+		if id > 0 && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}

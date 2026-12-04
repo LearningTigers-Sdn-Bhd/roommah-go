@@ -1,0 +1,49 @@
+package staystatuses
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"go.laravel.com/db"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+type StatusForm struct {
+	Status models.StayStatus `json:"status"`
+}
+
+func (f *StatusForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Status, rule.Required),
+	)
+}
+
+func Store(r *web.Request) *web.Response {
+	stayID, err := r.PathInt("stay")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[StatusForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	prop := appmiddleware.CurrentProperty(r)
+	if _, err := actions.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status); err != nil {
+		if db.IsNotFound(err) {
+			return web.Abort(http.StatusNotFound)
+		}
+		if errors.Is(err, actions.ErrStayTransitionInvalid) || errors.Is(err, actions.ErrUnitNotAvailable) {
+			return web.Invalid("status", err.Error())
+		}
+		return web.Fail(err)
+	}
+
+	return web.Redirect("/p/" + prop.Code + "/stays/" + strconv.FormatInt(stayID, 10))
+}

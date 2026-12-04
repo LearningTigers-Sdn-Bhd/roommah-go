@@ -3,6 +3,7 @@ package stays
 import (
 	"errors"
 	"fmt"
+	"net/http"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,16 +19,20 @@ import (
 )
 
 type StoreStay struct {
-	UnitTypeID    int64     `json:"unit_type_id"`
-	UnitID        *int64    `json:"unit_id"`
-	RatePlanID    int64     `json:"rate_plan_id"`
-	ArrivalDate   date.Date `json:"arrival_date"`
-	DepartureDate date.Date `json:"departure_date"`
-	Adults        int       `json:"adults"`
-	GuestName     string    `json:"guest_name"`
-	GuestEmail    *string   `json:"guest_email" transform:"lowercase"`
-	GuestPhone    *string   `json:"guest_phone"`
-	Notes         *string   `json:"notes"`
+	UnitTypeID                int64     `json:"unit_type_id"`
+	UnitID                    *int64    `json:"unit_id"`
+	RatePlanID                int64     `json:"rate_plan_id"`
+	BookingSourceID           *int64    `json:"booking_source_id"`
+	ExternalReference         *string   `json:"external_reference"`
+	ArrivalDate               date.Date `json:"arrival_date"`
+	DepartureDate             date.Date `json:"departure_date"`
+	Adults                    int       `json:"adults"`
+	Children                  int       `json:"children"`
+	GuestName                 string    `json:"guest_name"`
+	GuestEmail                *string   `json:"guest_email" transform:"lowercase"`
+	GuestPhone                *string   `json:"guest_phone"`
+	Notes                     *string   `json:"notes"`
+	RestrictionOverrideReason *string   `json:"restriction_override_reason"`
 }
 
 func (f *StoreStay) Rules() validation.Rules {
@@ -142,6 +147,27 @@ func Create(r *web.Request) *web.Response {
 	})
 }
 
+func Show(r *web.Request) *web.Response {
+	stayID, err := r.PathInt("stay")
+	if err != nil {
+		return web.Fail(err)
+	}
+	prop := appmiddleware.CurrentProperty(r)
+	summary, err := actions.BuildStaySummary(r, prop, stayID)
+	if db.IsNotFound(err) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Stays/Show", inertia.Props{
+		"summary":        summary,
+		"canManage":      appmiddleware.HasPermission(r, models.PermReservationsManage),
+		"canChangePrice": appmiddleware.HasPermission(r, models.PermReservationsChangePrice),
+	})
+}
+
 func Store(r *web.Request) *web.Response {
 	prop := appmiddleware.CurrentProperty(r)
 	form, err := r.Validate[StoreStay]()
@@ -150,16 +176,21 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	stay, err := actions.CreateStay(r, prop, models.CurrentUser(r), actions.CreateStayInput{
-		UnitTypeID:    form.UnitTypeID,
-		UnitID:        form.UnitID,
-		RatePlanID:    form.RatePlanID,
-		ArrivalDate:   form.ArrivalDate,
-		DepartureDate: form.DepartureDate,
-		Adults:        form.Adults,
-		GuestName:     form.GuestName,
-		GuestEmail:    form.GuestEmail,
-		GuestPhone:    form.GuestPhone,
-		Notes:         form.Notes,
+		UnitTypeID:                form.UnitTypeID,
+		UnitID:                    form.UnitID,
+		RatePlanID:                form.RatePlanID,
+		BookingSourceID:           form.BookingSourceID,
+		ExternalReference:         form.ExternalReference,
+		ArrivalDate:               form.ArrivalDate,
+		DepartureDate:             form.DepartureDate,
+		Adults:                    form.Adults,
+		Children:                  form.Children,
+		GuestName:                 form.GuestName,
+		GuestEmail:                form.GuestEmail,
+		GuestPhone:                form.GuestPhone,
+		Notes:                     form.Notes,
+		AllowRestrictionOverride:  appmiddleware.HasPermission(r, models.PermRatesOverride),
+		RestrictionOverrideReason: form.RestrictionOverrideReason,
 	})
 	if err != nil {
 		return mapCreateStayError(err)
@@ -175,8 +206,12 @@ func mapCreateStayError(err error) *web.Response {
 		return web.Invalid("departure_date", err.Error())
 	case errors.Is(err, actions.ErrAdultsExceedUnitMax):
 		return web.Invalid("adults", err.Error())
-	case errors.Is(err, actions.ErrRatePlanMismatch):
+	case errors.Is(err, actions.ErrRatePlanMismatch), errors.Is(err, actions.ErrRateMissing), errors.Is(err, actions.ErrRestrictionBlocked):
 		return web.Invalid("rate_plan_id", err.Error())
+	case errors.Is(err, actions.ErrExternalReferenceRequired):
+		return web.Invalid("external_reference", err.Error())
+	case errors.Is(err, actions.ErrBookingSourceInvalid):
+		return web.Invalid("booking_source_id", err.Error())
 	case errors.Is(err, actions.ErrUnitNotAvailable):
 		return web.Invalid("unit_id", err.Error())
 	case errors.Is(err, actions.ErrNoAvailability):

@@ -13,6 +13,7 @@ const (
 	StayCheckedIn  StayStatus = "checked_in"
 	StayCheckedOut StayStatus = "checked_out"
 	StayCancelled  StayStatus = "cancelled"
+	StayNoShow     StayStatus = "no_show"
 )
 
 func (s StayStatus) Label() string {
@@ -25,6 +26,8 @@ func (s StayStatus) Label() string {
 		return "Checked out"
 	case StayCancelled:
 		return "Cancelled"
+	case StayNoShow:
+		return "No-show"
 	default:
 		return string(s)
 	}
@@ -38,7 +41,7 @@ func (s StayStatus) Tone() Tone {
 		return ToneSuccess
 	case StayCheckedOut:
 		return ToneNeutral
-	case StayCancelled:
+	case StayCancelled, StayNoShow:
 		return ToneDanger
 	default:
 		return ToneNeutral
@@ -56,10 +59,10 @@ func (s StayStatus) HoldsInventory() bool {
 func (s StayStatus) CanTransitionTo(next StayStatus) bool {
 	switch s {
 	case StayConfirmed:
-		return next == StayCheckedIn || next == StayCancelled
+		return next == StayCheckedIn || next == StayCancelled || next == StayNoShow
 	case StayCheckedIn:
 		return next == StayCheckedOut
-	case StayCancelled:
+	case StayCancelled, StayNoShow:
 		return next == StayConfirmed
 	default:
 		return false
@@ -67,26 +70,35 @@ func (s StayStatus) CanTransitionTo(next StayStatus) bool {
 }
 
 type Stay struct {
-	ID            int64      `json:"id"`
-	PropertyID    int64      `json:"property_id"`
-	Reference     string     `json:"reference"`
-	GuestID       int64      `json:"guest_id"`
-	UnitTypeID    int64      `json:"unit_type_id"`
-	UnitID        int64      `json:"unit_id"`
-	RatePlanID    int64      `json:"rate_plan_id"`
-	ArrivalDate   date.Date  `json:"arrival_date"`
-	DepartureDate date.Date  `json:"departure_date"`
-	Adults        int        `json:"adults" db:",default"`
-	Status        StayStatus `json:"status" db:",default"`
-	Notes         *string    `json:"notes"`
-	CreatedBy     *int64     `json:"created_by"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID                        int64      `json:"id"`
+	PropertyID                int64      `json:"property_id"`
+	Reference                 string     `json:"reference"`
+	ShortCode                 *string    `json:"short_code"`
+	GuestID                   int64      `json:"guest_id"`
+	UnitTypeID                int64      `json:"unit_type_id"`
+	UnitID                    int64      `json:"unit_id"`
+	RatePlanID                int64      `json:"rate_plan_id"`
+	BookingSourceID           *int64     `json:"booking_source_id"`
+	ExternalReference         *string    `json:"external_reference"`
+	ArrivalDate               date.Date  `json:"arrival_date"`
+	DepartureDate             date.Date  `json:"departure_date"`
+	Adults                    int        `json:"adults" db:",default"`
+	Children                  int        `json:"children" db:",default"`
+	Status                    StayStatus `json:"status" db:",default"`
+	Notes                     *string    `json:"notes"`
+	RestrictionOverrideReason *string    `json:"restriction_override_reason"`
+	CheckedInAt               *time.Time `json:"checked_in_at"`
+	CheckedOutAt              *time.Time `json:"checked_out_at"`
+	CancelledAt               *time.Time `json:"cancelled_at"`
+	CreatedBy                 *int64     `json:"created_by"`
+	CreatedAt                 time.Time  `json:"created_at"`
+	UpdatedAt                 time.Time  `json:"updated_at"`
 
-	Property *Property   `json:"property,omitzero" model:"belongs_to"`
-	Guest    *Guest      `json:"guest,omitzero" model:"belongs_to"`
-	UnitType *UnitType   `json:"unit_type,omitzero" model:"belongs_to"`
-	Unit     *Unit       `json:"unit,omitzero" model:"belongs_to"`
-	RatePlan *RatePlan   `json:"rate_plan,omitzero" model:"belongs_to"`
-	Nights   []StayNight `json:"nights,omitzero" model:"has_many"`
+	Property      *Property      `json:"property,omitzero" model:"belongs_to"`
+	Guest         *Guest         `json:"guest,omitzero" model:"belongs_to"`
+	UnitType      *UnitType      `json:"unit_type,omitzero" model:"belongs_to"`
+	Unit          *Unit          `json:"unit,omitzero" model:"belongs_to"`
+	RatePlan      *RatePlan      `json:"rate_plan,omitzero" model:"belongs_to"`
+	BookingSource *BookingSource `json:"booking_source,omitzero" model:"belongs_to"`
+	Nights        []StayNight    `json:"nights,omitzero" model:"has_many"`
 }

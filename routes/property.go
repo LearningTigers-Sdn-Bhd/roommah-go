@@ -1,0 +1,198 @@
+package routes
+
+import (
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/handlers/availability"
+	"app/handlers/bookingsources"
+	"app/handlers/businessdates"
+	"app/handlers/catalogues"
+	"app/handlers/chargeitems"
+	"app/handlers/folioclosures"
+	"app/handlers/folios"
+	"app/handlers/guestanonymizations"
+	"app/handlers/guestblacklists"
+	"app/handlers/guestdocumentreveals"
+	"app/handlers/guestdocuments"
+	"app/handlers/guestdocumentscans"
+	"app/handlers/guestnotes"
+	"app/handlers/guests"
+	"app/handlers/guestvip"
+	"app/handlers/linereversals"
+	"app/handlers/nightcharges"
+	"app/handlers/nightprices"
+	"app/handlers/paymentmethods"
+	"app/handlers/payments"
+	"app/handlers/propertysettings"
+	"app/handlers/ratecalendar"
+	"app/handlers/ratediscounts"
+	"app/handlers/rateextensions"
+	"app/handlers/rateplanarchives"
+	"app/handlers/rateplans"
+	"app/handlers/roles"
+	"app/handlers/staff"
+	"app/handlers/staffaccess"
+	"app/handlers/staffdeactivations"
+	"app/handlers/staffinvitations"
+	"app/handlers/stayguests"
+	"app/handlers/stayremarks"
+	"app/handlers/stays"
+	"app/handlers/staystatuses"
+	"app/handlers/staysummaries"
+	"app/handlers/taxes"
+	"app/handlers/unitarchives"
+	"app/handlers/unitblockcompletions"
+	"app/handlers/unitblocks"
+	"app/handlers/unitgroups"
+	"app/handlers/units"
+	"app/handlers/unittypearchives"
+	"app/handlers/unittypes"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+func can(p models.Permission) appmiddleware.RequirePermission {
+	return appmiddleware.RequirePermission{Permission: p}
+}
+
+func registerPropertyRoutes(route *routing.Router) {
+	route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}).Group(func(route *routing.Router) {
+		route.Get("", func(r *web.Request) *web.Response {
+			prop := appmiddleware.CurrentProperty(r)
+			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))
+		}).Name("property.home")
+
+		registerPropertySettingsRoutes(route)
+		registerUnitRoutes(route)
+		registerRateRoutes(route)
+		registerGuestCRMRoutes(route)
+		registerOperationsRoutes(route)
+	})
+}
+
+func registerGuestCRMRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermGuestsView)).Group(func(route *routing.Router) {
+		route.Get("/guests", guests.Index).Name("guests.index")
+		route.Get("/guests/{guest}", guests.Show).Name("guests.show")
+	})
+	route.Middleware(can(models.PermGuestsManage)).Group(func(route *routing.Router) {
+		route.Post("/guests", guests.Store).Name("guests.store")
+		route.Put("/guests/{guest}", guests.Update).Name("guests.update")
+		route.Post("/guests/{guest}/vip", guestvip.Store).Name("guests.vip.store")
+		route.Delete("/guests/{guest}/vip", guestvip.Destroy).Name("guests.vip.destroy")
+		route.Post("/guests/{guest}/notes", guestnotes.Store).Name("guests.notes.store")
+	})
+	route.Middleware(can(models.PermGuestsBlacklist)).Group(func(route *routing.Router) {
+		route.Post("/guests/{guest}/blacklist", guestblacklists.Store).Name("guests.blacklist.store")
+		route.Delete("/guests/{guest}/blacklist", guestblacklists.Destroy).Name("guests.blacklist.destroy")
+	})
+	route.Middleware(can(models.PermGuestsAnonymize)).
+		Post("/guests/{guest}/anonymizations", guestanonymizations.Store).Name("guests.anonymize.store")
+
+	route.Middleware(can(models.PermGuestsViewDocuments)).Group(func(route *routing.Router) {
+		route.Get("/guests/{guest}/documents", guestdocuments.Index).Name("guests.documents.index")
+		route.Post("/guests/{guest}/documents/{doc}/reveals", guestdocumentreveals.Store).Name("guests.documents.reveal")
+		route.Get("/guests/{guest}/documents/{doc}/scans/{side}", guestdocumentscans.Show).Name("guests.documents.scan")
+		route.Middleware(can(models.PermGuestsManage)).Group(func(route *routing.Router) {
+			route.Post("/guests/{guest}/documents", guestdocuments.Store).Name("guests.documents.store")
+			route.Delete("/guests/{guest}/documents/{doc}", guestdocuments.Destroy).Name("guests.documents.destroy")
+		})
+	})
+}
+
+func registerRateRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermRatesView)).Group(func(route *routing.Router) {
+		route.Get("/rates/plans", rateplans.Index).Name("rates.plans.index")
+		route.Get("/rates/calendar", ratecalendar.Index).Name("rates.calendar")
+	})
+	route.Middleware(can(models.PermRatesManage)).Group(func(route *routing.Router) {
+		route.Post("/rates/plans", rateplans.Store).Name("rates.plans.store")
+		route.Put("/rates/plans/{plan}", rateplans.Update).Name("rates.plans.update")
+		route.Post("/rates/plans/{plan}/archives", rateplanarchives.Store).Name("rates.plans.archives.store")
+		route.Put("/rates/plans/{plan}/discounts", ratediscounts.Update).Name("rates.plans.discounts.update")
+		route.Put("/rates/calendar", ratecalendar.Update).Name("rates.calendar.update")
+		route.Post("/rates/plans/{plan}/extensions", rateextensions.Store).Name("rates.plans.extensions.store")
+	})
+	route.Middleware(can(models.PermReservationsView)).Get("/availability", availability.Index).Name("availability.index")
+}
+
+func registerUnitRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermUnitsView)).Group(func(route *routing.Router) {
+		route.Get("/units", units.Index).Name("units.index")
+		route.Get("/unit-types", unittypes.Index).Name("unit-types.index")
+	})
+	route.Middleware(can(models.PermUnitsManage)).Group(func(route *routing.Router) {
+		route.Post("/units", units.Store).Name("units.store")
+		route.Put("/units/{unit}", units.Update).Name("units.update")
+		route.Post("/units/{unit}/archives", unitarchives.Store).Name("units.archives.store")
+		route.Delete("/units/{unit}/archives", unitarchives.Destroy).Name("units.archives.destroy")
+		route.Post("/unit-types", unittypes.Store).Name("unit-types.store")
+		route.Put("/unit-types/{unitType}", unittypes.Update).Name("unit-types.update")
+		route.Post("/unit-types/{unitType}/archives", unittypearchives.Store).Name("unit-types.archives.store")
+		route.Delete("/unit-types/{unitType}/archives", unittypearchives.Destroy).Name("unit-types.archives.destroy")
+		route.Post("/unit-groups", unitgroups.Store).Name("unit-groups.store")
+		route.Put("/unit-groups/{group}", unitgroups.Update).Name("unit-groups.update")
+		route.Delete("/unit-groups/{group}", unitgroups.Destroy).Name("unit-groups.destroy")
+	})
+	route.Middleware(can(models.PermUnitsBlock)).Group(func(route *routing.Router) {
+		route.Get("/unit-blocks", unitblocks.Index).Name("unit-blocks.index")
+		route.Post("/unit-blocks", unitblocks.Store).Name("unit-blocks.store")
+		route.Put("/unit-blocks/{block}", unitblocks.Update).Name("unit-blocks.update")
+		route.Delete("/unit-blocks/{block}", unitblocks.Destroy).Name("unit-blocks.destroy")
+		route.Post("/unit-blocks/{block}/completions", unitblockcompletions.Store).Name("unit-blocks.completions.store")
+	})
+}
+
+func registerOperationsRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermNightAuditRun)).Post("/business-date", businessdates.Store).Name("business-date.store")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
+	route.Middleware(can(models.PermReservationsManage)).Get("/stays/create", stays.Create).Name("stays.create")
+	route.Middleware(can(models.PermReservationsManage)).Post("/stays", stays.Store).Name("stays.store")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}", stays.Show).Name("stays.show")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/summary", staysummaries.Show).Name("stays.summary")
+	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/guests", stayguests.Update).Name("stays.guests.update")
+	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/remarks", stayremarks.Update).Name("stays.remarks.update")
+	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
+	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
+	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
+	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
+	route.Middleware(can(models.PermPaymentRecord)).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
+	route.Middleware(can(models.PermFolioReverse)).Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
+	route.Middleware(can(models.PermFolioClose)).Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
+	route.Middleware(can(models.PermFolioReopen)).Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
+}
+
+func registerPropertySettingsRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermSettingsManage)).Group(func(route *routing.Router) {
+		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
+		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")
+		route.Get("/settings/catalogues", catalogues.Index).Name("settings.catalogues.index")
+		route.Post("/settings/charge-items", chargeitems.Store).Name("settings.charge-items.store")
+		route.Put("/settings/charge-items/{item}", chargeitems.Update).Name("settings.charge-items.update")
+		route.Post("/settings/taxes", taxes.Store).Name("settings.taxes.store")
+		route.Put("/settings/taxes/{tax}", taxes.Update).Name("settings.taxes.update")
+		route.Post("/settings/payment-methods", paymentmethods.Store).Name("settings.payment-methods.store")
+		route.Put("/settings/payment-methods/{method}", paymentmethods.Update).Name("settings.payment-methods.update")
+		route.Get("/settings/booking-sources", bookingsources.Index).Name("settings.booking-sources.index")
+		route.Post("/settings/booking-sources", bookingsources.Store).Name("settings.booking-sources.store")
+		route.Put("/settings/booking-sources/{source}", bookingsources.Update).Name("settings.booking-sources.update")
+		route.Delete("/settings/booking-sources/{source}", bookingsources.Destroy).Name("settings.booking-sources.destroy")
+	})
+
+	route.Middleware(can(models.PermStaffView)).Get("/settings/staff", staff.Index).Name("settings.staff.index")
+
+	route.Middleware(can(models.PermStaffManage)).Group(func(route *routing.Router) {
+		route.Post("/settings/invitations", staffinvitations.Store).Name("settings.staff.invitations.store")
+		route.Delete("/settings/invitations/{invitation}", staffinvitations.Destroy).Name("settings.staff.invitations.destroy")
+		route.Post("/settings/staff/{user}/deactivations", staffdeactivations.Store).Name("settings.staff.deactivations.store")
+		route.Delete("/settings/staff/{user}/deactivations", staffdeactivations.Destroy).Name("settings.staff.deactivations.destroy")
+		route.Post("/settings/staff/access", staffaccess.Store).Name("settings.staff.access.store")
+	})
+
+	route.Middleware(can(models.PermRolesManage)).Group(func(route *routing.Router) {
+		route.Post("/settings/roles", roles.Store).Name("settings.roles.store")
+		route.Put("/settings/roles/{role}", roles.Update).Name("settings.roles.update")
+	})
+}
