@@ -8,7 +8,12 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/businessdates"
 	"app/handlers/design"
+	"app/handlers/folioclosures"
+	"app/handlers/linereversals"
+	"app/handlers/nightcharges"
+	"app/handlers/payments"
 	"app/handlers/sessions"
 	"app/handlers/stays"
 	"app/handlers/welcome"
@@ -32,9 +37,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 				return web.Redirect("/p/" + prop.Code + "/stays")
 			}).Name("property.home")
 
+			route.Post("/business-date", businessdates.Store).Name("business-date.store")
 			route.Get("/stays", stays.Index).Name("stays.index")
 			route.Get("/stays/create", stays.Create).Name("stays.create")
 			route.Post("/stays", stays.Store).Name("stays.store")
+			route.Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
+			route.Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
+			route.Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
+			route.Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
+			route.Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")
 		})
 	})
 

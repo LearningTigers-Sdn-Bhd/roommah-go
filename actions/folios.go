@@ -1,0 +1,219 @@
+package actions
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+var (
+	ErrFolioNotOpen    = errors.New("this folio is closed; reopen it first, then try again")
+	ErrFolioNotClosed  = errors.New("only a closed folio can be reopened")
+	ErrBalanceNotZero  = errors.New("folio balance must be 0.00 before closing")
+	ErrLineIsChild     = errors.New("child tax lines reverse automatically with their parent charge")
+	ErrAlreadyReversed = errors.New("this folio line has already been reversed")
+	ErrLineIsReversal  = errors.New("a reversal line cannot be reversed")
+	ErrPaymentLine     = errors.New("payment lines cannot be reversed directly")
+)
+
+func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.Stay) (models.Folio, error) {
+	folio, err := db.SelectOne[models.Folio](
+		ctx,
+		"select * from folios where stay_id = ? and property_id = ? and status <> 'voided' for update",
+		stay.ID, prop.ID,
+	)
+	if err == nil {
+		return folio, nil
+	}
+	if !db.IsNotFound(err) {
+		return models.Folio{}, err
+	}
+
+	count, err := db.SelectOne[int64](ctx, "select count(*) from folios where property_id = ?", prop.ID)
+	if err != nil {
+		return models.Folio{}, err
+	}
+
+	created := models.Folio{
+		PropertyID: prop.ID,
+		StayID:     stay.ID,
+		Number:     fmt.Sprintf("F-%s-%05d", prop.Code, count+1),
+		Status:     models.FolioOpen,
+	}
+	if err := model.Create(ctx, &created); err != nil {
+		return models.Folio{}, err
+	}
+
+	return created, nil
+}
+
+func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64) (models.Folio, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if folio.Status != models.FolioOpen {
+			return models.Folio{}, ErrFolioNotOpen
+		}
+
+		balance, err := FolioBalance(ctx, folio.ID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if !balance.IsZero() {
+			return models.Folio{}, ErrBalanceNotZero
+		}
+
+		now := date.Now(ctx)
+		folio.Status = models.FolioClosed
+		folio.ClosedAt = &now
+		if actor != nil {
+			folio.ClosedBy = new(actor.ID)
+		}
+		if err := model.Save(ctx, &folio); err != nil {
+			return models.Folio{}, err
+		}
+
+		return folio, nil
+	})
+}
+
+func ReopenFolio(ctx context.Context, prop *models.Property, stayID int64) (models.Folio, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if folio.Status != models.FolioClosed {
+			return models.Folio{}, ErrFolioNotClosed
+		}
+
+		folio.Status = models.FolioOpen
+		folio.ClosedAt = nil
+		folio.ClosedBy = nil
+		if err := model.Save(ctx, &folio); err != nil {
+			return models.Folio{}, err
+		}
+
+		return folio, nil
+	})
+}
+
+func ReverseFolioLine(ctx context.Context, prop *models.Property, actor *models.User, stayID, lineID int64) ([]models.FolioLine, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.FolioLine, error) {
+		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
+		if err != nil {
+			return nil, err
+		}
+		if folio.Status != models.FolioOpen {
+			return nil, ErrFolioNotOpen
+		}
+
+		line, err := model.Query[models.FolioLine]().WhereEq("id", lineID).WhereEq("folio_id", folio.ID).First(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := validateLineReversible(ctx, line); err != nil {
+			return nil, err
+		}
+
+		return writeLineReversals(ctx, prop, actor, folio.ID, line)
+	})
+}
+
+func lockActiveFolio(ctx context.Context, propertyID, stayID int64) (models.Folio, error) {
+	return db.SelectOne[models.Folio](
+		ctx,
+		"select * from folios where stay_id = ? and property_id = ? and status <> 'voided' for update",
+		stayID, propertyID,
+	)
+}
+
+func validateLineReversible(ctx context.Context, line models.FolioLine) error {
+	if line.ParentLineID != nil {
+		return ErrLineIsChild
+	}
+	if line.ReversalOfID != nil {
+		return ErrLineIsReversal
+	}
+
+	isPayment, err := db.SelectOne[bool](ctx, "select exists(select 1 from payments where folio_line_id = ?)", line.ID)
+	if err != nil {
+		return err
+	}
+	if isPayment {
+		return ErrPaymentLine
+	}
+
+	reversed, err := db.SelectOne[bool](ctx, "select exists(select 1 from folio_lines where reversal_of_id = ?)", line.ID)
+	if err != nil {
+		return err
+	}
+	if reversed {
+		return ErrAlreadyReversed
+	}
+
+	return nil
+}
+
+func writeLineReversals(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, line models.FolioLine) ([]models.FolioLine, error) {
+	var userID *int64
+	if actor != nil {
+		userID = new(actor.ID)
+	}
+
+	parentRev := models.FolioLine{
+		FolioID:        folioID,
+		Kind:           line.Kind,
+		Description:    "Reversal: " + line.Description,
+		Quantity:       line.Quantity,
+		UnitAmount:     line.UnitAmount,
+		Amount:         line.Amount.Neg().Round(2),
+		PostingDate:    prop.BusinessDate,
+		ServiceDate:    line.ServiceDate,
+		SourceType:     line.SourceType,
+		SourceID:       line.SourceID,
+		ReversalOfID:   new(line.ID),
+		IdempotencyKey: fmt.Sprintf("reverse:%d", line.ID),
+		UserID:         userID,
+	}
+	if err := model.Create(ctx, &parentRev); err != nil {
+		return nil, err
+	}
+
+	created := []models.FolioLine{parentRev}
+	children, err := model.Query[models.FolioLine]().WhereEq("parent_line_id", line.ID).OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, child := range children {
+		childRev := models.FolioLine{
+			FolioID:        folioID,
+			Kind:           child.Kind,
+			Description:    "Reversal: " + child.Description,
+			Quantity:       child.Quantity,
+			UnitAmount:     child.UnitAmount,
+			Amount:         child.Amount.Neg().Round(2),
+			PostingDate:    prop.BusinessDate,
+			ServiceDate:    child.ServiceDate,
+			ParentLineID:   new(parentRev.ID),
+			ReversalOfID:   new(child.ID),
+			IdempotencyKey: fmt.Sprintf("reverse:%d", child.ID),
+			UserID:         userID,
+		}
+		if err := model.Create(ctx, &childRev); err != nil {
+			return nil, err
+		}
+		created = append(created, childRev)
+	}
+
+	return created, nil
+}
