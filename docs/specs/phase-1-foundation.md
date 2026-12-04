@@ -1,7 +1,7 @@
 # Phase 1: Foundation
 
 **Scope:** Core (modules 01, 02, 03, 06, plus accounts and activity log in [features.md](../features.md))
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 
@@ -84,8 +84,8 @@ Paths are relative to `../estatell/estatell/`.
 
 | Method & URL | Route name | Handler | Inertia page |
 | --- | --- | --- | --- |
-| `GET/POST /forgot-password` | `password.request`, `password.email` | `passwords` | `Auth/ForgotPassword` |
-| `GET/POST /reset-password/{token}` | `password.reset`, `password.update` | `passwords` | `Auth/ResetPassword` |
+| `GET/POST /forgot-password` | `password.request`, `password.email` | `passwordresetlinks` | `Auth/ForgotPassword` |
+| `GET/POST /reset-password/{token}` | `password.reset`, `password.update` | `passwordresets` | `Auth/ResetPassword` |
 | `GET/PUT /account/password` | `account.password.edit`, `.update` | `accountpasswords` | `Account/Password` |
 | `GET /admin/properties` | `admin.properties.index` | `adminproperties.Index` | `Admin/Properties` |
 | `POST /admin/properties` | `admin.properties.store` | `adminproperties.Store` | redirect |
