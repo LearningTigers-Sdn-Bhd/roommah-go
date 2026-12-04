@@ -5,32 +5,47 @@ import "time"
 type Permission string
 
 const (
-	PermSettingsManage     Permission = "settings.manage"
-	PermStaffView          Permission = "staff.view"
-	PermStaffManage        Permission = "staff.manage"
-	PermRolesManage        Permission = "roles.manage"
-	PermUnitsView          Permission = "units.view"
-	PermUnitsManage        Permission = "units.manage"
-	PermRatesView          Permission = "rates.view"
-	PermRatesManage        Permission = "rates.manage"
-	PermReservationsView   Permission = "reservations.view"
-	PermReservationsManage Permission = "reservations.manage"
-	PermFolioPostCharge    Permission = "folio.post-charge"
-	PermFolioReverse       Permission = "folio.reverse"
-	PermFolioClose         Permission = "folio.close"
-	PermFolioReopen        Permission = "folio.reopen"
-	PermPaymentRecord      Permission = "payment.record"
-	PermPaymentRefund      Permission = "payment.refund"
-	PermNightAuditRun      Permission = "night-audit.run"
+	PermSettingsManage           Permission = "settings.manage"
+	PermStaffView                Permission = "staff.view"
+	PermStaffManage              Permission = "staff.manage"
+	PermRolesManage              Permission = "roles.manage"
+	PermUnitsView                Permission = "units.view"
+	PermUnitsManage              Permission = "units.manage"
+	PermUnitsBlock               Permission = "units.block"
+	PermRatesView                Permission = "rates.view"
+	PermRatesManage              Permission = "rates.manage"
+	PermRatesOverride            Permission = "rates.override-restrictions"
+	PermGuestsView               Permission = "guests.view"
+	PermGuestsManage             Permission = "guests.manage"
+	PermGuestsViewDocuments      Permission = "guests.view-documents"
+	PermGuestsBlacklist          Permission = "guests.blacklist"
+	PermGuestsAnonymize          Permission = "guests.anonymize"
+	PermReservationsView         Permission = "reservations.view"
+	PermReservationsManage       Permission = "reservations.manage"
+	PermReservationsChangePrice  Permission = "reservations.change-price"
+	PermFolioPostCharge          Permission = "folio.post-charge"
+	PermFolioReverse             Permission = "folio.reverse"
+	PermFolioClose               Permission = "folio.close"
+	PermFolioReopen              Permission = "folio.reopen"
+	PermFolioPrintVoucher        Permission = "folio.print-voucher"
+	PermFolioVoid                Permission = "folio.void"
+	PermPaymentRecord            Permission = "payment.record"
+	PermPaymentRefund            Permission = "payment.refund"
+	PermPaymentRefundOtherMethod Permission = "payment.refund-other-method"
+	PermNightAuditRun            Permission = "night-audit.run"
+	PermNightAuditForce          Permission = "night-audit.force"
 )
 
 func AllPermissions() []Permission {
 	return []Permission{
 		PermSettingsManage, PermStaffView, PermStaffManage, PermRolesManage,
-		PermUnitsView, PermUnitsManage, PermRatesView, PermRatesManage,
-		PermReservationsView, PermReservationsManage,
-		PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen,
-		PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
+		PermUnitsView, PermUnitsManage, PermUnitsBlock,
+		PermRatesView, PermRatesManage, PermRatesOverride,
+		PermGuestsView, PermGuestsManage, PermGuestsViewDocuments, PermGuestsBlacklist, PermGuestsAnonymize,
+		PermReservationsView, PermReservationsManage, PermReservationsChangePrice,
+		PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+		PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
+		PermNightAuditRun, PermNightAuditForce,
 	}
 }
 
@@ -81,23 +96,29 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 	case RoleManager:
 		return []Permission{
 			PermSettingsManage, PermStaffView, PermStaffManage,
-			PermUnitsView, PermUnitsManage, PermRatesView, PermRatesManage,
-			PermReservationsView, PermReservationsManage,
-			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen,
-			PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
+			PermUnitsView, PermUnitsManage, PermUnitsBlock,
+			PermRatesView, PermRatesManage, PermRatesOverride,
+			PermGuestsView, PermGuestsManage, PermGuestsViewDocuments, PermGuestsBlacklist,
+			PermReservationsView, PermReservationsManage, PermReservationsChangePrice,
+			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
+			PermNightAuditRun, PermNightAuditForce,
 		}
 	case RoleOperations:
 		return []Permission{
-			PermUnitsView, PermRatesView, PermReservationsView, PermReservationsManage,
-			PermFolioPostCharge, PermFolioClose, PermPaymentRecord, PermPaymentRefund,
-			PermNightAuditRun,
+			PermUnitsView, PermUnitsBlock, PermRatesView,
+			PermGuestsView, PermGuestsManage, PermGuestsViewDocuments,
+			PermReservationsView, PermReservationsManage,
+			PermFolioPostCharge, PermFolioClose, PermFolioPrintVoucher,
+			PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
 		}
 	case RoleCleaning:
 		return []Permission{PermUnitsView}
 	case RoleFinance:
 		return []Permission{
-			PermReservationsView, PermFolioPostCharge, PermFolioReverse,
-			PermFolioClose, PermFolioReopen, PermPaymentRecord, PermPaymentRefund,
+			PermGuestsView, PermReservationsView, PermReservationsChangePrice,
+			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 		}
 	default:
 		return nil

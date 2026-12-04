@@ -17,4 +17,6 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000009_create_two_factor_and_device_tables", Run: createTwoFactorAndDeviceTables},
 	{Name: "2026_12_04_000010_grant_night_audit_permission", Run: grantNightAuditPermission},
 	{Name: "2026_12_04_000011_backfill_home_property_owners", Run: backfillHomePropertyOwners},
+	{Name: "2026_12_04_000012_grant_phase_2_permissions", Run: grantPhase2Permissions},
+	{Name: "2026_12_04_000013_expand_units_and_blocks", Run: expandUnitsAndBlocks},
 }

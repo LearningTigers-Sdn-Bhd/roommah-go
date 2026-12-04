@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/accountpasswords"
 	"app/handlers/accountsecurity"
 	"app/handlers/adminfeatures"
@@ -44,6 +45,13 @@ import (
 	"app/handlers/twofactorchallenges"
 	"app/handlers/twofactorconfirmations"
 	"app/handlers/twofactorsetup"
+	"app/handlers/unitarchives"
+	"app/handlers/unitblockcompletions"
+	"app/handlers/unitblocks"
+	"app/handlers/unitgroups"
+	"app/handlers/units"
+	"app/handlers/unittypearchives"
+	"app/handlers/unittypes"
 	"app/handlers/welcome"
 	appmiddleware "app/middleware"
 	"app/models"
@@ -119,11 +127,45 @@ func registerPropertyRoutes(route *routing.Router) {
 	route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}).Group(func(route *routing.Router) {
 		route.Get("", func(r *web.Request) *web.Response {
 			prop := appmiddleware.CurrentProperty(r)
-			return web.Redirect("/p/" + prop.Code + "/stays")
+			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))
 		}).Name("property.home")
 
 		registerPropertySettingsRoutes(route)
+		registerUnitRoutes(route)
 		registerOperationsRoutes(route)
+	})
+}
+
+func registerUnitRoutes(route *routing.Router) {
+	can := func(p models.Permission) appmiddleware.RequirePermission {
+		return appmiddleware.RequirePermission{Permission: p}
+	}
+
+	route.Middleware(can(models.PermUnitsView)).Group(func(route *routing.Router) {
+		route.Get("/units", units.Index).Name("units.index")
+		route.Get("/unit-types", unittypes.Index).Name("unit-types.index")
+	})
+
+	route.Middleware(can(models.PermUnitsManage)).Group(func(route *routing.Router) {
+		route.Post("/units", units.Store).Name("units.store")
+		route.Put("/units/{unit}", units.Update).Name("units.update")
+		route.Post("/units/{unit}/archives", unitarchives.Store).Name("units.archives.store")
+		route.Delete("/units/{unit}/archives", unitarchives.Destroy).Name("units.archives.destroy")
+		route.Post("/unit-types", unittypes.Store).Name("unit-types.store")
+		route.Put("/unit-types/{unitType}", unittypes.Update).Name("unit-types.update")
+		route.Post("/unit-types/{unitType}/archives", unittypearchives.Store).Name("unit-types.archives.store")
+		route.Delete("/unit-types/{unitType}/archives", unittypearchives.Destroy).Name("unit-types.archives.destroy")
+		route.Post("/unit-groups", unitgroups.Store).Name("unit-groups.store")
+		route.Put("/unit-groups/{group}", unitgroups.Update).Name("unit-groups.update")
+		route.Delete("/unit-groups/{group}", unitgroups.Destroy).Name("unit-groups.destroy")
+	})
+
+	route.Middleware(can(models.PermUnitsBlock)).Group(func(route *routing.Router) {
+		route.Get("/unit-blocks", unitblocks.Index).Name("unit-blocks.index")
+		route.Post("/unit-blocks", unitblocks.Store).Name("unit-blocks.store")
+		route.Put("/unit-blocks/{block}", unitblocks.Update).Name("unit-blocks.update")
+		route.Delete("/unit-blocks/{block}", unitblocks.Destroy).Name("unit-blocks.destroy")
+		route.Post("/unit-blocks/{block}/completions", unitblockcompletions.Store).Name("unit-blocks.completions.store")
 	})
 }
 

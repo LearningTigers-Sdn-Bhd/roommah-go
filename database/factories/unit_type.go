@@ -1,6 +1,8 @@
 package factories
 
 import (
+	"fmt"
+
 	"go.laravel.com/factory"
 
 	"app/models"
@@ -8,7 +10,7 @@ import (
 
 var UnitType = factory.New(func(fake *factory.Faker) models.UnitType {
 	return models.UnitType{
-		Name:          "One-Bedroom Suite",
+		Name:          fmt.Sprintf("One-Bedroom Suite %d", fake.Unique().Number(1, 9999)),
 		MaxAdults:     2,
 		BaseOccupancy: 2,
 	}

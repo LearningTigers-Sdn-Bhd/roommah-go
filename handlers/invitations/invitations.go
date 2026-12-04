@@ -63,7 +63,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	if user.PropertyID != nil {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
-			return web.Redirect("/p/" + prop.Code + "/stays")
+			return web.Redirect(actions.PropertyLandingPath(r, &prop, &user))
 		}
 	}
 
