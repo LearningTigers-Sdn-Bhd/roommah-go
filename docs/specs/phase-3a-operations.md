@@ -1,7 +1,7 @@
 # Phase 3a: Operations, Turnovers, Notifications, and Pre-Check-In
 
 **Scope:** Core (modules 18, 19, 04, 16 in [features.md](../features.md))
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 

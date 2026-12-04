@@ -19,6 +19,9 @@ import (
 	"app/handlers/design"
 	"app/handlers/deviceverificationresends"
 	"app/handlers/deviceverifications"
+	"app/handlers/guestprecheckin"
+	"app/handlers/guestprecheckindocs"
+	"app/handlers/guestregistrationcards"
 	"app/handlers/invitations"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
@@ -35,6 +38,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
 
 	registerGuestRoutes(route)
+	registerGuestPortalRoutes(route)
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
@@ -69,6 +73,22 @@ func registerGuestRoutes(route *routing.Router) {
 		route.Get("/invitations/{token}", invitations.Show).Name("invitations.show")
 		route.Post("/invitations/{token}", invitations.Store).Name("invitations.accept")
 	})
+}
+
+func registerGuestPortalRoutes(route *routing.Router) {
+	route.Prefix("/guest/{code}/stays/{stay}").
+		Middleware(
+			middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),
+			appmiddleware.VerifyGuestStayLink{},
+		).
+		Group(func(route *routing.Router) {
+			route.Get("/pre-check-in", guestprecheckin.Show).Name("guest.pre-check-in.show")
+			route.Post("/pre-check-in", guestprecheckin.Store).Name("guest.pre-check-in.store")
+			route.Middleware(middleware.ThrottlePerMinute(10).WithBucket("guest-upload")).
+				Post("/pre-check-in/documents", guestprecheckindocs.Store).Name("guest.pre-check-in.documents.store")
+			route.Get("/registration-card", guestregistrationcards.Show).Name("guest.registration-card.show")
+			route.Post("/registration-card/sign", guestregistrationcards.Store).Name("guest.registration-card.sign")
+		})
 }
 
 func registerAccountRoutes(route *routing.Router) {

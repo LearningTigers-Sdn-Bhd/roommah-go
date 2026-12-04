@@ -30,4 +30,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000022_grant_phase_3a_permissions", Run: grantPhase3aPermissions},
 	{Name: "2026_12_04_000023_create_cleaning_tasks_table", Run: createCleaningTasksTable},
 	{Name: "2026_12_04_000024_create_notifications_and_mail_logs_tables", Run: createNotificationsAndMailLogsTables},
+	{Name: "2026_12_04_000025_create_registration_cards_tables", Run: createRegistrationCardsTables},
 }

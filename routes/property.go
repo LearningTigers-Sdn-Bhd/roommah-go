@@ -50,6 +50,8 @@ import (
 	"app/handlers/rateextensions"
 	"app/handlers/rateplanarchives"
 	"app/handlers/rateplans"
+	"app/handlers/registrationcardsettings"
+	"app/handlers/registrationcardvoids"
 	"app/handlers/roles"
 	"app/handlers/staff"
 	"app/handlers/staffaccess"
@@ -58,6 +60,8 @@ import (
 	"app/handlers/staffnotifications"
 	"app/handlers/stayemails"
 	"app/handlers/stayguests"
+	"app/handlers/stayprecheckinlinks"
+	"app/handlers/stayregistrationcards"
 	"app/handlers/stayremarks"
 	"app/handlers/stays"
 	"app/handlers/staystatuses"
@@ -201,6 +205,9 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
 	route.Middleware(can(models.PermReservationsManage)).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")
+	route.Middleware(can(models.PermRegistrationCardView)).Get("/stays/{stay}/registration-card", stayregistrationcards.Show).Name("stays.registration-card.show")
+	route.Middleware(can(models.PermRegistrationCardSendLink)).Post("/stays/{stay}/pre-check-in-link", stayprecheckinlinks.Store).Name("stays.pre-check-in-link.store")
+	route.Middleware(can(models.PermRegistrationCardVoid)).Post("/stays/{stay}/registration-cards/{card}/void", registrationcardvoids.Store).Name("stays.registration-cards.void")
 	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
 	route.Middleware(can(models.PermFolioPrintVoucher)).Get("/stays/{stay}/invoice", folioinvoices.Show).Name("stays.invoice")
@@ -235,6 +242,8 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 		route.Put("/settings/emails/{kind}", guestemailsettings.Update).Name("settings.emails.update")
 		route.Delete("/settings/emails/{kind}", guestemailsettings.Destroy).Name("settings.emails.destroy")
 		route.Get("/settings/mail-log", maillogs.Index).Name("settings.mail-log.index")
+		route.Get("/settings/registration-card", registrationcardsettings.Edit).Name("settings.registration-card.edit")
+		route.Put("/settings/registration-card", registrationcardsettings.Update).Name("settings.registration-card.update")
 	})
 
 	route.Middleware(can(models.PermNotificationsView)).Group(func(route *routing.Router) {

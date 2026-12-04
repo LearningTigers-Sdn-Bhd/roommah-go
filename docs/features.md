@@ -61,10 +61,10 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Port each one with the feature it belongs to |
-| Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | |
-| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | |
-| Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 
 ## 05 Rooms → Units
 
@@ -201,10 +201,10 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Card fields | `docs/16-registration/01-card-fields.md` | Core | |
-| Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | House rules for rentals |
+| Card fields | `docs/16-registration/01-card-fields.md` | Core | Done (online pre-check-in guest fields + Phase 2 encrypted ID uploads) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | Done (versioned house rules & checklist items per property) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | |
-| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Signed online before arrival |
+| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void; PDF export deferred until PDF library approved) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 
 ## 17 Onboarding
 
@@ -223,23 +223,23 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Mostly self check-in |
+| Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Daily arrivals, departures, and in-house operations lists done — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | |
-| Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Multi-calendar is the main screen |
-| Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | |
+| Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Done (multi-unit stay view calendar with grouping, filters, rates, occupancy footer) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | Done (business-date tiles, audit alert, 7-night occupancy, prioritized to-do list) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | |
 | Dashboard performance | `docs/18-front-desk/06-dashboard-performance.md` | Port | |
-| Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | |
+| Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | Done (drag-to-move/resize with locks, availability check, rate-quote repricing, immutable posted lines) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | |
-| Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | |
+| Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | Done (queued receipt email on payment & checkout) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 
 ## 19 Housekeeping → Cleaning
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Turnover board between stays |
+| Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Done (turnover board with departure/audit task creation, cleaner My tasks view, clean/inspect workflow) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | |
-| Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | |
+| Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
 | Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Decide | |
 | Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | |
 | Cleaner mobile app with checklist and photos | — | New | |

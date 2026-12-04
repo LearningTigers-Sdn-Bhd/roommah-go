@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
@@ -19,22 +20,45 @@ interface StaySummaryProps {
         total_stay_amount: string;
         folio_balance: string;
     };
+    canViewRegistrationCard?: boolean;
+    folioUrl: string;
+    registrationCardUrl: string;
 }
 
-export default function StayShow({ summary }: StaySummaryProps) {
+export default function StayShow({
+    summary,
+    canViewRegistrationCard,
+    folioUrl,
+    registrationCardUrl,
+}: StaySummaryProps) {
     const { stay } = summary;
     return (
         <AppLayout title={stay.reference}>
             <Head title={stay.reference} />
             <div className="flex flex-col gap-6">
                 <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            {stay.reference} {stay.short_code ? `· ${stay.short_code}` : ''}
-                        </CardTitle>
-                        <CardDescription>
-                            {stay.arrival_date} – {stay.departure_date} · {stay.status}
-                        </CardDescription>
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <CardTitle>
+                                {stay.reference} {stay.short_code ? `· ${stay.short_code}` : ''}
+                            </CardTitle>
+                            <CardDescription className="tabular-nums">
+                                {stay.arrival_date} – {stay.departure_date} · {stay.status}
+                            </CardDescription>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <Link href={folioUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                                Open folio
+                            </Link>
+                            {canViewRegistrationCard && (
+                                <Link
+                                    href={registrationCardUrl}
+                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                >
+                                    Registration card
+                                </Link>
+                            )}
+                        </div>
                     </CardHeader>
                     <CardContent className="flex gap-6 text-sm tabular-nums">
                         <span>Stay total: {summary.total_stay_amount}</span>

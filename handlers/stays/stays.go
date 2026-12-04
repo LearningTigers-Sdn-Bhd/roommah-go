@@ -195,9 +195,12 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Stays/Show", inertia.Props{
-		"summary":        summary,
-		"canManage":      appmiddleware.HasPermission(r, models.PermReservationsManage),
-		"canChangePrice": appmiddleware.HasPermission(r, models.PermReservationsChangePrice),
+		"summary":                 summary,
+		"canManage":               appmiddleware.HasPermission(r, models.PermReservationsManage),
+		"canChangePrice":          appmiddleware.HasPermission(r, models.PermReservationsChangePrice),
+		"canViewRegistrationCard": appmiddleware.HasPermission(r, models.PermRegistrationCardView),
+		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
+		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
 	})
 }
 

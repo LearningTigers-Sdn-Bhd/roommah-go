@@ -110,7 +110,10 @@ func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, 
 	count := 0
 	for _, s := range stays {
 		key := fmt.Sprintf("pre_arrival:%d", s.ID)
+		actionURL, _ := BuildGuestPreCheckInURL(ctx, prop, s.ID)
 		sent, err := QueueGuestEmail(ctx, prop, nil, s.ID, models.EmailPreArrival, GuestEmailOptions{
+			ActionLabel:    "Complete online pre-check-in",
+			ActionURL:      actionURL,
 			IdempotencyKey: &key,
 			SkipIfNoEmail:  true,
 		})

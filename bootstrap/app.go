@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"strings"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -84,6 +86,9 @@ func share(r *web.Request) (inertia.Props, error) {
 		"toast":            r.Session().Get("toast"),
 		"supportTwoFactor": nil,
 		"auth":             map[string]any{"user": nil, "property": nil, "nav": []navItemProp{}},
+	}
+	if strings.HasPrefix(r.URL.Path, "/guest/") {
+		return props, nil
 	}
 
 	user := models.CurrentUser(r)

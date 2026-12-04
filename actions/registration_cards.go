@@ -1,0 +1,343 @@
+package actions
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/storage"
+	"go.laravel.com/urls"
+
+	"app/models"
+)
+
+const GuestLinkLifetime = 7 * 24 * time.Hour
+
+var (
+	ErrCardAlreadySigned   = errors.New("this registration card is already signed and cannot be changed")
+	ErrCardAlreadyVoid     = errors.New("this registration card is already void")
+	ErrChecklistIncomplete = errors.New("please tick every house rule checkbox before signing")
+	ErrSignerNameRequired  = errors.New("please enter your full name to sign the registration card")
+	ErrSignatureInvalid    = errors.New("signature must be a valid PNG image under 512 KB")
+)
+
+type PreCheckInInput struct {
+	Name                string
+	Email               *string
+	Phone               *string
+	NationalityCode     *string
+	DateOfBirth         *date.Date
+	AddressLine1        *string
+	City                *string
+	CountryCode         *string
+	VehiclePlate        *string
+	ExpectedArrivalTime *string
+	Remarks             *string
+}
+
+type SignRegistrationCardInput struct {
+	SignerName       string
+	TickedItemIDs    []int64
+	MarketingConsent bool
+	SignaturePNG     []byte
+}
+
+func BuildGuestPreCheckInURL(ctx context.Context, prop *models.Property, stayID int64) (string, error) {
+	return urls.TemporarySignedRoute(ctx, "guest.pre-check-in.show", GuestLinkLifetime, "code", prop.Code, "stay", stayID)
+}
+
+func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay) (models.RegistrationCard, error) {
+	existing, err := model.Query[models.RegistrationCard]().
+		WhereEq("property_id", prop.ID).WhereEq("stay_id", stay.ID).WhereEq("guest_id", stay.GuestID).
+		Where("status", "<>", models.RegistrationVoid).First(ctx)
+	if err == nil {
+		return existing, nil
+	}
+	if !db.IsNotFound(err) {
+		return models.RegistrationCard{}, err
+	}
+
+	activeTerms, err := ActiveRegistrationTerms(ctx, prop)
+	if err != nil {
+		return models.RegistrationCard{}, err
+	}
+
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
+		seq, err := nextPropertySequence(ctx, "registration_cards", prop.ID)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		card := models.RegistrationCard{
+			PropertyID: prop.ID, StayID: stay.ID, GuestID: stay.GuestID,
+			Number: fmt.Sprintf("REG-%s-%05d", prop.Code, seq),
+			Status: models.RegistrationDraft, TermsID: new(activeTerms.Terms.ID),
+		}
+		if err := model.Create(ctx, &card); err != nil {
+			return models.RegistrationCard{}, err
+		}
+		return card, nil
+	})
+}
+
+func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay models.Stay, input PreCheckInInput) (models.RegistrationCard, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
+		card, err := PrepareRegistrationCard(ctx, prop, stay)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		if card.Status != models.RegistrationDraft {
+			return models.RegistrationCard{}, ErrCardAlreadySigned
+		}
+
+		guest, err := model.Query[models.Guest]().WhereEq("id", stay.GuestID).WhereEq("property_id", prop.ID).First(ctx)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		if name := strings.TrimSpace(input.Name); name != "" {
+			guest.Name = name
+			key := normalizeNameKey(name)
+			guest.NameKey = &key
+		}
+		if email := trimOptional(input.Email); email != nil {
+			lower := strings.ToLower(*email)
+			guest.Email = &lower
+		}
+		guest.Phone = trimOptional(input.Phone)
+		guest.NationalityCode = normalizeCountryOpt(input.NationalityCode)
+		guest.DateOfBirth = input.DateOfBirth
+		guest.AddressLine1 = trimOptional(input.AddressLine1)
+		guest.City = trimOptional(input.City)
+		guest.CountryCode = normalizeCountryOpt(input.CountryCode)
+		if err := model.Save(ctx, &guest); err != nil {
+			return models.RegistrationCard{}, err
+		}
+
+		card.VehiclePlate = trimOptional(input.VehiclePlate)
+		card.ExpectedArrivalTime = trimOptional(input.ExpectedArrivalTime)
+		card.Remarks = trimOptional(input.Remarks)
+		if err := model.Save(ctx, &card); err != nil {
+			return models.RegistrationCard{}, err
+		}
+
+		// Never log guest personal data.
+		err = LogActivity(ctx, new(prop.ID), nil, "registration_card.pre_check_in_saved", "stay", stay.ID, map[string]any{
+			"card_id": card.ID,
+		})
+		return card, err
+	})
+}
+
+func UploadGuestPreCheckInDocument(ctx context.Context, prop *models.Property, stay models.Stay, input IdentityDocumentInput) (models.GuestIdentityDocument, error) {
+	card, err := PrepareRegistrationCard(ctx, prop, stay)
+	if err != nil {
+		return models.GuestIdentityDocument{}, err
+	}
+	if card.Status != models.RegistrationDraft {
+		return models.GuestIdentityDocument{}, ErrCardAlreadySigned
+	}
+
+	// Reuse Phase 2 encrypted identity document upload verbatim (validation, encryption, private storage, no number logged).
+	doc, err := AddIdentityDocument(ctx, prop, nil, stay.GuestID, input)
+	if err != nil {
+		return models.GuestIdentityDocument{}, err
+	}
+	if _, err := db.Exec(ctx, "update registration_cards set identity_document_id = ?, updated_at = now() where id = ? and property_id = ?",
+		doc.ID, card.ID, prop.ID); err != nil {
+		return models.GuestIdentityDocument{}, err
+	}
+	return doc, nil
+}
+
+func SignRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay, input SignRegistrationCardInput) (models.RegistrationCard, error) {
+	signerName := strings.TrimSpace(input.SignerName)
+	if signerName == "" {
+		return models.RegistrationCard{}, ErrSignerNameRequired
+	}
+
+	activeTerms, err := ActiveRegistrationTerms(ctx, prop)
+	if err != nil {
+		return models.RegistrationCard{}, err
+	}
+	tickedLabels, ok := verifyAllTermsTicked(activeTerms.Items, input.TickedItemIDs)
+	if !ok {
+		return models.RegistrationCard{}, ErrChecklistIncomplete
+	}
+
+	var sigPath *string
+	if len(input.SignaturePNG) > 0 {
+		p, err := storePrivateSignature(ctx, prop.ID, stay.ID, input.SignaturePNG)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		sigPath = &p
+	}
+
+	signed, err := db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
+		card, err := PrepareRegistrationCard(ctx, prop, stay)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		if card.Status != models.RegistrationDraft {
+			return models.RegistrationCard{}, ErrCardAlreadySigned
+		}
+
+		snap, err := buildFrozenCardSnapshot(ctx, prop, stay, card, activeTerms, tickedLabels, signerName)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		now := date.Now(ctx)
+		snap.SignedAt = now.Format(time.RFC3339)
+		encoded := db.NewJSON(snap)
+
+		card.Status = models.RegistrationSigned
+		card.TermsID = new(activeTerms.Terms.ID)
+		card.MarketingConsent = input.MarketingConsent
+		card.SignerName = &signerName
+		card.SignedAt = &now
+		card.SignaturePath = sigPath
+		card.Snapshot = &encoded
+		if err := model.Save(ctx, &card); err != nil {
+			return models.RegistrationCard{}, err
+		}
+
+		err = LogActivity(ctx, new(prop.ID), nil, "registration_card.signed", "stay", stay.ID, map[string]any{
+			"card_id": card.ID, "card_number": card.Number,
+		})
+		return card, err
+	})
+	if err != nil {
+		return models.RegistrationCard{}, err
+	}
+
+	_ = NotifyPreCheckInCompleted(ctx, prop, stay)
+	return signed, nil
+}
+
+func VoidRegistrationCard(ctx context.Context, prop *models.Property, actor *models.User, stayID, cardID int64, reason string) (models.RegistrationCard, error) {
+	cleanReason := strings.TrimSpace(reason)
+	if cleanReason == "" {
+		return models.RegistrationCard{}, ErrVoidReasonRequired
+	}
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
+		card, err := db.SelectOne[models.RegistrationCard](
+			ctx, "select * from registration_cards where id = ? and property_id = ? and stay_id = ? for update",
+			cardID, prop.ID, stayID,
+		)
+		if err != nil {
+			return models.RegistrationCard{}, err
+		}
+		if card.Status == models.RegistrationVoid {
+			return models.RegistrationCard{}, ErrCardAlreadyVoid
+		}
+		now := date.Now(ctx)
+		card.Status = models.RegistrationVoid
+		card.VoidReason = &cleanReason
+		card.VoidedAt = &now
+		if actor != nil {
+			card.VoidedBy = new(actor.ID)
+		}
+		if err := model.Save(ctx, &card); err != nil {
+			return models.RegistrationCard{}, err
+		}
+		err = LogActivity(ctx, new(prop.ID), actor, "registration_card.voided", "stay", stayID, map[string]any{
+			"card_id": card.ID, "card_number": card.Number, "reason": cleanReason,
+		})
+		return card, err
+	})
+}
+
+func verifyAllTermsTicked(items []models.RegistrationCardTermItem, tickedIDs []int64) ([]string, bool) {
+	ticked := make(map[int64]bool, len(tickedIDs))
+	for _, id := range tickedIDs {
+		ticked[id] = true
+	}
+	labels := make([]string, 0, len(items))
+	for _, item := range items {
+		if !ticked[item.ID] {
+			return nil, false
+		}
+		labels = append(labels, item.Label)
+	}
+	return labels, true
+}
+
+func storePrivateSignature(ctx context.Context, propertyID, stayID int64, pngBytes []byte) (string, error) {
+	const maxSigBytes = 512 << 10
+	if len(pngBytes) == 0 || len(pngBytes) > maxSigBytes || http.DetectContentType(pngBytes) != "image/png" {
+		return "", ErrSignatureInvalid
+	}
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	path := fmt.Sprintf("private/signatures/%d/%d/%s.png", propertyID, stayID, hex.EncodeToString(buf))
+	if err := storage.Put(ctx, path, pngBytes); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+func buildFrozenCardSnapshot(
+	ctx context.Context,
+	prop *models.Property,
+	stay models.Stay,
+	card models.RegistrationCard,
+	terms ActiveTermsView,
+	tickedLabels []string,
+	signerName string,
+) (models.RegistrationCardSnapshot, error) {
+	guest, err := model.Query[models.Guest]().WhereEq("id", stay.GuestID).WhereEq("property_id", prop.ID).First(ctx)
+	if err != nil {
+		return models.RegistrationCardSnapshot{}, err
+	}
+	unitName, unitTypeName := "", ""
+	if stay.Unit != nil {
+		unitName = stay.Unit.Name
+	} else if u, err := model.Find[models.Unit](ctx, stay.UnitID); err == nil {
+		unitName = u.Name
+	}
+	if stay.UnitType != nil {
+		unitTypeName = stay.UnitType.Name
+	} else if ut, err := model.Find[models.UnitType](ctx, stay.UnitTypeID); err == nil {
+		unitTypeName = ut.Name
+	}
+
+	maskedID, docType := "", ""
+	if card.IdentityDocumentID != nil {
+		if doc, err := model.Query[models.GuestIdentityDocument]().WhereEq("id", *card.IdentityDocumentID).WhereEq("property_id", prop.ID).First(ctx); err == nil {
+			maskedID = doc.MaskedNumber()
+			docType = doc.DocType.Label()
+		}
+	}
+
+	return models.RegistrationCardSnapshot{
+		PropertyName:        prop.Name,
+		CardNumber:          card.Number,
+		StayReference:       stay.Reference,
+		UnitName:            unitName,
+		UnitTypeName:        unitTypeName,
+		ArrivalDate:         stay.ArrivalDate.String(),
+		DepartureDate:       stay.DepartureDate.String(),
+		GuestName:           guest.Name,
+		GuestEmail:          derefString(guest.Email),
+		GuestPhone:          derefString(guest.Phone),
+		NationalityCode:     derefString(guest.NationalityCode),
+		MaskedID:            maskedID,
+		IDDocType:           docType,
+		VehiclePlate:        derefString(card.VehiclePlate),
+		ExpectedArrivalTime: derefString(card.ExpectedArrivalTime),
+		Remarks:             derefString(card.Remarks),
+		TermsTitle:          terms.Terms.Title,
+		TermsBody:           terms.Terms.Body,
+		TickedItems:         tickedLabels,
+		SignerName:          signerName,
+	}, nil
+}
