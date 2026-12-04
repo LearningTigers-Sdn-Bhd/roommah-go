@@ -20,4 +20,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000012_grant_phase_2_permissions", Run: grantPhase2Permissions},
 	{Name: "2026_12_04_000013_expand_units_and_blocks", Run: expandUnitsAndBlocks},
 	{Name: "2026_12_04_000014_expand_rates_and_discounts", Run: expandRatesAndDiscounts},
+	{Name: "2026_12_04_000015_expand_guests_and_identity_documents", Run: expandGuestsAndIdentityDocuments},
 }

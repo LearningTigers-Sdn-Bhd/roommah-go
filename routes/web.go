@@ -26,6 +26,14 @@ import (
 	"app/handlers/deviceverifications"
 	"app/handlers/folioclosures"
 	"app/handlers/folios"
+	"app/handlers/guestanonymizations"
+	"app/handlers/guestblacklists"
+	"app/handlers/guestdocumentreveals"
+	"app/handlers/guestdocuments"
+	"app/handlers/guestdocumentscans"
+	"app/handlers/guestnotes"
+	"app/handlers/guests"
+	"app/handlers/guestvip"
 	"app/handlers/invitations"
 	"app/handlers/linereversals"
 	"app/handlers/nightcharges"
@@ -139,7 +147,42 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerPropertySettingsRoutes(route)
 		registerUnitRoutes(route)
 		registerRateRoutes(route)
+		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
+	})
+}
+
+func registerGuestCRMRoutes(route *routing.Router) {
+	can := func(p models.Permission) appmiddleware.RequirePermission {
+		return appmiddleware.RequirePermission{Permission: p}
+	}
+
+	route.Middleware(can(models.PermGuestsView)).Group(func(route *routing.Router) {
+		route.Get("/guests", guests.Index).Name("guests.index")
+		route.Get("/guests/{guest}", guests.Show).Name("guests.show")
+	})
+	route.Middleware(can(models.PermGuestsManage)).Group(func(route *routing.Router) {
+		route.Post("/guests", guests.Store).Name("guests.store")
+		route.Put("/guests/{guest}", guests.Update).Name("guests.update")
+		route.Post("/guests/{guest}/vip", guestvip.Store).Name("guests.vip.store")
+		route.Delete("/guests/{guest}/vip", guestvip.Destroy).Name("guests.vip.destroy")
+		route.Post("/guests/{guest}/notes", guestnotes.Store).Name("guests.notes.store")
+	})
+	route.Middleware(can(models.PermGuestsBlacklist)).Group(func(route *routing.Router) {
+		route.Post("/guests/{guest}/blacklist", guestblacklists.Store).Name("guests.blacklist.store")
+		route.Delete("/guests/{guest}/blacklist", guestblacklists.Destroy).Name("guests.blacklist.destroy")
+	})
+	route.Middleware(can(models.PermGuestsAnonymize)).
+		Post("/guests/{guest}/anonymizations", guestanonymizations.Store).Name("guests.anonymize.store")
+
+	route.Middleware(can(models.PermGuestsViewDocuments)).Group(func(route *routing.Router) {
+		route.Get("/guests/{guest}/documents", guestdocuments.Index).Name("guests.documents.index")
+		route.Post("/guests/{guest}/documents/{doc}/reveals", guestdocumentreveals.Store).Name("guests.documents.reveal")
+		route.Get("/guests/{guest}/documents/{doc}/scans/{side}", guestdocumentscans.Show).Name("guests.documents.scan")
+		route.Middleware(can(models.PermGuestsManage)).Group(func(route *routing.Router) {
+			route.Post("/guests/{guest}/documents", guestdocuments.Store).Name("guests.documents.store")
+			route.Delete("/guests/{guest}/documents/{doc}", guestdocuments.Destroy).Name("guests.documents.destroy")
+		})
 	})
 }
 
