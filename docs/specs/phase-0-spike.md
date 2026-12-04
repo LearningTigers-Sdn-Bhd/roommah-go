@@ -1,7 +1,7 @@
 # Phase 0: Spike (listing to booking to payment to folio)
 
 **Scope:** Core (spike across modules 02, 05, 08, 10, 12, 13, 14 in [features.md](../features.md))
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 
@@ -99,6 +99,7 @@ An authenticated staff user assigned to a property can:
 | `POST /p/{code}/stays/{stay}/folio-lines/{line}/reversals` | `stays.folio-lines.reversals.store` | `linereversals.Store` | redirect back |
 | `POST /p/{code}/stays/{stay}/folio-closures` | `stays.folio-closures.store` | `folioclosures.Store` | redirect back |
 | `DELETE /p/{code}/stays/{stay}/folio-closures` | `stays.folio-closures.destroy` | `folioclosures.Destroy` | redirect back |
+| `POST /p/{code}/business-date` | `business-date.store` | `businessdates.Store` | redirect back |
 
 **Ported Estatell React UI:** `resources/js/components/pms/folio/folio-rows-table.tsx` is adapted from Estatell's `resources/js/components/pms/folio/folio-rows-table.tsx` (preserving Posted vs collapsible Scheduled sections, `Clock`/`Ban`/`Undo2`/`RotateCcw` row markers with Base UI tooltips, row tints, struck-through reversed rows, indented tax children, and `tabular-nums` money columns) to verify Inertia v3 + Base UI + Tailwind v4 compatibility.
 
