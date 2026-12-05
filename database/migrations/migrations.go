@@ -41,4 +41,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000008_grant_unit_owner_permissions", Run: grantUnitOwnerPermissions},
 	{Name: "2026_12_05_000009_create_unit_owners_tables", Run: createUnitOwnersTables},
 	{Name: "2026_12_05_000010_create_property_costs_tables", Run: createPropertyCostsTables},
+	{Name: "2026_12_05_000011_create_owner_statements_and_payouts_tables", Run: upCreateOwnerStatementsAndPayoutsTables},
 }

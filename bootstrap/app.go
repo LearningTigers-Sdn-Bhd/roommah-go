@@ -160,6 +160,8 @@ func buildOwnerPortalShared(r *web.Request, user *models.User) map[string]any {
 			{Label: "Dashboard", Href: base},
 			{Label: "Calendar", Href: base + "/calendar"},
 			{Label: "Stays", Href: base + "/stays"},
+			{Label: "Statements", Href: base + "/statements"},
+			{Label: "Payouts", Href: base + "/payouts"},
 			{Label: "Bank details", Href: base + "/bank"},
 		}
 	}
@@ -218,7 +220,10 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 		items = append(items, navItemProp{Label: "Unit owners", Href: base + "/settings/unit-owners"})
 	}
 	if appmiddleware.HasPermission(r, models.PermOwnerStatementsView) {
-		items = append(items, navItemProp{Label: "Property costs", Href: base + "/finance/property-costs"})
+		items = append(items,
+			navItemProp{Label: "Property costs", Href: base + "/finance/property-costs"},
+			navItemProp{Label: "Statements", Href: base + "/finance/owner-statements"},
+		)
 	}
 	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})

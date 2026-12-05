@@ -8,6 +8,8 @@ import (
 	"app/handlers/ownerportalbanks"
 	"app/handlers/ownerportalcalendar"
 	"app/handlers/ownerportallinks"
+	"app/handlers/ownerportalpayouts"
+	"app/handlers/ownerportalstatements"
 	"app/handlers/ownerportalstays"
 	"app/handlers/ownerportalunits"
 	"app/handlers/unitownerbankreveals"
@@ -64,6 +66,10 @@ func registerOwnerPortalRoutes(route *routing.Router) {
 			route.Get("/calendar", ownerportalcalendar.Show).Name("owner.calendar")
 			route.Get("/stays", ownerportalstays.Index).Name("owner.stays.index")
 			route.Get("/stays/{stay}", ownerportalstays.Show).Name("owner.stays.show")
+			route.Get("/statements", ownerportalstatements.Index).Name("owner.statements.index")
+			route.Get("/statements/{statement}", ownerportalstatements.Show).Name("owner.statements.show")
+			route.Get("/payouts", ownerportalpayouts.Index).Name("owner.payouts.index")
+			route.Get("/payouts/{payout}", ownerportalpayouts.Show).Name("owner.payouts.show")
 			route.Get("/bank", ownerportalbanks.Edit).Name("owner.bank.edit")
 			route.Put("/bank", ownerportalbanks.Update).Name("owner.bank.update")
 		})
