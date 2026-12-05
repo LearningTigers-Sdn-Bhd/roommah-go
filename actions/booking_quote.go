@@ -15,6 +15,7 @@ import (
 
 	"app/actions/access"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -104,14 +105,14 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	if search.Adults > kind.MaxAdults || search.Children > kind.MaxChildren {
 		return BookingQuote{}, ErrBookingParty
 	}
-	plan, err := findActiveRatePlan(ctx, prop.ID, kind.ID, planID)
+	plan, err := ledger.FindActiveRatePlan(ctx, prop.ID, kind.ID, planID)
 	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && !plan.BookableOnline) {
 		return BookingQuote{}, ErrBookingPlan
 	}
 	if err != nil {
 		return BookingQuote{}, err
 	}
-	if err := checkStayRestrictions(ctx, planID, kind.ID, CreateStayInput{
+	if err := ledger.CheckStayRestrictions(ctx, planID, kind.ID, ledger.CreateStayInput{
 		ArrivalDate: search.Arrival, DepartureDate: search.Departure,
 	}); err != nil {
 		return BookingQuote{}, err
@@ -144,7 +145,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 }
 
 func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationality string, price inventory.StayQuote) (numeric.Decimal, numeric.Decimal, error) {
-	rows, err := loadEnabledTaxes(ctx, prop.ID)
+	rows, err := ledger.LoadEnabledTaxes(ctx, prop.ID)
 	if err != nil {
 		return numeric.Decimal{}, numeric.Decimal{}, err
 	}

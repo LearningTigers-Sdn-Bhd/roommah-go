@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/urls"
 
 	"app/actions/doorlocks"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -136,7 +137,7 @@ func resolveConciergeHouseRules(ctx context.Context, prop *models.Property, sett
 	if settings.HouseRules != nil && strings.TrimSpace(*settings.HouseRules) != "" {
 		return strings.TrimSpace(*settings.HouseRules), nil
 	}
-	terms, err := ActiveRegistrationTerms(ctx, prop)
+	terms, err := ledger.ActiveRegistrationTerms(ctx, prop)
 	if err != nil {
 		return "", nil
 	}
@@ -170,7 +171,7 @@ func loadGuestWifiNetworks(ctx context.Context, propertyID int64) ([]ConciergeWi
 }
 
 func buildConciergeFolio(ctx context.Context, prop *models.Property, stay *models.Stay) (ConciergeFolioView, error) {
-	stmt, err := BuildFolioStatement(ctx, prop, stay)
+	stmt, err := ledger.BuildFolioStatement(ctx, prop, stay)
 	if err != nil {
 		return ConciergeFolioView{}, err
 	}

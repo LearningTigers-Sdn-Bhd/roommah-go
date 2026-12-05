@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -85,7 +85,7 @@ func AddIdentityDocument(ctx context.Context, prop *models.Property, actor *mode
 		return models.GuestIdentityDocument{}, err
 	}
 
-	country := normalizeCountryOpt(input.IssuingCountryCode)
+	country := NormalizeCountryOpt(input.IssuingCountryCode)
 	if country == nil {
 		country = input.DocType.DefaultIssuingCountry()
 	}

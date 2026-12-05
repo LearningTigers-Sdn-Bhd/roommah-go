@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/ledger"
 )
 
 type QuoteAcceptance struct {
@@ -24,7 +25,7 @@ func Payment(r *web.Request) *web.Response {
 	}
 	s := scope(r)
 	order, err := actions.StartBookingPayment(r, &s.Property, hold, form.Version)
-	if errors.Is(err, actions.ErrCurlecNotConfigured) {
+	if errors.Is(err, ledger.ErrCurlecNotConfigured) {
 		return apiError(http.StatusServiceUnavailable, "payment_unavailable", "Online payment is unavailable. Contact the property to book.")
 	}
 	if errors.Is(err, actions.ErrBookingNoPaymentDue) {

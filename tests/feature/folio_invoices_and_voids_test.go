@@ -11,6 +11,7 @@ import (
 	"app/actions"
 	"app/actions/access"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -37,7 +38,7 @@ func seedStayForFolioTests(t *testing.T, client *laraveltest.Client) (models.Pro
 	if err != nil {
 		t.Fatalf("create rate plan: %v", err)
 	}
-	stay, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2),
 		Adults: 2, GuestName: "Tan Wei Ming",
@@ -103,18 +104,18 @@ func TestFolioCloseIssuesSequentialInvoiceReopenKeepsItAndInvoiceHidesReversed(t
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
-	if _, err := actions.PostManualCharge(ctx, &prop, &owner, stay.ID, actions.ManualChargeInput{
+	if _, err := ledger.PostManualCharge(ctx, &prop, &owner, stay.ID, ledger.ManualChargeInput{
 		Description: "Room service", Quantity: 1, UnitAmount: numeric.MustParse("100.00"), IdempotencyKey: "manual:rs-1",
 	}); err != nil {
 		t.Fatalf("post charge 1: %v", err)
 	}
-	res2, err := actions.PostManualCharge(ctx, &prop, &owner, stay.ID, actions.ManualChargeInput{
+	res2, err := ledger.PostManualCharge(ctx, &prop, &owner, stay.ID, ledger.ManualChargeInput{
 		Description: "Mistaken charge", Quantity: 1, UnitAmount: numeric.MustParse("50.00"), IdempotencyKey: "manual:err-1",
 	})
 	if err != nil {
 		t.Fatalf("post charge 2: %v", err)
 	}
-	if _, err := actions.ReverseFolioLine(ctx, &prop, &owner, stay.ID, res2.Lines[0].ID); err != nil {
+	if _, err := ledger.ReverseFolioLine(ctx, &prop, &owner, stay.ID, res2.Lines[0].ID); err != nil {
 		t.Fatalf("reverse line: %v", err)
 	}
 
@@ -125,11 +126,11 @@ func TestFolioCloseIssuesSequentialInvoiceReopenKeepsItAndInvoiceHidesReversed(t
 	// Open folio returns 404 on invoice.
 	client.ActingAs(&owner).Get(invURL).AssertStatus(404)
 
-	bal, err := actions.FolioBalance(ctx, res2.Folio.ID)
+	bal, err := ledger.FolioBalance(ctx, res2.Folio.ID)
 	if err != nil {
 		t.Fatalf("folio balance: %v", err)
 	}
-	if _, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	if _, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeSettlement, Amount: bal, IdempotencyKey: "settle-1",
 	}); err != nil {
 		t.Fatalf("record cash payment: %v", err)
@@ -153,7 +154,7 @@ func TestFolioCloseIssuesSequentialInvoiceReopenKeepsItAndInvoiceHidesReversed(t
 
 	// Invoice returns 200 and excludes reversed lines + reversals.
 	client.ActingAs(&owner).Get(invURL).AssertOK()
-	inv, err := actions.BuildFolioInvoice(ctx, &prop, stay.ID)
+	inv, err := ledger.BuildFolioInvoice(ctx, &prop, stay.ID)
 	if err != nil {
 		t.Fatalf("build invoice: %v", err)
 	}
@@ -167,7 +168,7 @@ func TestVoidFolioRequiresZeroBalanceReasonAndLogsActivity(t *testing.T) {
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
-	res, err := actions.PostManualCharge(ctx, &prop, &owner, stay.ID, actions.ManualChargeInput{
+	res, err := ledger.PostManualCharge(ctx, &prop, &owner, stay.ID, ledger.ManualChargeInput{
 		Description: "Deposit test", Quantity: 1, UnitAmount: numeric.MustParse("40.00"), IdempotencyKey: "manual:void-1",
 	})
 	if err != nil {
@@ -179,7 +180,7 @@ func TestVoidFolioRequiresZeroBalanceReasonAndLogsActivity(t *testing.T) {
 
 	client.ActingAs(&owner).From(folioURL).Post(voidURL, url.Values{"reason": {"Duplicate folio"}}).AssertInvalid("folio")
 
-	if _, err := actions.ReverseFolioLine(ctx, &prop, &owner, stay.ID, res.Lines[0].ID); err != nil {
+	if _, err := ledger.ReverseFolioLine(ctx, &prop, &owner, stay.ID, res.Lines[0].ID); err != nil {
 		t.Fatalf("reverse line: %v", err)
 	}
 	client.ActingAs(&owner).Post(voidURL, url.Values{"reason": {"Entered on wrong stay"}}).AssertRedirect(folioURL)

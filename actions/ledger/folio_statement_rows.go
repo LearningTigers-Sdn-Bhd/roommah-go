@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -69,7 +69,7 @@ func loadPaymentRowState(ctx context.Context, folioID int64) (paymentRowState, e
 	if err != nil {
 		return paymentRowState{}, err
 	}
-	gwRefunds, err := db.Select[refundAllocation](ctx, `
+	gwRefunds, err := db.Select[RefundAllocation](ctx, `
 		select r.payment_id, r.amount from gateway_refund_allocations r
 		join payments p on p.id = r.payment_id and p.property_id = r.property_id
 		where p.folio_id = ? and r.status = 'pending'

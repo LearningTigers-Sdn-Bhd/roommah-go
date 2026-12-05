@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.StayGuest, error) {
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +82,7 @@ func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.
 
 func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, remarks map[models.RemarkKind]string) ([]models.StayRemark, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.StayRemark, error) {
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return nil, err
 		}
@@ -134,7 +134,7 @@ func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.U
 
 func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus) (models.Stay, error) {
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Stay{}, err
 		}

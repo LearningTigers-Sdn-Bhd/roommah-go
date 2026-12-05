@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -60,7 +61,7 @@ func saveBookingRegistryLinkTx(ctx context.Context, prop *models.Property, actor
 		return ErrBookingRegistryUnavailable
 	}
 	if room {
-		if _, err := lockUnitType(ctx, prop.ID, *input.UnitTypeID); err != nil {
+		if _, err := ledger.LockUnitType(ctx, prop.ID, *input.UnitTypeID); err != nil {
 			return err
 		}
 	}

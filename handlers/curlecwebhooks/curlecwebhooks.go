@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/jobs"
 	"app/models"
 	"app/services"
@@ -29,12 +29,12 @@ func store(r *web.Request, mode models.GatewayMode) *web.Response {
 
 	_, _, secret := services.From(r).CurlecFor(mode)
 	sig := r.Request.Header.Get("X-Razorpay-Signature")
-	if !actions.VerifyCurlecSignature(rawBody, sig, secret) {
-		return web.JSON(map[string]string{"error": actions.ErrCurlecBadSignature.Error()}).WithStatus(http.StatusBadRequest)
+	if !ledger.VerifyCurlecSignature(rawBody, sig, secret) {
+		return web.JSON(map[string]string{"error": ledger.ErrCurlecBadSignature.Error()}).WithStatus(http.StatusBadRequest)
 	}
 
 	eventID := r.Request.Header.Get("X-Razorpay-Event-Id")
-	stored, err := actions.StoreCurlecWebhookForMode(r, mode, eventID, rawBody)
+	stored, err := ledger.StoreCurlecWebhookForMode(r, mode, eventID, rawBody)
 	if err != nil {
 		return web.Fail(err)
 	}

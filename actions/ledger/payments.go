@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -107,13 +107,13 @@ func RecordPayment(ctx context.Context, prop *models.Property, actor *models.Use
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return PaymentResult{}, err
 		}
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return PaymentResult{}, err
 		}
 
 		lineKey := "payment:" + strings.TrimSpace(input.IdempotencyKey)
-		if replayed, ok, err := findRecordedPayment(ctx, prop.ID, stay.ID, lineKey); err != nil || ok {
+		if replayed, ok, err := FindRecordedPayment(ctx, prop.ID, stay.ID, lineKey); err != nil || ok {
 			return replayed, err
 		}
 
@@ -134,7 +134,7 @@ func RecordPayment(ctx context.Context, prop *models.Property, actor *models.Use
 			return PaymentResult{}, ErrFolioNotOpen
 		}
 
-		return writePaymentLedger(ctx, prop, actor, folio, stay.ID, methodCfg, methodKind, methodLabel, quote, input, receivedOn, lineKey)
+		return WritePaymentLedger(ctx, prop, actor, folio, stay.ID, methodCfg, methodKind, methodLabel, quote, input, receivedOn, lineKey)
 	})
 	if err != nil {
 		return PaymentResult{}, err
@@ -190,7 +190,7 @@ func validatePaymentInput(prop *models.Property, input RecordPaymentInput) error
 	}
 }
 
-func findRecordedPayment(ctx context.Context, propertyID, stayID int64, lineKey string) (PaymentResult, bool, error) {
+func FindRecordedPayment(ctx context.Context, propertyID, stayID int64, lineKey string) (PaymentResult, bool, error) {
 	line, err := model.Query[models.FolioLine]().WhereEq("idempotency_key", lineKey).First(ctx)
 	if db.IsNotFound(err) {
 		return PaymentResult{}, false, nil
@@ -212,7 +212,7 @@ func findRecordedPayment(ctx context.Context, propertyID, stayID int64, lineKey 
 	return PaymentResult{Folio: folio, Payment: payment, Line: line, Replayed: true}, true, nil
 }
 
-func writePaymentLedger(
+func WritePaymentLedger(
 	ctx context.Context,
 	prop *models.Property,
 	actor *models.User,

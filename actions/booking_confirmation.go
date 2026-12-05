@@ -14,6 +14,7 @@ import (
 
 	"app/actions/core"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -55,7 +56,7 @@ func settleBookingPaymentTx(ctx context.Context, prop *models.Property, gp *mode
 	if gp.Status == models.GatewayPaymentPaid {
 		return nil
 	}
-	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+	if err := ledger.EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 		return err
 	}
 	hold, err := lockBookingHold(ctx, models.BookingHold{ID: *gp.BookingHoldID, PropertyID: prop.ID})
@@ -84,7 +85,7 @@ func createDirectStay(ctx context.Context, prop *models.Property, hold models.Bo
 	if err != nil {
 		return models.Stay{}, err
 	}
-	guest, err := findOrCreateGuest(ctx, prop.ID, booker.Name, &booker.Email, &booker.Phone, &booker.Nationality)
+	guest, err := ledger.FindOrCreateGuest(ctx, prop.ID, booker.Name, &booker.Email, &booker.Phone, &booker.Nationality)
 	if err != nil {
 		return models.Stay{}, err
 	}
@@ -101,8 +102,8 @@ func createDirectStay(ctx context.Context, prop *models.Property, hold models.Bo
 	if err := json.Unmarshal([]byte(*hold.AcceptedNights), &quote); err != nil {
 		return models.Stay{}, err
 	}
-	return insertStayAndNights(ctx, prop, nil, models.UnitType{ID: hold.UnitTypeID}, unitID, models.RatePlan{ID: hold.RatePlanID}, guest, quote,
-		CreateStayInput{
+	return ledger.InsertStayAndNights(ctx, prop, nil, models.UnitType{ID: hold.UnitTypeID}, unitID, models.RatePlan{ID: hold.RatePlanID}, guest, quote,
+		ledger.CreateStayInput{
 			BookingSourceID: sourceID, ArrivalDate: hold.ArrivalDate, DepartureDate: hold.DepartureDate,
 			Adults: hold.Adults, Children: hold.Children, Notes: &booker.Requests, TestBooking: test,
 		})
@@ -118,7 +119,7 @@ func sendDirectBookingConfirmation(ctx context.Context, prop *models.Property, h
 		return err
 	}
 	key := fmt.Sprintf("booking_confirmation:%d", stay.ID)
-	if _, err := QueueGuestEmail(ctx, prop, nil, stay.ID, models.EmailBookingConfirmation, GuestEmailOptions{
+	if _, err := ledger.QueueGuestEmail(ctx, prop, nil, stay.ID, models.EmailBookingConfirmation, ledger.GuestEmailOptions{
 		IdempotencyKey: &key, ActionLabel: "Manage your booking", ActionURL: link, BookingCode: stay.ShortCode,
 	}); err != nil {
 		return err

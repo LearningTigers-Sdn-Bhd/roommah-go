@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -72,7 +73,7 @@ func summarizeNightPoint(d date.Date, typeIDs []int64, availMap map[int64][]inve
 	}
 }
 
-func buildDashboardTodo(ctx context.Context, prop *models.Property, biz date.Date, readiness AuditReadinessReport) ([]DashboardTodoItem, int, error) {
+func buildDashboardTodo(ctx context.Context, prop *models.Property, biz date.Date, readiness ledger.AuditReadinessReport) ([]DashboardTodoItem, int, error) {
 	type stayTodoRow struct {
 		ID            int64     `db:"id"`
 		Reference     string    `db:"reference"`

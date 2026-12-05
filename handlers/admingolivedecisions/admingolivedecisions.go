@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -43,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 	case errors.Is(err, actions.ErrGoLiveReasonRequired):
 		return web.Invalid("reason", err.Error())
 	case errors.Is(err, actions.ErrGoLiveNotReady), errors.Is(err, actions.ErrGoLiveNotPending),
-		errors.Is(err, actions.ErrGoLiveDateConflict), errors.Is(err, actions.ErrBusinessDateClosed), errors.Is(err, actions.ErrBusinessDateAuditing):
+		errors.Is(err, actions.ErrGoLiveDateConflict), errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("review_id", err.Error())
 	case err != nil:
 		return web.Fail(err)

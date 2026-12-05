@@ -18,6 +18,7 @@ import (
 
 	"app/actions"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/features"
 	"app/mails"
@@ -80,7 +81,7 @@ func TestConciergeStaffSettingsPermissionsAndTenantIsolation(t *testing.T) {
 	u1 := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 	guestEmail := "stay.guest@example.test"
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2,
 		GuestName: "Aina Guest", GuestEmail: &guestEmail,
@@ -111,7 +112,7 @@ func seedCheckedInConciergeStay(t *testing.T, client *laraveltest.Client) (model
 		SSID: "Staff-Hidden-WiFi", Password: new("HiddenSecret"), IsActive: false,
 	})
 
-	stay, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2,
 		GuestName: "Daniel Tan",
@@ -119,14 +120,14 @@ func seedCheckedInConciergeStay(t *testing.T, client *laraveltest.Client) (model
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.PostNightCharge(ctx, &prop, &owner, stay.ID, new(prop.BusinessDate)); err != nil {
+	if _, err := ledger.PostNightCharge(ctx, &prop, &owner, stay.ID, new(prop.BusinessDate)); err != nil {
 		t.Fatal(err)
 	}
 	cash, _ := model.Query[models.PaymentMethodConfig]().WhereEq("property_id", prop.ID).WhereEq("type", "cash").First(ctx)
-	if _, err := actions.RecordPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	if _, err := ledger.RecordPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		PaymentMethodID: new(cash.ID), Amount: numeric.MustParse("50.00"), Purpose: models.PurposeSettlement,
 	}); err != nil {
 		t.Fatal(err)
@@ -160,7 +161,7 @@ func TestConciergeGuestStayPageShowsRealDataAndHidesSecretsAfterCheckout(t *test
 	client.Get(expiredURL).AssertForbidden().AssertInertia("Guest/Error")
 
 	// Signed link without staff session -> 200 with real data, no forbidden copy.
-	expectedStmt, _ := actions.BuildFolioStatement(ctx, &prop, &stay)
+	expectedStmt, _ := ledger.BuildFolioStatement(ctx, &prop, &stay)
 	res := client.Get(signedURL).AssertOK().AssertInertia("Guest/Concierge").
 		AssertProp("auth.user", nil).
 		AssertProp("concierge.isActiveStay", true).
@@ -187,7 +188,7 @@ func TestConciergeGuestStayPageShowsRealDataAndHidesSecretsAfterCheckout(t *test
 	client.ActingAs(&owner).Get(signedURL).AssertOK().AssertProp("auth.user", nil)
 
 	// Checkout hides door code and Wi-Fi while keeping ended summary & folio balance accessible.
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedOut); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedOut); err != nil {
 		t.Fatal(err)
 	}
 	checkedOutRes := client.Get(signedURL).AssertOK().AssertInertia("Guest/Concierge").
@@ -211,7 +212,7 @@ func TestConciergeCancelledStayErrorAndDoorCodeFailureCopyAndRateLimit(t *testin
 	u1 := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 1, GuestName: "Lim Mei",
 	})
@@ -238,7 +239,7 @@ func TestConciergeCancelledStayErrorAndDoorCodeFailureCopyAndRateLimit(t *testin
 		AssertSee("Your door code is not ready yet.")
 
 	// Cancelled stay -> 410 Gone.
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCancelled); err != nil {
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCancelled); err != nil {
 		t.Fatal(err)
 	}
 	client.Get(link).AssertStatus(410).AssertInertia("Guest/Error")

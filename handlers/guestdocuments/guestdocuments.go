@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -95,7 +95,7 @@ func Store(r *web.Request) *web.Response {
 	backData, backMime := readUpload(form.BackScan)
 
 	prop := guards.CurrentProperty(r)
-	_, err = actions.AddIdentityDocument(r, prop, models.CurrentUser(r), guestID, actions.IdentityDocumentInput{
+	_, err = ledger.AddIdentityDocument(r, prop, models.CurrentUser(r), guestID, ledger.IdentityDocumentInput{
 		DocType:            form.DocType,
 		Number:             form.Number,
 		IssuingCountryCode: form.IssuingCountryCode,
@@ -109,8 +109,8 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrIDDocTypeInvalid) || errors.Is(err, actions.ErrIDDocNumberInvalid) ||
-			errors.Is(err, actions.ErrIDDocScanType) || errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrIDDocTypeInvalid) || errors.Is(err, ledger.ErrIDDocNumberInvalid) ||
+			errors.Is(err, ledger.ErrIDDocScanType) || errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("number", err.Error())
 		}
 		return web.Fail(err)
@@ -129,7 +129,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.DeleteIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID); err != nil {
+	if err := ledger.DeleteIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

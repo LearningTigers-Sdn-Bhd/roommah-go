@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -47,7 +47,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 	}
 
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
-		unitType, err := lockUnitType(ctx, prop.ID, input.UnitTypeID)
+		unitType, err := LockUnitType(ctx, prop.ID, input.UnitTypeID)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -55,14 +55,14 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, inventory.ErrAdultsExceedUnitMax
 		}
 
-		plan, err := findActiveRatePlan(ctx, prop.ID, unitType.ID, input.RatePlanID)
+		plan, err := FindActiveRatePlan(ctx, prop.ID, unitType.ID, input.RatePlanID)
 		if err != nil {
 			return models.Stay{}, err
 		}
 		if err := validateBookingSource(ctx, prop.ID, input.BookingSourceID, input.ExternalReference); err != nil {
 			return models.Stay{}, err
 		}
-		if err := checkStayRestrictions(ctx, plan.ID, unitType.ID, input); err != nil {
+		if err := CheckStayRestrictions(ctx, plan.ID, unitType.ID, input); err != nil {
 			return models.Stay{}, err
 		}
 
@@ -75,12 +75,12 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return models.Stay{}, err
 		}
-		guest, err := findOrCreateGuest(ctx, prop.ID, input.GuestName, input.GuestEmail, input.GuestPhone, nil)
+		guest, err := FindOrCreateGuest(ctx, prop.ID, input.GuestName, input.GuestEmail, input.GuestPhone, nil)
 		if err != nil {
 			return models.Stay{}, err
 		}
 
-		return insertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
+		return InsertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
 	})
 	if err != nil {
 		return models.Stay{}, err
@@ -98,7 +98,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 	return stay, nil
 }
 
-func lockUnitType(ctx context.Context, propertyID, unitTypeID int64) (models.UnitType, error) {
+func LockUnitType(ctx context.Context, propertyID, unitTypeID int64) (models.UnitType, error) {
 	return db.SelectOne[models.UnitType](
 		ctx,
 		"select * from unit_types where id = ? and property_id = ? and archived_at is null for update",
@@ -106,7 +106,7 @@ func lockUnitType(ctx context.Context, propertyID, unitTypeID int64) (models.Uni
 	)
 }
 
-func findActiveRatePlan(ctx context.Context, propertyID, unitTypeID, ratePlanID int64) (models.RatePlan, error) {
+func FindActiveRatePlan(ctx context.Context, propertyID, unitTypeID, ratePlanID int64) (models.RatePlan, error) {
 	plan, err := model.Query[models.RatePlan]().
 		WhereEq("id", ratePlanID).
 		WhereEq("property_id", propertyID).
@@ -149,7 +149,7 @@ func validateBookingSource(ctx context.Context, propertyID int64, sourceID *int6
 	return nil
 }
 
-func checkStayRestrictions(ctx context.Context, planID, unitTypeID int64, input CreateStayInput) error {
+func CheckStayRestrictions(ctx context.Context, planID, unitTypeID int64, input CreateStayInput) error {
 	violations, err := inventory.CheckRestrictions(ctx, planID, unitTypeID, input.ArrivalDate, input.DepartureDate)
 	if err != nil || len(violations) == 0 {
 		return err
@@ -192,7 +192,7 @@ func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requeste
 	return freeUnits[0], nil
 }
 
-func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email, phone, nationality *string) (models.Guest, error) {
+func FindOrCreateGuest(ctx context.Context, propertyID int64, name string, email, phone, nationality *string) (models.Guest, error) {
 	if email != nil && strings.TrimSpace(*email) != "" {
 		normalized := strings.ToLower(strings.TrimSpace(*email))
 		existing, err := model.Query[models.Guest]().
@@ -206,7 +206,7 @@ func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email
 		email = &normalized
 	}
 
-	key := normalizeNameKey(name)
+	key := NormalizeNameKey(name)
 	guest := models.Guest{
 		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: core.TrimOptional(phone), NationalityCode: nationality,
 	}
@@ -216,7 +216,7 @@ func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email
 	return guest, nil
 }
 
-func insertStayAndNights(
+func InsertStayAndNights(
 	ctx context.Context,
 	prop *models.Property,
 	actor *models.User,
@@ -227,11 +227,11 @@ func insertStayAndNights(
 	quote inventory.StayQuote,
 	input CreateStayInput,
 ) (models.Stay, error) {
-	ref, err := nextStayReference(ctx, prop.ID, prop.Code)
+	ref, err := NextStayReference(ctx, prop.ID, prop.Code)
 	if err != nil {
 		return models.Stay{}, err
 	}
-	shortCode, err := generateShortCode(ctx, prop.ID)
+	shortCode, err := GenerateShortCode(ctx, prop.ID)
 	if err != nil {
 		return models.Stay{}, err
 	}
@@ -297,7 +297,7 @@ func writeStayChildren(
 	return nil
 }
 
-func nextStayReference(ctx context.Context, propertyID int64, code string) (string, error) {
+func NextStayReference(ctx context.Context, propertyID int64, code string) (string, error) {
 	next, err := core.NextPropertySequence(ctx, "stays", propertyID)
 	if err != nil {
 		return "", err
@@ -305,7 +305,7 @@ func nextStayReference(ctx context.Context, propertyID int64, code string) (stri
 	return fmt.Sprintf("%s-%05d", code, next), nil
 }
 
-func generateShortCode(ctx context.Context, propertyID int64) (string, error) {
+func GenerateShortCode(ctx context.Context, propertyID int64) (string, error) {
 	maxIdx := big.NewInt(int64(len(shortCodeAlphabet)))
 	for range 5 {
 		buf := make([]byte, 6)

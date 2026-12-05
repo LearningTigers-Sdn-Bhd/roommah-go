@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -136,7 +136,7 @@ func loadStayNightsAndTaxes(ctx context.Context, prop *models.Property, stay mod
 		return nil, nil, err
 	}
 
-	taxes, err := taxesForStay(ctx, prop, stay)
+	taxes, err := TaxesForStay(ctx, prop, stay)
 	return nights, taxes, err
 }
 

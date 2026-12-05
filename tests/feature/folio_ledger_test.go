@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -17,7 +17,7 @@ import (
 
 func assertBalance(t *testing.T, ctx context.Context, folioID int64, want string) {
 	t.Helper()
-	got, err := actions.FolioBalance(ctx, folioID)
+	got, err := ledger.FolioBalance(ctx, folioID)
 	if err != nil {
 		t.Fatal(err)
 	}

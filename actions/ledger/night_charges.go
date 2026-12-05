@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 				return NightChargeResult{}, err
 			}
 		}
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return NightChargeResult{}, err
 		}
@@ -81,7 +81,7 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 	})
 }
 
-func lockStay(ctx context.Context, propertyID, stayID int64) (models.Stay, error) {
+func LockStay(ctx context.Context, propertyID, stayID int64) (models.Stay, error) {
 	return db.SelectOne[models.Stay](
 		ctx,
 		"select * from stays where id = ? and property_id = ? for update",
@@ -143,7 +143,7 @@ func findPostedNight(ctx context.Context, propertyID, stayID, nightID int64) (Ni
 }
 
 func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, stay models.Stay, night models.StayNight) ([]models.FolioLine, error) {
-	taxes, err := taxesForStay(ctx, prop, stay)
+	taxes, err := TaxesForStay(ctx, prop, stay)
 	if err != nil {
 		return nil, err
 	}

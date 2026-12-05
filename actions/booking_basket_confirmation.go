@@ -10,6 +10,7 @@ import (
 
 	"app/actions/core"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -107,7 +108,7 @@ func settleBookingBasketPayment(ctx context.Context, prop *models.Property, gp *
 		if i > 0 {
 			key += fmt.Sprintf(":stay:%d", unit.Stay.ID)
 		}
-		payment, err := postCurlecStayPayment(ctx, prop, unit.Stay, unit.Deposit, gp.OrderID, ref, key)
+		payment, err := ledger.PostCurlecStayPayment(ctx, prop, unit.Stay, unit.Deposit, gp.OrderID, ref, key)
 		if err != nil {
 			return nil, err
 		}
@@ -123,18 +124,4 @@ func settleBookingBasketPayment(ctx context.Context, prop *models.Property, gp *
 	gp.StayID = &units[0].Stay.ID
 	gp.Status, gp.GatewayPaymentID, gp.GatewayPayload = models.GatewayPaymentPaid, core.TrimOptional(&ref), &raw
 	return payments, model.Save(ctx, gp)
-}
-
-func postCurlecStayPayment(ctx context.Context, prop *models.Property, stay models.Stay, amount numeric.Decimal, orderID, ref, key string) (PaymentResult, error) {
-	if result, ok, err := findRecordedPayment(ctx, prop.ID, stay.ID, key); err != nil || ok {
-		return result, err
-	}
-	folio, err := FindOrCreateFolio(ctx, prop, &stay)
-	if err != nil {
-		return PaymentResult{}, err
-	}
-	quote := PaymentQuoteResult{BillAmount: amount, TotalToCollect: amount}
-	return writePaymentLedger(ctx, prop, nil, folio, stay.ID, nil, models.PaymentOnline, "Online (Curlec)", quote, RecordPaymentInput{
-		Purpose: models.PurposeAdvance, Amount: amount, Reference: core.TrimOptional(&ref), IdempotencyKey: orderID,
-	}, prop.BusinessDate, key)
 }

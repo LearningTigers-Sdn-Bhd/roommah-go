@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -40,7 +40,7 @@ func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	canViewDocs := guards.HasPermission(r, models.PermGuestsViewDocuments)
 
-	items, err := actions.SearchGuests(r, prop.ID, r.URL.Query().Get("q"), canViewDocs)
+	items, err := ledger.SearchGuests(r, prop.ID, r.URL.Query().Get("q"), canViewDocs)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -87,9 +87,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	guest, err := actions.CreateGuest(r, prop, models.CurrentUser(r), toGuestInput(form))
+	guest, err := ledger.CreateGuest(r, prop, models.CurrentUser(r), toGuestInput(form))
 	if err != nil {
-		if errors.Is(err, actions.ErrGuestGenderInvalid) {
+		if errors.Is(err, ledger.ErrGuestGenderInvalid) {
 			return web.Invalid("gender", err.Error())
 		}
 		return web.Fail(err)
@@ -108,12 +108,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	guest, err := actions.UpdateGuest(r, prop, models.CurrentUser(r), guestID, toGuestInput(form))
+	guest, err := ledger.UpdateGuest(r, prop, models.CurrentUser(r), guestID, toGuestInput(form))
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestAnonymized) || errors.Is(err, actions.ErrGuestGenderInvalid) {
+		if errors.Is(err, ledger.ErrGuestAnonymized) || errors.Is(err, ledger.ErrGuestGenderInvalid) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)
@@ -122,8 +122,8 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect("/p/"+prop.Code+"/guests/"+formatID(guest.ID)).With("status", "Guest updated.")
 }
 
-func toGuestInput(form GuestForm) actions.GuestInput {
-	return actions.GuestInput{
+func toGuestInput(form GuestForm) ledger.GuestInput {
+	return ledger.GuestInput{
 		Name:            form.Name,
 		Email:           form.Email,
 		Phone:           form.Phone,

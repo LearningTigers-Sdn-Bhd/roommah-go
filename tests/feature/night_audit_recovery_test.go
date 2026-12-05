@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 	"app/tests"
 )
@@ -32,8 +32,8 @@ func TestNightAuditRefusesBusinessDateThatHasNotEnded(t *testing.T) {
 
 	// Forcing skips blockers, never the date.
 	for _, forced := range []bool{false, true} {
-		_, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, forced, "Late checkout")
-		if !errors.Is(err, actions.ErrBusinessDateNotOver) {
+		_, err := ledger.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, forced, "Late checkout")
+		if !errors.Is(err, ledger.ErrBusinessDateNotOver) {
 			t.Fatalf("forced=%v: expected ErrBusinessDateNotOver, got %v", forced, err)
 		}
 	}
@@ -60,14 +60,14 @@ func TestFailedNightAuditResumesInsteadOfStickingInAuditing(t *testing.T) {
 	}
 
 	// While it is still Running, a second run is refused.
-	if _, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); !errors.Is(err, actions.ErrAuditAlreadyRunning) {
+	if _, err := ledger.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); !errors.Is(err, ledger.ErrAuditAlreadyRunning) {
 		t.Fatalf("expected ErrAuditAlreadyRunning, got %v", err)
 	}
 
 	if _, err := db.Exec(ctx, "update night_audits set status = 'failed' where id = ?", audit.ID); err != nil {
 		t.Fatal(err)
 	}
-	res, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, "")
+	res, err := ledger.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, "")
 	if err != nil {
 		t.Fatalf("resume failed audit: %v", err)
 	}
@@ -83,20 +83,20 @@ func TestFolioThatTookMoneyCannotBeVoided(t *testing.T) {
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
-	pay, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	pay, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("50.00"), IdempotencyKey: "void-guard-pay",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.RefundPayment(ctx, &prop, &owner, stay.ID, pay.Payment.ID, actions.RefundPaymentInput{
+	if _, err := ledger.RefundPayment(ctx, &prop, &owner, stay.ID, pay.Payment.ID, ledger.RefundPaymentInput{
 		Amount: numeric.MustParse("50.00"), IdempotencyKey: "void-guard-refund",
 	}); err != nil {
 		t.Fatal(err)
 	}
 
 	// Balance is 0.00, but the folio holds a payment and its refund.
-	if _, err := actions.VoidFolio(ctx, &prop, &owner, stay.ID, "Duplicate booking"); !errors.Is(err, actions.ErrFolioHasPayments) {
+	if _, err := ledger.VoidFolio(ctx, &prop, &owner, stay.ID, "Duplicate booking"); !errors.Is(err, ledger.ErrFolioHasPayments) {
 		t.Fatalf("expected ErrFolioHasPayments, got %v", err)
 	}
 	client.AssertDatabaseMissing("folios", db.Values{"stay_id": stay.ID, "status": "voided"})

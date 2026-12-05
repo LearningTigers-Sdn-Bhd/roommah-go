@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -36,11 +36,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status); err != nil {
+	if _, err := ledger.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) {
+		if errors.Is(err, ledger.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

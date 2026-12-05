@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -49,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateBookingSource(r, prop, models.CurrentUser(r), actions.BookingSourceInput{
+	_, err = ledger.CreateBookingSource(r, prop, models.CurrentUser(r), ledger.BookingSourceInput{
 		Name: form.Name, Type: form.Type, IsActive: true,
 		BadgeIcon: form.BadgeIcon, BadgeLetters: form.BadgeLetters, BadgeColor: form.BadgeColor,
 	})
@@ -70,7 +70,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.UpdateBookingSource(r, prop, models.CurrentUser(r), id, actions.BookingSourceInput{
+	_, err = ledger.UpdateBookingSource(r, prop, models.CurrentUser(r), id, ledger.BookingSourceInput{
 		Name: form.Name, Type: form.Type, IsActive: form.IsActive,
 		BadgeIcon: form.BadgeIcon, BadgeLetters: form.BadgeLetters, BadgeColor: form.BadgeColor,
 	})
@@ -87,7 +87,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.DeleteBookingSource(r, prop, models.CurrentUser(r), id); err != nil {
+	if err := ledger.DeleteBookingSource(r, prop, models.CurrentUser(r), id); err != nil {
 		return sourceError(err)
 	}
 
@@ -99,10 +99,10 @@ func sourceError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrBookingSourceNameTaken),
-		errors.Is(err, actions.ErrBookingSourceTypeInvalid),
-		errors.Is(err, actions.ErrBookingSourceSystemLock),
-		errors.Is(err, actions.ErrBookingSourceInUse):
+	case errors.Is(err, ledger.ErrBookingSourceNameTaken),
+		errors.Is(err, ledger.ErrBookingSourceTypeInvalid),
+		errors.Is(err, ledger.ErrBookingSourceSystemLock),
+		errors.Is(err, ledger.ErrBookingSourceInUse):
 		return web.Invalid("name", err.Error())
 	default:
 		return web.Fail(err)

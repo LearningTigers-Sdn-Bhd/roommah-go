@@ -11,6 +11,7 @@ import (
 
 	"app/actions/access"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -26,7 +27,7 @@ type cancellationPlan struct {
 	BookingCancellation
 	gateway     models.GatewayPayment
 	lines       []cancellationLine
-	allocations []refundAllocation
+	allocations []ledger.RefundAllocation
 }
 
 type BookingUnitSummary struct {
@@ -63,7 +64,7 @@ func loadConfirmedBookingUnits(ctx context.Context, hold models.BookingHold, loc
 		}
 		var stay models.Stay
 		if lock {
-			stay, err = lockStay(ctx, hold.PropertyID, *line.StayID)
+			stay, err = ledger.LockStay(ctx, hold.PropertyID, *line.StayID)
 		} else {
 			stay, err = model.Query[models.Stay]().WhereEq("property_id", hold.PropertyID).WhereEq("id", *line.StayID).First(ctx)
 		}
@@ -121,7 +122,7 @@ func planBookingCancellation(ctx context.Context, prop *models.Property, hold mo
 		plan.Fee = plan.Fee.Add(line.Fee)
 		plan.Refund = plan.Refund.Add(line.Refund)
 		if line.Refund.Sign() > 0 {
-			plan.allocations = append(plan.allocations, refundAllocation{PaymentID: line.paymentID, Amount: line.Refund})
+			plan.allocations = append(plan.allocations, ledger.RefundAllocation{PaymentID: line.paymentID, Amount: line.Refund})
 		}
 	}
 	if len(plan.lines) == 0 {
@@ -143,7 +144,7 @@ func planCancellationLine(ctx context.Context, prop *models.Property, hold model
 			return line, err
 		}
 		line.paymentID = pay.ID
-		available, err = remainingRefundableAmountTx(ctx, pay)
+		available, err = ledger.RemainingRefundableAmountTx(ctx, pay)
 		if err != nil {
 			return line, err
 		}
@@ -171,7 +172,7 @@ func priceCancellationLine(ctx context.Context, prop *models.Property, hold mode
 	if err != nil || fee.Sign() == 0 {
 		return err
 	}
-	taxes, err := taxesForStay(ctx, prop, unit.Stay)
+	taxes, err := ledger.TaxesForStay(ctx, prop, unit.Stay)
 	if err != nil {
 		return err
 	}

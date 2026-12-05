@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -30,7 +30,7 @@ func (f *TermsForm) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	active, err := actions.ActiveRegistrationTerms(r, prop)
+	active, err := ledger.ActiveRegistrationTerms(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -55,8 +55,8 @@ func Update(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	items := strings.Split(strings.ReplaceAll(form.ChecklistLines, "\r\n", "\n"), "\n")
 
-	if _, err := actions.SaveRegistrationTerms(r, prop, models.CurrentUser(r), form.Title, form.Body, items); err != nil {
-		if errors.Is(err, actions.ErrTermsEmpty) {
+	if _, err := ledger.SaveRegistrationTerms(r, prop, models.CurrentUser(r), form.Title, form.Body, items); err != nil {
+		if errors.Is(err, ledger.ErrTermsEmpty) {
 			return web.Invalid("checklist_lines", err.Error())
 		}
 		return web.Fail(err)

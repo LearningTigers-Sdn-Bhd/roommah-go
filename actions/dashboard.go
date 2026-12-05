@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -83,7 +84,7 @@ type DashboardData struct {
 
 func BuildDashboard(ctx context.Context, prop *models.Property, canViewCleaning bool) (DashboardData, error) {
 	biz := prop.BusinessDate
-	readiness, err := BuildAuditReadiness(ctx, prop)
+	readiness, err := ledger.BuildAuditReadiness(ctx, prop)
 	if err != nil {
 		return DashboardData{}, err
 	}
@@ -133,7 +134,7 @@ func BuildDashboard(ctx context.Context, prop *models.Property, canViewCleaning 
 	}, nil
 }
 
-func buildDashboardAlert(ctx context.Context, prop *models.Property, readiness AuditReadinessReport) *DashboardAlert {
+func buildDashboardAlert(ctx context.Context, prop *models.Property, readiness ledger.AuditReadinessReport) *DashboardAlert {
 	auditURL := "/p/" + prop.Code + "/night-audit"
 	if readiness.Status == "auditing_failed" {
 		return &DashboardAlert{

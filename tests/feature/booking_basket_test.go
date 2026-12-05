@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 )
@@ -73,7 +74,7 @@ func TestBookingBasketLatePaymentRefundsTheWholeBasket(t *testing.T) {
 	client.PostJSON(holdURL+"/payment", map[string]string{"quote_version": quote.Digest}).AssertOK()
 	client.Travel(21 * time.Minute)
 	arrival, _ := date.Parse("2026-10-20")
-	otherStay, err := actions.CreateStay(client.Context(), &fx.prop, &fx.owner, actions.CreateStayInput{
+	otherStay, err := ledger.CreateStay(client.Context(), &fx.prop, &fx.owner, ledger.CreateStayInput{
 		UnitTypeID: fx.kind.ID, RatePlanID: fx.plan.ID, ArrivalDate: arrival, DepartureDate: arrival.AddDays(2),
 		Adults: 2, GuestName: "Existing guest",
 	})

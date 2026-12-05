@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -45,7 +46,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrVoidReasonRequired) || errors.Is(err, actions.ErrCardAlreadyVoid) {
+		if errors.Is(err, ledger.ErrVoidReasonRequired) || errors.Is(err, actions.ErrCardAlreadyVoid) {
 			return web.Invalid("reason", err.Error())
 		}
 		return web.Fail(err)

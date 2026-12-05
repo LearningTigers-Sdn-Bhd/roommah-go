@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -35,7 +36,7 @@ func SubmitBookingRefund(ctx context.Context, propertyID, refundID int64) error 
 	if err != nil {
 		return err
 	}
-	_, err = submitOnlineRefund(ctx, &prop, nil, refund, gateway, folio)
+	_, err = ledger.SubmitOnlineRefund(ctx, &prop, nil, refund, gateway, folio)
 	return err
 }
 

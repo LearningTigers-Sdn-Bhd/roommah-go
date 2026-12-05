@@ -4,13 +4,13 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 )
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	logs, err := actions.ListPropertyMailLogs(r, prop)
+	logs, err := ledger.ListPropertyMailLogs(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}

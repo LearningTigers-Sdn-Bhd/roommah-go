@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -19,11 +19,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.AnonymizeGuest(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := ledger.AnonymizeGuest(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestInHouse) || errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrGuestInHouse) || errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("guest", err.Error())
 		}
 		return web.Fail(err)

@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/storage"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/events"
 	"app/models"
 )
@@ -61,7 +62,7 @@ func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay mo
 		return models.RegistrationCard{}, err
 	}
 
-	activeTerms, err := ActiveRegistrationTerms(ctx, prop)
+	activeTerms, err := ledger.ActiveRegistrationTerms(ctx, prop)
 	if err != nil {
 		return models.RegistrationCard{}, err
 	}
@@ -99,7 +100,7 @@ func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay mode
 		}
 		if name := strings.TrimSpace(input.Name); name != "" {
 			guest.Name = name
-			key := normalizeNameKey(name)
+			key := ledger.NormalizeNameKey(name)
 			guest.NameKey = &key
 		}
 		if email := core.TrimOptional(input.Email); email != nil {
@@ -107,11 +108,11 @@ func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay mode
 			guest.Email = &lower
 		}
 		guest.Phone = core.TrimOptional(input.Phone)
-		guest.NationalityCode = normalizeCountryOpt(input.NationalityCode)
+		guest.NationalityCode = ledger.NormalizeCountryOpt(input.NationalityCode)
 		guest.DateOfBirth = input.DateOfBirth
 		guest.AddressLine1 = core.TrimOptional(input.AddressLine1)
 		guest.City = core.TrimOptional(input.City)
-		guest.CountryCode = normalizeCountryOpt(input.CountryCode)
+		guest.CountryCode = ledger.NormalizeCountryOpt(input.CountryCode)
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.RegistrationCard{}, err
 		}
@@ -131,7 +132,7 @@ func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay mode
 	})
 }
 
-func UploadGuestPreCheckInDocument(ctx context.Context, prop *models.Property, stay models.Stay, input IdentityDocumentInput) (models.GuestIdentityDocument, error) {
+func UploadGuestPreCheckInDocument(ctx context.Context, prop *models.Property, stay models.Stay, input ledger.IdentityDocumentInput) (models.GuestIdentityDocument, error) {
 	card, err := PrepareRegistrationCard(ctx, prop, stay)
 	if err != nil {
 		return models.GuestIdentityDocument{}, err
@@ -141,7 +142,7 @@ func UploadGuestPreCheckInDocument(ctx context.Context, prop *models.Property, s
 	}
 
 	// Reuse Phase 2 encrypted identity document upload verbatim (validation, encryption, private storage, no number logged).
-	doc, err := AddIdentityDocument(ctx, prop, nil, stay.GuestID, input)
+	doc, err := ledger.AddIdentityDocument(ctx, prop, nil, stay.GuestID, input)
 	if err != nil {
 		return models.GuestIdentityDocument{}, err
 	}
@@ -158,7 +159,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 		return models.RegistrationCard{}, ErrSignerNameRequired
 	}
 
-	activeTerms, err := ActiveRegistrationTerms(ctx, prop)
+	activeTerms, err := ledger.ActiveRegistrationTerms(ctx, prop)
 	if err != nil {
 		return models.RegistrationCard{}, err
 	}
@@ -221,7 +222,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 func VoidRegistrationCard(ctx context.Context, prop *models.Property, actor *models.User, stayID, cardID int64, reason string) (models.RegistrationCard, error) {
 	cleanReason := strings.TrimSpace(reason)
 	if cleanReason == "" {
-		return models.RegistrationCard{}, ErrVoidReasonRequired
+		return models.RegistrationCard{}, ledger.ErrVoidReasonRequired
 	}
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
 		card, err := db.SelectOne[models.RegistrationCard](
@@ -287,7 +288,7 @@ func buildFrozenCardSnapshot(
 	prop *models.Property,
 	stay models.Stay,
 	card models.RegistrationCard,
-	terms ActiveTermsView,
+	terms ledger.ActiveTermsView,
 	tickedLabels []string,
 	signerName string,
 ) (models.RegistrationCardSnapshot, error) {

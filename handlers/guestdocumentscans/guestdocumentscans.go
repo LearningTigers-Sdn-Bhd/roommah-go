@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -24,9 +24,9 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	data, mime, err := actions.ReadIdentityDocumentScan(r, prop, models.CurrentUser(r), guestID, docID, r.PathValue("side"))
+	data, mime, err := ledger.ReadIdentityDocumentScan(r, prop, models.CurrentUser(r), guestID, docID, r.PathValue("side"))
 	if err != nil {
-		if db.IsNotFound(err) || errors.Is(err, actions.ErrIDDocScanMissing) {
+		if db.IsNotFound(err) || errors.Is(err, ledger.ErrIDDocScanMissing) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)

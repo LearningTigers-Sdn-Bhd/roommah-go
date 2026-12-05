@@ -14,8 +14,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -190,7 +190,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	summary, err := actions.BuildStaySummary(r, prop, stayID)
+	summary, err := ledger.BuildStaySummary(r, prop, stayID)
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)
 	}
@@ -252,7 +252,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	stay, err := actions.CreateStay(r, prop, models.CurrentUser(r), actions.CreateStayInput{
+	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
 		UnitTypeID:                form.UnitTypeID,
 		UnitID:                    form.UnitID,
 		RatePlanID:                form.RatePlanID,

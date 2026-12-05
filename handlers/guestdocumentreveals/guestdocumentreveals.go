@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -22,7 +22,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	number, err := actions.RevealIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID)
+	number, err := ledger.RevealIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/queuetest"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -24,18 +24,18 @@ func TestNightAuditReadinessBlockersAndAuditingPostingRefusals(t *testing.T) {
 	prop, owner, stay := seedStayForFolioTests(t, client)
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
 
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.FindOrCreateFolio(ctx, &prop, &stay); err != nil {
+	if _, err := ledger.FindOrCreateFolio(ctx, &prop, &stay); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.CloseFolio(ctx, &prop, &owner, stay.ID); err != nil {
+	if _, err := ledger.CloseFolio(ctx, &prop, &owner, stay.ID); err != nil {
 		t.Fatal(err)
 	}
 
 	// Open blocker refuses a normal run.
-	readiness, err := actions.BuildAuditReadiness(ctx, &prop)
+	readiness, err := ledger.BuildAuditReadiness(ctx, &prop)
 	if err != nil || readiness.BlockerCount != 1 {
 		t.Fatalf("expected 1 readiness blocker, got count=%d err=%v", readiness.BlockerCount, err)
 	}
@@ -48,20 +48,20 @@ func TestNightAuditReadinessBlockersAndAuditingPostingRefusals(t *testing.T) {
 	if err := model.Create(ctx, &bd); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.PostManualCharge(ctx, &prop, &owner, stay.ID, actions.ManualChargeInput{
+	if _, err := ledger.PostManualCharge(ctx, &prop, &owner, stay.ID, ledger.ManualChargeInput{
 		Description: "Blocked", Quantity: 1, UnitAmount: numeric.MustParse("10.00"), IdempotencyKey: "audit-block-1",
-	}); !errors.Is(err, actions.ErrBusinessDateAuditing) {
+	}); !errors.Is(err, ledger.ErrBusinessDateAuditing) {
 		t.Fatalf("expected ErrBusinessDateAuditing on manual charge, got %v", err)
 	}
-	if _, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	if _, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("10.00"), IdempotencyKey: "audit-pay-1",
-	}); !errors.Is(err, actions.ErrBusinessDateAuditing) {
+	}); !errors.Is(err, ledger.ErrBusinessDateAuditing) {
 		t.Fatalf("expected ErrBusinessDateAuditing on payment, got %v", err)
 	}
-	if _, err := actions.VoidFolio(ctx, &prop, &owner, stay.ID, "Blocked during audit"); !errors.Is(err, actions.ErrBusinessDateAuditing) {
+	if _, err := ledger.VoidFolio(ctx, &prop, &owner, stay.ID, "Blocked during audit"); !errors.Is(err, ledger.ErrBusinessDateAuditing) {
 		t.Fatalf("expected ErrBusinessDateAuditing on void folio, got %v", err)
 	}
-	if _, err := actions.PostNightCharge(ctx, &prop, &owner, stay.ID, nil); !errors.Is(err, actions.ErrBusinessDateAuditing) {
+	if _, err := ledger.PostNightCharge(ctx, &prop, &owner, stay.ID, nil); !errors.Is(err, ledger.ErrBusinessDateAuditing) {
 		t.Fatalf("expected ErrBusinessDateAuditing on user night charge, got %v", err)
 	}
 }
@@ -84,7 +84,7 @@ func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testi
 
 	// stay1: confirmed missed arrival on businessDate -> marked no_show.
 	// stay2: checked in with departure == businessDate -> extended 1 night and charged RM 200.00.
-	stay2, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay2, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit2.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate.AddDays(-1), DepartureDate: prop.BusinessDate,
 		Adults: 2, GuestName: "Overdue Guest",
@@ -92,13 +92,13 @@ func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testi
 	if err != nil {
 		t.Fatalf("create stay2: %v", err)
 	}
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay2.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay2.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
 
 	auditDate := prop.BusinessDate
 	syncsBefore := len(queued.Pushed[jobs.SyncStayPasscodes]())
-	res, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, "")
+	res, err := ledger.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, "")
 	if err != nil {
 		t.Fatalf("run night audit: %v", err)
 	}
@@ -143,7 +143,7 @@ func assertDailyStatisticsSnapshot(t *testing.T, client *laraveltest.Client, pro
 	client.AssertDatabaseHas("daily_revenue", db.Values{
 		"property_id": prop.ID, "business_date": auditDate.String(), "code_key": "ROOM", "amount": "200.00", "line_count": 1,
 	})
-	if _, err := actions.SnapshotDailyStatistics(ctx, prop.ID, auditDate); err != nil {
+	if _, err := ledger.SnapshotDailyStatistics(ctx, prop.ID, auditDate); err != nil {
 		t.Fatalf("rerun statistics snapshot: %v", err)
 	}
 	client.AssertDatabaseCount("daily_statistics", 1)

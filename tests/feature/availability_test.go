@@ -5,8 +5,8 @@ import (
 
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -33,7 +33,7 @@ func TestAvailabilityServiceExcludesBookedBlockedAndArchivedUnits(t *testing.T) 
 	d3 := d1.AddDays(2)
 
 	// Book u1 for nights d1..d2, block u2 for night d1 only.
-	_, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	_, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: &u1.ID, RatePlanID: plan.ID,
 		ArrivalDate: d1, DepartureDate: d3, Adults: 2, GuestName: "Guest 1",
 	})

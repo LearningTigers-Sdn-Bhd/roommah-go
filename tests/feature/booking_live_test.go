@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -36,7 +37,7 @@ func TestBookingCurlecLiveDepositAndSignedBrowserReturn(t *testing.T) {
 	hold, quote := buildHeldBooking(t, client, fx)
 	response := client.PostJSON(hold+"/payment", map[string]string{"quote_version": quote.Digest}).AssertOK().
 		AssertJSONPath("mode", "live").AssertJSONPath("key_id", "curlec_live_id").AssertJSONPath("amount_sen", 5000)
-	var order actions.CurlecOrderResult
+	var order ledger.CurlecOrderResult
 	if err := json.Unmarshal([]byte(response.Body), &order); err != nil {
 		t.Fatal(err)
 	}

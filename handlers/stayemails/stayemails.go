@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -37,12 +37,12 @@ func Store(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 
-	_, err = actions.QueueGuestEmail(r, prop, models.CurrentUser(r), stayID, form.Kind, actions.GuestEmailOptions{})
+	_, err = ledger.QueueGuestEmail(r, prop, models.CurrentUser(r), stayID, form.Kind, ledger.GuestEmailOptions{})
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestHasNoEmail) || errors.Is(err, actions.ErrGuestEmailInvalid) {
+		if errors.Is(err, ledger.ErrGuestHasNoEmail) || errors.Is(err, ledger.ErrGuestEmailInvalid) {
 			return web.Invalid("kind", err.Error())
 		}
 		return web.Fail(err)

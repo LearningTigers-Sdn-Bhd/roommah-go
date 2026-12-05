@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -23,7 +23,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	isInertia := r.Request.Header.Get("X-Inertia") != ""
-	order, err := actions.CreateCurlecTestOrder(r, prop, models.CurrentUser(r), stayID)
+	order, err := ledger.CreateCurlecTestOrder(r, prop, models.CurrentUser(r), stayID)
 	if err != nil {
 		return mapOrderError(err, isInertia)
 	}
@@ -39,11 +39,11 @@ func mapOrderError(err error, isInertia bool) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrCurlecNotConfigured),
-		errors.Is(err, actions.ErrCurlecNothingDue),
-		errors.Is(err, actions.ErrStayNotPostable),
-		errors.Is(err, actions.ErrBusinessDateClosed),
-		errors.Is(err, actions.ErrBusinessDateAuditing):
+	case errors.Is(err, ledger.ErrCurlecNotConfigured),
+		errors.Is(err, ledger.ErrCurlecNothingDue),
+		errors.Is(err, ledger.ErrStayNotPostable),
+		errors.Is(err, ledger.ErrBusinessDateClosed),
+		errors.Is(err, ledger.ErrBusinessDateAuditing):
 		if isInertia {
 			return web.Invalid("curlec", err.Error())
 		}

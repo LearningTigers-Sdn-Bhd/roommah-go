@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -46,7 +46,7 @@ func Update(r *web.Request) *web.Response {
 		models.RemarkPackage:      form.Package,
 		models.RemarkPayment:      form.Payment,
 	}
-	if _, err := actions.SaveStayRemarks(r, prop, models.CurrentUser(r), stayID, remarks); err != nil {
+	if _, err := ledger.SaveStayRemarks(r, prop, models.CurrentUser(r), stayID, remarks); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

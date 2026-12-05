@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -91,7 +91,7 @@ func executeRefundTx(
 	}
 
 	lineKey := "refund:" + strings.TrimSpace(input.IdempotencyKey)
-	if replayed, ok, err := findRecordedPayment(ctx, prop.ID, stayID, lineKey); err != nil || ok {
+	if replayed, ok, err := FindRecordedPayment(ctx, prop.ID, stayID, lineKey); err != nil || ok {
 		return replayed, err
 	}
 
@@ -114,7 +114,7 @@ func executeRefundTx(
 			return PaymentResult{}, err
 		}
 	}
-	remaining, err := remainingRefundableAmountTx(ctx, orig)
+	remaining, err := RemainingRefundableAmountTx(ctx, orig)
 	if err != nil {
 		return PaymentResult{}, err
 	}

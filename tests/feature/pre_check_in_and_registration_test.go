@@ -20,6 +20,7 @@ import (
 
 	"app/actions"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -33,7 +34,7 @@ func guestTestStay(t *testing.T, client *laraveltest.Client, prop models.Propert
 	unit := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 	email := "guest.portal@example.test"
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate.AddDays(1), DepartureDate: prop.BusinessDate.AddDays(3),
 		Adults: 2, GuestName: "Siti Aminah", GuestEmail: &email,
@@ -86,9 +87,9 @@ func TestGuestPreCheckInInactiveStayErrors(t *testing.T) {
 	cancelledStay := guestTestStay(t, client, prop, owner)
 	checkedOutStay := guestTestStay(t, client, prop, owner)
 
-	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, cancelledStay.ID, models.StayCancelled)
-	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedIn)
-	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedOut)
+	_, _ = ledger.TransitionStayStatus(client.Context(), &prop, &owner, cancelledStay.ID, models.StayCancelled)
+	_, _ = ledger.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedIn)
+	_, _ = ledger.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedOut)
 
 	cancelLink, _ := core.BuildGuestPreCheckInURL(client.Context(), &prop, cancelledStay.ID)
 	outLink, _ := core.BuildGuestPreCheckInURL(client.Context(), &prop, checkedOutStay.ID)
@@ -170,7 +171,7 @@ func TestGuestRegistrationCardSigningFreezesSnapshotAndNotifiesStaff(t *testing.
 	client.Get(cardURL).AssertOK().AssertInertia("Guest/RegistrationCard").
 		AssertProp("card.isSigned", false)
 
-	terms, err := actions.ActiveRegistrationTerms(client.Context(), &prop)
+	terms, err := ledger.ActiveRegistrationTerms(client.Context(), &prop)
 	if err != nil || len(terms.Items) == 0 {
 		t.Fatalf("expected default active registration terms, got %+v (err=%v)", terms, err)
 	}
@@ -246,7 +247,7 @@ func TestRegistrationCardStaffWorkflowPermissionsAndCrossProperty(t *testing.T) 
 
 	// View card, sign via action, then void card with reason; update house rules terms.
 	client.ActingAs(&ownerA).Get(fmt.Sprintf("/p/%s/stays/%d/registration-card", propA.Code, stayA.ID)).AssertOK()
-	terms, _ := actions.ActiveRegistrationTerms(client.Context(), &propA)
+	terms, _ := ledger.ActiveRegistrationTerms(client.Context(), &propA)
 	ids := make([]int64, len(terms.Items))
 	for i, it := range terms.Items {
 		ids[i] = it.ID
@@ -274,7 +275,7 @@ func TestRegistrationCardStaffWorkflowPermissionsAndCrossProperty(t *testing.T) 
 		"body":            {"No smoking and quiet hours after 10 PM."},
 		"checklist_lines": {"I agree to house rules\nI confirm my details"},
 	}).AssertRedirect("/p/" + propA.Code + "/settings/registration-card")
-	updatedTerms, _ := actions.ActiveRegistrationTerms(client.Context(), &propA)
+	updatedTerms, _ := ledger.ActiveRegistrationTerms(client.Context(), &propA)
 	if updatedTerms.Terms.Version != 2 || len(updatedTerms.Items) != 2 {
 		t.Fatalf("expected version 2 with 2 items, got v%d items=%d", updatedTerms.Terms.Version, len(updatedTerms.Items))
 	}

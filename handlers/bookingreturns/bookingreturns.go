@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 	"app/services"
 )
@@ -48,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 	if gp.Mode == string(models.GatewayLive) {
 		secret = svc.CurlecLiveKeySecret
 	}
-	if form.PaymentID == "" || !actions.VerifyCurlecSignature([]byte(gp.OrderID+"|"+form.PaymentID), form.Signature, secret) {
+	if form.PaymentID == "" || !ledger.VerifyCurlecSignature([]byte(gp.OrderID+"|"+form.PaymentID), form.Signature, secret) {
 		return web.Abort(http.StatusBadRequest)
 	}
 	link, err := urls.TemporarySignedRoute(r, "booking.payment.return", 24*time.Hour, "code", prop.Code, "hold", hold.ID)

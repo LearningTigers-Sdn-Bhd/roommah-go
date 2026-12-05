@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -35,11 +35,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.AddGuestNote(r, prop, models.CurrentUser(r), id, form.Body); err != nil {
+	if _, err := ledger.AddGuestNote(r, prop, models.CurrentUser(r), id, form.Body); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("body", err.Error())
 		}
 		return web.Fail(err)

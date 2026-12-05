@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -27,11 +27,11 @@ func toggleVIP(r *web.Request, vip bool) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.SetGuestVIP(r, prop, models.CurrentUser(r), id, vip); err != nil {
+	if _, err := ledger.SetGuestVIP(r, prop, models.CurrentUser(r), id, vip); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("guest", err.Error())
 		}
 		return web.Fail(err)

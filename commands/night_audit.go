@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/ledger"
 )
 
 type NightAudit struct{}
@@ -17,7 +17,7 @@ func (*NightAudit) Description() string {
 }
 
 func (*NightAudit) Run(ctx context.Context, c *console.Console) error {
-	count, err := actions.RunScheduledNightAudits(ctx)
+	count, err := ledger.RunScheduledNightAudits(ctx)
 	if err != nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -13,13 +13,13 @@ import (
 	"app/models"
 )
 
-type refundAllocation struct {
+type RefundAllocation struct {
 	PaymentID int64
 	Amount    numeric.Decimal
 }
 
 func settleRefundAllocations(ctx context.Context, prop *models.Property, refund models.GatewayRefund, gatewayRef string) error {
-	parts, err := db.Select[refundAllocation](ctx, `
+	parts, err := db.Select[RefundAllocation](ctx, `
 		select payment_id, amount from gateway_refund_allocations where refund_id = ? and property_id = ?
 		order by payment_id
 	`, refund.ID, prop.ID)
@@ -48,7 +48,7 @@ func settleRefundAllocations(ctx context.Context, prop *models.Property, refund 
 	return nil
 }
 
-func postCurlecRefundAllocation(ctx context.Context, prop *models.Property, actor *models.User, part refundAllocation, ref, reason *string, key string) error {
+func postCurlecRefundAllocation(ctx context.Context, prop *models.Property, actor *models.User, part RefundAllocation, ref, reason *string, key string) error {
 	orig, err := db.SelectOne[models.Payment](ctx, "select * from payments where property_id = ? and id = ? for update", prop.ID, part.PaymentID)
 	if err != nil {
 		return err
@@ -57,7 +57,7 @@ func postCurlecRefundAllocation(ctx context.Context, prop *models.Property, acto
 	if err != nil {
 		return err
 	}
-	if _, ok, err := findRecordedPayment(ctx, prop.ID, folio.StayID, key); err != nil || ok {
+	if _, ok, err := FindRecordedPayment(ctx, prop.ID, folio.StayID, key); err != nil || ok {
 		return err
 	}
 	_, err = writeRefundLedger(ctx, prop, actor, folio, orig, nil, models.PaymentOnline, nil, RefundPaymentInput{

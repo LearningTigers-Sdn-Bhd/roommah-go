@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -232,7 +233,7 @@ func createPIIStayForUnit(
 	if _, err := db.Exec(client.Context(), "update rate_plans set nightly_rate = 200.00 where id = ?", plan.ID); err != nil {
 		t.Fatal(err)
 	}
-	stay, err := actions.CreateStay(client.Context(), &prop, &actor, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &actor, ledger.CreateStayInput{
 		UnitTypeID: unit.UnitTypeID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2,
 		GuestName: guestName, GuestEmail: &email, GuestPhone: &phone,
@@ -240,7 +241,7 @@ func createPIIStayForUnit(
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.AddIdentityDocument(client.Context(), &prop, &actor, stay.GuestID, actions.IdentityDocumentInput{
+	if _, err := ledger.AddIdentityDocument(client.Context(), &prop, &actor, stay.GuestID, ledger.IdentityDocumentInput{
 		DocType: models.DocPassport, Number: passport,
 	}); err != nil {
 		t.Fatal(err)

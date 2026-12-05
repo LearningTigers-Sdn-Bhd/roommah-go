@@ -18,6 +18,7 @@ import (
 
 	"app/actions"
 	"app/actions/doorlocks"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/features"
 	"app/jobs"
@@ -143,7 +144,7 @@ func TestTTLockTokenEncryptionValidityWindowEmailAndRevealAuditLog(t *testing.T)
 	// Set property check-in 15:00, check-out 11:30 in Asia/Kuala_Lumpur (+08:00).
 	_, _ = db.Exec(ctx, "update property_settings set time_zone = 'Asia/Kuala_Lumpur', check_in_time = '15:00', check_out_time = '11:30' where property_id = ?", prop.ID)
 	email := "guest.pin@example.test"
-	stay, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate.AddDays(1), DepartureDate: prop.BusinessDate.AddDays(3),
 		Adults: 2, GuestName: "Farah", GuestEmail: &email,
@@ -153,7 +154,7 @@ func TestTTLockTokenEncryptionValidityWindowEmailAndRevealAuditLog(t *testing.T)
 	}
 
 	// Check-in runs sync (sync queue in tests), issues timed passcode, and includes it in check-in email!
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
 	pc, err := model.Query[models.DoorPasscode]().WhereEq("stay_id", stay.ID).First(ctx)
@@ -202,7 +203,7 @@ func TestTTLockUnitMoveCheckoutCancelAndFailureRetry(t *testing.T) {
 
 	prop, owner, ut, u1, u2, plan, l1, l2 := seedTTLockFixture(t, client, true, models.PasscodeModeCustom, models.PasscodeTimingCheckIn)
 	ctx := client.Context()
-	stay, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(3),
 		Adults: 2, GuestName: "Daniel",
@@ -212,7 +213,7 @@ func TestTTLockUnitMoveCheckoutCancelAndFailureRetry(t *testing.T) {
 	}
 
 	// 1. First TTLock call fails -> stay STILL checks in, passcode is Failed, staff notified, guest sees specific message.
-	checkedIn, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn)
+	checkedIn, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn)
 	if err != nil || checkedIn.Status != models.StayCheckedIn {
 		t.Fatalf("check-in must succeed even when TTLock fails: stay=%+v err=%v", checkedIn, err)
 	}
@@ -241,7 +242,7 @@ func TestTTLockUnitMoveCheckoutCancelAndFailureRetry(t *testing.T) {
 	client.AssertDatabaseHas("door_passcodes", db.Values{"stay_id": stay.ID, "door_lock_id": l2.ID, "status": "active"})
 
 	// 4. Checkout deletes/revokes lock 2 code!
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedOut); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedOut); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseHas("door_passcodes", db.Values{"stay_id": stay.ID, "door_lock_id": l2.ID, "status": "revoked"})
@@ -261,7 +262,7 @@ func TestTTLockPreArrivalTimingAndQueuedSync(t *testing.T) {
 
 	prop, owner, ut, u1, _, plan, _, _ := seedTTLockFixture(t, client, true, models.PasscodeModeGenerated, models.PasscodeTimingPreArrival)
 	ctx := client.Context()
-	stay, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate.AddDays(1), DepartureDate: prop.BusinessDate.AddDays(3),
 		Adults: 2, GuestName: "PreArrival Guest",
@@ -277,7 +278,7 @@ func TestTTLockPreArrivalTimingAndQueuedSync(t *testing.T) {
 	client.AssertDatabaseHas("door_passcodes", db.Values{"stay_id": stay.ID, "status": "active"})
 
 	// Cancelling the stay queues SyncStayPasscodes and revokes the pre-arrival passcode.
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCancelled); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCancelled); err != nil {
 		t.Fatal(err)
 	}
 	queued.AssertPushed(func(j queuetest.Job[jobs.SyncStayPasscodes]) bool { return j.Job.StayID == stay.ID })

@@ -13,6 +13,7 @@ import (
 
 	"app/actions/core"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/events"
 	"app/models"
 )
@@ -105,7 +106,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 	var oldTypeID int64
 	var oldArr, oldDep date.Date
 	updated, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := ledger.LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -169,14 +170,14 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 
 func lockTimelineUnitTypes(ctx context.Context, propertyID, typeA, typeB int64) error {
 	if typeA == typeB {
-		_, err := lockUnitType(ctx, propertyID, typeA)
+		_, err := ledger.LockUnitType(ctx, propertyID, typeA)
 		return err
 	}
 	first, second := min(typeA, typeB), max(typeA, typeB)
-	if _, err := lockUnitType(ctx, propertyID, first); err != nil {
+	if _, err := ledger.LockUnitType(ctx, propertyID, first); err != nil {
 		return err
 	}
-	_, err := lockUnitType(ctx, propertyID, second)
+	_, err := ledger.LockUnitType(ctx, propertyID, second)
 	return err
 }
 
@@ -193,7 +194,7 @@ func evaluateTimelinePlan(ctx context.Context, prop *models.Property, stay model
 		return timelinePlan{}, inventory.ErrAdultsExceedUnitMax
 	}
 
-	plan, err := findActiveRatePlan(ctx, prop.ID, targetType.ID, stay.RatePlanID)
+	plan, err := ledger.FindActiveRatePlan(ctx, prop.ID, targetType.ID, stay.RatePlanID)
 	if err != nil {
 		return timelinePlan{}, err
 	}
@@ -293,7 +294,7 @@ func inspectExistingStayNights(ctx context.Context, nights []models.StayNight, n
 	for _, n := range nights {
 		existing[n.Date] = n
 		oldTotal = oldTotal.Add(n.Amount).Round(2)
-		posted, err := isNightPosted(ctx, n.ID)
+		posted, err := ledger.IsNightPosted(ctx, n.ID)
 		if err != nil {
 			return nil, numeric.Decimal{}, false, err
 		}

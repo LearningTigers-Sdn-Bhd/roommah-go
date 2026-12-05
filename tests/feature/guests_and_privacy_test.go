@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -61,7 +61,7 @@ func TestIdentityDocumentsEncryptAtRestStreamPrivatelyAndNeverLogNumber(t *testi
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
 	finance := createStaffWithRole(t, client, prop, models.RoleFinance)
-	guest, err := actions.CreateGuest(client.Context(), &prop, &owner, actions.GuestInput{Name: "Tan Wei Ming"})
+	guest, err := ledger.CreateGuest(client.Context(), &prop, &owner, ledger.GuestInput{Name: "Tan Wei Ming"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,8 +109,8 @@ func TestIdentityDocumentsEncryptAtRestStreamPrivatelyAndNeverLogNumber(t *testi
 	}
 
 	// Exact search by ID works for staff with guests.view-documents, NOT for Finance (lacks guests.view-documents).
-	foundOwner, _ := actions.SearchGuests(client.Context(), prop.ID, "900101-14-1234", true)
-	foundFinance, _ := actions.SearchGuests(client.Context(), prop.ID, "900101-14-1234", false)
+	foundOwner, _ := ledger.SearchGuests(client.Context(), prop.ID, "900101-14-1234", true)
+	foundFinance, _ := ledger.SearchGuests(client.Context(), prop.ID, "900101-14-1234", false)
 	if len(foundOwner) != 1 || len(foundFinance) != 0 {
 		t.Fatalf("expected blind-index search restricted to view-documents: owner=%d finance=%d", len(foundOwner), len(foundFinance))
 	}
@@ -130,8 +130,8 @@ func TestGuestRoutesEnforcePermissionsAndCrossPropertyIsolation(t *testing.T) {
 	cleanerA := createStaffWithRole(t, client, propA, models.RoleCleaning)
 	opsA := createStaffWithRole(t, client, propA, models.RoleOperations)
 
-	guestB, _ := actions.CreateGuest(client.Context(), &propB, &ownerB, actions.GuestInput{Name: "Other Guest"})
-	docB, _ := actions.AddIdentityDocument(client.Context(), &propB, &ownerB, guestB.ID, actions.IdentityDocumentInput{
+	guestB, _ := ledger.CreateGuest(client.Context(), &propB, &ownerB, ledger.GuestInput{Name: "Other Guest"})
+	docB, _ := ledger.AddIdentityDocument(client.Context(), &propB, &ownerB, guestB.ID, ledger.IdentityDocumentInput{
 		DocType: models.DocPassport, Number: "A12345678",
 	})
 

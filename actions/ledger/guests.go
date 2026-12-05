@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -42,19 +42,19 @@ func CreateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 	}
 
 	name := strings.TrimSpace(input.Name)
-	key := normalizeNameKey(name)
+	key := NormalizeNameKey(name)
 	guest := models.Guest{
 		PropertyID:      prop.ID,
 		Name:            name,
 		NameKey:         &key,
 		Email:           normalizeEmailOpt(input.Email),
 		Phone:           core.TrimOptional(input.Phone),
-		NationalityCode: normalizeCountryOpt(input.NationalityCode),
+		NationalityCode: NormalizeCountryOpt(input.NationalityCode),
 		DateOfBirth:     input.DateOfBirth,
 		Gender:          input.Gender,
 		AddressLine1:    core.TrimOptional(input.AddressLine1),
 		City:            core.TrimOptional(input.City),
-		CountryCode:     normalizeCountryOpt(input.CountryCode),
+		CountryCode:     NormalizeCountryOpt(input.CountryCode),
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Guest, error) {
@@ -81,17 +81,17 @@ func UpdateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 		}
 
 		name := strings.TrimSpace(input.Name)
-		key := normalizeNameKey(name)
+		key := NormalizeNameKey(name)
 		guest.Name = name
 		guest.NameKey = &key
 		guest.Email = normalizeEmailOpt(input.Email)
 		guest.Phone = core.TrimOptional(input.Phone)
-		guest.NationalityCode = normalizeCountryOpt(input.NationalityCode)
+		guest.NationalityCode = NormalizeCountryOpt(input.NationalityCode)
 		guest.DateOfBirth = input.DateOfBirth
 		guest.Gender = input.Gender
 		guest.AddressLine1 = core.TrimOptional(input.AddressLine1)
 		guest.City = core.TrimOptional(input.City)
-		guest.CountryCode = normalizeCountryOpt(input.CountryCode)
+		guest.CountryCode = NormalizeCountryOpt(input.CountryCode)
 
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.Guest{}, err
@@ -311,7 +311,7 @@ func purgeGuestRecords(ctx context.Context, propertyID, guestID int64) ([]string
 
 func scrubGuestProfileAndLogs(ctx context.Context, propertyID, guestID int64) error {
 	placeholder := fmt.Sprintf("Archived User #%d", guestID)
-	key := normalizeNameKey(placeholder)
+	key := NormalizeNameKey(placeholder)
 	now := date.Now(ctx)
 	_, err := db.Exec(ctx, `
 		update guests
@@ -338,7 +338,7 @@ func validateGuestGender(g *models.Gender) error {
 	return nil
 }
 
-func normalizeNameKey(name string) string {
+func NormalizeNameKey(name string) string {
 	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
 }
 
@@ -351,7 +351,7 @@ func normalizeEmailOpt(raw *string) *string {
 	return &lower
 }
 
-func normalizeCountryOpt(raw *string) *string {
+func NormalizeCountryOpt(raw *string) *string {
 	t := core.TrimOptional(raw)
 	if t == nil {
 		return nil

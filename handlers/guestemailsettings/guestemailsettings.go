@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -28,7 +28,7 @@ func (f *UpdateTemplateForm) Rules() validation.Rules {
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	templates, err := actions.ListGuestEmailTemplates(r, prop)
+	templates, err := ledger.ListGuestEmailTemplates(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -51,8 +51,8 @@ func Update(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 
-	if err := actions.SaveGuestEmailTemplate(r, prop, models.CurrentUser(r), kind, form.Subject, form.Body); err != nil {
-		if errors.Is(err, actions.ErrUnknownPlaceholder) {
+	if err := ledger.SaveGuestEmailTemplate(r, prop, models.CurrentUser(r), kind, form.Subject, form.Body); err != nil {
+		if errors.Is(err, ledger.ErrUnknownPlaceholder) {
 			return web.Invalid("body", err.Error())
 		}
 		return web.Fail(err)
@@ -69,7 +69,7 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 
-	if err := actions.ResetGuestEmailTemplate(r, prop, models.CurrentUser(r), kind); err != nil {
+	if err := ledger.ResetGuestEmailTemplate(r, prop, models.CurrentUser(r), kind); err != nil {
 		return web.Fail(err)
 	}
 

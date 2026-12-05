@@ -9,9 +9,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"app/actions"
 	"app/actions/housekeeping"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -30,16 +30,16 @@ func TestCheckoutCreatesPriorityTurnoverTaskAndSyncsCleaningLifecycle(t *testing
 	biz := prop.BusinessDate
 
 	// Departing stay + back-to-back arrival on same unit -> priority turnover!
-	depStay, _ := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	depStay, _ := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz.AddDays(-1), DepartureDate: biz, Adults: 2, GuestName: "Departing Guest",
 	})
-	_, _ = actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	_, _ = ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 2, GuestName: "Arriving Guest",
 	})
-	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedIn)
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedOut); err != nil {
+	_, _ = ledger.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedIn)
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedOut); err != nil {
 		t.Fatal(err)
 	}
 
@@ -93,20 +93,20 @@ func TestNightAuditCreatesTurnoverTasksIdempotently(t *testing.T) {
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 
 	biz := prop.BusinessDate
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 1, GuestName: "InHouse Audit Guest",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
 
 	// Travel past local midnight so the business date has ended.
 	client.Travel(26 * time.Hour)
-	if _, err := actions.RunNightAudit(client.Context(), &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
+	if _, err := ledger.RunNightAudit(client.Context(), &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
 		t.Fatal(err)
 	}
 

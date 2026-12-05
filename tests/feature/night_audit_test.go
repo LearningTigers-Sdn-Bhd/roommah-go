@@ -12,6 +12,7 @@ import (
 	"app/actions"
 	"app/actions/access"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -27,7 +28,7 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	ut, _ := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).First(ctx)
 	plan, _ := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).First(ctx)
 	unit2, _ := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "102"})
-	stay2, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay2, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit2.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2),
 		Adults: 2, GuestName: "Confirmed Guest",
@@ -37,7 +38,7 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	}
 
 	// Check in stay1; mark unit clean beforehand so we prove audit flips it to dirty.
-	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay1.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay1.ID, models.StayCheckedIn); err != nil {
 		t.Fatalf("check in stay1: %v", err)
 	}
 	_, _ = db.Exec(ctx, "update units set housekeeping_status = 'clean' where id = ?", *stay1.UnitID)
@@ -73,10 +74,10 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	// Posting to the closed business date is refused.
 	staleProp := prop
 	staleProp.BusinessDate = oldDate
-	_, err = actions.PostManualCharge(ctx, &staleProp, &owner, stay1.ID, actions.ManualChargeInput{
+	_, err = ledger.PostManualCharge(ctx, &staleProp, &owner, stay1.ID, ledger.ManualChargeInput{
 		Description: "Late charge on closed day", Quantity: 1, UnitAmount: numeric.MustParse("10.00"), IdempotencyKey: "closed-1",
 	})
-	if !errors.Is(err, actions.ErrBusinessDateClosed) {
+	if !errors.Is(err, ledger.ErrBusinessDateClosed) {
 		t.Fatalf("expected ErrBusinessDateClosed, got %v", err)
 	}
 }
@@ -90,20 +91,20 @@ func TestNightAuditIsolatesPerStayExceptionsAndEnforcesForceRules(t *testing.T) 
 	ut, _ := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).First(ctx)
 	plan, _ := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).First(ctx)
 	unit2, _ := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "102"})
-	stay2, _ := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	stay2, _ := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit2.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2),
 		Adults: 2, GuestName: "Healthy Stay",
 	})
 
-	_, _ = actions.TransitionStayStatus(ctx, &prop, &owner, stay1.ID, models.StayCheckedIn)
-	_, _ = actions.TransitionStayStatus(ctx, &prop, &owner, stay2.ID, models.StayCheckedIn)
+	_, _ = ledger.TransitionStayStatus(ctx, &prop, &owner, stay1.ID, models.StayCheckedIn)
+	_, _ = ledger.TransitionStayStatus(ctx, &prop, &owner, stay2.ID, models.StayCheckedIn)
 
 	// Force a failure on stay1 by closing its folio at 0.00 before night audit.
-	if _, err := actions.FindOrCreateFolio(ctx, &prop, &stay1); err != nil {
+	if _, err := ledger.FindOrCreateFolio(ctx, &prop, &stay1); err != nil {
 		t.Fatalf("create folio1: %v", err)
 	}
-	if _, err := actions.CloseFolio(ctx, &prop, &owner, stay1.ID); err != nil {
+	if _, err := ledger.CloseFolio(ctx, &prop, &owner, stay1.ID); err != nil {
 		t.Fatalf("close folio1: %v", err)
 	}
 
@@ -127,14 +128,14 @@ func TestNightAuditIsolatesPerStayExceptionsAndEnforcesForceRules(t *testing.T) 
 	assertBalance(t, ctx, folio2.ID, "200.00")
 
 	// Scheduled audit skips the property while stay1's closed folio blocks the next date, then runs once reopened.
-	if ranBlocked, err := actions.RunScheduledNightAudits(ctx); err != nil || ranBlocked != 0 {
+	if ranBlocked, err := ledger.RunScheduledNightAudits(ctx); err != nil || ranBlocked != 0 {
 		t.Fatalf("expected scheduled audit to skip blocked property, got ran=%d err=%v", ranBlocked, err)
 	}
 	reloadedProp, _ := model.Find[models.Property](ctx, prop.ID)
-	if _, err := actions.ReopenFolio(ctx, &reloadedProp, &owner, stay1.ID); err != nil {
+	if _, err := ledger.ReopenFolio(ctx, &reloadedProp, &owner, stay1.ID); err != nil {
 		t.Fatalf("reopen stay1 folio: %v", err)
 	}
-	ran, err := actions.RunScheduledNightAudits(ctx)
+	ran, err := ledger.RunScheduledNightAudits(ctx)
 	if err != nil || ran < 1 {
 		t.Fatalf("expected scheduled night audit to run >= 1 property, got ran=%d err=%v", ran, err)
 	}

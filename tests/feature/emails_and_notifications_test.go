@@ -12,9 +12,9 @@ import (
 	"go.laravel.com/notificationtest"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/access"
 	"app/actions/housekeeping"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -36,7 +36,7 @@ func TestGuestEmailsQueueWithoutGuestPIIInLogs(t *testing.T) {
 	guestName := "Nurul Huda Private"
 
 	// 1. Booking confirmation queued automatically on CreateStay.
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz.AddDays(1), DepartureDate: biz.AddDays(3), Adults: 2,
 		GuestName: guestName, GuestEmail: &guestEmail,
@@ -49,11 +49,11 @@ func TestGuestEmailsQueueWithoutGuestPIIInLogs(t *testing.T) {
 	})
 
 	// 2. Scheduled pre-arrival reminder queues once and is idempotent.
-	n1, err := actions.QueuePreArrivalEmails(client.Context())
+	n1, err := ledger.QueuePreArrivalEmails(client.Context())
 	if err != nil || n1 != 1 {
 		t.Fatalf("expected 1 pre-arrival email, got %d (err=%v)", n1, err)
 	}
-	n2, err := actions.QueuePreArrivalEmails(client.Context())
+	n2, err := ledger.QueuePreArrivalEmails(client.Context())
 	if err != nil || n2 != 0 {
 		t.Fatalf("expected 0 duplicate pre-arrival emails, got %d (err=%v)", n2, err)
 	}
@@ -62,11 +62,11 @@ func TestGuestEmailsQueueWithoutGuestPIIInLogs(t *testing.T) {
 	})
 
 	// 3. Check-in queues check-in details; payment & checkout queue receipt.
-	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn)
+	_, _ = ledger.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn)
 	emails.AssertQueued(func(m mails.CheckInDetails, email mail.QueuedEmail) bool {
 		return m.Reference == stay.Reference && email.HasTo(guestEmail)
 	})
-	_, err = actions.RecordPayment(client.Context(), &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	_, err = ledger.RecordPayment(client.Context(), &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeSettlement, Amount: numeric.MustParse("100.00"), IdempotencyKey: "pay-email-1",
 	})
 	if err != nil {
@@ -109,7 +109,7 @@ func TestGuestEmailTemplatesAndManualSend(t *testing.T) {
 	}).AssertRedirect("/p/" + prop.Code + "/settings/emails")
 
 	guestEmail := "amir@example.test"
-	stay, _ := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, _ := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 1,
 		GuestName: "Amir", GuestEmail: &guestEmail,
@@ -145,7 +145,7 @@ func TestStaffNotificationsQueueRespectPreferencesAndInbox(t *testing.T) {
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 
 	// Booking created by owner notifies ops via queued notification + in-app inbox.
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 1, GuestName: "Staff Notif Guest",
 	})
@@ -197,7 +197,7 @@ func TestEmailAndNotificationRoutesEnforcePermissionsAndIsolation(t *testing.T) 
 	utB := client.Create(factories.UnitType.For("property", propB))
 	uB := client.Create(factories.Unit.For("property", propB).For("unit_type", utB))
 	planB := client.Create(factories.RatePlan.For("property", propB).For("unit_type", utB))
-	stayB, _ := actions.CreateStay(client.Context(), &propB, &ownerB, actions.CreateStayInput{
+	stayB, _ := ledger.CreateStay(client.Context(), &propB, &ownerB, ledger.CreateStayInput{
 		UnitTypeID: utB.ID, UnitID: new(uB.ID), RatePlanID: planB.ID,
 		ArrivalDate: propB.BusinessDate, DepartureDate: propB.BusinessDate.AddDays(2), Adults: 1, GuestName: "B",
 	})

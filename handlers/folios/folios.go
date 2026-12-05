@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 	"app/services"
@@ -76,7 +76,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	statement, err := actions.BuildFolioStatement(r, prop, &stay)
+	statement, err := ledger.BuildFolioStatement(r, prop, &stay)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -128,7 +128,7 @@ func resolveFolioPermissions(r *web.Request) folioPermissions {
 	}
 }
 
-func applyPermissionsToStatement(stmt *actions.FolioStatement, perms folioPermissions) {
+func applyPermissionsToStatement(stmt *ledger.FolioStatement, perms folioPermissions) {
 	stmt.CanPostNext = stmt.CanPostNext && perms.PostCharge
 	stmt.CanClose = stmt.CanClose && perms.Close
 	stmt.CanReopen = stmt.CanReopen && perms.Reopen

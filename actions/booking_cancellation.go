@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 	"app/notifications"
 )
@@ -89,14 +90,14 @@ func cancelDirectBookingTx(ctx context.Context, prop *models.Property, hold mode
 
 func cancelBookingUnit(ctx context.Context, prop *models.Property, hold models.BookingHold, key string, line cancellationLine) error {
 	if line.Fee.Sign() > 0 {
-		if _, err := PostManualCharge(ctx, prop, nil, line.stay.ID, ManualChargeInput{
+		if _, err := ledger.PostManualCharge(ctx, prop, nil, line.stay.ID, ledger.ManualChargeInput{
 			Description: "Cancellation fee", Quantity: 1, UnitAmount: line.feeBeforeTax,
-			IdempotencyKey: fmt.Sprintf("%s:fee:%d", key, line.stay.ID), taxes: line.feeTaxes,
+			IdempotencyKey: fmt.Sprintf("%s:fee:%d", key, line.stay.ID), TaxOverride: line.feeTaxes,
 		}); err != nil {
 			return err
 		}
 	}
-	if _, err := TransitionStayStatus(ctx, prop, nil, line.stay.ID, models.StayCancelled); err != nil {
+	if _, err := ledger.TransitionStayStatus(ctx, prop, nil, line.stay.ID, models.StayCancelled); err != nil {
 		return err
 	}
 	return core.LogActivity(ctx, &prop.ID, nil, "booking.cancelled", "stay", line.stay.ID, map[string]any{
@@ -105,7 +106,7 @@ func cancelBookingUnit(ctx context.Context, prop *models.Property, hold models.B
 }
 
 func sendBookingCancellation(ctx context.Context, prop *models.Property, stay models.Stay, key string, refund numeric.Decimal) error {
-	_, err := QueueGuestEmail(ctx, prop, nil, stay.ID, models.EmailBookingCancellation, GuestEmailOptions{
+	_, err := ledger.QueueGuestEmail(ctx, prop, nil, stay.ID, models.EmailBookingCancellation, ledger.GuestEmailOptions{
 		IdempotencyKey: &key, Amount: prop.Currency + " " + refund.Round(2).String(),
 	})
 	if err != nil {

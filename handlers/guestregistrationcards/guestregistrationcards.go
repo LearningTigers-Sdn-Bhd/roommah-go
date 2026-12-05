@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -37,7 +38,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	activeTerms, err := actions.ActiveRegistrationTerms(r, &gs.Property)
+	activeTerms, err := ledger.ActiveRegistrationTerms(r, &gs.Property)
 	if err != nil {
 		return web.Fail(err)
 	}

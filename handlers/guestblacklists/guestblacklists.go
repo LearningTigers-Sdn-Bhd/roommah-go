@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -35,11 +35,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.BlacklistGuest(r, prop, models.CurrentUser(r), id, form.Reason); err != nil {
+	if _, err := ledger.BlacklistGuest(r, prop, models.CurrentUser(r), id, form.Reason); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrBlacklistReasonRequired) || errors.Is(err, actions.ErrGuestAlreadyBlacklisted) || errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrBlacklistReasonRequired) || errors.Is(err, ledger.ErrGuestAlreadyBlacklisted) || errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("reason", err.Error())
 		}
 		return web.Fail(err)
@@ -54,11 +54,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.UnblacklistGuest(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := ledger.UnblacklistGuest(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrGuestNotBlacklisted) || errors.Is(err, actions.ErrGuestAnonymized) {
+		if errors.Is(err, ledger.ErrGuestNotBlacklisted) || errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("guest", err.Error())
 		}
 		return web.Fail(err)

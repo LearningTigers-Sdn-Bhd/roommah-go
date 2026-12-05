@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -50,7 +50,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	res, err := actions.RecordPayment(r, prop, models.CurrentUser(r), stayID, actions.RecordPaymentInput{
+	res, err := ledger.RecordPayment(r, prop, models.CurrentUser(r), stayID, ledger.RecordPaymentInput{
 		PaymentMethodID: form.PaymentMethodID,
 		Purpose:         models.PaymentPurpose(form.Purpose),
 		Amount:          form.Amount,
@@ -75,19 +75,19 @@ func mapPaymentError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrAmountInvalid):
+	case errors.Is(err, ledger.ErrAmountInvalid):
 		return web.Invalid("amount", err.Error())
-	case errors.Is(err, actions.ErrReceivedOnInFuture):
+	case errors.Is(err, ledger.ErrReceivedOnInFuture):
 		return web.Invalid("received_on", err.Error())
-	case errors.Is(err, actions.ErrPurposeInvalid):
+	case errors.Is(err, ledger.ErrPurposeInvalid):
 		return web.Invalid("purpose", err.Error())
-	case errors.Is(err, actions.ErrMethodNotAvailable):
+	case errors.Is(err, ledger.ErrMethodNotAvailable):
 		return web.Invalid("payment_method_id", err.Error())
-	case errors.Is(err, actions.ErrReferenceRequired):
+	case errors.Is(err, ledger.ErrReferenceRequired):
 		return web.Invalid("reference", err.Error())
-	case errors.Is(err, actions.ErrFolioNotOpen),
-		errors.Is(err, actions.ErrBusinessDateClosed),
-		errors.Is(err, actions.ErrBusinessDateAuditing):
+	case errors.Is(err, ledger.ErrFolioNotOpen),
+		errors.Is(err, ledger.ErrBusinessDateClosed),
+		errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("payment", err.Error())
 	default:
 		return web.Fail(err)

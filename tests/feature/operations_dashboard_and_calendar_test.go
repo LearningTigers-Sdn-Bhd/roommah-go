@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -28,20 +28,20 @@ func TestDashboardTilesAndCleaningPermissionGate(t *testing.T) {
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut).State(func(_ *factory.Faker, p *models.RatePlan) { p.NightlyRate = numeric.MustParse("200.00") }))
 	biz := prop.BusinessDate
 
-	if _, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	if _, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 2, GuestName: "Arriving Guest",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	depStay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	depStay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u2.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz.AddDays(-1), DepartureDate: biz, Adults: 2, GuestName: "Departing Guest",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := inventory.CreateUnitBlock(client.Context(), &prop, &owner, inventory.UnitBlockInput{
@@ -73,7 +73,7 @@ func TestCalendarAndDailyOperationsTabs(t *testing.T) {
 	u1 := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 
-	arrStay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	arrStay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2, GuestName: "Arriving Guest",
 	})
@@ -116,7 +116,7 @@ func TestTimelineMoveAndExtendRepricesViaRateQuote(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 2, GuestName: "Timeline Guest",
 	})
@@ -165,17 +165,17 @@ func TestTimelineChecksRestrictionsAvailabilityAndPreservesPostedLines(t *testin
 	}); err != nil {
 		t.Fatal(err)
 	}
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 2, GuestName: "InHouse Guest",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz)); err != nil {
+	if _, err := ledger.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz)); err != nil {
 		t.Fatal(err)
 	}
 	linesBefore, _ := db.SelectOne[int64](client.Context(), "select count(*) from folio_lines")
@@ -223,14 +223,14 @@ func TestTimelineRefusesConflictingUnitMove(t *testing.T) {
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 	biz := prop.BusinessDate
 
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 1, GuestName: "Moving Guest",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	if _, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u2.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz, DepartureDate: biz.AddDays(2), Adults: 1, GuestName: "Blocking Guest",
 	}); err != nil {
@@ -252,20 +252,20 @@ func TestTimelineRefusesRemovingPostedNight(t *testing.T) {
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut).State(func(_ *factory.Faker, p *models.RatePlan) { p.NightlyRate = numeric.MustParse("150.00") }))
 
 	biz := prop.BusinessDate
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(u1.ID), RatePlanID: plan.ID,
 		ArrivalDate: biz.AddDays(-1), DepartureDate: biz.AddDays(2), Adults: 1, GuestName: "Posted Night Guest",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
+	if _, err := ledger.TransitionStayStatus(client.Context(), &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz.AddDays(-1))); err != nil {
+	if _, err := ledger.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz.AddDays(-1))); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz)); err != nil {
+	if _, err := ledger.PostNightCharge(client.Context(), &prop, &owner, stay.ID, new(biz)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -290,14 +290,14 @@ func TestOperationsRoutesEnforcePermissionsAndCrossPropertyIsolation(t *testing.
 	utA := client.Create(factories.UnitType.For("property", propA))
 	uA := client.Create(factories.Unit.For("property", propA).For("unit_type", utA))
 	planA := client.Create(factories.RatePlan.For("property", propA).For("unit_type", utA))
-	stayA, _ := actions.CreateStay(client.Context(), &propA, &ownerA, actions.CreateStayInput{
+	stayA, _ := ledger.CreateStay(client.Context(), &propA, &ownerA, ledger.CreateStayInput{
 		UnitTypeID: utA.ID, UnitID: new(uA.ID), RatePlanID: planA.ID,
 		ArrivalDate: propA.BusinessDate, DepartureDate: propA.BusinessDate.AddDays(2), Adults: 1, GuestName: "Guest A",
 	})
 	utB := client.Create(factories.UnitType.For("property", propB))
 	uB := client.Create(factories.Unit.For("property", propB).For("unit_type", utB))
 	planB := client.Create(factories.RatePlan.For("property", propB).For("unit_type", utB))
-	stayB, _ := actions.CreateStay(client.Context(), &propB, &ownerB, actions.CreateStayInput{
+	stayB, _ := ledger.CreateStay(client.Context(), &propB, &ownerB, ledger.CreateStayInput{
 		UnitTypeID: utB.ID, UnitID: new(uB.ID), RatePlanID: planB.ID,
 		ArrivalDate: propB.BusinessDate, DepartureDate: propB.BusinessDate.AddDays(2), Adults: 1, GuestName: "Guest B",
 	})

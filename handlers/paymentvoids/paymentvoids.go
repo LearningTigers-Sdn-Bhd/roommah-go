@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -44,18 +44,18 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	res, err := actions.VoidPayment(r, prop, models.CurrentUser(r), stayID, paymentID, form.IdempotencyKey, form.Notes)
+	res, err := ledger.VoidPayment(r, prop, models.CurrentUser(r), stayID, paymentID, form.IdempotencyKey, form.Notes)
 	if err != nil {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, actions.ErrNotRefundable),
-			errors.Is(err, actions.ErrFolioNotOpen),
-			errors.Is(err, actions.ErrBusinessDateClosed),
-			errors.Is(err, actions.ErrBusinessDateAuditing),
-			errors.Is(err, actions.ErrVoidHasRefund),
-			errors.Is(err, actions.ErrVoidNotSameDay),
-			errors.Is(err, actions.ErrOnlinePaymentCannotVoid):
+		case errors.Is(err, ledger.ErrNotRefundable),
+			errors.Is(err, ledger.ErrFolioNotOpen),
+			errors.Is(err, ledger.ErrBusinessDateClosed),
+			errors.Is(err, ledger.ErrBusinessDateAuditing),
+			errors.Is(err, ledger.ErrVoidHasRefund),
+			errors.Is(err, ledger.ErrVoidNotSameDay),
+			errors.Is(err, ledger.ErrOnlinePaymentCannotVoid):
 			return web.Invalid("void", err.Error())
 		default:
 			return web.Fail(err)

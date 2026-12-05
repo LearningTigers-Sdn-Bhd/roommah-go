@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -35,11 +35,11 @@ func requestOnlineRefund(
 		return PaymentResult{Folio: folio, PendingGatewayRefund: &gr, Replayed: true}, nil
 	}
 
-	return submitOnlineRefund(ctx, prop, actor, gr, gp, folio)
+	return SubmitOnlineRefund(ctx, prop, actor, gr, gp, folio)
 }
 
-func submitOnlineRefund(ctx context.Context, prop *models.Property, actor *models.User, gr models.GatewayRefund, gp models.GatewayPayment, folio models.Folio) (PaymentResult, error) {
-	amountSen, err := decimalToSen(gr.Amount)
+func SubmitOnlineRefund(ctx context.Context, prop *models.Property, actor *models.User, gr models.GatewayRefund, gp models.GatewayPayment, folio models.Folio) (PaymentResult, error) {
+	amountSen, err := DecimalToSen(gr.Amount)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -125,7 +125,7 @@ func createPendingGatewayRefundTx(
 	key string,
 	input RefundPaymentInput,
 ) (models.GatewayRefund, models.GatewayPayment, error) {
-	remaining, err := remainingRefundableAmountTx(ctx, orig)
+	remaining, err := RemainingRefundableAmountTx(ctx, orig)
 	if err != nil {
 		return models.GatewayRefund{}, models.GatewayPayment{}, err
 	}
@@ -195,7 +195,7 @@ func finalizeSubmittedGatewayRefundTx(
 	})
 }
 
-func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
+func CompleteOnlineRefundWebhookTx(ctx context.Context, env CurlecWebhookEnvelope, ev models.GatewayEvent) error {
 	rawPayload := ev.Payload
 	gr, found, err := locateGatewayRefundTx(ctx, env, ev)
 	if err != nil || !found {
@@ -225,7 +225,7 @@ func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelop
 	return model.Save(ctx, &gr)
 }
 
-func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
+func FailOnlineRefundWebhookTx(ctx context.Context, env CurlecWebhookEnvelope, ev models.GatewayEvent) error {
 	rawPayload := ev.Payload
 	gr, found, err := locateGatewayRefundTx(ctx, env, ev)
 	if err != nil || !found {
@@ -252,7 +252,7 @@ func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, e
 	})
 }
 
-func locateGatewayRefundTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) (models.GatewayRefund, bool, error) {
+func locateGatewayRefundTx(ctx context.Context, env CurlecWebhookEnvelope, ev models.GatewayEvent) (models.GatewayRefund, bool, error) {
 	if gwID := strings.TrimSpace(env.Payload.Refund.Entity.ID); gwID != "" {
 		gr, err := db.SelectOne[models.GatewayRefund](ctx, "select gr.* from gateway_refunds gr join gateway_payments gp on gp.id = gr.gateway_payment_id where gr.gateway_refund_id = ? and gp.mode = ? and gp.gateway_account = ? for update of gr", gwID, ev.Mode, ev.GatewayAccount)
 		if err == nil {
@@ -276,7 +276,7 @@ func locateGatewayRefundTx(ctx context.Context, env curlecWebhookEnvelope, ev mo
 	return models.GatewayRefund{}, false, nil
 }
 
-func remainingRefundableAmountTx(ctx context.Context, orig models.Payment) (numeric.Decimal, error) {
+func RemainingRefundableAmountTx(ctx context.Context, orig models.Payment) (numeric.Decimal, error) {
 	refunded, err := db.SelectOne[numeric.Decimal](
 		ctx, "select coalesce(sum(amount), 0) from payments where refund_of_id = ?", orig.ID,
 	)

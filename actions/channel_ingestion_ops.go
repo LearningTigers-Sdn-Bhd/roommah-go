@@ -13,6 +13,7 @@ import (
 
 	"app/actions/core"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -61,7 +62,7 @@ func applyChannexNewTx(
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	if _, err := lockUnitType(ctx, prop.ID, rpm.UnitTypeID); err != nil {
+	if _, err := ledger.LockUnitType(ctx, prop.ID, rpm.UnitTypeID); err != nil {
 		return models.Stay{}, 0, nil, err
 	}
 
@@ -69,7 +70,7 @@ func applyChannexNewTx(
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	guest, err := findOrCreateGuest(ctx, prop.ID, parsed.GuestName, parsed.GuestEmail, parsed.GuestPhone, nil)
+	guest, err := ledger.FindOrCreateGuest(ctx, prop.ID, parsed.GuestName, parsed.GuestEmail, parsed.GuestPhone, nil)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
@@ -116,11 +117,11 @@ func applyChannexModifyTx(
 	if !found {
 		return models.Stay{}, 0, nil, errors.New("earlier booking revision not yet ingested")
 	}
-	stay, err = lockStay(ctx, prop.ID, stay.ID)
+	stay, err = ledger.LockStay(ctx, prop.ID, stay.ID)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	if _, err := lockUnitType(ctx, prop.ID, stay.UnitTypeID); err != nil {
+	if _, err := ledger.LockUnitType(ctx, prop.ID, stay.UnitTypeID); err != nil {
 		return models.Stay{}, 0, nil, err
 	}
 	if !parsed.DepartureDate.After(parsed.ArrivalDate) || len(parsed.Rooms) == 0 {
@@ -176,7 +177,7 @@ func applyChannexCancelTx(
 	if !found {
 		return models.Stay{}, 0, nil, errors.New("earlier booking revision not yet ingested")
 	}
-	stay, err = lockStay(ctx, prop.ID, stay.ID)
+	stay, err = ledger.LockStay(ctx, prop.ID, stay.ID)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
@@ -216,7 +217,7 @@ func syncModifiedChannelNightsTx(ctx context.Context, prop *models.Property, sta
 		if !n.Date.Before(parsed.ArrivalDate) && n.Date.Before(parsed.DepartureDate) {
 			continue
 		}
-		posted, err := isNightPosted(ctx, n.ID)
+		posted, err := ledger.IsNightPosted(ctx, n.ID)
 		if err != nil {
 			return err
 		}
@@ -234,7 +235,7 @@ func syncModifiedChannelNightsTx(ctx context.Context, prop *models.Property, sta
 				return err
 			}
 			if !n.Amount.Equal(price) {
-				if _, changed, _, err := applyNightPriceChange(ctx, prop, nil, stay, n, price, reason); err == nil && changed {
+				if _, changed, _, err := ledger.ApplyNightPriceChange(ctx, prop, nil, stay, n, price, reason); err == nil && changed {
 					_ = core.LogActivity(ctx, new(prop.ID), nil, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
 						"date": d.String(), "old_amount": n.Amount.String(), "new_amount": price.String(), "reason": reason,
 					})
@@ -274,11 +275,11 @@ func createChannelStayRow(
 	parsed parsedChannexRevision,
 	room parsedChannexRoom,
 ) (models.Stay, error) {
-	ref, err := nextStayReference(ctx, prop.ID, prop.Code)
+	ref, err := ledger.NextStayReference(ctx, prop.ID, prop.Code)
 	if err != nil {
 		return models.Stay{}, err
 	}
-	shortCode, err := generateShortCode(ctx, prop.ID)
+	shortCode, err := ledger.GenerateShortCode(ctx, prop.ID)
 	if err != nil {
 		return models.Stay{}, err
 	}

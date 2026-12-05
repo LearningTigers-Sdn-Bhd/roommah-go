@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -23,15 +23,15 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := actions.ReverseFolioLine(r, prop, models.CurrentUser(r), stayID, lineID); err != nil {
+	if _, err := ledger.ReverseFolioLine(r, prop, models.CurrentUser(r), stayID, lineID); err != nil {
 		switch {
-		case errors.Is(err, actions.ErrFolioNotOpen),
-			errors.Is(err, actions.ErrLineIsChild),
-			errors.Is(err, actions.ErrAlreadyReversed),
-			errors.Is(err, actions.ErrLineIsReversal),
-			errors.Is(err, actions.ErrPaymentLine),
-			errors.Is(err, actions.ErrBusinessDateClosed),
-			errors.Is(err, actions.ErrBusinessDateAuditing):
+		case errors.Is(err, ledger.ErrFolioNotOpen),
+			errors.Is(err, ledger.ErrLineIsChild),
+			errors.Is(err, ledger.ErrAlreadyReversed),
+			errors.Is(err, ledger.ErrLineIsReversal),
+			errors.Is(err, ledger.ErrPaymentLine),
+			errors.Is(err, ledger.ErrBusinessDateClosed),
+			errors.Is(err, ledger.ErrBusinessDateAuditing):
 			return web.Invalid("line", err.Error())
 		default:
 			return web.Fail(err)

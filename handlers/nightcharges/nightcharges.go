@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -29,15 +29,15 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	res, err := actions.PostNightCharge(r, prop, models.CurrentUser(r), stayID, form.Date)
+	res, err := ledger.PostNightCharge(r, prop, models.CurrentUser(r), stayID, form.Date)
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrStayNotPostable),
-			errors.Is(err, actions.ErrNightNotFound),
-			errors.Is(err, actions.ErrNightAfterBusinessDate),
-			errors.Is(err, actions.ErrFolioNotOpen),
-			errors.Is(err, actions.ErrBusinessDateClosed),
-			errors.Is(err, actions.ErrBusinessDateAuditing):
+		case errors.Is(err, ledger.ErrStayNotPostable),
+			errors.Is(err, ledger.ErrNightNotFound),
+			errors.Is(err, ledger.ErrNightAfterBusinessDate),
+			errors.Is(err, ledger.ErrFolioNotOpen),
+			errors.Is(err, ledger.ErrBusinessDateClosed),
+			errors.Is(err, ledger.ErrBusinessDateAuditing):
 			return web.Invalid("night_charge", err.Error())
 		default:
 			return web.Fail(err)

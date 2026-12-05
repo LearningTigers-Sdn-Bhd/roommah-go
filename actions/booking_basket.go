@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -108,7 +109,7 @@ func lockBookingTypes(ctx context.Context, propertyID int64, units []bookingBask
 			}
 			continue
 		}
-		if _, err := lockUnitType(ctx, propertyID, id); err != nil {
+		if _, err := ledger.LockUnitType(ctx, propertyID, id); err != nil {
 			if db.IsNotFound(err) {
 				return ErrBookingPlan
 			}

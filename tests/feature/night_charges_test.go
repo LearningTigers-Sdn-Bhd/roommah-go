@@ -10,14 +10,14 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 	"app/tests"
 )
 
 func createBookedStay(t *testing.T, fx spikeFixture, arrival, departure date.Date, client *laraveltest.Client) models.Stay {
 	t.Helper()
-	stay, err := actions.CreateStay(client.Context(), &fx.prop, &fx.user, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &fx.prop, &fx.user, ledger.CreateStayInput{
 		UnitTypeID:    fx.unitType.ID,
 		UnitID:        new(fx.unitA.ID),
 		RatePlanID:    fx.plan.ID,
@@ -84,7 +84,7 @@ func TestReverseChargeReversesChargeAndTaxChildren(t *testing.T) {
 	fx := createSpikeFixture(client)
 	stay := createBookedStay(t, fx, date.Date{Year: 2026, Month: 10, Day: 12}, date.Date{Year: 2026, Month: 10, Day: 13}, client)
 
-	res, err := actions.PostNightCharge(client.Context(), &fx.prop, &fx.user, stay.ID, nil)
+	res, err := ledger.PostNightCharge(client.Context(), &fx.prop, &fx.user, stay.ID, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

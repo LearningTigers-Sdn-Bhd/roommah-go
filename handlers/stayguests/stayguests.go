@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -33,11 +33,11 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.ChangeStayGuests(r, prop, models.CurrentUser(r), stayID, form.PrimaryGuestID, form.GuestIDs); err != nil {
+	if _, err := ledger.ChangeStayGuests(r, prop, models.CurrentUser(r), stayID, form.PrimaryGuestID, form.GuestIDs); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStayGuestsEmpty) {
+		if errors.Is(err, ledger.ErrStayGuestsEmpty) {
 			return web.Invalid("guest_ids", err.Error())
 		}
 		return web.Fail(err)

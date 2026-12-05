@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -21,14 +21,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	folio, err := actions.CloseFolio(r, prop, models.CurrentUser(r), stayID)
+	folio, err := ledger.CloseFolio(r, prop, models.CurrentUser(r), stayID)
 	if err != nil {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, actions.ErrFolioNotOpen),
-			errors.Is(err, actions.ErrBalanceNotZero),
-			errors.Is(err, actions.ErrOnlineRefundPending):
+		case errors.Is(err, ledger.ErrFolioNotOpen),
+			errors.Is(err, ledger.ErrBalanceNotZero),
+			errors.Is(err, ledger.ErrOnlineRefundPending):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)
@@ -46,12 +46,12 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	folio, err := actions.ReopenFolio(r, prop, models.CurrentUser(r), stayID)
+	folio, err := ledger.ReopenFolio(r, prop, models.CurrentUser(r), stayID)
 	if err != nil {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, actions.ErrFolioNotClosed):
+		case errors.Is(err, ledger.ErrFolioNotClosed):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)

@@ -6,8 +6,8 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/access"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -22,7 +22,7 @@ func TestFolioPageSendsServerDecidedPermissionFlagsAndOnlineState(t *testing.T) 
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
-	if _, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	if _, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("50.00"), IdempotencyKey: "folio-perm-pay-1",
 	}); err != nil {
 		t.Fatal(err)

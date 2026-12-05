@@ -18,8 +18,8 @@ import (
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
-	"app/actions"
 	"app/actions/access"
+	"app/actions/ledger"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -85,7 +85,7 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 		SurchargeType: models.SurchargePercent, SurchargeValue: numeric.MustParse("2.00"),
 		SurchargeChargeItemID: new(surchargeItem.ID), RequiresReference: true, Active: true,
 	})
-	q, err := actions.QuotePayment(ctx, &prop, &pctCard, numeric.MustParse("100.00"))
+	q, err := ledger.QuotePayment(ctx, &prop, &pctCard, numeric.MustParse("100.00"))
 	if err != nil {
 		t.Fatalf("quote pct: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestRefundsOtherMethodRulesAndCashOnlyRestriction(t *testing.T) {
 	bankMethod, _ := model.Query[models.PaymentMethodConfig]().WhereEq("property_id", prop.ID).WhereEq("type", models.MethodBankTransfer).First(ctx)
 
 	ref := "CARD-001"
-	recorded, err := actions.RecordPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	recorded, err := ledger.RecordPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		PaymentMethodID: new(cardMethod.ID), Purpose: models.PurposeAdvance,
 		Amount: numeric.MustParse("200.00"), Reference: &ref, IdempotencyKey: "pay-card-1",
 	})
@@ -157,13 +157,13 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 	ctx := client.Context()
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
-	pay1, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	pay1, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("120.00"), IdempotencyKey: "void-pay-1",
 	})
 	if err != nil {
 		t.Fatalf("record pay1: %v", err)
 	}
-	pay2, err := actions.RecordCashPayment(ctx, &prop, &owner, stay.ID, actions.RecordPaymentInput{
+	pay2, err := ledger.RecordCashPayment(ctx, &prop, &owner, stay.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("80.00"), IdempotencyKey: "void-pay-2",
 	})
 	if err != nil {
@@ -185,7 +185,7 @@ func TestSameDayVoidPaymentAndNextDayRefusal(t *testing.T) {
 		"idempotency_key": {"void-1-again"},
 	}).AssertInvalid("void")
 
-	if _, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
+	if _, err := ledger.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
 		t.Fatalf("advance date: %v", err)
 	}
 	client.ActingAs(&owner).From(folioURL).Post(void2URL, url.Values{
@@ -225,7 +225,7 @@ func TestCurlecHTTPGatewayQueuedWebhookAndOnlineRefunds(t *testing.T) {
 	})
 	orderRes.AssertStatus(201)
 
-	var created actions.CurlecOrderResult
+	var created ledger.CurlecOrderResult
 	if err := json.Unmarshal([]byte(orderRes.Body), &created); err != nil {
 		t.Fatalf("decode curlec order: %v", err)
 	}
@@ -278,12 +278,12 @@ func verifyOnlineRefundFlow(
 	}
 
 	// Online payments cannot be voided directly.
-	if _, err := actions.VoidPayment(ctx, prop, owner, stayID, online.ID, "void-online-1", nil); !errors.Is(err, actions.ErrOnlinePaymentCannotVoid) {
+	if _, err := ledger.VoidPayment(ctx, prop, owner, stayID, online.ID, "void-online-1", nil); !errors.Is(err, ledger.ErrOnlinePaymentCannotVoid) {
 		t.Fatalf("expected ErrOnlinePaymentCannotVoid, got %v", err)
 	}
 
 	// Request online refund via gateway: creates pending gateway_refunds row, does NOT post folio line yet.
-	res, err := actions.RefundPayment(ctx, prop, owner, stayID, online.ID, actions.RefundPaymentInput{
+	res, err := ledger.RefundPayment(ctx, prop, owner, stayID, online.ID, ledger.RefundPaymentInput{
 		Amount: numeric.MustParse("150.00"), IdempotencyKey: "online-ref-1",
 	})
 	if err != nil || res.PendingGatewayRefund == nil {
@@ -298,12 +298,12 @@ func verifyOnlineRefundFlow(
 	})
 
 	// Pending refund counts against refundable limit (remaining 250.00, so 250.01 fails) and blocks CloseFolio.
-	if _, err := actions.RefundPayment(ctx, prop, owner, stayID, online.ID, actions.RefundPaymentInput{
+	if _, err := ledger.RefundPayment(ctx, prop, owner, stayID, online.ID, ledger.RefundPaymentInput{
 		Amount: numeric.MustParse("250.01"), IdempotencyKey: "online-ref-over",
-	}); !errors.Is(err, actions.ErrRefundExceedsPayment) {
+	}); !errors.Is(err, ledger.ErrRefundExceedsPayment) {
 		t.Fatalf("expected ErrRefundExceedsPayment, got %v", err)
 	}
-	if _, err := actions.CloseFolio(ctx, prop, owner, stayID); !errors.Is(err, actions.ErrOnlineRefundPending) {
+	if _, err := ledger.CloseFolio(ctx, prop, owner, stayID); !errors.Is(err, ledger.ErrOnlineRefundPending) {
 		t.Fatalf("expected ErrOnlineRefundPending, got %v", err)
 	}
 
@@ -375,7 +375,7 @@ func TestPaymentRefundAndCurlecRoutesEnforcePermissionsAndIsolation(t *testing.T
 	propA, ownerA, stayA := seedStayForFolioTests(t, client)
 	propB, ownerB, _ := seedStayForFolioTests(t, client)
 
-	payA, err := actions.RecordCashPayment(ctx, &propA, &ownerA, stayA.ID, actions.RecordPaymentInput{
+	payA, err := ledger.RecordCashPayment(ctx, &propA, &ownerA, stayA.ID, ledger.RecordPaymentInput{
 		Purpose: models.PurposeAdvance, Amount: numeric.MustParse("50.00"), IdempotencyKey: "perm-pay-a",
 	})
 	if err != nil {

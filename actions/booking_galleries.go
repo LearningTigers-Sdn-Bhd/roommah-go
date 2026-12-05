@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -125,7 +126,7 @@ func StoreBookingUnitPhoto(ctx context.Context, prop *models.Property, actor *mo
 		return ErrBookingPhotoInvalid
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := lockUnitType(ctx, prop.ID, photo.UnitTypeID); err != nil {
+		if _, err := ledger.LockUnitType(ctx, prop.ID, photo.UnitTypeID); err != nil {
 			return err
 		}
 		if err := bookingPhotoLimit(ctx, prop.ID, photo.UnitTypeID, 0); err != nil {
@@ -144,7 +145,7 @@ func StoreBookingUnitPhoto(ctx context.Context, prop *models.Property, actor *mo
 
 func UpdateBookingUnitPhoto(ctx context.Context, prop *models.Property, actor *models.User, photo models.BookingUnitPhoto) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if _, err := lockUnitType(ctx, prop.ID, photo.UnitTypeID); err != nil {
+		if _, err := ledger.LockUnitType(ctx, prop.ID, photo.UnitTypeID); err != nil {
 			return err
 		}
 		if photo.Active {

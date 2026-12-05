@@ -5,6 +5,7 @@ import (
 
 	"app/actions/access"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -15,10 +16,10 @@ func SeedPropertyDefaults(ctx context.Context, prop *models.Property) error {
 	if err := access.SeedDefaultRoles(ctx, prop); err != nil {
 		return err
 	}
-	if err := SeedBookingSources(ctx, prop); err != nil {
+	if err := ledger.SeedBookingSources(ctx, prop); err != nil {
 		return err
 	}
-	if err := SeedDefaultRegistrationTerms(ctx, prop); err != nil {
+	if err := ledger.SeedDefaultRegistrationTerms(ctx, prop); err != nil {
 		return err
 	}
 

@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/mails"
 	"app/models"
 	"app/tests"
@@ -127,7 +128,7 @@ func TestBookingCurlecRequotesBeforePaymentAndHandlesLateSettlement(t *testing.T
 	client.PostJSON(hold+"/payment", request).AssertOK().AssertJSONPath("amount", "300.00")
 	client.Travel(21 * time.Minute)
 	arrival, _ := date.Parse("2026-10-20")
-	if _, err := actions.CreateStay(client.Context(), &fx.prop, &fx.owner, actions.CreateStayInput{
+	if _, err := ledger.CreateStay(client.Context(), &fx.prop, &fx.owner, ledger.CreateStayInput{
 		UnitTypeID: fx.kind.ID, RatePlanID: fx.plan.ID, ArrivalDate: arrival, DepartureDate: arrival.AddDays(2),
 		Adults: 2, GuestName: "Existing guest",
 	}); err != nil {

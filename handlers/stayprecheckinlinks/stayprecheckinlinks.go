@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -42,12 +42,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if form.SendEmail {
-		_, err = actions.QueueGuestEmail(r, prop, models.CurrentUser(r), stay.ID, models.EmailPreArrival, actions.GuestEmailOptions{
+		_, err = ledger.QueueGuestEmail(r, prop, models.CurrentUser(r), stay.ID, models.EmailPreArrival, ledger.GuestEmailOptions{
 			ActionLabel: "Complete online pre-check-in",
 			ActionURL:   link,
 		})
 		if err != nil {
-			if errors.Is(err, actions.ErrGuestHasNoEmail) {
+			if errors.Is(err, ledger.ErrGuestHasNoEmail) {
 				return web.Invalid("send_email", err.Error())
 			}
 			return web.Fail(err)

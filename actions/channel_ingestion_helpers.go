@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -116,7 +117,7 @@ func postOTACollectedPaymentTx(ctx context.Context, prop *models.Property, stay 
 	if parsed.PaymentCollect != "ota" || parsed.TotalAmount.Sign() <= 0 {
 		return nil
 	}
-	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+	if err := ledger.EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 		return err
 	}
 	alreadyPosted, err := db.SelectOne[numeric.Decimal](ctx, `
@@ -134,7 +135,7 @@ func postOTACollectedPaymentTx(ctx context.Context, prop *models.Property, stay 
 	}
 
 	lineKey := "ota-collected:" + revisionID
-	if _, ok, err := findRecordedPayment(ctx, prop.ID, stay.ID, lineKey); err != nil || ok {
+	if _, ok, err := ledger.FindRecordedPayment(ctx, prop.ID, stay.ID, lineKey); err != nil || ok {
 		return err
 	}
 	if err := SeedPropertyDefaults(ctx, prop); err != nil {
@@ -143,21 +144,21 @@ func postOTACollectedPaymentTx(ctx context.Context, prop *models.Property, stay 
 	methodCfg, err := model.Query[models.PaymentMethodConfig]().
 		WhereEq("property_id", prop.ID).WhereEq("type", models.MethodOtaCollected).WhereEq("active", true).First(ctx)
 	if db.IsNotFound(err) {
-		return ErrMethodNotAvailable
+		return ledger.ErrMethodNotAvailable
 	}
 	if err != nil {
 		return err
 	}
-	folio, err := FindOrCreateFolio(ctx, prop, &stay)
+	folio, err := ledger.FindOrCreateFolio(ctx, prop, &stay)
 	if err != nil {
 		return err
 	}
 	if folio.Status != models.FolioOpen {
-		return ErrFolioNotOpen
+		return ledger.ErrFolioNotOpen
 	}
 	ref := fmt.Sprintf("OTA collected · %s", parsed.OTAName)
-	quote := PaymentQuoteResult{BillAmount: delta, TotalToCollect: delta}
-	_, err = writePaymentLedger(ctx, prop, nil, folio, stay.ID, &methodCfg, models.PaymentOtaCollected, methodCfg.Name, quote, RecordPaymentInput{
+	quote := ledger.PaymentQuoteResult{BillAmount: delta, TotalToCollect: delta}
+	_, err = ledger.WritePaymentLedger(ctx, prop, nil, folio, stay.ID, &methodCfg, models.PaymentOtaCollected, methodCfg.Name, quote, ledger.RecordPaymentInput{
 		PaymentMethodID: new(methodCfg.ID), Purpose: models.PurposeAdvance,
 		Amount: delta, Reference: &ref, IdempotencyKey: lineKey,
 	}, prop.BusinessDate, lineKey)

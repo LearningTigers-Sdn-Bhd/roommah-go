@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -56,7 +56,7 @@ type auditHistoryRow struct {
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	readiness, err := actions.BuildAuditReadiness(r, prop)
+	readiness, err := ledger.BuildAuditReadiness(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -125,14 +125,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusForbidden)
 	}
 
-	res, err := actions.RunNightAudit(r, prop, models.CurrentUser(r), models.AuditTriggerManual, form.Forced, form.ForceReason)
+	res, err := ledger.RunNightAudit(r, prop, models.CurrentUser(r), models.AuditTriggerManual, form.Forced, form.ForceReason)
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrForceReasonRequired):
+		case errors.Is(err, ledger.ErrForceReasonRequired):
 			return web.Invalid("force_reason", err.Error())
-		case errors.Is(err, actions.ErrAuditAlreadyRunning),
-			errors.Is(err, actions.ErrBusinessDateNotOver),
-			errors.Is(err, actions.ErrBlockedByReadiness):
+		case errors.Is(err, ledger.ErrAuditAlreadyRunning),
+			errors.Is(err, ledger.ErrBusinessDateNotOver),
+			errors.Is(err, ledger.ErrBlockedByReadiness):
 			return web.Invalid("night_audit", err.Error())
 		default:
 			return web.Fail(err)

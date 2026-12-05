@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -49,7 +49,7 @@ func ChangeNightPrice(
 
 	rounded := newPrice.Round(2)
 	return db.TransactionValue(ctx, func(ctx context.Context) (NightPriceChangeResult, error) {
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return NightPriceChangeResult{}, err
 		}
@@ -66,7 +66,7 @@ func ChangeNightPrice(
 		var logNights []map[string]any
 
 		for _, night := range nights {
-			entry, changed, corrected, err := applyNightPriceChange(ctx, prop, actor, stay, night, rounded, cleanReason)
+			entry, changed, corrected, err := ApplyNightPriceChange(ctx, prop, actor, stay, night, rounded, cleanReason)
 			if err != nil {
 				return NightPriceChangeResult{}, err
 			}
@@ -93,7 +93,7 @@ func ChangeNightPrice(
 	})
 }
 
-func applyNightPriceChange(
+func ApplyNightPriceChange(
 	ctx context.Context,
 	prop *models.Property,
 	actor *models.User,
@@ -106,7 +106,7 @@ func applyNightPriceChange(
 		return nil, false, false, nil
 	}
 
-	charged, err := isNightPosted(ctx, night.ID)
+	charged, err := IsNightPosted(ctx, night.ID)
 	if err != nil {
 		return nil, false, false, err
 	}
@@ -162,7 +162,7 @@ func loadRequestedStayNights(ctx context.Context, stayID int64, nightIDs []int64
 	return selected, nil
 }
 
-func isNightPosted(ctx context.Context, nightID int64) (bool, error) {
+func IsNightPosted(ctx context.Context, nightID int64) (bool, error) {
 	return db.SelectOne[bool](ctx, "select exists(select 1 from folio_lines where idempotency_key = ?)", fmt.Sprintf("night:%d", nightID))
 }
 

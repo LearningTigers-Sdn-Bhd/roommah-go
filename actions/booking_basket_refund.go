@@ -10,15 +10,16 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 	"app/services"
 )
 
 func refundLateBookingBasketTx(ctx context.Context, prop *models.Property, hold models.BookingHold, units []confirmedBookingUnit, payments []models.Payment, gateway *models.GatewayPayment) error {
-	var parts []refundAllocation
+	var parts []ledger.RefundAllocation
 	for _, payment := range payments {
 		if payment.ID != 0 {
-			parts = append(parts, refundAllocation{PaymentID: payment.ID, Amount: payment.Amount})
+			parts = append(parts, ledger.RefundAllocation{PaymentID: payment.ID, Amount: payment.Amount})
 		}
 	}
 	key := fmt.Sprintf("booking-late:%d", hold.ID)
@@ -27,7 +28,7 @@ func refundLateBookingBasketTx(ctx context.Context, prop *models.Property, hold 
 		return err
 	}
 	for _, unit := range units {
-		if _, err := TransitionStayStatus(ctx, prop, nil, unit.Stay.ID, models.StayCancelled); err != nil {
+		if _, err := ledger.TransitionStayStatus(ctx, prop, nil, unit.Stay.ID, models.StayCancelled); err != nil {
 			return err
 		}
 	}
@@ -46,17 +47,17 @@ func refundLateBookingBasketTx(ctx context.Context, prop *models.Property, hold 
 	})
 }
 
-func queueBookingBasketRefund(ctx context.Context, prop *models.Property, gateway models.GatewayPayment, parts []refundAllocation, key, reason string) (models.GatewayRefund, error) {
+func queueBookingBasketRefund(ctx context.Context, prop *models.Property, gateway models.GatewayPayment, parts []ledger.RefundAllocation, key, reason string) (models.GatewayRefund, error) {
 	if len(parts) == 0 || gateway.GatewayPaymentID == nil {
-		return models.GatewayRefund{}, ErrNotRefundable
+		return models.GatewayRefund{}, ledger.ErrNotRefundable
 	}
 	if service, _, _ := services.From(ctx).CurlecFor(models.GatewayMode(gateway.Mode)); service == nil {
-		return models.GatewayRefund{}, ErrCurlecNotConfigured
+		return models.GatewayRefund{}, ledger.ErrCurlecNotConfigured
 	}
-	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+	if err := ledger.EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 		return models.GatewayRefund{}, err
 	}
-	slices.SortFunc(parts, func(a, b refundAllocation) int { return cmp.Compare(a.PaymentID, b.PaymentID) })
+	slices.SortFunc(parts, func(a, b ledger.RefundAllocation) int { return cmp.Compare(a.PaymentID, b.PaymentID) })
 
 	refund := models.GatewayRefund{PropertyID: prop.ID, GatewayPaymentID: gateway.ID,
 		IdempotencyKey: key, Status: models.GatewayRefundPending, Reason: &reason}
@@ -83,27 +84,27 @@ func queueBookingBasketRefund(ctx context.Context, prop *models.Property, gatewa
 		map[string]any{"amount": refund.Amount.String(), "reason": reason})
 }
 
-func lockBookingRefundAllocation(ctx context.Context, propertyID int64, paymentRef string, part refundAllocation) (models.Payment, error) {
+func lockBookingRefundAllocation(ctx context.Context, propertyID int64, paymentRef string, part ledger.RefundAllocation) (models.Payment, error) {
 	p, err := db.SelectOne[models.Payment](ctx, "select * from payments where property_id = ? and id = ? for update", propertyID, part.PaymentID)
 	if err != nil {
 		return p, err
 	}
 	if p.RefundOfID != nil || p.Method != models.PaymentOnline || p.Status != models.PaymentCompleted || p.Reference == nil || *p.Reference != paymentRef {
-		return p, ErrNotRefundable
+		return p, ledger.ErrNotRefundable
 	}
 	folio, err := db.SelectOne[models.Folio](ctx, "select * from folios where property_id = ? and id = ? for update", propertyID, p.FolioID)
 	if err != nil {
 		return p, err
 	}
 	if folio.Status != models.FolioOpen {
-		return p, ErrFolioNotOpen
+		return p, ledger.ErrFolioNotOpen
 	}
-	left, err := remainingRefundableAmountTx(ctx, p)
+	left, err := ledger.RemainingRefundableAmountTx(ctx, p)
 	if err != nil {
 		return p, err
 	}
 	if part.Amount.Sign() <= 0 || part.Amount.Cmp(left) > 0 {
-		return p, ErrRefundExceedsPayment
+		return p, ledger.ErrRefundExceedsPayment
 	}
 	return p, nil
 }

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -57,7 +58,7 @@ func openGoLiveBusinessDate(ctx context.Context, prop *models.Property, today da
 		select * from business_dates where property_id = ? and status in ('open', 'auditing') for update
 	`, prop.ID)
 	if db.IsNotFound(err) {
-		if err := EnsureBusinessDateOpen(ctx, prop.ID, today); err != nil {
+		if err := ledger.EnsureBusinessDateOpen(ctx, prop.ID, today); err != nil {
 			return err
 		}
 		return model.Create(ctx, &models.BusinessDate{

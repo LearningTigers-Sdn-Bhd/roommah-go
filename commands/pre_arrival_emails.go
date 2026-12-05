@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/ledger"
 )
 
 type PreArrivalEmails struct{}
@@ -18,7 +18,7 @@ func (*PreArrivalEmails) Description() string {
 }
 
 func (*PreArrivalEmails) Run(ctx context.Context, c *console.Console) error {
-	queued, err := actions.QueuePreArrivalEmails(ctx)
+	queued, err := ledger.QueuePreArrivalEmails(ctx)
 	if err != nil {
 		return err
 	}

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 )
 
@@ -20,8 +20,8 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	invoice, err := actions.BuildFolioInvoice(r, prop, stayID)
-	if db.IsNotFound(err) || errors.Is(err, actions.ErrInvoiceNotAvailable) {
+	invoice, err := ledger.BuildFolioInvoice(r, prop, stayID)
+	if db.IsNotFound(err) || errors.Is(err, ledger.ErrInvoiceNotAvailable) {
 		return web.Abort(http.StatusNotFound)
 	}
 	if err != nil {

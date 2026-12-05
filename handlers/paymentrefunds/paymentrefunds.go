@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -52,7 +52,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	res, err := actions.RefundPayment(r, prop, models.CurrentUser(r), stayID, paymentID, actions.RefundPaymentInput{
+	res, err := ledger.RefundPayment(r, prop, models.CurrentUser(r), stayID, paymentID, ledger.RefundPaymentInput{
 		Amount:           form.Amount,
 		TargetMethodID:   form.PaymentMethodID,
 		Reason:           form.Reason,
@@ -77,22 +77,22 @@ func mapRefundError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrAmountInvalid), errors.Is(err, actions.ErrRefundExceedsPayment):
+	case errors.Is(err, ledger.ErrAmountInvalid), errors.Is(err, ledger.ErrRefundExceedsPayment):
 		return web.Invalid("amount", err.Error())
-	case errors.Is(err, actions.ErrMethodNotAvailable),
-		errors.Is(err, actions.ErrOtherMethodNotAllowed),
-		errors.Is(err, actions.ErrRefundMethodMismatch),
-		errors.Is(err, actions.ErrOnlineRefundOnly):
+	case errors.Is(err, ledger.ErrMethodNotAvailable),
+		errors.Is(err, ledger.ErrOtherMethodNotAllowed),
+		errors.Is(err, ledger.ErrRefundMethodMismatch),
+		errors.Is(err, ledger.ErrOnlineRefundOnly):
 		return web.Invalid("payment_method_id", err.Error())
-	case errors.Is(err, actions.ErrRefundReasonRequired):
+	case errors.Is(err, ledger.ErrRefundReasonRequired):
 		return web.Invalid("reason", err.Error())
-	case errors.Is(err, actions.ErrNotRefundable),
-		errors.Is(err, actions.ErrFolioNotOpen),
-		errors.Is(err, actions.ErrBusinessDateClosed),
-		errors.Is(err, actions.ErrBusinessDateAuditing),
-		errors.Is(err, actions.ErrCurlecNotConfigured),
-		errors.Is(err, actions.ErrCurlecRefundFailed),
-		errors.Is(err, actions.ErrCurlecRefundUnconfirmed):
+	case errors.Is(err, ledger.ErrNotRefundable),
+		errors.Is(err, ledger.ErrFolioNotOpen),
+		errors.Is(err, ledger.ErrBusinessDateClosed),
+		errors.Is(err, ledger.ErrBusinessDateAuditing),
+		errors.Is(err, ledger.ErrCurlecNotConfigured),
+		errors.Is(err, ledger.ErrCurlecRefundFailed),
+		errors.Is(err, ledger.ErrCurlecRefundUnconfirmed):
 		return web.Invalid("refund", err.Error())
 	default:
 		return web.Fail(err)

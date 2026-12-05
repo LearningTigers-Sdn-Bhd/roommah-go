@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -20,7 +20,7 @@ func TestBookingSourcesReservationShortCodeRemarksAndGuests(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	if err := actions.SeedBookingSources(client.Context(), &prop); err != nil {
+	if err := ledger.SeedBookingSources(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 
@@ -72,7 +72,7 @@ func TestBookingSourcesReservationShortCodeRemarksAndGuests(t *testing.T) {
 	}
 
 	// Change guests & view summary/page.
-	g2, _ := actions.CreateGuest(client.Context(), &prop, &owner, actions.GuestInput{Name: "Hafiz"})
+	g2, _ := ledger.CreateGuest(client.Context(), &prop, &owner, ledger.GuestInput{Name: "Hafiz"})
 	client.ActingAs(&owner).PutJSON("/p/"+prop.Code+"/stays/"+itoa(stay.ID)+"/guests", map[string]any{
 		"primary_guest_id": g2.ID, "guest_ids": []int64{g2.ID, stay.GuestID},
 	}).AssertRedirect("/p/" + prop.Code + "/stays/" + itoa(stay.ID))
@@ -92,7 +92,7 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{
 		Name: "Standard", NightlyRate: numeric.MustParse("300.00"), UnitTypeIDs: []int64{ut.ID},
 	})
-	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	stay, err := ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: &u.ID, RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2, GuestName: "Tan",
 	})
@@ -113,10 +113,10 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	client.AssertDatabaseEmpty("folio_lines")
 
 	// 2. Post night 1 (300.00 + 8% = 324.00), advance business date, then change night 1 -> 220.00 (220 + 17.60 = 237.60).
-	if _, err := actions.PostNightCharge(client.Context(), &prop, &owner, stay.ID, &nights[0].Date); err != nil {
+	if _, err := ledger.PostNightCharge(client.Context(), &prop, &owner, stay.ID, &nights[0].Date); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.RunNightAudit(client.Context(), &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
+	if _, err := ledger.RunNightAudit(client.Context(), &prop, &owner, models.AuditTriggerManual, false, ""); err != nil {
 		t.Fatal(err)
 	}
 	prop, _ = model.Find[models.Property](client.Context(), prop.ID)
@@ -125,7 +125,7 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	}).AssertRedirect("/p/" + prop.Code + "/stays/" + itoa(stay.ID))
 
 	folio, _ := model.Query[models.Folio]().WhereEq("stay_id", stay.ID).First(client.Context())
-	bal, _ := actions.FolioBalance(client.Context(), folio.ID)
+	bal, _ := ledger.FolioBalance(client.Context(), folio.ID)
 	if bal.String() != "237.60" {
 		t.Fatalf("expected corrected folio balance 237.60 (220 + 8%%), got %s", bal)
 	}
@@ -135,7 +135,7 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 		"night_ids": []int64{nights[0].ID}, "price": "0.00", "reason": "Complimentary stay",
 	}).AssertRedirect("/p/" + prop.Code + "/stays/" + itoa(stay.ID))
 
-	bal2, _ := actions.FolioBalance(client.Context(), folio.ID)
+	bal2, _ := ledger.FolioBalance(client.Context(), folio.ID)
 	if bal2.String() != "0.00" {
 		t.Fatalf("expected 0.00 balance after complimentary fix, got %s", bal2)
 	}
@@ -165,11 +165,11 @@ func TestReservationPhase2PermissionsAndCrossPropertyIsolation(t *testing.T) {
 	planB, _ := inventory.CreateRatePlan(client.Context(), &propB, &ownerB, inventory.RatePlanInput{
 		Name: "B", NightlyRate: numeric.MustParse("100.00"), UnitTypeIDs: []int64{utB.ID},
 	})
-	stayB, _ := actions.CreateStay(client.Context(), &propB, &ownerB, actions.CreateStayInput{
+	stayB, _ := ledger.CreateStay(client.Context(), &propB, &ownerB, ledger.CreateStayInput{
 		UnitTypeID: utB.ID, UnitID: &uB.ID, RatePlanID: planB.ID,
 		ArrivalDate: propB.BusinessDate, DepartureDate: propB.BusinessDate.AddDays(1), Adults: 1, GuestName: "Bob",
 	})
-	srcB, _ := actions.CreateBookingSource(client.Context(), &propB, &ownerB, actions.BookingSourceInput{Name: "WalkB", Type: models.SourceDirect})
+	srcB, _ := ledger.CreateBookingSource(client.Context(), &propB, &ownerB, ledger.BookingSourceInput{Name: "WalkB", Type: models.SourceDirect})
 
 	// Missing permission -> 403 (Operations lacks reservations.change-price & settings.manage; Cleaner lacks reservations.view).
 	client.ActingAs(&cleanerA).Get("/p/" + propA.Code + "/stays/" + itoa(stayB.ID)).AssertStatus(403)

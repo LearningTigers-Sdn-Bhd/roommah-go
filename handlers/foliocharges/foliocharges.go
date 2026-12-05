@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -48,7 +48,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = actions.PostManualCharge(r, prop, models.CurrentUser(r), stayID, actions.ManualChargeInput{
+	_, err = ledger.PostManualCharge(r, prop, models.CurrentUser(r), stayID, ledger.ManualChargeInput{
 		ChargeItemID:   form.ChargeItemID,
 		Description:    form.Description,
 		Quantity:       form.Quantity,
@@ -68,16 +68,16 @@ func mapChargeError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrStayNotPostable),
-		errors.Is(err, actions.ErrFolioNotOpen),
-		errors.Is(err, actions.ErrChargeNotFound),
-		errors.Is(err, actions.ErrChargeQuantityInvalid),
-		errors.Is(err, actions.ErrChargeAmountInvalid),
-		errors.Is(err, actions.ErrChargeOverrideNotAllowed),
-		errors.Is(err, actions.ErrChargeServiceDateInvalid),
-		errors.Is(err, actions.ErrChargeIdempotencyMismatch),
-		errors.Is(err, actions.ErrBusinessDateClosed),
-		errors.Is(err, actions.ErrBusinessDateAuditing):
+	case errors.Is(err, ledger.ErrStayNotPostable),
+		errors.Is(err, ledger.ErrFolioNotOpen),
+		errors.Is(err, ledger.ErrChargeNotFound),
+		errors.Is(err, ledger.ErrChargeQuantityInvalid),
+		errors.Is(err, ledger.ErrChargeAmountInvalid),
+		errors.Is(err, ledger.ErrChargeOverrideNotAllowed),
+		errors.Is(err, ledger.ErrChargeServiceDateInvalid),
+		errors.Is(err, ledger.ErrChargeIdempotencyMismatch),
+		errors.Is(err, ledger.ErrBusinessDateClosed),
+		errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("charge", err.Error())
 	default:
 		return web.Fail(err)

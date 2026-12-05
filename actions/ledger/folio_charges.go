@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -26,7 +26,8 @@ var (
 )
 
 type ManualChargeInput struct {
-	taxes          []models.Tax
+	// TaxOverride replaces the charge item taxes. Only internal callers set it (cancellation fees); handlers never copy it from a request.
+	TaxOverride    []models.Tax
 	ChargeItemID   *int64
 	Description    string
 	Quantity       int
@@ -66,7 +67,7 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return ManualChargeResult{}, err
 		}
-		stay, err := lockStay(ctx, prop.ID, stayID)
+		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return ManualChargeResult{}, err
 		}
@@ -91,9 +92,9 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 			return ManualChargeResult{}, ErrFolioNotOpen
 		}
 
-		taxes := input.taxes
+		taxes := input.TaxOverride
 		if taxes == nil {
-			taxes, err = loadEnabledTaxes(ctx, prop.ID)
+			taxes, err = LoadEnabledTaxes(ctx, prop.ID)
 			if err != nil {
 				return ManualChargeResult{}, err
 			}

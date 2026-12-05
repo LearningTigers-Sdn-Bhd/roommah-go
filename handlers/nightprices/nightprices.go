@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -38,19 +38,19 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.ChangeNightPrice(r, prop, models.CurrentUser(r), stayID, form.NightIDs, form.Price, form.Reason)
+	_, err = ledger.ChangeNightPrice(r, prop, models.CurrentUser(r), stayID, form.NightIDs, form.Price, form.Reason)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
 		switch {
-		case errors.Is(err, actions.ErrNightPriceAmountInvalid):
+		case errors.Is(err, ledger.ErrNightPriceAmountInvalid):
 			return web.Invalid("price", err.Error())
-		case errors.Is(err, actions.ErrNightPriceReasonMissing):
+		case errors.Is(err, ledger.ErrNightPriceReasonMissing):
 			return web.Invalid("reason", err.Error())
-		case errors.Is(err, actions.ErrNightPriceInvalidStatus),
-			errors.Is(err, actions.ErrNightPriceNightsInvalid),
-			errors.Is(err, actions.ErrFolioNotOpen):
+		case errors.Is(err, ledger.ErrNightPriceInvalidStatus),
+			errors.Is(err, ledger.ErrNightPriceNightsInvalid),
+			errors.Is(err, ledger.ErrFolioNotOpen):
 			return web.Invalid("night_ids", err.Error())
 		default:
 			return web.Fail(err)

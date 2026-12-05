@@ -1,4 +1,4 @@
-package actions
+package ledger
 
 import (
 	"context"
@@ -108,7 +108,7 @@ func runResolveMissedArrivalsStep(ctx context.Context, prop *models.Property, au
 
 func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDate date.Date) error {
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		stay, err := lockStay(ctx, propertyID, stayID)
+		stay, err := LockStay(ctx, propertyID, stayID)
 		if err != nil {
 			return err
 		}
@@ -187,7 +187,7 @@ func extendOverdueStayOneNight(ctx context.Context, prop *models.Property, stay 
 
 func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, stay models.Stay, bizDate date.Date) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		locked, err := lockStay(ctx, prop.ID, stay.ID)
+		locked, err := LockStay(ctx, prop.ID, stay.ID)
 		if err != nil {
 			return err
 		}

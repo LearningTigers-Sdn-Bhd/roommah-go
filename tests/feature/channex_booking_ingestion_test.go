@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -112,7 +113,7 @@ func TestChannexOverbookingCreatesUnassignedStayAndNotifiesStaff(t *testing.T) {
 	// Occupy the only unit for d1..d3 so the incoming OTA booking collides.
 	d1 := prop.BusinessDate.AddDays(1)
 	d3 := prop.BusinessDate.AddDays(3)
-	if _, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
+	if _, err := ledger.CreateStay(ctx, &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		ArrivalDate: d1, DepartureDate: d3, Adults: 2, GuestName: "Direct Guest",
 	}); err != nil {
@@ -178,8 +179,8 @@ func TestChannexModifyRepricesPostedNightViaReversalAndBlocksOutOfOrderRevision(
 		map[string]any{d0.String(): "200.00", d0.AddDays(1).String(): "200.00"},
 	))
 	stayID := *rev1.StayID
-	_, _ = actions.TransitionStayStatus(ctx, &prop, &owner, stayID, models.StayCheckedIn)
-	if _, err := actions.PostNightCharge(ctx, &prop, &owner, stayID, &d0); err != nil {
+	_, _ = ledger.TransitionStayStatus(ctx, &prop, &owner, stayID, models.StayCheckedIn)
+	if _, err := ledger.PostNightCharge(ctx, &prop, &owner, stayID, &d0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -189,7 +190,7 @@ func TestChannexModifyRepricesPostedNightViaReversalAndBlocksOutOfOrderRevision(
 		map[string]any{d0.String(): "250.00", d0.AddDays(1).String(): "200.00"},
 	))
 	folio, _ := model.Query[models.Folio]().WhereEq("stay_id", stayID).First(ctx)
-	if bal, _ := actions.FolioBalance(ctx, folio.ID); !bal.Equal(numeric.MustParse("250.00")) {
+	if bal, _ := ledger.FolioBalance(ctx, folio.ID); !bal.Equal(numeric.MustParse("250.00")) {
 		t.Fatalf("expected repriced folio balance 250.00, got %s", bal)
 	}
 	if lineCount, _ := model.Query[models.FolioLine]().WhereEq("folio_id", folio.ID).Count(ctx); lineCount != 3 {
@@ -201,7 +202,7 @@ func TestChannexModifyRepricesPostedNightViaReversalAndBlocksOutOfOrderRevision(
 		"rev-seq-stale", "chx-mod-1", "modified", "2026-12-05T08:30:00Z", prop.Currency, "Agoda", "360.00", d0, d2,
 		map[string]any{d0.String(): "180.00", d0.AddDays(1).String(): "180.00"},
 	))
-	if bal, _ := actions.FolioBalance(ctx, folio.ID); !bal.Equal(numeric.MustParse("250.00")) {
+	if bal, _ := ledger.FolioBalance(ctx, folio.ID); !bal.Equal(numeric.MustParse("250.00")) {
 		t.Fatalf("out-of-order revision undid newer price: got %s", bal)
 	}
 

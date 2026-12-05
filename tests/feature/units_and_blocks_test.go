@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -76,7 +76,7 @@ func TestUnitTypesGroupsAndUnitsLifecycleAndStayGuard(t *testing.T) {
 	if err := model.Create(client.Context(), &rp); err != nil {
 		t.Fatal(err)
 	}
-	_, err = actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
+	_, err = ledger.CreateStay(client.Context(), &prop, &owner, ledger.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: &unit.ID, RatePlanID: rp.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2), Adults: 2, GuestName: "Ali",
 	})

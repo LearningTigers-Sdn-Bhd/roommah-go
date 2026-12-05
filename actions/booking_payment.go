@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/urls"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/integrations/curlec"
 	"app/models"
 	"app/services"
@@ -25,33 +26,33 @@ var (
 	ErrBookingNoPaymentDue    = errors.New("No payment is due. Confirm the booking to finish.")
 )
 
-func StartBookingPayment(ctx context.Context, prop *models.Property, hold models.BookingHold, version string) (CurlecOrderResult, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (CurlecOrderResult, error) {
+func StartBookingPayment(ctx context.Context, prop *models.Property, hold models.BookingHold, version string) (ledger.CurlecOrderResult, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (ledger.CurlecOrderResult, error) {
 		hold, err := lockBookingHold(ctx, hold)
 		if err != nil {
-			return CurlecOrderResult{}, err
+			return ledger.CurlecOrderResult{}, err
 		}
 		if !hold.IsOpen(date.Now(ctx)) {
-			return CurlecOrderResult{}, ErrBookingHoldOpen
+			return ledger.CurlecOrderResult{}, ErrBookingHoldOpen
 		}
 		if existing, err := model.Query[models.GatewayPayment]().WhereEq("property_id", prop.ID).
 			WhereEq("booking_hold_id", hold.ID).WhereEq("status", models.GatewayPaymentCreated).First(ctx); err == nil {
 			return bookingCheckoutResult(ctx, prop, existing)
 		} else if !db.IsNotFound(err) {
-			return CurlecOrderResult{}, err
+			return ledger.CurlecOrderResult{}, err
 		}
 		settings, err := OnlineBookingWebsite(ctx, prop)
 		if err != nil {
-			return CurlecOrderResult{}, err
+			return ledger.CurlecOrderResult{}, err
 		}
-		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-			return CurlecOrderResult{}, err
+		if err := ledger.EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+			return ledger.CurlecOrderResult{}, err
 		}
 		if err := acceptBookingPrice(ctx, prop, settings, &hold, version); err != nil {
-			return CurlecOrderResult{}, err
+			return ledger.CurlecOrderResult{}, err
 		}
 		if hold.DueNow.Sign() <= 0 {
-			return CurlecOrderResult{}, ErrBookingNoPaymentDue
+			return ledger.CurlecOrderResult{}, ErrBookingNoPaymentDue
 		}
 		return openBookingOrder(ctx, prop, hold, settings.PaymentMode)
 	})
@@ -88,25 +89,25 @@ func acceptBookingPrice(ctx context.Context, prop *models.Property, settings mod
 	return saveBasketAcceptance(ctx, hold, extras, quote, allocated)
 }
 
-func openBookingOrder(ctx context.Context, prop *models.Property, hold models.BookingHold, mode models.GatewayMode) (CurlecOrderResult, error) {
+func openBookingOrder(ctx context.Context, prop *models.Property, hold models.BookingHold, mode models.GatewayMode) (ledger.CurlecOrderResult, error) {
 	svc := services.From(ctx)
 	gateway, _, _ := svc.CurlecFor(mode)
 	if gateway == nil {
-		return CurlecOrderResult{}, ErrCurlecNotConfigured
+		return ledger.CurlecOrderResult{}, ledger.ErrCurlecNotConfigured
 	}
-	amountSen, err := decimalToSen(hold.DueNow)
+	amountSen, err := ledger.DecimalToSen(hold.DueNow)
 	if err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
 	order, err := gateway.CreateOrder(ctx, curlec.CreateOrderInput{
 		AmountSen: amountSen, Currency: prop.Currency, Receipt: fmt.Sprintf("hold-%d", hold.ID),
 		Notes: map[string]string{"app": "roommah", "booking_hold_id": fmt.Sprint(hold.ID)},
 	})
 	if err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
 	if strings.TrimSpace(order.ID) == "" {
-		return CurlecOrderResult{}, errors.New("Curlec returned an empty order ID.")
+		return ledger.CurlecOrderResult{}, errors.New("Curlec returned an empty order ID.")
 	}
 	account := strings.TrimSpace(svc.CurlecAccount)
 	if account == "" {
@@ -117,30 +118,30 @@ func openBookingOrder(ctx context.Context, prop *models.Property, hold models.Bo
 		OrderID: order.ID, Amount: hold.DueNow, Status: models.GatewayPaymentCreated,
 	}
 	if err := model.Create(ctx, &gp); err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
 	if err := core.LogActivity(ctx, &prop.ID, nil, "booking.payment_started", "gateway_payment", gp.ID, map[string]any{
 		"actor": bookingHoldActor(hold), "mode": mode, "order_id": order.ID, "amount": gp.Amount.String(),
 	}); err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
 	return bookingCheckoutResult(ctx, prop, gp)
 }
 
-func bookingCheckoutResult(ctx context.Context, prop *models.Property, gp models.GatewayPayment) (CurlecOrderResult, error) {
+func bookingCheckoutResult(ctx context.Context, prop *models.Property, gp models.GatewayPayment) (ledger.CurlecOrderResult, error) {
 	gateway, keyID, _ := services.From(ctx).CurlecFor(models.GatewayMode(gp.Mode))
 	if gateway == nil {
-		return CurlecOrderResult{}, ErrCurlecNotConfigured
+		return ledger.CurlecOrderResult{}, ledger.ErrCurlecNotConfigured
 	}
-	amount, err := decimalToSen(gp.Amount)
+	amount, err := ledger.DecimalToSen(gp.Amount)
 	if err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
 	callback, err := urls.TemporarySignedRoute(ctx, "booking.payment.callback", 24*time.Hour, "code", prop.Code, "hold", *gp.BookingHoldID)
 	if err != nil {
-		return CurlecOrderResult{}, err
+		return ledger.CurlecOrderResult{}, err
 	}
-	return CurlecOrderResult{
+	return ledger.CurlecOrderResult{
 		OrderID: gp.OrderID, KeyID: keyID, Amount: gp.Amount.String(), AmountSen: amount,
 		Currency: prop.Currency, Mode: gp.Mode, CallbackURL: callback,
 	}, nil

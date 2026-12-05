@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -38,17 +38,17 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	folio, err := actions.VoidFolio(r, prop, models.CurrentUser(r), stayID, form.Reason)
+	folio, err := ledger.VoidFolio(r, prop, models.CurrentUser(r), stayID, form.Reason)
 	if err != nil {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, actions.ErrVoidReasonRequired),
-			errors.Is(err, actions.ErrFolioNotOpen),
-			errors.Is(err, actions.ErrBalanceNotZero),
-			errors.Is(err, actions.ErrFolioHasPayments),
-			errors.Is(err, actions.ErrBusinessDateClosed),
-			errors.Is(err, actions.ErrBusinessDateAuditing):
+		case errors.Is(err, ledger.ErrVoidReasonRequired),
+			errors.Is(err, ledger.ErrFolioNotOpen),
+			errors.Is(err, ledger.ErrBalanceNotZero),
+			errors.Is(err, ledger.ErrFolioHasPayments),
+			errors.Is(err, ledger.ErrBusinessDateClosed),
+			errors.Is(err, ledger.ErrBusinessDateAuditing):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)

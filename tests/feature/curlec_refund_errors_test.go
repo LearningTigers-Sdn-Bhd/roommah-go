@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/ledger"
 	"app/models"
 	"app/tests"
 )
@@ -35,11 +36,11 @@ func TestCurlecRefundTimeoutStaysPendingAndRefusalFails(t *testing.T) {
 	prop, owner, stay := seedStayForFolioTests(t, client)
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
 
-	order, err := actions.CreateCurlecTestOrder(ctx, &prop, &owner, stay.ID)
+	order, err := ledger.CreateCurlecTestOrder(ctx, &prop, &owner, stay.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	stored, err := actions.StoreCurlecWebhookEvent(ctx, "evt_err_paid",
+	stored, err := ledger.StoreCurlecWebhookEvent(ctx, "evt_err_paid",
 		[]byte(`{"event":"order.paid","payload":{"payment":{"entity":{"id":"pay_err_1","order_id":"`+order.OrderID+`","amount":40000}}}}`))
 	if err != nil {
 		t.Fatal(err)
@@ -52,23 +53,23 @@ func TestCurlecRefundTimeoutStaysPendingAndRefusalFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	refund := func(key, amount string) error {
-		_, err := actions.RefundPayment(ctx, &prop, &owner, stay.ID, online.ID, actions.RefundPaymentInput{
+		_, err := ledger.RefundPayment(ctx, &prop, &owner, stay.ID, online.ID, ledger.RefundPaymentInput{
 			Amount: numeric.MustParse(amount), IdempotencyKey: key,
 		})
 		return err
 	}
 
 	// 503: the guest may be refunded already, so the row stays Pending and still holds the amount.
-	if err := refund("timeout-1", "100.00"); !errors.Is(err, actions.ErrCurlecRefundUnconfirmed) {
+	if err := refund("timeout-1", "100.00"); !errors.Is(err, ledger.ErrCurlecRefundUnconfirmed) {
 		t.Fatalf("expected ErrCurlecRefundUnconfirmed, got %v", err)
 	}
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"idempotency_key": "timeout-1", "status": "pending"})
-	if err := refund("over-1", "300.01"); !errors.Is(err, actions.ErrRefundExceedsPayment) {
+	if err := refund("over-1", "300.01"); !errors.Is(err, ledger.ErrRefundExceedsPayment) {
 		t.Fatalf("expected ErrRefundExceedsPayment, got %v", err)
 	}
 
 	// 400: Curlec refused, so the row is Failed and frees the amount.
-	if err := refund("refused-1", "50.00"); !errors.Is(err, actions.ErrCurlecRefundFailed) {
+	if err := refund("refused-1", "50.00"); !errors.Is(err, ledger.ErrCurlecRefundFailed) {
 		t.Fatalf("expected ErrCurlecRefundFailed, got %v", err)
 	}
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"idempotency_key": "refused-1", "status": "failed"})
