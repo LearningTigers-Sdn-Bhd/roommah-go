@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"sync"
 	"testing"
 
 	"go.laravel.com/cookie"
@@ -14,7 +15,18 @@ import (
 	"app/models"
 )
 
+// parallel remembers tests already marked parallel, because a test may build several clients.
+var parallel sync.Map
+
+// New builds a test client. Every test runs in parallel: each one works inside its
+// own rolled-back transaction, so tests in one package cannot see each other's rows.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+	if test, ok := t.(*testing.T); ok {
+		if _, marked := parallel.LoadOrStore(test, true); !marked {
+			test.Parallel()
+			test.Cleanup(func() { parallel.Delete(test) })
+		}
+	}
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{
 			"APP_ENV":              "testing",

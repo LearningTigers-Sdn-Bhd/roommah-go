@@ -152,7 +152,7 @@ Rules:
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia React page components.
-- `tests/feature/` — Feature and direct component tests using `tests.New(t)`.
+- `tests/feature/` — Feature and direct component tests using `tests.New(t)`. `tests.New` runs every test in parallel inside its own rolled-back transaction. A test that must commit (for example a lock race) works in its own uniquely named schema, as `booking_hold_concurrency_test.go` does. Never rely on another test's rows or on process-wide state such as `os.Setenv`.
 
 ## Commands
 
