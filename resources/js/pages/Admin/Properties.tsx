@@ -93,6 +93,12 @@ export default function Properties({ properties, storeUrl }: Props) {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            <Link
+                                                href={`/admin/properties/${p.code}/commissions`}
+                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                            >
+                                                Commissions
+                                            </Link>
                                             {p.go_live_review_url && (
                                                 <Link
                                                     href={p.go_live_review_url}

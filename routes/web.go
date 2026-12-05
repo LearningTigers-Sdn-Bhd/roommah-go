@@ -116,6 +116,7 @@ func registerAccountRoutes(route *routing.Router) {
 
 func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(guards.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
+		registerAdminCommissionRoutes(route)
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
 		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")

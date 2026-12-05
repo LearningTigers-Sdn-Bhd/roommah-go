@@ -59,4 +59,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000026_create_booking_cancellation_policies", Run: createBookingCancellationPolicies},
 	{Name: "2026_12_05_000027_create_booking_registry", Run: createBookingRegistry},
 	{Name: "2026_12_05_000028_create_booking_unit_photos", Run: createBookingUnitPhotos},
+	{Name: "2026_12_05_000029_create_commissions", Run: createCommissions},
 }

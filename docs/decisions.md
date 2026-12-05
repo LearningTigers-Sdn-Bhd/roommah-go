@@ -64,6 +64,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 58 | 2026-12-05 | Use one shared registry with property and unit-type selections. Attach galleries to sellable unit types | Guests choose a unit type before Roommah assigns a concrete unit. Existing property-entered content stays visible |
 | 59 | 2026-12-05 | Run sessions (encrypted) and the cache on Redis, with Postgres as cache failover. Keep the queue in Postgres | Rate limits on public booking routes no longer write to Postgres on every request, and sessions stay fast as customers grow. Jobs stay as durable as the data, and the framework sends them only after commit |
 
+| 60 | 2026-12-05 | Platform commission follows qualifying posted folio revenue. A settled refund adds separate refund and processor-fee entries keyed by the gateway refund ID. A change in qualifying revenue adds a reversal and, when due, a replacement. Corrections after payout go into a later voucher | The RM50 refund on RM200 of unchanged revenue leaves the RM20 commission. Keeping the commission and cash rules independent preserves paid vouchers and avoids charging or crediting a fee twice |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.

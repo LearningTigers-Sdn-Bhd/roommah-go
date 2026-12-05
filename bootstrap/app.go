@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions/commissions"
 	"app/actions/owners"
 	"app/commands"
 	"app/database/migrations"
@@ -127,6 +128,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		authData["nav"] = []navItemProp{
 			{Label: "Platform settings", Href: "/admin/settings"},
 			{Label: "Properties", Href: "/admin/properties"},
+			{Label: "Commissions", Href: "/admin/commissions"},
 			{Label: "Booking registry", Href: "/admin/booking-registry"},
 			{Label: "Onboarding", Href: "/admin/onboarding"},
 		}
@@ -236,12 +238,7 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	if guards.HasPermission(r, models.PermUnitOwnersView) {
 		items = append(items, navItemProp{Label: "Unit owners", Href: base + "/settings/unit-owners"})
 	}
-	if guards.HasPermission(r, models.PermOwnerStatementsView) {
-		items = append(items,
-			navItemProp{Label: "Property costs", Href: base + "/finance/property-costs"},
-			navItemProp{Label: "Statements", Href: base + "/finance/owner-statements"},
-		)
-	}
+	items = append(items, financeNav(r, base)...)
 	if guards.HasPermission(r, models.PermReportsView) {
 		items = append(items, navItemProp{Label: "Reports", Href: base + "/reports/police"})
 	}
@@ -249,6 +246,30 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
 	}
 	return items
+}
+
+func financeNav(r *web.Request, base string) []navItemProp {
+	var items []navItemProp
+	if item := payoutsNavItem(r, base); item != nil {
+		items = append(items, *item)
+	}
+	if guards.HasPermission(r, models.PermOwnerStatementsView) {
+		items = append(items,
+			navItemProp{Label: "Property costs", Href: base + "/finance/property-costs"},
+			navItemProp{Label: "Statements", Href: base + "/finance/owner-statements"},
+		)
+	}
+	return items
+}
+
+func payoutsNavItem(r *web.Request, base string) *navItemProp {
+	p := guards.CurrentProperty(r)
+	if p != nil && guards.HasPermission(r, models.PermPayoutsView) {
+		if shown, err := commissions.PayoutsVisible(r, p.ID); err == nil && shown {
+			return &navItemProp{Label: "Payouts", Href: base + "/finance/payouts"}
+		}
+	}
+	return nil
 }
 
 func bookingNavItem(r *web.Request, base string) *navItemProp {

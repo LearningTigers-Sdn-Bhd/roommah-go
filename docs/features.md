@@ -364,12 +364,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview | `docs/30-commission-fees/01-overview.md` | Port | Platform fee on bookings |
-| Commission rules and periods | `docs/30-commission-fees/02-commission-rules.md` | Port | |
-| Ledger | `docs/30-commission-fees/03-ledger.md` | Port | |
-| Payout vouchers | `docs/30-commission-fees/04-payout-vouchers.md` | Port | |
-| Platform pages | `docs/30-commission-fees/05-platform-pages.md` | Port | |
-| Property payouts | `docs/30-commission-fees/06-property-payouts.md` | Port | |
+| Overview | `docs/30-commission-fees/01-overview.md` | Port | Platform fee on bookings. See [spec](specs/commissions-einvoice-accounting.md) |
+| Commission rules and periods | `docs/30-commission-fees/02-commission-rules.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
+| Ledger | `docs/30-commission-fees/03-ledger.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
+| Payout vouchers | `docs/30-commission-fees/04-payout-vouchers.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
+| Platform pages | `docs/30-commission-fees/05-platform-pages.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
+| Property payouts | `docs/30-commission-fees/06-property-payouts.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 30 Concierge (guest app)
 

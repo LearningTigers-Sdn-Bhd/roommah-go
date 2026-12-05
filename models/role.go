@@ -54,6 +54,7 @@ const (
 	PermConciergeManage           Permission = "concierge.manage"
 	PermUnitOwnersView            Permission = "unit-owners.view"
 	PermUnitOwnersManage          Permission = "unit-owners.manage"
+	PermPayoutsView               Permission = "payouts.view"
 	PermOwnerStatementsView       Permission = "owner-statements.view"
 	PermOwnerStatementsManage     Permission = "owner-statements.manage"
 	PermReportsView               Permission = "reports.view"
@@ -78,7 +79,7 @@ func AllPermissions() []Permission {
 		PermBookingWebsiteManage, PermBookingWebsitePublish, PermBookingWebsiteAPI, PermBookingWebsitePaymentMode,
 		PermConciergeManage,
 		PermUnitOwnersView, PermUnitOwnersManage,
-		PermOwnerStatementsView, PermOwnerStatementsManage,
+		PermPayoutsView, PermOwnerStatementsView, PermOwnerStatementsManage,
 		PermReportsView, PermReportsViewDocuments,
 	}
 }
