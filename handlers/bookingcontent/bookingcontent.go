@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/core"
 	"app/guards"
 	"app/models"
@@ -52,7 +52,7 @@ func save(r *web.Request, id int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if form.URL != "" && !actions.SafeBookingURL(form.URL) {
+	if form.URL != "" && !booking.SafeBookingURL(form.URL) {
 		return web.Invalid("url", "Enter an HTTPS link.")
 	}
 	err = db.Transaction(r, func(ctx context.Context) error {

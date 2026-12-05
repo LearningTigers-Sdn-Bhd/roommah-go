@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/inventory"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -46,7 +46,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	stay, err := actions.UpdateStayTimeline(r, prop, models.CurrentUser(r), stayID, actions.TimelineEditInput{
+	stay, err := operations.UpdateStayTimeline(r, prop, models.CurrentUser(r), stayID, operations.TimelineEditInput{
 		UnitID:                    form.UnitID,
 		ArrivalDate:               form.ArrivalDate,
 		DepartureDate:             form.DepartureDate,
@@ -70,17 +70,17 @@ func mapTimelineError(err error) *web.Response {
 	case errors.Is(err, inventory.ErrUnitNotAvailable):
 		return web.Invalid("unit_id", err.Error())
 	case errors.Is(err, inventory.ErrInvalidStayDates),
-		errors.Is(err, actions.ErrArrivalLocked),
-		errors.Is(err, actions.ErrTimelineDateInPast),
-		errors.Is(err, actions.ErrPostedNightImmutable):
+		errors.Is(err, operations.ErrArrivalLocked),
+		errors.Is(err, operations.ErrTimelineDateInPast),
+		errors.Is(err, operations.ErrPostedNightImmutable):
 		return web.Invalid("departure_date", err.Error())
 	case errors.Is(err, inventory.ErrRestrictionBlocked):
 		return web.Invalid("restriction_override_reason", err.Error())
-	case errors.Is(err, actions.ErrStayNotEditable),
+	case errors.Is(err, operations.ErrStayNotEditable),
 		errors.Is(err, inventory.ErrAdultsExceedUnitMax),
 		errors.Is(err, inventory.ErrRatePlanMismatch),
 		errors.Is(err, inventory.ErrRateMissing),
-		errors.Is(err, actions.ErrTimelineTypeLocked):
+		errors.Is(err, operations.ErrTimelineTypeLocked):
 		return web.Invalid("unit_id", err.Error())
 	default:
 		return web.Fail(err)

@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
 	"app/models"
 )
@@ -19,7 +19,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if err := actions.ResolveChannelAlert(r, prop, models.CurrentUser(r), alertID); err != nil {
+	if err := channels.ResolveChannelAlert(r, prop, models.CurrentUser(r), alertID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

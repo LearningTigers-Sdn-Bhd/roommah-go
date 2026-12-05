@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/services"
 )
 
@@ -23,11 +23,11 @@ func Store(r *web.Request) *web.Response {
 	}
 	ts := r.Request.Header.Get("X-Hmac-Timestamp")
 	sig := r.Request.Header.Get("X-Hmac-Signature-256")
-	if !actions.VerifyChannexWebhookSignature(r, rawBody, ts, sig, secret) {
-		return web.JSON(map[string]string{"error": actions.ErrChannexBadSignature.Error()}).WithStatus(http.StatusUnauthorized)
+	if !channels.VerifyChannexWebhookSignature(r, rawBody, ts, sig, secret) {
+		return web.JSON(map[string]string{"error": channels.ErrChannexBadSignature.Error()}).WithStatus(http.StatusUnauthorized)
 	}
 
-	if err := actions.HandleChannexWebhook(r, rawBody); err != nil {
+	if err := channels.HandleChannexWebhook(r, rawBody); err != nil {
 		return web.Fail(err)
 	}
 

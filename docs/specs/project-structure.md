@@ -64,7 +64,7 @@ Found by mapping which files reference which declarations (syntax-level, 133 fil
 | --- | --- |
 | 23 files use `trimOptional` from `payments.go`; other small helpers sit in random files | Move them to `core` |
 | `staff_notifications` uses `recordMailLog` from `guest_emails` | Mail log moves to `core` with staff notifications |
-| `property_defaults` seeds roles, catalogues, booking sources, registration terms | `EnsurePropertySettings` stays in `core`; `SeedPropertyDefaults` and property creation move to `onboarding` |
+| `property_defaults` seeds roles, catalogues, booking sources, registration terms | `EnsurePropertySettings` stays in `core`; `SeedPropertyDefaults` moves to `ledger`, because channel ingestion seeds a new property before it posts OTA payments; property creation moves to `onboarding` |
 | `availability` uses `loadHeldUnitCounts` from the booking engine | Held-unit counting moves to `inventory` |
 | Rates and units call `RecordChannelARIChange` from channels | The ARI outbox insert moves to `inventory`; sending and syncing stay in `channels` |
 | `rate_quote` uses stay date errors from `stays` | Errors and `lockUnitType` move to `inventory` |

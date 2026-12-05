@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -87,7 +87,7 @@ func TestStaffCanEditPropertySettingsAndSeedDefaultsIsIdempotent(t *testing.T) {
 	}).AssertRedirect(settingsURL)
 
 	// Re-running SeedPropertyDefaults keeps edited settings intact.
-	if err := actions.SeedPropertyDefaults(client.Context(), &prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 

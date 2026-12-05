@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -21,11 +21,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	portalURL, _ := urls.Route(r, "owner.index")
-	if err := actions.ResendUnitOwnerInvitation(r, prop, models.CurrentUser(r), ownerID, portalURL); err != nil {
+	if err := owners.ResendUnitOwnerInvitation(r, prop, models.CurrentUser(r), ownerID, portalURL); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrOwnerLinkNotPending) || errors.Is(err, actions.ErrOwnerInviteCooldown) {
+		if errors.Is(err, owners.ErrOwnerLinkNotPending) || errors.Is(err, owners.ErrOwnerInviteCooldown) {
 			return web.Invalid("login_email", err.Error())
 		}
 		return web.Fail(err)

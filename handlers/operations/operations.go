@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 
-	data, err := actions.BuildDailyOperations(r, prop, q.Tab, target)
+	data, err := operations.BuildDailyOperations(r, prop, q.Tab, target)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/notificationtest"
 	"go.laravel.com/queuetest"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/models"
 	"app/tests"
 )
@@ -36,11 +36,11 @@ func TestChannexMultiUnitBookingFailsLoudlyWithoutPartialStay(t *testing.T) {
 		"amount": "600.00", "customer": map[string]any{"name": "Two Unit Guest"},
 		"rooms": []map[string]any{room, room},
 	})
-	rev, _, err := actions.StoreChannelBookingRevision(ctx, prop.ID, cp.ID, raw)
+	rev, _, err := channels.StoreChannelBookingRevision(ctx, prop.ID, cp.ID, raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -54,7 +54,7 @@ func TestChannexMultiUnitBookingFailsLoudlyWithoutPartialStay(t *testing.T) {
 	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": prop.ID, "notification_type": "channel_alert"})
 
 	// Processing again (a re-pull) records no second alert.
-	if err := actions.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseCount("channel_alerts", 1)

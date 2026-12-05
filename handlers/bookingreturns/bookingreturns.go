@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/ledger"
 	"app/models"
 	"app/services"
@@ -68,14 +68,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if hold.Status == models.BookingConfirmed {
-		link, err := actions.BookingManageURL(r, &prop, hold.ID)
+		link, err := booking.BookingManageURL(r, &prop, hold.ID)
 		if err != nil {
 			return web.Fail(err)
 		}
 		return web.Redirect(link).WithHeader("Referrer-Policy", "no-referrer")
 	}
 	return inertia.Render("Booking/PaymentReturn", inertia.Props{
-		"property": prop.Name, "expired": actions.ReadBookingHold(r, hold).Status == models.BookingExpired,
+		"property": prop.Name, "expired": booking.ReadBookingHold(r, hold).Status == models.BookingExpired,
 	}).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer").WithHeader("X-Robots-Tag", "noindex")
 }
 

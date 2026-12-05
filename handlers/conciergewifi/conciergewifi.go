@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/guards"
 	"app/models"
 )
@@ -38,7 +38,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.CreateWifiNetwork(r, prop, models.CurrentUser(r), actions.WifiNetworkInput{
+	if _, err := guestapp.CreateWifiNetwork(r, prop, models.CurrentUser(r), guestapp.WifiNetworkInput{
 		SSID:     form.SSID,
 		Password: form.Password,
 		Note:     form.Note,
@@ -61,7 +61,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.UpdateWifiNetwork(r, prop, models.CurrentUser(r), id, actions.WifiNetworkInput{
+	if _, err := guestapp.UpdateWifiNetwork(r, prop, models.CurrentUser(r), id, guestapp.WifiNetworkInput{
 		SSID:          form.SSID,
 		Password:      form.Password,
 		ClearPassword: form.ClearPassword,
@@ -84,7 +84,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if err := actions.DeleteWifiNetwork(r, prop, models.CurrentUser(r), id); err != nil {
+	if err := guestapp.DeleteWifiNetwork(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

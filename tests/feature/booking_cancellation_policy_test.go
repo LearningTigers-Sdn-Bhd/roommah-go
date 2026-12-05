@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -34,13 +34,13 @@ func TestBookingFixedCancellationUsesSavedNoticeThreshold(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	preview, err := actions.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
+	preview, err := booking.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
 	if err != nil || preview.Fee.String() != "108.00" || preview.Refund.String() != "92.00" {
 		t.Fatalf("fixed cancellation preview = %+v (%v)", preview, err)
 	}
 	client.Travel(3 * 24 * time.Hour)
-	_, err = actions.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
-	if !errors.Is(err, actions.ErrBookingContactProperty) {
+	_, err = booking.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
+	if !errors.Is(err, booking.ErrBookingContactProperty) {
 		t.Fatalf("fee above captured amount should require staff: %v", err)
 	}
 	client.AssertDatabaseEmpty("gateway_refunds")

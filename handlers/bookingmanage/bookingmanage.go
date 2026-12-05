@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -25,9 +25,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	cancellation, err := actions.PreviewBookingCancellation(r, &prop, hold, stay)
+	cancellation, err := booking.PreviewBookingCancellation(r, &prop, hold, stay)
 	var reason, cancelURL string
-	if errors.Is(err, actions.ErrBookingContactProperty) || errors.Is(err, actions.ErrBookingAlreadyCancelled) {
+	if errors.Is(err, booking.ErrBookingContactProperty) || errors.Is(err, booking.ErrBookingAlreadyCancelled) {
 		reason = err.Error()
 	} else if err != nil {
 		return web.Fail(err)
@@ -38,7 +38,7 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	units, err := actions.SummarizeDirectBookingUnits(r, hold)
+	units, err := booking.SummarizeDirectBookingUnits(r, hold)
 	if err != nil {
 		return web.Fail(err)
 	}

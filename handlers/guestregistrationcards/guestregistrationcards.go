@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -34,7 +34,7 @@ func (f *SignCardForm) Rules() validation.Rules {
 
 func Show(r *web.Request) *web.Response {
 	gs := guards.CurrentGuestStay(r)
-	card, err := actions.PrepareRegistrationCard(r, &gs.Property, gs.Stay)
+	card, err := guestapp.PrepareRegistrationCard(r, &gs.Property, gs.Stay)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -94,7 +94,7 @@ func Store(r *web.Request) *web.Response {
 		}
 	}
 
-	_, err = actions.SignRegistrationCard(r, &gs.Property, gs.Stay, actions.SignRegistrationCardInput{
+	_, err = guestapp.SignRegistrationCard(r, &gs.Property, gs.Stay, guestapp.SignRegistrationCardInput{
 		SignerName:       form.SignerName,
 		TickedItemIDs:    form.TickedItemIDs,
 		MarketingConsent: form.MarketingConsent,
@@ -102,11 +102,11 @@ func Store(r *web.Request) *web.Response {
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrChecklistIncomplete):
+		case errors.Is(err, guestapp.ErrChecklistIncomplete):
 			return web.Invalid("ticked_item_ids", err.Error())
-		case errors.Is(err, actions.ErrSignerNameRequired), errors.Is(err, actions.ErrCardAlreadySigned):
+		case errors.Is(err, guestapp.ErrSignerNameRequired), errors.Is(err, guestapp.ErrCardAlreadySigned):
 			return web.Invalid("signer_name", err.Error())
-		case errors.Is(err, actions.ErrSignatureInvalid):
+		case errors.Is(err, guestapp.ErrSignatureInvalid):
 			return web.Invalid("signature", err.Error())
 		default:
 			return web.Fail(err)

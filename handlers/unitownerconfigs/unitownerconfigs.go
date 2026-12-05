@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -28,7 +28,7 @@ func (f *UpdateConfigForm) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	cfg, err := actions.LoadUnitOwnerConfiguration(r, prop)
+	cfg, err := owners.LoadUnitOwnerConfiguration(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -45,16 +45,16 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	_, err = actions.UpdateUnitOwnerConfig(r, prop, models.CurrentUser(r), actions.UnitOwnerConfigInput{
+	_, err = owners.UpdateUnitOwnerConfig(r, prop, models.CurrentUser(r), owners.UnitOwnerConfigInput{
 		ShowAmounts:             form.ShowAmounts,
 		RevenueBase:             models.OwnerRevenueBase(form.RevenueBase),
 		DefaultManagementFeePct: form.DefaultManagementFeePercent,
 	})
 	if err != nil {
-		if errors.Is(err, actions.ErrPercentOutOfRange) {
+		if errors.Is(err, owners.ErrPercentOutOfRange) {
 			return web.Invalid("owner_default_management_fee_percent", err.Error())
 		}
-		if errors.Is(err, actions.ErrRevenueBaseInvalid) {
+		if errors.Is(err, owners.ErrRevenueBaseInvalid) {
 			return web.Invalid("owner_revenue_base", err.Error())
 		}
 		return web.Fail(err)

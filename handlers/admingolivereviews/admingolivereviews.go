@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/models"
 )
 
@@ -23,22 +23,22 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	review, err := actions.LatestGoLiveReview(r, prop.ID)
+	review, err := onboarding.LatestGoLiveReview(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if prop.Status != models.PropertyPendingApproval || review == nil || review.Decision != nil {
 		return web.RedirectRoute("admin.properties.index")
 	}
-	progress, err := actions.OnboardingProgress(r, &prop)
+	progress, err := onboarding.OnboardingProgress(r, &prop)
 	if err != nil {
 		return web.Fail(err)
 	}
-	location, err := actions.OnboardingPropertyLocation(r, prop.ID)
+	location, err := onboarding.OnboardingPropertyLocation(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
-	channels, err := actions.PlannedOnboardingChannels(r, prop.ID)
+	channels, err := onboarding.PlannedOnboardingChannels(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/queuetest"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/actions/inventory"
 	"app/jobs"
 	"app/models"
@@ -21,7 +21,7 @@ import (
 func setupSyncedChannelProperty(t *testing.T, client *laraveltest.Client, prop models.Property, ut models.UnitType, plan models.RatePlan) models.ChannelProperty {
 	t.Helper()
 	ctx := client.Context()
-	cp, err := actions.GetOrCreateChannelProperty(ctx, &prop)
+	cp, err := channels.GetOrCreateChannelProperty(ctx, &prop)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestChannexARICoalescedPushOnRateBlockAndStayChanges(t *testing.T) {
 	queued.AssertPushed(func(j queuetest.Job[jobs.FlushChannelARI]) bool { return j.Job.ChannelPropertyID == cp.ID })
 
 	// One flush sends at most 1 POST /availability and 1 POST /restrictions with coalesced ranges.
-	res, err := actions.FlushChannelARI(ctx, cp.ID)
+	res, err := channels.FlushChannelARI(ctx, cp.ID)
 	if err != nil {
 		t.Fatalf("flush ARI: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestChannexARIRateLimit429PausesWithoutDroppingChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := actions.FlushChannelARI(ctx, cp.ID); err == nil {
+	if _, err := channels.FlushChannelARI(ctx, cp.ID); err == nil {
 		t.Fatal("expected 429 error from FlushChannelARI")
 	}
 

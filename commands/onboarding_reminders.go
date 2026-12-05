@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/onboarding"
 )
 
 type OnboardingReminders struct{}
@@ -18,7 +18,7 @@ func (*OnboardingReminders) Description() string {
 }
 
 func (*OnboardingReminders) Run(ctx context.Context, c *console.Console) error {
-	sent, err := actions.SendOnboardingReminders(ctx)
+	sent, err := onboarding.SendOnboardingReminders(ctx)
 	c.Line(fmt.Sprintf("Sent onboarding reminders for %d properties.", sent))
 	return err
 }

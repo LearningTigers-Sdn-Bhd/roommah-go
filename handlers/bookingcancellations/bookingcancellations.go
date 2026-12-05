@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/handlers/bookingmanage"
 )
 
@@ -36,14 +36,14 @@ func Store(r *web.Request) *web.Response {
 	if err != nil || amount.Sign() < 0 || !amount.Equal(amount.Round(2)) {
 		return web.Invalid("expected_refund", "Enter the refund amount shown on your booking.")
 	}
-	_, err = actions.CancelDirectBooking(r, &prop, hold, amount)
-	var changed *actions.BookingRefundChanged
+	_, err = booking.CancelDirectBooking(r, &prop, hold, amount)
+	var changed *booking.BookingRefundChanged
 	switch {
 	case errors.As(err, &changed):
 		inertia.Flash(r, "status", changed.Error())
-	case errors.Is(err, actions.ErrBookingRefundAttention):
-		inertia.Flash(r, "status", actions.ErrBookingRefundAttention.Error())
-	case errors.Is(err, actions.ErrBookingAlreadyCancelled), errors.Is(err, actions.ErrBookingContactProperty):
+	case errors.Is(err, booking.ErrBookingRefundAttention):
+		inertia.Flash(r, "status", booking.ErrBookingRefundAttention.Error())
+	case errors.Is(err, booking.ErrBookingAlreadyCancelled), errors.Is(err, booking.ErrBookingContactProperty):
 		inertia.Flash(r, "status", err.Error())
 	case err != nil:
 		return web.Fail(err)

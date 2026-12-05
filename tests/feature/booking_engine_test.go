@@ -14,8 +14,9 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/database/factories"
 	"app/features"
 	"app/models"
@@ -38,7 +39,7 @@ func newDirectBooking(t *testing.T, client *laraveltest.Client) directBookingFix
 	prop := setupProperty(client, models.PropertyLive)
 	owner := client.Create(factories.OwnerOf(prop))
 	ctx := client.Context()
-	if err := actions.SeedPropertyDefaults(ctx, &prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(ctx, &prop); err != nil {
 		t.Fatal(err)
 	}
 	kind := client.Create(factories.UnitType.For("property", prop))
@@ -76,9 +77,9 @@ func (fx directBookingFixture) quoteInput() map[string]any {
 	}
 }
 
-func (fx directBookingFixture) quote(t *testing.T, client *laraveltest.Client) actions.BookingQuote {
+func (fx directBookingFixture) quote(t *testing.T, client *laraveltest.Client) booking.BookingQuote {
 	t.Helper()
-	var quote actions.BookingQuote
+	var quote booking.BookingQuote
 	response := client.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
 	if err := json.Unmarshal([]byte(response.Body), &quote); err != nil {
 		t.Fatal(err)
@@ -86,7 +87,7 @@ func (fx directBookingFixture) quote(t *testing.T, client *laraveltest.Client) a
 	return quote
 }
 
-func (fx directBookingFixture) holdInput(quote actions.BookingQuote) map[string]any {
+func (fx directBookingFixture) holdInput(quote booking.BookingQuote) map[string]any {
 	input := fx.quoteInput()
 	input["quote_version"] = quote.Digest
 	input["guest"] = map[string]string{
@@ -180,7 +181,7 @@ func TestBookingHoldReservesAndExpiresInventory(t *testing.T) {
 	client.Travel(21 * time.Minute)
 	client.Get(fmt.Sprintf("%s/holds/%s", fx.base, hold.Token)).AssertOK().AssertJSONPath("hold.status", "expired")
 	for i := 0; i < 2; i++ {
-		if err := actions.ExpireBookingHolds(client.Context()); err != nil {
+		if err := booking.ExpireBookingHolds(client.Context()); err != nil {
 			t.Fatal(err)
 		}
 	}

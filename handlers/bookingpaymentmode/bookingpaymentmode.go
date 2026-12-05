@@ -2,12 +2,13 @@ package bookingpaymentmode
 
 import (
 	"context"
+
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -26,7 +27,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	err = actions.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.payment-mode-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
+	err = booking.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.payment-mode-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
 		s.PaymentMode = form.Mode
 		return nil
 	})

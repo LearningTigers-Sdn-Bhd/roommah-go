@@ -1,7 +1,6 @@
 package channelmappings
 
 import (
-	"app/integrations/channex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,8 +9,9 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
+	"app/integrations/channex"
 	"app/models"
 )
 
@@ -37,9 +37,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	inputs := make([]actions.OTAMappingInput, len(form.Mappings))
+	inputs := make([]channels.OTAMappingInput, len(form.Mappings))
 	for i, m := range form.Mappings {
-		inputs[i] = actions.OTAMappingInput{
+		inputs[i] = channels.OTAMappingInput{
 			RatePlanMappingID: m.RatePlanMappingID,
 			Occupancy:         m.Occupancy,
 			OTARoomCode:       m.OTARoomCode,
@@ -47,11 +47,11 @@ func Update(r *web.Request) *web.Response {
 			IsPrimary:         m.IsPrimary,
 		}
 	}
-	if _, err := actions.SaveChannelMappings(r, prop, models.CurrentUser(r), connID, inputs); err != nil {
+	if _, err := channels.SaveChannelMappings(r, prop, models.CurrentUser(r), connID, inputs); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, channels.ErrChannelNotSynced) {
 			return web.Invalid("mappings", err.Error())
 		}
 		return web.Fail(err)

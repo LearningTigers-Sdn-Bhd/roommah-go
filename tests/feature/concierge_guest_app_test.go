@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/urls"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/guestapp"
 	"app/actions/ledger"
 	"app/database/factories"
 	"app/features"
@@ -31,7 +31,7 @@ func TestConciergeStaffSettingsPermissionsAndTenantIsolation(t *testing.T) {
 	emails := mailtest.New(client)
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
-	_ = actions.SeedPropertyDefaults(client.Context(), &prop)
+	_ = ledger.SeedPropertyDefaults(client.Context(), &prop)
 	base := "/p/" + prop.Code + "/settings/concierge"
 
 	// 1. Permissions: owner & manager manage concierge; operations & cleaning get 403.
@@ -70,7 +70,7 @@ func TestConciergeStaffSettingsPermissionsAndTenantIsolation(t *testing.T) {
 
 	// 3. Cross-property 404 on Wi-Fi network & stay concierge-link.
 	otherProp := client.Create(factories.Property)
-	otherWifi, _ := actions.CreateWifiNetwork(client.Context(), &otherProp, nil, actions.WifiNetworkInput{SSID: "OtherNet", IsActive: true})
+	otherWifi, _ := guestapp.CreateWifiNetwork(client.Context(), &otherProp, nil, guestapp.WifiNetworkInput{SSID: "OtherNet", IsActive: true})
 	otherStay := client.Create(factories.Stay.For("property", otherProp))
 	client.ActingAs(&owner).PutJSON(fmt.Sprintf("%s/wifi/%d", base, otherWifi.ID), map[string]any{"ssid": "Hijack"}).AssertNotFound()
 	client.ActingAs(&owner).Delete(fmt.Sprintf("%s/wifi/%d", base, otherWifi.ID)).AssertNotFound()
@@ -101,14 +101,14 @@ func seedCheckedInConciergeStay(t *testing.T, client *laraveltest.Client) (model
 	prop, owner, ut, u1, _, plan, _, _ := seedTTLockFixture(t, client, true, models.PasscodeModeGenerated, models.PasscodeTimingCheckIn)
 	ctx := client.Context()
 
-	_, _ = actions.SaveConciergeSettings(ctx, &prop, &owner, actions.ConciergeSettingsInput{
+	_, _ = guestapp.SaveConciergeSettings(ctx, &prop, &owner, guestapp.ConciergeSettingsInput{
 		WelcomeMessage: new("Enjoy your Kuala Lumpur stay!"),
 		HouseRules:     new("No parties. Remove shoes inside."),
 	})
-	_, _ = actions.CreateWifiNetwork(ctx, &prop, &owner, actions.WifiNetworkInput{
+	_, _ = guestapp.CreateWifiNetwork(ctx, &prop, &owner, guestapp.WifiNetworkInput{
 		SSID: "Home-Main-WiFi", Password: new("WifiPass7788"), IsMain: true, IsActive: true,
 	})
-	_, _ = actions.CreateWifiNetwork(ctx, &prop, &owner, actions.WifiNetworkInput{
+	_, _ = guestapp.CreateWifiNetwork(ctx, &prop, &owner, guestapp.WifiNetworkInput{
 		SSID: "Staff-Hidden-WiFi", Password: new("HiddenSecret"), IsActive: false,
 	})
 
@@ -206,7 +206,7 @@ func TestConciergeCancelledStayErrorAndDoorCodeFailureCopyAndRateLimit(t *testin
 	_ = mailtest.New(client)
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
-	_ = actions.SeedPropertyDefaults(client.Context(), &prop)
+	_ = ledger.SeedPropertyDefaults(client.Context(), &prop)
 	_ = feature.For(&prop).Activate(client.Context(), features.DoorLocks)
 	ut := client.Create(factories.UnitType.For("property", prop))
 	u1 := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))

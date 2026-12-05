@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
 	"app/models"
 	"app/services"
@@ -15,7 +15,7 @@ import (
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	cp, err := actions.GetOrCreateChannelProperty(r, prop)
+	cp, err := channels.GetOrCreateChannelProperty(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}

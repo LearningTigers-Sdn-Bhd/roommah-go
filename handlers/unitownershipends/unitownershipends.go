@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -40,11 +40,11 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Invalid("ends_on", "Use YYYY-MM-DD date format.")
 	}
-	if _, err := actions.EndUnitOwnershipPeriod(r, prop, models.CurrentUser(r), periodID, endsOn); err != nil {
+	if _, err := owners.EndUnitOwnershipPeriod(r, prop, models.CurrentUser(r), periodID, endsOn); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrOwnershipDatesInvalid) || errors.Is(err, actions.ErrOwnershipAlreadyEnded) {
+		if errors.Is(err, owners.ErrOwnershipDatesInvalid) || errors.Is(err, owners.ErrOwnershipAlreadyEnded) {
 			return web.Invalid("ends_on", err.Error())
 		}
 		return web.Fail(err)

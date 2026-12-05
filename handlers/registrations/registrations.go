@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 )
 
 type Registration struct {
@@ -40,7 +40,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	user, err := actions.RegisterPropertyOwner(r, form.Name, form.Email, form.Password, form.PropertyName)
+	user, err := onboarding.RegisterPropertyOwner(r, form.Name, form.Email, form.Password, form.PropertyName)
 	if err != nil {
 		return web.Fail(err)
 	}

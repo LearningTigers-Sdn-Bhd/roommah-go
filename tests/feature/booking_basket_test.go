@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/ledger"
 	"app/database/factories"
 	"app/models"
@@ -49,11 +49,11 @@ func TestBookingBasketCharges400OnceAndRefunds184AcrossFolios(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	preview, err := actions.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
+	preview, err := booking.PreviewBookingCancellation(client.Context(), &fx.prop, hold, stay)
 	if err != nil || preview.Fee.String() != "216.00" || preview.Refund.String() != "184.00" {
 		t.Fatalf("group cancellation preview = %+v (%v)", preview, err)
 	}
-	if _, err := actions.CancelDirectBooking(client.Context(), &fx.prop, hold, numeric.MustParse("184.00")); err != nil {
+	if _, err := booking.CancelDirectBooking(client.Context(), &fx.prop, hold, numeric.MustParse("184.00")); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseCount("gateway_refunds", 1).AssertDatabaseCount("gateway_refund_parts", 2)
@@ -86,7 +86,7 @@ func TestBookingBasketLatePaymentRefundsTheWholeBasket(t *testing.T) {
 	client.AssertDatabaseHas("booking_holds", db.Values{"property_id": fx.prop.ID, "status": "expired"})
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"amount": "400.00", "status": "pending"})
 	client.AssertDatabaseCount("gateway_refund_parts", 2)
-	if err := actions.SubmitQueuedBookingRefunds(client.Context()); err != nil {
+	if err := booking.SubmitQueuedBookingRefunds(client.Context()); err != nil {
 		t.Fatal(err)
 	}
 	gateway.AssertSentCount(2)
@@ -105,13 +105,13 @@ func bookingBasketGateway(t *testing.T, client *laraveltest.Client, refund int64
 	return gateway
 }
 
-func holdTwoBookingUnits(t *testing.T, client *laraveltest.Client, fx directBookingFixture) (string, actions.BookingQuote) {
+func holdTwoBookingUnits(t *testing.T, client *laraveltest.Client, fx directBookingFixture) (string, booking.BookingQuote) {
 	t.Helper()
 	selection := map[string]any{"unit_type_id": fx.kind.ID, "rate_plan_id": fx.plan.ID, "adults": 2, "children": 0}
 	lines := []map[string]any{selection, selection}
 	request := map[string]any{"arrival": "2026-10-20", "departure": "2026-10-22", "lines": lines}
 	quoted := client.PostJSON(fx.base+"/quote", request).AssertOK().AssertJSONPath("total", "400.00").AssertJSONCount("lines", 2)
-	var quote actions.BookingQuote
+	var quote booking.BookingQuote
 	if err := json.Unmarshal([]byte(quoted.Body), &quote); err != nil {
 		t.Fatal(err)
 	}

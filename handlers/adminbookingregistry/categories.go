@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -42,7 +42,7 @@ func saveCategory(r *web.Request, id int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.SaveBookingAmenityCategory(r, models.CurrentUser(r), models.BookingAmenityCategory{
+	err = booking.SaveBookingAmenityCategory(r, models.CurrentUser(r), models.BookingAmenityCategory{
 		ID: id, Name: form.Name, Kind: form.Kind, Position: form.Position,
 	})
 	return saveResponse(r, err)

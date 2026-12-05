@@ -16,7 +16,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/inventory"
 	"app/features"
 	"app/models"
@@ -37,8 +37,8 @@ func TestBookingConcurrentHoldsForLastUnit(t *testing.T) {
 		t.Fatal(err)
 	}
 	arrival, _ := date.Parse("2026-10-20")
-	search := actions.BookingSearch{Arrival: arrival, Departure: arrival.AddDays(2), Adults: 2, Nationality: "MY"}
-	quote, err := actions.QuoteBooking(ctx, &prop, settings, search, kind.ID, plan.ID)
+	search := booking.BookingSearch{Arrival: arrival, Departure: arrival.AddDays(2), Adults: 2, Nationality: "MY"}
+	quote, err := booking.QuoteBooking(ctx, &prop, settings, search, kind.ID, plan.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,9 +47,9 @@ func TestBookingConcurrentHoldsForLastUnit(t *testing.T) {
 	for i := range 2 {
 		go func() {
 			<-start
-			_, err := actions.CreateBookingHold(ctx, &prop, actions.CreateBookingHoldInput{
-				BookingSearch: search, Guest: actions.BookingGuest{Name: "Aisyah", Email: "guest@example.test", Nationality: "MY"},
-				UnitTypeID: kind.ID, RatePlanID: plan.ID, Version: quote.Digest, Token: actions.BookingHoldToken(ctx, ""),
+			_, err := booking.CreateBookingHold(ctx, &prop, booking.CreateBookingHoldInput{
+				BookingSearch: search, Guest: booking.BookingGuest{Name: "Aisyah", Email: "guest@example.test", Nationality: "MY"},
+				UnitTypeID: kind.ID, RatePlanID: plan.ID, Version: quote.Digest, Token: booking.BookingHoldToken(ctx, ""),
 				IP: fmt.Sprintf("192.0.2.%d", i+1),
 			})
 			results <- err

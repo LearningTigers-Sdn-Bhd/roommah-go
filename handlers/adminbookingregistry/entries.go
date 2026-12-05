@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -33,11 +33,11 @@ func (f *EntryForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	entries, err := actions.BookingRegistryEntries(r)
+	entries, err := booking.BookingRegistryEntries(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	categories, err := actions.BookingRegistryCategories(r)
+	categories, err := booking.BookingRegistryCategories(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -63,7 +63,7 @@ func saveEntry(r *web.Request, id int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.SaveBookingRegistryEntry(r, models.CurrentUser(r), models.BookingRegistryEntry{
+	err = booking.SaveBookingRegistryEntry(r, models.CurrentUser(r), models.BookingRegistryEntry{
 		ID: id, Kind: form.Kind, CategoryID: form.CategoryID, Name: form.Name, URL: form.URL, Status: form.Status, Position: form.Position,
 	})
 	return saveResponse(r, err)
@@ -75,7 +75,7 @@ func saveResponse(r *web.Request, err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	case db.IsUniqueViolation(err):
 		return web.Invalid("name", "An entry with these details is already in the registry.")
-	case errors.Is(err, actions.ErrBookingRegistryChoice):
+	case errors.Is(err, booking.ErrBookingRegistryChoice):
 		return web.Invalid("kind", err.Error())
 	case err != nil:
 		return web.Fail(err)

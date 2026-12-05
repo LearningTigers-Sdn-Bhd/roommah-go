@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -48,7 +48,7 @@ func (f *SaveOwnerForm) Rules() validation.Rules {
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	dir, err := actions.LoadUnitOwnersDirectory(r, prop)
+	dir, err := owners.LoadUnitOwnersDirectory(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,7 +70,7 @@ func Store(r *web.Request) *web.Response {
 
 	portalURL, _ := urls.Route(r, "owner.index")
 	loginURL, _ := urls.Route(r, "login")
-	res, err := actions.CreateUnitOwner(r, prop, models.CurrentUser(r), form.toInput(), portalURL, loginURL)
+	res, err := owners.CreateUnitOwner(r, prop, models.CurrentUser(r), form.toInput(), portalURL, loginURL)
 	if err != nil {
 		return mapOwnerSaveError(err)
 	}
@@ -78,7 +78,7 @@ func Store(r *web.Request) *web.Response {
 	msg := "Unit owner added."
 	if res.TempPassword != "" {
 		msg = fmt.Sprintf("Unit owner added. Temporary portal password: %s", res.TempPassword)
-	} else if res.LoginOutcome == actions.OwnerLoginInvited {
+	} else if res.LoginOutcome == owners.OwnerLoginInvited {
 		msg = "Unit owner added and portal link invitation sent."
 	}
 	inertia.Flash(r, "toast", msg)
@@ -98,7 +98,7 @@ func Update(r *web.Request) *web.Response {
 
 	portalURL, _ := urls.Route(r, "owner.index")
 	loginURL, _ := urls.Route(r, "login")
-	res, err := actions.UpdateUnitOwner(r, prop, models.CurrentUser(r), ownerID, form.toInput(), portalURL, loginURL)
+	res, err := owners.UpdateUnitOwner(r, prop, models.CurrentUser(r), ownerID, form.toInput(), portalURL, loginURL)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
@@ -120,11 +120,11 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if err := actions.ArchiveUnitOwner(r, prop, models.CurrentUser(r), ownerID); err != nil {
+	if err := owners.ArchiveUnitOwner(r, prop, models.CurrentUser(r), ownerID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitOwnerHasActiveShare) || errors.Is(err, actions.ErrUnitOwnerArchived) {
+		if errors.Is(err, owners.ErrUnitOwnerHasActiveShare) || errors.Is(err, owners.ErrUnitOwnerArchived) {
 			return web.Invalid("owner", err.Error())
 		}
 		return web.Fail(err)
@@ -133,8 +133,8 @@ func Destroy(r *web.Request) *web.Response {
 	return web.Redirect("/p/" + prop.Code + "/settings/unit-owners")
 }
 
-func (f SaveOwnerForm) toInput() actions.UnitOwnerInput {
-	return actions.UnitOwnerInput{
+func (f SaveOwnerForm) toInput() owners.UnitOwnerInput {
+	return owners.UnitOwnerInput{
 		Kind:               models.UnitOwnerKind(f.Kind),
 		Name:               f.Name,
 		IdentityNumber:     f.IdentityNumber,
@@ -163,14 +163,14 @@ func toGenderPtr(raw *string) *models.Gender {
 
 func mapOwnerSaveError(err error) *web.Response {
 	switch {
-	case errors.Is(err, actions.ErrUnitOwnerNameTaken),
-		errors.Is(err, actions.ErrUnitOwnerArchived),
-		errors.Is(err, actions.ErrUnitOwnerKindInvalid),
-		errors.Is(err, actions.ErrUnitOwnerFieldRequired):
+	case errors.Is(err, owners.ErrUnitOwnerNameTaken),
+		errors.Is(err, owners.ErrUnitOwnerArchived),
+		errors.Is(err, owners.ErrUnitOwnerKindInvalid),
+		errors.Is(err, owners.ErrUnitOwnerFieldRequired):
 		return web.Invalid("name", err.Error())
-	case errors.Is(err, actions.ErrOwnerLoginOtherKindAccount),
-		errors.Is(err, actions.ErrOwnerLoginNotAvailable),
-		errors.Is(err, actions.ErrOwnerLoginTakenByOtherOwner):
+	case errors.Is(err, owners.ErrOwnerLoginOtherKindAccount),
+		errors.Is(err, owners.ErrOwnerLoginNotAvailable),
+		errors.Is(err, owners.ErrOwnerLoginTakenByOtherOwner):
 		return web.Invalid("login_email", err.Error())
 	default:
 		return web.Fail(err)

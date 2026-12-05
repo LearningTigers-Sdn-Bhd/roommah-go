@@ -4,7 +4,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -13,7 +13,7 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	canViewCleaning := guards.HasPermission(r, models.PermCleaningView)
 
-	data, err := actions.BuildDashboard(r, prop, canViewCleaning)
+	data, err := operations.BuildDashboard(r, prop, canViewCleaning)
 	if err != nil {
 		return web.Fail(err)
 	}

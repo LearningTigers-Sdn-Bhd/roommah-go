@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -30,7 +30,7 @@ func Index(r *web.Request) *web.Response {
 		days = 14
 	}
 
-	cal, err := actions.BuildStayCalendar(r, prop, start, days)
+	cal, err := operations.BuildStayCalendar(r, prop, start, days)
 	if err != nil {
 		return web.Fail(err)
 	}

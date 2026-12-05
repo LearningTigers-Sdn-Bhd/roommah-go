@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/channels"
 )
 
 type ChannelsFullSync struct{}
@@ -18,7 +18,7 @@ func (*ChannelsFullSync) Description() string {
 }
 
 func (*ChannelsFullSync) Run(ctx context.Context, c *console.Console) error {
-	queued, err := actions.QueueNightlyChannelFullSync(ctx)
+	queued, err := channels.QueueNightlyChannelFullSync(ctx)
 	if err != nil {
 		return err
 	}
@@ -35,7 +35,7 @@ func (*ChannelsPullRevisions) Description() string {
 }
 
 func (*ChannelsPullRevisions) Run(ctx context.Context, c *console.Console) error {
-	processed, err := actions.PullAllActiveChannelRevisions(ctx)
+	processed, err := channels.PullAllActiveChannelRevisions(ctx)
 	if err != nil {
 		return err
 	}

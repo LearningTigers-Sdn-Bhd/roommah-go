@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 )
 
@@ -15,9 +15,9 @@ func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
+	scope := owners.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
 
-	page, err := actions.LoadOwnerPortalStatements(r, prop, scope)
+	page, err := owners.LoadOwnerPortalStatements(r, prop, scope)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -31,15 +31,15 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
+	scope := owners.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
 	statementID, err := r.PathInt("statement")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	detail, err := actions.LoadOwnerPortalStatementDetail(r, prop, scope, statementID)
+	detail, err := owners.LoadOwnerPortalStatementDetail(r, prop, scope, statementID)
 	if err != nil {
-		if errors.Is(err, actions.ErrOwnerScopeNotFound) {
+		if errors.Is(err, owners.ErrOwnerScopeNotFound) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)

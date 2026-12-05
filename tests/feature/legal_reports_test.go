@@ -14,8 +14,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/reports"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -191,11 +191,11 @@ func TestNonNationalGuestsAndTourismTaxReportsWithReversals(t *testing.T) {
 	seedReportTaxLine(t, client, prop, manager, s2, ttx, "20.00", nil, "ttx-s2-1")
 
 	from, to := date.Date{Year: 2027, Month: 5, Day: 10}, date.Date{Year: 2027, Month: 5, Day: 15}
-	nn, err := actions.BuildNonNationalGuestsReport(ctx, &prop, from, to, true)
+	nn, err := reports.BuildNonNationalGuestsReport(ctx, &prop, from, to, true)
 	if err != nil || nn.TotalStays != 2 || nn.MissingNationalityCount != 1 || nn.TotalNights != 5 || nn.TotalTourismTax != "30.00" {
 		t.Fatalf("unexpected non-national summary: %+v (err=%v)", nn, err)
 	}
-	ttRep, err := actions.BuildTourismTaxReport(ctx, &prop, from, to, true)
+	ttRep, err := reports.BuildTourismTaxReport(ctx, &prop, from, to, true)
 	if err != nil || ttRep.TotalStays != 2 || ttRep.TotalAmount != "30.00" || len(ttRep.ByUnit) != 2 {
 		t.Fatalf("unexpected tourism tax report: %+v (err=%v)", ttRep, err)
 	}

@@ -3,16 +3,17 @@ package bookingwebsite
 import (
 	"context"
 	"errors"
-	"go.laravel.com/model"
 
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -43,11 +44,11 @@ func (f *SettingsForm) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	settings, err := actions.LoadBookingWebsite(r, prop.ID)
+	settings, err := booking.LoadBookingWebsite(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
-	content, err := actions.LoadBookingContent(r, prop.ID, false)
+	content, err := booking.LoadBookingContent(r, prop.ID, false)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -55,7 +56,7 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	unitTypes, err := db.Select[actions.CalendarOption](r, "select id, name from unit_types where property_id = ? and archived_at is null order by position, id", prop.ID)
+	unitTypes, err := db.Select[operations.CalendarOption](r, "select id, name from unit_types where property_id = ? and archived_at is null order by position, id", prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -76,7 +77,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if f.HeroURL != "" && !actions.SafeBookingURL(f.HeroURL) {
+	if f.HeroURL != "" && !booking.SafeBookingURL(f.HeroURL) {
 		return web.Invalid("hero_url", "Enter an HTTPS image URL.")
 	}
 	deposit, err := percent(f.DepositPercent, true)
@@ -88,7 +89,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Invalid("cancellation_percent", err.Error())
 	}
 	prop := guards.CurrentProperty(r)
-	err = actions.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.settings-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
+	err = booking.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.settings-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
 		s.Title, s.Description, s.Template = f.Title, f.Description, f.Template
 		s.HeroURL, s.SEOTitle, s.SEODescription = f.HeroURL, f.SEOTitle, f.SEODescription
 		s.DepositPercent, s.CancellationDays, s.CancellationPercent = deposit, f.CancellationDays, cancellation

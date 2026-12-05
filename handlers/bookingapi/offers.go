@@ -8,11 +8,11 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 )
 
 type QuoteInput struct {
-	Lines       []actions.BookingSelection `json:"lines"`
+	Lines       []booking.BookingSelection `json:"lines"`
 	Arrival     string                     `json:"arrival"`
 	Departure   string                     `json:"departure"`
 	Adults      int                        `json:"adults"`
@@ -22,20 +22,20 @@ type QuoteInput struct {
 	RatePlanID  int64                      `json:"rate_plan_id"`
 }
 
-func (f QuoteInput) search() (actions.BookingSearch, error) {
+func (f QuoteInput) search() (booking.BookingSearch, error) {
 	arrival, err := date.Parse(f.Arrival)
 	if err != nil {
-		return actions.BookingSearch{}, actions.ErrBookingDates
+		return booking.BookingSearch{}, booking.ErrBookingDates
 	}
 	departure, err := date.Parse(f.Departure)
 	if err != nil {
-		return actions.BookingSearch{}, actions.ErrBookingDates
+		return booking.BookingSearch{}, booking.ErrBookingDates
 	}
 	nationality := strings.ToUpper(strings.TrimSpace(f.Nationality))
 	if nationality != "" && !countryCode(nationality) {
-		return actions.BookingSearch{}, errors.New("Choose a two-letter nationality code.")
+		return booking.BookingSearch{}, errors.New("Choose a two-letter nationality code.")
 	}
-	return actions.BookingSearch{Arrival: arrival, Departure: departure, Adults: f.Adults, Children: f.Children, Nationality: nationality}, nil
+	return booking.BookingSearch{Arrival: arrival, Departure: departure, Adults: f.Adults, Children: f.Children, Nationality: nationality}, nil
 }
 
 func countryCode(value string) bool {
@@ -52,7 +52,7 @@ func Index(r *web.Request) *web.Response {
 		return apiError(http.StatusUnprocessableEntity, "invalid_fields", err.Error())
 	}
 	s := scope(r)
-	offers, err := actions.SearchBookingOffers(r, &s.Property, s.Settings, search)
+	offers, err := booking.SearchBookingOffers(r, &s.Property, s.Settings, search)
 	if err != nil {
 		return bookingError(err)
 	}
@@ -71,9 +71,9 @@ func Quote(r *web.Request) *web.Response {
 	s := scope(r)
 	selections := form.Lines
 	if len(selections) == 0 {
-		selections = []actions.BookingSelection{{UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Adults: form.Adults, Children: form.Children}}
+		selections = []booking.BookingSelection{{UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Adults: form.Adults, Children: form.Children}}
 	}
-	quote, err := actions.QuoteBookingBasket(r, &s.Property, s.Settings, search, selections)
+	quote, err := booking.QuoteBookingBasket(r, &s.Property, s.Settings, search, selections)
 	if err != nil {
 		return bookingError(err)
 	}

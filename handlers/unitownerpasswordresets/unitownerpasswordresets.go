@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -20,12 +20,12 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	tempPass, err := actions.ResetUnitOwnerPassword(r, prop, models.CurrentUser(r), ownerID)
+	tempPass, err := owners.ResetUnitOwnerPassword(r, prop, models.CurrentUser(r), ownerID)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrOwnerPasswordResetShared) || errors.Is(err, actions.ErrOwnerHasNoLogin) {
+		if errors.Is(err, owners.ErrOwnerPasswordResetShared) || errors.Is(err, owners.ErrOwnerHasNoLogin) {
 			return web.Invalid("login_email", err.Error())
 		}
 		return web.Fail(err)

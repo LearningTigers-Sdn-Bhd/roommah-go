@@ -16,9 +16,9 @@ import (
 	"go.laravel.com/notificationtest"
 	"go.laravel.com/queuetest"
 
-	"app/actions"
 	"app/actions/doorlocks"
 	"app/actions/ledger"
+	"app/actions/operations"
 	"app/database/factories"
 	"app/features"
 	"app/jobs"
@@ -40,7 +40,7 @@ func seedTTLockFixture(t *testing.T, client *laraveltest.Client, hasGateway bool
 	ctx := client.Context()
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
-	_ = actions.SeedPropertyDefaults(ctx, &prop)
+	_ = ledger.SeedPropertyDefaults(ctx, &prop)
 	if err := feature.For(&prop).Activate(ctx, features.DoorLocks); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestTTLockUnitMoveCheckoutCancelAndFailureRetry(t *testing.T) {
 	client.AssertDatabaseHas("door_passcodes", db.Values{"id": failedPC.ID, "status": "active", "door_lock_id": l1.ID})
 
 	// 3. Unit move (u1 -> u2) deletes/revokes lock 1 code and issues new code on lock 2!
-	if _, err := actions.UpdateStayTimeline(ctx, &prop, &owner, stay.ID, actions.TimelineEditInput{
+	if _, err := operations.UpdateStayTimeline(ctx, &prop, &owner, stay.ID, operations.TimelineEditInput{
 		UnitID: u2.ID, ArrivalDate: stay.ArrivalDate, DepartureDate: stay.DepartureDate,
 	}); err != nil {
 		t.Fatal(err)

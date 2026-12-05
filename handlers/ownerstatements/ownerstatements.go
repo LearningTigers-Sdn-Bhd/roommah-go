@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -26,9 +26,9 @@ func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[StatementsQuery]()
 
-	page, err := actions.ListStaffOwnerStatements(r, prop, q.Month)
+	page, err := owners.ListStaffOwnerStatements(r, prop, q.Month)
 	if err != nil {
-		if errors.Is(err, actions.ErrStatementInvalidMonthParam) {
+		if errors.Is(err, owners.ErrStatementInvalidMonthParam) {
 			return web.Invalid("month", err.Error())
 		}
 		return web.Fail(err)
@@ -49,12 +49,12 @@ func Show(r *web.Request) *web.Response {
 	}
 	month := r.PathValue("month")
 
-	detail, err := actions.LoadStaffOwnerStatementDetail(r, prop, ownerID, month)
+	detail, err := owners.LoadStaffOwnerStatementDetail(r, prop, ownerID, month)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStatementInvalidMonthParam) {
+		if errors.Is(err, owners.ErrStatementInvalidMonthParam) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)
@@ -76,21 +76,21 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	monthStr := r.PathValue("month")
-	month, err := actions.ParseStatementMonth(monthStr)
+	month, err := owners.ParseStatementMonth(monthStr)
 	if err != nil {
 		return web.Invalid("month", err.Error())
 	}
 
 	form, _ := r.Bind[IssueStatementForm]()
 
-	st, err := actions.IssueOwnerStatement(r, prop, models.CurrentUser(r), ownerID, month, form.ExpectedRevision)
+	st, err := owners.IssueOwnerStatement(r, prop, models.CurrentUser(r), ownerID, month, form.ExpectedRevision)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStatementMonthNotCompleted) ||
-			errors.Is(err, actions.ErrStatementOwnerNoUnitsInMonth) ||
-			errors.Is(err, actions.ErrStatementRevisionConflict) {
+		if errors.Is(err, owners.ErrStatementMonthNotCompleted) ||
+			errors.Is(err, owners.ErrStatementOwnerNoUnitsInMonth) ||
+			errors.Is(err, owners.ErrStatementRevisionConflict) {
 			return web.Invalid("statement", err.Error())
 		}
 		return web.Fail(err)

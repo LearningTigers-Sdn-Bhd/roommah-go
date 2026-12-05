@@ -1,7 +1,6 @@
 package channelactivations
 
 import (
-	"app/integrations/channex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,8 +9,9 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
+	"app/integrations/channex"
 	"app/models"
 )
 
@@ -29,12 +29,12 @@ func toggle(r *web.Request, activate bool) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	conn, err := actions.SetChannelConnectionActive(r, prop, models.CurrentUser(r), connID, activate)
+	conn, err := channels.SetChannelConnectionActive(r, prop, models.CurrentUser(r), connID, activate)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelMappingRequired) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, channels.ErrChannelNotSynced) || errors.Is(err, channels.ErrChannelMappingRequired) {
 			return web.Invalid("connection", err.Error())
 		}
 		return web.Fail(err)

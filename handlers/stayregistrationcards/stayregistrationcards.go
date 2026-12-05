@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/guestapp"
 	"app/guards"
 	"app/models"
 )
@@ -31,7 +31,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	card, err := actions.PrepareRegistrationCard(r, prop, stay)
+	card, err := guestapp.PrepareRegistrationCard(r, prop, stay)
 	if err != nil {
 		return web.Fail(err)
 	}

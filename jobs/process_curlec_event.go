@@ -3,7 +3,7 @@ package jobs
 import (
 	"context"
 
-	"app/actions"
+	"app/actions/gateway"
 )
 
 type ProcessCurlecEvent struct {
@@ -13,5 +13,5 @@ type ProcessCurlecEvent struct {
 func (ProcessCurlecEvent) JobName() string { return "curlec.process_event" }
 
 func (j ProcessCurlecEvent) Handle(ctx context.Context) error {
-	return actions.ProcessCurlecEvent(ctx, j.EventRowID)
+	return gateway.ProcessCurlecEvent(ctx, j.EventRowID)
 }

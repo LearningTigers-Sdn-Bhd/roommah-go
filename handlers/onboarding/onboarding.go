@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -33,7 +33,7 @@ func Index(r *web.Request) *web.Response {
 	if !prop.Status.IsSetup() {
 		return web.Redirect("/p/" + prop.Code + "/stays")
 	}
-	progress, err := actions.OnboardingProgress(r, prop)
+	progress, err := onboarding.OnboardingProgress(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -54,7 +54,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Redirect("/p/" + prop.Code + "/stays")
 	}
 
-	progress, err := actions.OnboardingProgress(r, prop)
+	progress, err := onboarding.OnboardingProgress(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -75,7 +75,7 @@ func Show(r *web.Request) *web.Response {
 
 	var review *models.GoLiveReview
 	if key == models.OnboardingReview {
-		review, err = actions.LatestGoLiveReview(r, prop.ID)
+		review, err = onboarding.LatestGoLiveReview(r, prop.ID)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -87,7 +87,7 @@ func Show(r *web.Request) *web.Response {
 		"review": review,
 	}
 	if key == models.OnboardingChannels {
-		planned, err := actions.PlannedOnboardingChannels(r, prop.ID)
+		planned, err := onboarding.PlannedOnboardingChannels(r, prop.ID)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -104,14 +104,14 @@ func Store(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 	key := models.OnboardingStep(r.PathValue("step"))
-	err = actions.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip", form.Channels)
+	err = onboarding.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip", form.Channels)
 	switch {
-	case errors.Is(err, actions.ErrOnboardingChannelChoice):
+	case errors.Is(err, onboarding.ErrOnboardingChannelChoice):
 		return web.Invalid("channels", err.Error())
-	case errors.Is(err, actions.ErrOnboardingStepMissing):
+	case errors.Is(err, onboarding.ErrOnboardingStepMissing):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrOnboardingClosed), errors.Is(err, actions.ErrOnboardingStepLocked),
-		errors.Is(err, actions.ErrOnboardingStepRequired), errors.Is(err, actions.ErrOnboardingStepIncomplete):
+	case errors.Is(err, onboarding.ErrOnboardingClosed), errors.Is(err, onboarding.ErrOnboardingStepLocked),
+		errors.Is(err, onboarding.ErrOnboardingStepRequired), errors.Is(err, onboarding.ErrOnboardingStepIncomplete):
 		return web.Invalid("intent", err.Error())
 	case err != nil:
 		return web.Fail(err)

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -42,11 +42,11 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.VoidRegistrationCard(r, prop, models.CurrentUser(r), stayID, cardID, form.Reason); err != nil {
+	if _, err := guestapp.VoidRegistrationCard(r, prop, models.CurrentUser(r), stayID, cardID, form.Reason); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, ledger.ErrVoidReasonRequired) || errors.Is(err, actions.ErrCardAlreadyVoid) {
+		if errors.Is(err, ledger.ErrVoidReasonRequired) || errors.Is(err, guestapp.ErrCardAlreadyVoid) {
 			return web.Invalid("reason", err.Error())
 		}
 		return web.Fail(err)

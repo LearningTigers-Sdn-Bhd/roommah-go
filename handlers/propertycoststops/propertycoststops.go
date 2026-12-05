@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -36,14 +36,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := actions.StopPropertyCost(r, prop, models.CurrentUser(r), costID, form.Month); err != nil {
+	if _, err := owners.StopPropertyCost(r, prop, models.CurrentUser(r), costID, form.Month); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrCostDatesInvalid) ||
-			errors.Is(err, actions.ErrCostStopNotMonthly) ||
-			errors.Is(err, actions.ErrCostStopBeforeStart) ||
-			errors.Is(err, actions.ErrCostAlreadyArchived) {
+		if errors.Is(err, owners.ErrCostDatesInvalid) ||
+			errors.Is(err, owners.ErrCostStopNotMonthly) ||
+			errors.Is(err, owners.ErrCostStopBeforeStart) ||
+			errors.Is(err, owners.ErrCostAlreadyArchived) {
 			return web.Invalid("month", err.Error())
 		}
 		return web.Fail(err)

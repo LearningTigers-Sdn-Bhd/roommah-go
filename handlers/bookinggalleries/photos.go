@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -36,7 +36,7 @@ type UploadForm struct {
 
 func (f *UploadForm) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.AltText, rule.Required, rule.Max(180)), rule.Field(&f.Position, rule.Min(0), rule.Max(9999)),
-		rule.Field(&f.Image, rule.Required, rule.Mimes("image/jpeg", "image/png", "image/webp"), rule.Max(actions.BookingUnitPhotoBytes/1024)))
+		rule.Field(&f.Image, rule.Required, rule.Mimes("image/jpeg", "image/png", "image/webp"), rule.Max(booking.BookingUnitPhotoBytes/1024)))
 }
 
 func Index(r *web.Request) *web.Response {
@@ -46,11 +46,11 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return photoError(err)
 	}
-	photos, err := actions.StaffBookingUnitPhotos(r, prop, id)
+	photos, err := booking.StaffBookingUnitPhotos(r, prop, id)
 	if err != nil {
 		return web.Fail(err)
 	}
-	amenities, err := actions.BookingRegistryPicks(r, prop.ID, &id)
+	amenities, err := booking.BookingRegistryPicks(r, prop.ID, &id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -70,18 +70,18 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if form.Image == nil {
-		return web.Invalid("image", actions.ErrBookingPhotoInvalid.Error())
+		return web.Invalid("image", booking.ErrBookingPhotoInvalid.Error())
 	}
 	file, err := form.Image.Open()
 	if err != nil {
 		return web.Fail(err)
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, actions.BookingUnitPhotoBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, booking.BookingUnitPhotoBytes+1))
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.StoreBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
+	err = booking.StoreBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
 		UnitTypeID: id, AltText: form.AltText, Position: form.Position,
 	}, data)
 	return photoError(err)
@@ -96,7 +96,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.UpdateBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
+	err = booking.UpdateBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
 		ID: photoID, UnitTypeID: unitID, AltText: form.AltText, Position: form.Position, Active: form.Active,
 	})
 	return photoError(err)
@@ -106,7 +106,7 @@ func photoError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrBookingPhotoInvalid), errors.Is(err, actions.ErrBookingPhotoLimit):
+	case errors.Is(err, booking.ErrBookingPhotoInvalid), errors.Is(err, booking.ErrBookingPhotoLimit):
 		return web.Invalid("image", err.Error())
 	case err != nil:
 		return web.Fail(err)

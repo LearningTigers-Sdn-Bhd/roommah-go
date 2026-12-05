@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/guards"
 	"app/models"
 )
@@ -49,7 +49,7 @@ func (f *DetailsForm) Rules() validation.Rules {
 
 func Show(r *web.Request) *web.Response {
 	gs := guards.CurrentGuestStay(r)
-	card, err := actions.PrepareRegistrationCard(r, &gs.Property, gs.Stay)
+	card, err := guestapp.PrepareRegistrationCard(r, &gs.Property, gs.Stay)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -128,7 +128,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = actions.UpdateGuestPreCheckIn(r, &gs.Property, gs.Stay, actions.PreCheckInInput{
+	_, err = guestapp.UpdateGuestPreCheckIn(r, &gs.Property, gs.Stay, guestapp.PreCheckInInput{
 		Name:                form.Name,
 		Email:               form.Email,
 		Phone:               form.Phone,
@@ -142,7 +142,7 @@ func Store(r *web.Request) *web.Response {
 		Remarks:             form.Remarks,
 	})
 	if err != nil {
-		if errors.Is(err, actions.ErrCardAlreadySigned) {
+		if errors.Is(err, guestapp.ErrCardAlreadySigned) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)

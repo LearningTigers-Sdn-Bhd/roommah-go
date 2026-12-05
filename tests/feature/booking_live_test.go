@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/ledger"
 	"app/models"
 )
@@ -26,7 +26,7 @@ func TestBookingCurlecLiveDepositAndSignedBrowserReturn(t *testing.T) {
 	}))
 	fx := newDirectBooking(t, client)
 	fx.publish(t, client)
-	if err := actions.UpdateBookingWebsite(client.Context(), &fx.prop, &fx.owner, "booking-website.settings-updated", func(_ context.Context, settings *models.BookingWebsiteSetting) error {
+	if err := booking.UpdateBookingWebsite(client.Context(), &fx.prop, &fx.owner, "booking-website.settings-updated", func(_ context.Context, settings *models.BookingWebsiteSetting) error {
 		settings.DepositPercent = numeric.FromInt(25)
 		return nil
 	}); err != nil {

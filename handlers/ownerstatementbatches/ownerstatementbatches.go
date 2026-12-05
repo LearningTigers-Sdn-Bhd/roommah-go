@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -30,14 +30,14 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	month, err := actions.ParseStatementMonth(form.Month)
+	month, err := owners.ParseStatementMonth(form.Month)
 	if err != nil {
 		return web.Invalid("month", err.Error())
 	}
 
-	issued, skipped, err := actions.IssueAllOwnerStatements(r, prop, models.CurrentUser(r), month)
+	issued, skipped, err := owners.IssueAllOwnerStatements(r, prop, models.CurrentUser(r), month)
 	if err != nil {
-		if errors.Is(err, actions.ErrStatementMonthNotCompleted) {
+		if errors.Is(err, owners.ErrStatementMonthNotCompleted) {
 			return web.Invalid("month", err.Error())
 		}
 		return web.Fail(err)

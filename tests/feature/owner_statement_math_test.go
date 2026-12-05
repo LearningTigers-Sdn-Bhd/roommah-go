@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -33,12 +33,12 @@ func TestOwnerStatementMathMatchesEstatellWorkedExample(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	o1, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Worked Owner"}, "/owner", "/login")
-	p1 := mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	o1, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Worked Owner"}, "/owner", "/login")
+	p1 := mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 5, Day: 1}, ManagementFeePercent: numeric.MustParse("30.00"),
-		Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
-	mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Monthly Shared Bills", Category: models.CostCatUtilities, Amount: numeric.MustParse("2300.00"),
 		Recurrence: models.CostMonthly, StartsOn: date.Date{Year: 2027, Month: 5, Day: 1}, Scope: models.CostScopeAllUnits, Allocation: models.CostAllocEqually,
 	})
@@ -49,30 +49,30 @@ func TestOwnerStatementMathMatchesEstatellWorkedExample(t *testing.T) {
 
 	may := date.Date{Year: 2027, Month: 5, Day: 1}
 	// Before OTA: 4000 / 230 / 3770 / 2639 / 1131.
-	before, err := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
+	before, err := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertCalcTotals(t, "before_ota", before, "4000.00", "0.00", "230.00", "3770.00", "2639.00", "1131.00")
 
 	// After OTA: 3700 / 300 OTA / 230 / 3470 / 2429 / 1041.
-	_, _ = actions.UpdateUnitOwnerConfig(ctx, &prop, &manager, actions.UnitOwnerConfigInput{
+	_, _ = owners.UpdateUnitOwnerConfig(ctx, &prop, &manager, owners.UnitOwnerConfigInput{
 		ShowAmounts: true, RevenueBase: models.RevenueBaseAfterOTA, DefaultManagementFeePct: numeric.MustParse("30.00"),
 	})
-	after, err := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
+	after, err := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertCalcTotals(t, "after_ota", after, "3700.00", "300.00", "230.00", "3470.00", "2429.00", "1041.00")
 
 	// 90/10 split (10% management fee) before OTA: 3393.00 owner / 377.00 fee.
-	_, _ = actions.UpdateUnitOwnerConfig(ctx, &prop, &manager, actions.UnitOwnerConfigInput{
+	_, _ = owners.UpdateUnitOwnerConfig(ctx, &prop, &manager, owners.UnitOwnerConfigInput{
 		ShowAmounts: true, RevenueBase: models.RevenueBaseBeforeOTA, DefaultManagementFeePct: numeric.MustParse("10.00"),
 	})
-	if _, err := actions.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, p1.ID, numeric.MustParse("10.00"), []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}}); err != nil {
+	if _, err := owners.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, p1.ID, numeric.MustParse("10.00"), []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}}); err != nil {
 		t.Fatal(err)
 	}
-	split90, err := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
+	split90, err := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, may, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,14 +83,14 @@ func TestOwnerStatementOTACommissionsAndLedgerOnlyRule(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	prop, manager, u1, _ := seedUnitOwnerWorld(t, client)
-	_, _ = actions.UpdateUnitOwnerConfig(ctx, &prop, &manager, actions.UnitOwnerConfigInput{
+	_, _ = owners.UpdateUnitOwnerConfig(ctx, &prop, &manager, owners.UnitOwnerConfigInput{
 		ShowAmounts: true, RevenueBase: models.RevenueBaseAfterOTA, DefaultManagementFeePct: numeric.MustParse("0.00"),
 	})
 
-	o1, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Ledger Owner"}, "/owner", "/login")
-	mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	o1, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Ledger Owner"}, "/owner", "/login")
+	mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 6, Day: 1}, ManagementFeePercent: numeric.MustParse("0.00"),
-		Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
 
 	ota0 := models.BookingSource{PropertyID: prop.ID, Name: "OTA 0", Type: models.SourceOTA, IsActive: true, OTACommissionPercent: numeric.MustParse("0.00")}
@@ -117,7 +117,7 @@ func TestOwnerStatementOTACommissionsAndLedgerOnlyRule(t *testing.T) {
 	stayRev := seedPostedNightForOwnerTest(t, client, prop, manager, u1, &directZero, date.Date{Year: 2027, Month: 6, Day: 7}, 1, "100.00", true)
 
 	june := date.Date{Year: 2027, Month: 6, Day: 1}
-	calc, err := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, june, nil)
+	calc, err := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, june, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestOwnerStatementOTACommissionsAndLedgerOnlyRule(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	afterRev, err := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, june, nil)
+	afterRev, err := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, june, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,52 +148,52 @@ func TestOwnerStatementNegativeResultsAndCoOwnerSplits(t *testing.T) {
 	ctx := client.Context()
 	prop, manager, u1, u2 := seedUnitOwnerWorld(t, client)
 
-	o1, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co A"}, "/owner", "/login")
-	o2, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co B"}, "/owner", "/login")
-	o3, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co C"}, "/owner", "/login")
+	o1, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co A"}, "/owner", "/login")
+	o2, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co B"}, "/owner", "/login")
+	o3, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Co C"}, "/owner", "/login")
 
 	// Unit 1: 1 owner, -1.00 net with 37.50% fee (62.50% owner ratio) -> half-away-from-zero => -0.63 owner, -0.37 fee!
-	pNeg := mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	pNeg := mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 7, Day: 1}, ManagementFeePercent: numeric.MustParse("37.50"),
-		Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
-	mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Small Fee", Category: models.CostCatOther, Amount: numeric.MustParse("1.00"),
 		Recurrence: models.CostOnce, StartsOn: date.Date{Year: 2027, Month: 7, Day: 5}, Scope: models.CostScopeChosenUnits, Allocation: models.CostAllocEqually, UnitIDs: []int64{u1.ID},
 	})
 
 	july := date.Date{Year: 2027, Month: 7, Day: 1}
-	negCalc, _ := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
+	negCalc, _ := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
 	assertCalcTotals(t, "neg_62.5", negCalc, "0.00", "0.00", "1.00", "-1.00", "-0.63", "-0.37")
 
 	// 100% fee (0% owner) -> 0.00 owner, -1.00 fee; 0% fee (100% owner) -> -1.00 owner, 0.00 fee.
-	_, _ = actions.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, pNeg.ID, numeric.MustParse("100.00"), []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}})
-	negZero, _ := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
+	_, _ = owners.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, pNeg.ID, numeric.MustParse("100.00"), []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}})
+	negZero, _ := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
 	assertCalcTotals(t, "neg_0", negZero, "0.00", "0.00", "1.00", "-1.00", "0.00", "-1.00")
-	_, _ = actions.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, pNeg.ID, numeric.MustParse("0.00"), []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}})
-	negFull, _ := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
+	_, _ = owners.UpdateUnitOwnershipPeriod(ctx, &prop, &manager, pNeg.ID, numeric.MustParse("0.00"), []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}})
+	negFull, _ := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
 	assertCalcTotals(t, "neg_100", negFull, "0.00", "0.00", "1.00", "-1.00", "-1.00", "0.00")
 
 	// Unit 2: 3 co-owners (33.34 / 33.33 / 33.33) on 70.00 posted revenue (0% fee) -> 23.34 + 23.33 + 23.33 == 70.00.
-	mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u2.ID, StartsOn: date.Date{Year: 2027, Month: 7, Day: 1}, ManagementFeePercent: numeric.MustParse("0.00"),
-		Shares: []actions.OwnershipShareInput{
+		Shares: []owners.OwnershipShareInput{
 			{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("33.34")},
 			{UnitOwnerID: o2.Owner.ID, SharePercent: numeric.MustParse("33.33")},
 			{UnitOwnerID: o3.Owner.ID, SharePercent: numeric.MustParse("33.33")},
 		},
 	})
 	seedPostedNightForOwnerTest(t, client, prop, manager, u2, nil, date.Date{Year: 2027, Month: 7, Day: 2}, 1, "70.00", true)
-	c2, _ := actions.CalculateOwnerStatement(ctx, &prop, o2.Owner.ID, july, nil)
-	c3, _ := actions.CalculateOwnerStatement(ctx, &prop, o3.Owner.ID, july, nil)
-	c1, _ := actions.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
+	c2, _ := owners.CalculateOwnerStatement(ctx, &prop, o2.Owner.ID, july, nil)
+	c3, _ := owners.CalculateOwnerStatement(ctx, &prop, o3.Owner.ID, july, nil)
+	c1, _ := owners.CalculateOwnerStatement(ctx, &prop, o1.Owner.ID, july, nil)
 	// o1 has unit 1 (-1.00) + unit 2 (23.34) = 22.34; o2 = 23.33; o3 = 23.33.
 	if c1.OwnerAmount.Round(2).String() != "22.34" || c2.OwnerAmount.Round(2).String() != "23.33" || c3.OwnerAmount.Round(2).String() != "23.33" {
 		t.Fatalf("expected co-owner splits 22.34 / 23.33 / 23.33, got %s / %s / %s", c1.OwnerAmount, c2.OwnerAmount, c3.OwnerAmount)
 	}
 }
 
-func assertCalcTotals(t *testing.T, label string, c actions.OwnerStatementCalculation, rev, ota, costs, net, owner, fee string) {
+func assertCalcTotals(t *testing.T, label string, c owners.OwnerStatementCalculation, rev, ota, costs, net, owner, fee string) {
 	t.Helper()
 	if c.TotalRevenue.Round(2).String() != rev ||
 		c.OTACommissionTotal.Round(2).String() != ota ||

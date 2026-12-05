@@ -10,13 +10,13 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
 type HoldInput struct {
 	QuoteInput
-	Guest   actions.BookingGuest `json:"guest"`
+	Guest   booking.BookingGuest `json:"guest"`
 	Version string               `json:"quote_version"`
 }
 
@@ -58,15 +58,15 @@ func Store(r *web.Request) *web.Response {
 			keyScope = fmt.Sprintf("%d:client:%d:%s", s.Property.ID, *s.ClientID, key)
 		}
 	}
-	token := actions.BookingHoldToken(r, keyScope)
-	hold, err := actions.CreateBookingHold(r, &s.Property, actions.CreateBookingHoldInput{
+	token := booking.BookingHoldToken(r, keyScope)
+	hold, err := booking.CreateBookingHold(r, &s.Property, booking.CreateBookingHoldInput{
 		BookingSearch: search, Lines: form.Lines, Guest: form.Guest, UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Version: form.Version,
 		IP: guestIP(r, s.ClientID), Token: token, ClientID: s.ClientID, Replay: keyScope != "",
 	})
 	if err != nil {
 		return bookingError(err)
 	}
-	return web.JSON(map[string]any{"token": token, "hold": actions.ReadBookingHold(r, hold)}).WithStatus(http.StatusCreated).WithHeader("Cache-Control", "no-store")
+	return web.JSON(map[string]any{"token": token, "hold": booking.ReadBookingHold(r, hold)}).WithStatus(http.StatusCreated).WithHeader("Cache-Control", "no-store")
 }
 
 // guestIP counts open holds per guest. A browser call already comes from the guest.
@@ -83,7 +83,7 @@ func guestIP(r *web.Request, clientID *int64) string {
 
 func findHold(r *web.Request) (models.BookingHold, error) {
 	s := scope(r)
-	return actions.FindBookingHold(r, s.Property.ID, s.ClientID, r.PathValue("hold"))
+	return booking.FindBookingHold(r, s.Property.ID, s.ClientID, r.PathValue("hold"))
 }
 
 func Show(r *web.Request) *web.Response {
@@ -97,7 +97,7 @@ func Show(r *web.Request) *web.Response {
 func Destroy(r *web.Request) *web.Response {
 	hold, err := findHold(r)
 	if err == nil {
-		err = actions.ReleaseBookingHold(r, hold)
+		err = booking.ReleaseBookingHold(r, hold)
 	}
 	if err != nil {
 		return bookingError(err)
@@ -106,10 +106,10 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func holdResponse(r *web.Request, hold models.BookingHold) *web.Response {
-	out := map[string]any{"hold": actions.ReadBookingHold(r, hold)}
+	out := map[string]any{"hold": booking.ReadBookingHold(r, hold)}
 	if hold.Status == models.BookingConfirmed {
 		s := scope(r)
-		link, err := actions.BookingManageURL(r, &s.Property, hold.ID)
+		link, err := booking.BookingManageURL(r, &s.Property, hold.ID)
 		if err != nil {
 			return web.Fail(err)
 		}

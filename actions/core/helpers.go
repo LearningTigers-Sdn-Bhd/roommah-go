@@ -64,3 +64,15 @@ func MaxDate(a, b date.Date) date.Date {
 	}
 	return b
 }
+
+func DedupePositiveIDs(ids []int64) []int64 {
+	seen := map[int64]bool{}
+	var out []int64
+	for _, id := range ids {
+		if id > 0 && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}

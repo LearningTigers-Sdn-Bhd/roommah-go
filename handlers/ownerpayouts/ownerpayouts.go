@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -59,7 +59,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("paid_on", "Enter a valid payout date (YYYY-MM-DD).")
 	}
 
-	res, err := actions.RecordOwnerPayout(r, prop, models.CurrentUser(r), statementID, actions.OwnerPayoutInput{
+	res, err := owners.RecordOwnerPayout(r, prop, models.CurrentUser(r), statementID, owners.OwnerPayoutInput{
 		Amount: amount, PaidOn: paidOn, Method: models.OwnerPayoutMethod(form.Method),
 		Reference: form.Reference, Notes: form.Notes, IdempotencyKey: form.IdempotencyKey,
 	})
@@ -79,13 +79,13 @@ func mapPayoutError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrPayoutAmountInvalid), errors.Is(err, actions.ErrPayoutExceedsOwed), errors.Is(err, actions.ErrPayoutNothingOwed):
+	case errors.Is(err, owners.ErrPayoutAmountInvalid), errors.Is(err, owners.ErrPayoutExceedsOwed), errors.Is(err, owners.ErrPayoutNothingOwed):
 		return web.Invalid("amount", err.Error())
-	case errors.Is(err, actions.ErrPayoutPaidOnInFuture):
+	case errors.Is(err, owners.ErrPayoutPaidOnInFuture):
 		return web.Invalid("paid_on", err.Error())
-	case errors.Is(err, actions.ErrPayoutIdempotencyRequired), errors.Is(err, actions.ErrPayoutIdempotencyConflict):
+	case errors.Is(err, owners.ErrPayoutIdempotencyRequired), errors.Is(err, owners.ErrPayoutIdempotencyConflict):
 		return web.Invalid("idempotency_key", err.Error())
-	case errors.Is(err, actions.ErrPayoutStatementNotIssued), errors.Is(err, actions.ErrPayoutMethodInvalid):
+	case errors.Is(err, owners.ErrPayoutStatementNotIssued), errors.Is(err, owners.ErrPayoutMethodInvalid):
 		return web.Invalid("statement", err.Error())
 	default:
 		return web.Fail(err)

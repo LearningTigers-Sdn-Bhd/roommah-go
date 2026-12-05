@@ -16,8 +16,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/owners"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -44,15 +44,15 @@ func TestUnitOwnersPermissionsAndCrossPropertyIsolation(t *testing.T) {
 	opsA := createStaffWithRole(t, client, propA, models.RoleOperations)
 	financeA := createStaffWithRole(t, client, propA, models.RoleFinance)
 
-	resB, err := actions.CreateUnitOwner(client.Context(), &propB, &managerB, actions.UnitOwnerInput{
+	resB, err := owners.CreateUnitOwner(client.Context(), &propB, &managerB, owners.UnitOwnerInput{
 		Kind: models.OwnerKindIndividual, Name: "Prop B Owner",
 	}, "/owner", "/login")
 	if err != nil {
 		t.Fatal(err)
 	}
-	periodB, err := actions.CreateUnitOwnershipPeriod(client.Context(), &propB, &managerB, actions.OwnershipPeriodInput{
+	periodB, err := owners.CreateUnitOwnershipPeriod(client.Context(), &propB, &managerB, owners.OwnershipPeriodInput{
 		UnitID: unitB.ID, StartsOn: date.Date{Year: 2026, Month: 1, Day: 1}, ManagementFeePercent: numeric.MustParse("30.00"),
-		Shares: []actions.OwnershipShareInput{{UnitOwnerID: resB.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		Shares: []owners.OwnershipShareInput{{UnitOwnerID: resB.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -82,15 +82,15 @@ func TestUnitOwnershipSharesMustTotal100AndNoOverlaps(t *testing.T) {
 	client := tests.New(t)
 	prop, manager, u1, _ := seedUnitOwnerWorld(t, client)
 
-	o1, err := actions.CreateUnitOwner(client.Context(), &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Alice"}, "/owner", "/login")
+	o1, err := owners.CreateUnitOwner(client.Context(), &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Alice"}, "/owner", "/login")
 	if err != nil {
 		t.Fatal(err)
 	}
-	o2, err := actions.CreateUnitOwner(client.Context(), &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Bob"}, "/owner", "/login")
+	o2, err := owners.CreateUnitOwner(client.Context(), &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Bob"}, "/owner", "/login")
 	if err != nil {
 		t.Fatal(err)
 	}
-	o3, err := actions.CreateUnitOwner(client.Context(), &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Cara"}, "/owner", "/login")
+	o3, err := owners.CreateUnitOwner(client.Context(), &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Cara"}, "/owner", "/login")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestUnitOwnerBankAccountEncryptionMaskingAndRevealAudit(t *testing.T) {
 	attachMembership(t, client, propA, nonFinance, noFinanceRole)
 	finance := createStaffWithRole(t, client, propA, models.RoleFinance)
 
-	res, err := actions.CreateUnitOwner(client.Context(), &propA, &managerA, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Aisha Rahman"}, "/owner", "/login")
+	res, err := owners.CreateUnitOwner(client.Context(), &propA, &managerA, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Aisha Rahman"}, "/owner", "/login")
 	if err != nil {
 		t.Fatal(err)
 	}

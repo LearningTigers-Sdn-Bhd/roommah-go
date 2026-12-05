@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -25,7 +25,7 @@ func PreviewCancellation(r *web.Request) *web.Response {
 		return cancellationError(err)
 	}
 	s := scope(r)
-	plan, err := actions.PreviewBookingCancellation(r, &s.Property, hold, stay)
+	plan, err := booking.PreviewBookingCancellation(r, &s.Property, hold, stay)
 	if err != nil {
 		return cancellationError(err)
 	}
@@ -46,10 +46,10 @@ func Cancel(r *web.Request) *web.Response {
 		return apiError(http.StatusUnprocessableEntity, "invalid_fields", "Accept the refund amount shown by the cancellation preview.")
 	}
 	s := scope(r)
-	result, err := actions.CancelDirectBooking(r, &s.Property, hold, expected)
-	if errors.Is(err, actions.ErrBookingRefundAttention) {
+	result, err := booking.CancelDirectBooking(r, &s.Property, hold, expected)
+	if errors.Is(err, booking.ErrBookingRefundAttention) {
 		return web.JSON(map[string]any{
-			"status": "cancelled", "cancellation": result, "message": actions.ErrBookingRefundAttention.Error(),
+			"status": "cancelled", "cancellation": result, "message": booking.ErrBookingRefundAttention.Error(),
 		}).WithHeader("Cache-Control", "no-store")
 	}
 	if err != nil {
@@ -61,7 +61,7 @@ func Cancel(r *web.Request) *web.Response {
 func confirmedBooking(r *web.Request) (models.BookingHold, models.Stay, error) {
 	s := scope(r)
 	if s.ClientID == nil {
-		return models.BookingHold{}, models.Stay{}, actions.ErrBookingClientUnauthorized
+		return models.BookingHold{}, models.Stay{}, booking.ErrBookingClientUnauthorized
 	}
 	hold, err := findHold(r)
 	if err != nil || hold.StayID == nil || hold.Status != models.BookingConfirmed {
@@ -75,15 +75,15 @@ func confirmedBooking(r *web.Request) (models.BookingHold, models.Stay, error) {
 }
 
 func cancellationError(err error) *web.Response {
-	var changed *actions.BookingRefundChanged
+	var changed *booking.BookingRefundChanged
 	switch {
 	case errors.As(err, &changed):
 		return web.JSON(map[string]any{"error": map[string]any{
 			"code": "refund_changed", "message": changed.Error(), "current_refund": changed.Cancellation.Refund,
 		}}).WithStatus(http.StatusConflict)
-	case errors.Is(err, actions.ErrBookingAlreadyCancelled):
+	case errors.Is(err, booking.ErrBookingAlreadyCancelled):
 		return apiError(http.StatusConflict, "already_cancelled", err.Error())
-	case errors.Is(err, actions.ErrBookingContactProperty):
+	case errors.Is(err, booking.ErrBookingContactProperty):
 		return apiError(http.StatusUnprocessableEntity, "contact_property", err.Error())
 	case errors.Is(err, errBookingNotFound), db.IsNotFound(err):
 		return apiError(http.StatusNotFound, "booking_not_found", "This booking could not be found. Open your signed booking link.")

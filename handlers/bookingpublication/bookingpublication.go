@@ -3,11 +3,12 @@ package bookingpublication
 import (
 	"context"
 	"errors"
+
 	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -29,7 +30,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	err = actions.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.publication-updated", func(ctx context.Context, s *models.BookingWebsiteSetting) error {
+	err = booking.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.publication-updated", func(ctx context.Context, s *models.BookingWebsiteSetting) error {
 		if form.Published {
 			active, err := feature.For(prop).Active(ctx, features.BookingEngine)
 			if err != nil {

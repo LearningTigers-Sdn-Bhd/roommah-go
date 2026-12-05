@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/reports"
 	"app/guards"
 )
 
@@ -21,9 +21,9 @@ func Index(r *web.Request) *web.Response {
 	q, _ := r.Query[NonNationalQuery]()
 
 	monthFirst := date.Date{Year: prop.BusinessDate.Year, Month: prop.BusinessDate.Month, Day: 1}
-	from, to, err := actions.ParseReportDateRange(q.From, q.To, monthFirst, prop.BusinessDate, 31)
+	from, to, err := reports.ParseReportDateRange(q.From, q.To, monthFirst, prop.BusinessDate, 31)
 	if err != nil {
-		if errors.Is(err, actions.ErrReportDateInvalid) || errors.Is(err, actions.ErrReportDateOrder) || errors.Is(err, actions.ErrReportRangeTooBig) {
+		if errors.Is(err, reports.ErrReportDateInvalid) || errors.Is(err, reports.ErrReportDateOrder) || errors.Is(err, reports.ErrReportRangeTooBig) {
 			return web.Invalid("from", err.Error())
 		}
 		return web.Fail(err)
@@ -31,7 +31,7 @@ func Index(r *web.Request) *web.Response {
 
 	// On-screen views always mask document numbers; full numbers only come in the logged export.
 	decrypt := false
-	report, err := actions.BuildNonNationalGuestsReport(r, prop, from, to, decrypt)
+	report, err := reports.BuildNonNationalGuestsReport(r, prop, from, to, decrypt)
 	if err != nil {
 		return web.Fail(err)
 	}

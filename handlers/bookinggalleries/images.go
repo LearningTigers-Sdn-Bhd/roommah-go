@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -27,8 +27,8 @@ func PublicImage(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.OnlineBookingWebsite(r, &prop); err != nil {
-		if errors.Is(err, actions.ErrBookingOffline) {
+	if _, err := booking.OnlineBookingWebsite(r, &prop); err != nil {
+		if errors.Is(err, booking.ErrBookingOffline) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)
@@ -38,7 +38,7 @@ func PublicImage(r *web.Request) *web.Response {
 
 func imageResponse(r *web.Request, propertyID int64, public bool) *web.Response {
 	unitID, photoID := photoIDs(r)
-	image, err := actions.LoadBookingUnitImage(r, propertyID, unitID, photoID, public)
+	image, err := booking.LoadBookingUnitImage(r, propertyID, unitID, photoID, public)
 	if err != nil {
 		return photoError(err)
 	}

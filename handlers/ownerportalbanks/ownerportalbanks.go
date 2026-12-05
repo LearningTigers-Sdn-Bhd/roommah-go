@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -32,11 +32,11 @@ func (f *OwnerBankForm) Rules() validation.Rules {
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
-	bank, err := actions.GetOwnerBankForSelf(r, prop.ID, owner.ID)
+	bank, err := owners.GetOwnerBankForSelf(r, prop.ID, owner.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
-	history, err := actions.GetOwnerBankHistory(r, prop.ID, owner.ID)
+	history, err := owners.GetOwnerBankHistory(r, prop.ID, owner.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -54,21 +54,21 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	_, err = actions.SaveUnitOwnerBankAccount(r, prop, models.CurrentUser(r), owner.ID, actions.BankAccountInput{
+	_, err = owners.SaveUnitOwnerBankAccount(r, prop, models.CurrentUser(r), owner.ID, owners.BankAccountInput{
 		BankName:      form.BankName,
 		AccountName:   form.AccountName,
 		AccountNumber: form.AccountNumber,
 		SwiftCode:     form.SwiftCode,
-	}, actions.BankUpdatedByOwner)
+	}, owners.BankUpdatedByOwner)
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrBankNameRequired):
+		case errors.Is(err, owners.ErrBankNameRequired):
 			return web.Invalid("bank_name", err.Error())
-		case errors.Is(err, actions.ErrAccountNameRequired):
+		case errors.Is(err, owners.ErrAccountNameRequired):
 			return web.Invalid("account_name", err.Error())
-		case errors.Is(err, actions.ErrAccountNumberInvalid):
+		case errors.Is(err, owners.ErrAccountNumberInvalid):
 			return web.Invalid("account_number", err.Error())
-		case errors.Is(err, actions.ErrSwiftCodeInvalid):
+		case errors.Is(err, owners.ErrSwiftCodeInvalid):
 			return web.Invalid("swift_code", err.Error())
 		default:
 			return web.Fail(err)

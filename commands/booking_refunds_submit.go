@@ -5,7 +5,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/booking"
 )
 
 type BookingRefundsSubmit struct{}
@@ -17,5 +17,5 @@ func (*BookingRefundsSubmit) Description() string {
 }
 
 func (*BookingRefundsSubmit) Run(ctx context.Context, _ *console.Console) error {
-	return actions.SubmitQueuedBookingRefunds(ctx)
+	return booking.SubmitQueuedBookingRefunds(ctx)
 }

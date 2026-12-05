@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -50,7 +50,7 @@ func Store(r *web.Request) *web.Response {
 	frontData, frontMime := readGuestUpload(form.FrontScan)
 	backData, backMime := readGuestUpload(form.BackScan)
 
-	_, err = actions.UploadGuestPreCheckInDocument(r, &gs.Property, gs.Stay, ledger.IdentityDocumentInput{
+	_, err = guestapp.UploadGuestPreCheckInDocument(r, &gs.Property, gs.Stay, ledger.IdentityDocumentInput{
 		DocType:            form.DocType,
 		Number:             form.Number,
 		IssuingCountryCode: form.IssuingCountryCode,
@@ -62,7 +62,7 @@ func Store(r *web.Request) *web.Response {
 	})
 	if err != nil {
 		if errors.Is(err, ledger.ErrIDDocTypeInvalid) || errors.Is(err, ledger.ErrIDDocNumberInvalid) ||
-			errors.Is(err, ledger.ErrIDDocScanType) || errors.Is(err, actions.ErrCardAlreadySigned) ||
+			errors.Is(err, ledger.ErrIDDocScanType) || errors.Is(err, guestapp.ErrCardAlreadySigned) ||
 			errors.Is(err, ledger.ErrGuestAnonymized) {
 			return web.Invalid("number", err.Error())
 		}

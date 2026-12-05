@@ -4,13 +4,13 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
 
 func Index(r *web.Request) *web.Response {
-	landing, err := actions.ListOwnerPortalLanding(r, models.CurrentUser(r))
+	landing, err := owners.ListOwnerPortalLanding(r, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -27,10 +27,10 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{
+	scope := owners.OwnerPortalScope{
 		PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID,
 	}
-	dash, err := actions.LoadOwnerDashboard(r, prop, owner, scope)
+	dash, err := owners.LoadOwnerDashboard(r, prop, owner, scope)
 	if err != nil {
 		return web.Fail(err)
 	}

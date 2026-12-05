@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -87,7 +87,7 @@ func TestPropertyCostsPermissionsCrossPropertyAndLifecycle(t *testing.T) {
 	opsA := createStaffWithRole(t, client, propA, models.RoleOperations)
 	financeA := createStaffWithRole(t, client, propA, models.RoleFinance)
 
-	costB, err := actions.CreatePropertyCost(client.Context(), &propB, &managerB, actions.PropertyCostInput{
+	costB, err := owners.CreatePropertyCost(client.Context(), &propB, &managerB, owners.PropertyCostInput{
 		Name: "Prop B Internet", Category: models.CostCatUtilities, Amount: numeric.MustParse("120.00"),
 		Recurrence: models.CostMonthly, StartsOn: date.Date{Year: 2027, Month: 1, Day: 1},
 		Scope: models.CostScopeAllUnits, Allocation: models.CostAllocEqually,
@@ -140,18 +140,18 @@ func TestPropertyCostsPermissionsCrossPropertyAndLifecycle(t *testing.T) {
 	}
 }
 
-func mustPeriod(t *testing.T, client *laraveltest.Client, prop *models.Property, actor *models.User, in actions.OwnershipPeriodInput) models.UnitOwnershipPeriod {
+func mustPeriod(t *testing.T, client *laraveltest.Client, prop *models.Property, actor *models.User, in owners.OwnershipPeriodInput) models.UnitOwnershipPeriod {
 	t.Helper()
-	p, err := actions.CreateUnitOwnershipPeriod(client.Context(), prop, actor, in)
+	p, err := owners.CreateUnitOwnershipPeriod(client.Context(), prop, actor, in)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return p
 }
 
-func mustCost(t *testing.T, client *laraveltest.Client, prop *models.Property, actor *models.User, in actions.PropertyCostInput) models.PropertyCost {
+func mustCost(t *testing.T, client *laraveltest.Client, prop *models.Property, actor *models.User, in owners.PropertyCostInput) models.PropertyCost {
 	t.Helper()
-	c, err := actions.CreatePropertyCost(client.Context(), prop, actor, in)
+	c, err := owners.CreatePropertyCost(client.Context(), prop, actor, in)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,40 +168,40 @@ func TestCostAllocationDeterministicSplitsByNightsFallbackAndHandover(t *testing
 		u.Name, u.ArchivedAt = "A-ARCH", &now
 	}))
 
-	o1, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Owner One"}, "/owner", "/login")
-	o2, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Owner Two"}, "/owner", "/login")
+	o1, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Owner One"}, "/owner", "/login")
+	o2, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Owner Two"}, "/owner", "/login")
 
-	p1A := mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	p1A := mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 5, Day: 1}, EndsOn: new(date.Date{Year: 2027, Month: 5, Day: 14}),
-		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
-	p1B := mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	p1B := mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 5, Day: 15},
-		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []actions.OwnershipShareInput{{UnitOwnerID: o2.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []owners.OwnershipShareInput{{UnitOwnerID: o2.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
-	p2 := mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	p2 := mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u2.ID, StartsOn: date.Date{Year: 2027, Month: 5, Day: 1},
-		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
 
-	cAll := mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	cAll := mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "All-Units Split", Category: models.CostCatUtilities, Amount: numeric.MustParse("100.00"),
 		Recurrence: models.CostMonthly, StartsOn: date.Date{Year: 2027, Month: 5, Day: 1}, Scope: models.CostScopeAllUnits, Allocation: models.CostAllocEqually,
 	})
-	cHandover := mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	cHandover := mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Unit 1 Repair", Category: models.CostCatMaintenance, Amount: numeric.MustParse("230.00"),
 		Recurrence: models.CostOnce, StartsOn: date.Date{Year: 2027, Month: 5, Day: 10}, Scope: models.CostScopeChosenUnits, Allocation: models.CostAllocEqually, UnitIDs: []int64{u1.ID},
 	})
-	cPenny := mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	cPenny := mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Penny By Nights Fallback", Category: models.CostCatOther, Amount: numeric.MustParse("0.01"),
 		Recurrence: models.CostOnce, StartsOn: date.Date{Year: 2027, Month: 5, Day: 12}, Scope: models.CostScopeChosenUnits, Allocation: models.CostAllocByNights, UnitIDs: []int64{u1.ID, u2.ID},
 	})
 
-	mctx, err := actions.PrepareCostMonthContext(ctx, prop.ID, date.Date{Year: 2027, Month: 5, Day: 1}, models.RevenueBaseBeforeOTA, false)
+	mctx, err := owners.PrepareCostMonthContext(ctx, prop.ID, date.Date{Year: 2027, Month: 5, Day: 1}, models.RevenueBaseBeforeOTA, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	alloc := actions.AllocateCostsToPeriods(mctx, map[int64][]actions.PeriodDayWindow{
+	alloc := owners.AllocateCostsToPeriods(mctx, map[int64][]owners.PeriodDayWindow{
 		u1.ID: {{PeriodID: p1A.ID, UnitID: u1.ID, HeldDays: 14}, {PeriodID: p1B.ID, UnitID: u1.ID, HeldDays: 17}},
 		u2.ID: {{PeriodID: p2.ID, UnitID: u2.ID, HeldDays: 31}},
 	})
@@ -230,22 +230,22 @@ func TestTwelveMonthForecastRecurringOneOffAndOwnershipEnd(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 	prop, manager, u1, _ := seedUnitOwnerWorld(t, client)
-	o1, _ := actions.CreateUnitOwner(ctx, &prop, &manager, actions.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Forecast Owner"}, "/owner", "/login")
+	o1, _ := owners.CreateUnitOwner(ctx, &prop, &manager, owners.UnitOwnerInput{Kind: models.OwnerKindIndividual, Name: "Forecast Owner"}, "/owner", "/login")
 
-	mustPeriod(t, client, &prop, &manager, actions.OwnershipPeriodInput{
+	mustPeriod(t, client, &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2027, Month: 1, Day: 1}, EndsOn: new(date.Date{Year: 2027, Month: 8, Day: 15}),
-		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []actions.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		ManagementFeePercent: numeric.MustParse("30.00"), Shares: []owners.OwnershipShareInput{{UnitOwnerID: o1.Owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	})
-	mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Building Wi-Fi", Category: models.CostCatUtilities, Amount: numeric.MustParse("100.00"),
 		Recurrence: models.CostMonthly, StartsOn: date.Date{Year: 2027, Month: 1, Day: 1}, Scope: models.CostScopeAllUnits, Allocation: models.CostAllocEqually,
 	})
-	mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "Pool Service", Category: models.CostCatMaintenance, Amount: numeric.MustParse("60.00"),
 		Recurrence: models.CostMonthly, StartsOn: date.Date{Year: 2027, Month: 1, Day: 1}, EndsOn: new(date.Date{Year: 2027, Month: 6, Day: 30}),
 		Scope: models.CostScopeAllUnits, Allocation: models.CostAllocEqually,
 	})
-	mustCost(t, client, &prop, &manager, actions.PropertyCostInput{
+	mustCost(t, client, &prop, &manager, owners.PropertyCostInput{
 		Name: "AC Overhaul", Category: models.CostCatMaintenance, Amount: numeric.MustParse("200.00"),
 		Recurrence: models.CostOnce, StartsOn: date.Date{Year: 2027, Month: 3, Day: 15},
 		Scope: models.CostScopeChosenUnits, Allocation: models.CostAllocEqually, UnitIDs: []int64{u1.ID},
@@ -254,7 +254,7 @@ func TestTwelveMonthForecastRecurringOneOffAndOwnershipEnd(t *testing.T) {
 	seedPostedNightForOwnerTest(t, client, prop, manager, u1, nil, date.Date{Year: 2027, Month: 2, Day: 10}, 2, "300.00", false)
 	seedPostedNightForOwnerTest(t, client, prop, manager, u1, nil, date.Date{Year: 2027, Month: 5, Day: 5}, 3, "200.00", false)
 
-	rows, err := actions.CalculateOwnerForecast(ctx, &prop, o1.Owner.ID, date.Date{Year: 2027, Month: 1, Day: 1}, 12)
+	rows, err := owners.CalculateOwnerForecast(ctx, &prop, o1.Owner.ID, date.Date{Year: 2027, Month: 1, Day: 1}, 12)
 	if err != nil || len(rows) != 12 {
 		t.Fatalf("expected 12 forecast months, got %d (err=%v)", len(rows), err)
 	}

@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/housekeeping"
+	"app/actions/operations"
 	"app/guards"
 	"app/models"
 )
@@ -43,7 +43,7 @@ func Index(r *web.Request) *web.Response {
 	canAssign := guards.HasPermission(r, models.PermCleaningAssign)
 	canInspect := guards.HasPermission(r, models.PermCleaningInspect)
 
-	board, err := actions.BuildCleaningBoard(r, prop, models.CurrentUser(r), mineOnly, canUpdate, canInspect)
+	board, err := operations.BuildCleaningBoard(r, prop, models.CurrentUser(r), mineOnly, canUpdate, canInspect)
 	if err != nil {
 		return web.Fail(err)
 	}

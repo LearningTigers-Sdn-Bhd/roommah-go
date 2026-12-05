@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/gateway"
 	"app/actions/ledger"
 	"app/models"
 	"app/tests"
@@ -45,7 +45,7 @@ func TestCurlecRefundTimeoutStaysPendingAndRefusalFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessCurlecEvent(ctx, stored.EventRowID); err != nil {
+	if err := gateway.ProcessCurlecEvent(ctx, stored.EventRowID); err != nil {
 		t.Fatal(err)
 	}
 	online, err := model.Query[models.Payment]().WhereEq("method", "online").First(ctx)

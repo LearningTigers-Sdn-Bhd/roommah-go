@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -50,7 +50,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(errors.New("unexpected validated image MIME type"))
 	}
 	prop := guards.CurrentProperty(r)
-	err = actions.SaveBookingHero(r, prop, models.CurrentUser(r), data, mime)
+	err = booking.SaveBookingHero(r, prop, models.CurrentUser(r), data, mime)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -33,11 +33,11 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.UpdateOTACommission(r, prop, models.CurrentUser(r), sourceID, form.Percent); err != nil {
+	if _, err := owners.UpdateOTACommission(r, prop, models.CurrentUser(r), sourceID, form.Percent); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrOTACommissionNotOTA) || errors.Is(err, actions.ErrPercentOutOfRange) {
+		if errors.Is(err, owners.ErrOTACommissionNotOTA) || errors.Is(err, owners.ErrPercentOutOfRange) {
 			return web.Invalid("percent", err.Error())
 		}
 		return web.Fail(err)

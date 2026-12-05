@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 )
 
@@ -44,15 +44,15 @@ func Index(r *web.Request) *web.Response {
 
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{
+	scope := owners.OwnerPortalScope{
 		PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID,
 	}
-	page, err := actions.LoadOwnerStays(r, prop, scope, from, to, q.Unit, q.Page)
+	page, err := owners.LoadOwnerStays(r, prop, scope, from, to, q.Unit, q.Page)
 	if err != nil {
-		if errors.Is(err, actions.ErrOwnerScopeNotFound) {
+		if errors.Is(err, owners.ErrOwnerScopeNotFound) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrOwnerDateRangeTooLong) {
+		if errors.Is(err, owners.ErrOwnerDateRangeTooLong) {
 			return web.Invalid("to", err.Error())
 		}
 		return web.Fail(err)
@@ -71,12 +71,12 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{
+	scope := owners.OwnerPortalScope{
 		PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID,
 	}
-	detail, err := actions.LoadOwnerStayDetail(r, prop, scope, stayID)
+	detail, err := owners.LoadOwnerStayDetail(r, prop, scope, stayID)
 	if err != nil {
-		if errors.Is(err, actions.ErrOwnerScopeNotFound) {
+		if errors.Is(err, owners.ErrOwnerScopeNotFound) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)

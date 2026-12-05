@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/models"
 )
 
@@ -73,13 +73,13 @@ func Index(r *web.Request) *web.Response {
 func boardRows(r *web.Request, properties []models.Property) ([]boardRow, error) {
 	rows := make([]boardRow, 0, len(properties))
 	for _, prop := range properties {
-		location, err := actions.OnboardingPropertyLocation(r, prop.ID)
+		location, err := onboarding.OnboardingPropertyLocation(r, prop.ID)
 		if err != nil {
 			return nil, err
 		}
 		row := boardRow{
 			Code: prop.Code, Name: prop.Name, Stage: prop.Status.Badge(),
-			LastActivity: actions.OnboardingLastActivity(prop), TimeZone: location.String(),
+			LastActivity: onboarding.OnboardingLastActivity(prop), TimeZone: location.String(),
 		}
 		switch prop.Status {
 		case models.PropertyLive:
@@ -87,7 +87,7 @@ func boardRows(r *web.Request, properties []models.Property) ([]boardRow, error)
 		case models.PropertySuspended:
 			row.Step = "Suspended"
 		default:
-			progress, err := actions.OnboardingProgress(r, &prop)
+			progress, err := onboarding.OnboardingProgress(r, &prop)
 			if err != nil {
 				return nil, err
 			}

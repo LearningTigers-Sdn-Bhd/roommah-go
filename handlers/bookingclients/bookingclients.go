@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -24,17 +24,17 @@ func (f *ClientForm) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	settings, err := actions.LoadBookingWebsite(r, prop.ID)
+	settings, err := booking.LoadBookingWebsite(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 	var client *models.BookingClient
 	var origins []string
 	if settings.Mode == models.BookingAPIOnly {
-		row, err := actions.LoadBookingClient(r, prop.ID)
+		row, err := booking.LoadBookingClient(r, prop.ID)
 		if err == nil {
 			client = &row
-			origins, err = actions.BookingClientOrigins(r, row.ID)
+			origins, err = booking.BookingClientOrigins(r, row.ID)
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -54,8 +54,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	token, err := actions.CreateBookingClient(r, prop, models.CurrentUser(r), form.Origins)
-	if errors.Is(err, actions.ErrBookingClientMode) || errors.Is(err, actions.ErrBookingClientOrigin) {
+	token, err := booking.CreateBookingClient(r, prop, models.CurrentUser(r), form.Origins)
+	if errors.Is(err, booking.ErrBookingClientMode) || errors.Is(err, booking.ErrBookingClientOrigin) {
 		return web.Invalid("origins", err.Error())
 	}
 	if err != nil {
@@ -67,7 +67,7 @@ func Store(r *web.Request) *web.Response {
 
 func Destroy(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	if err := actions.RevokeBookingClient(r, prop, models.CurrentUser(r)); err != nil {
+	if err := booking.RevokeBookingClient(r, prop, models.CurrentUser(r)); err != nil {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Booking API token revoked.")

@@ -10,8 +10,9 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/mailtest"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/ledger"
+	"app/actions/onboarding"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -77,7 +78,7 @@ func stalledProperty(t *testing.T, client *laraveltest.Client, status models.Pro
 	if _, err := db.Exec(client.Context(), "update properties set onboarding_started_at = ? where id = ?", date.Now(client.Context()).Add(-forTime), prop.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.SeedPropertyDefaults(client.Context(), &prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 	return prop, client.Create(factories.OwnerOf(prop))
@@ -85,7 +86,7 @@ func stalledProperty(t *testing.T, client *laraveltest.Client, status models.Pro
 
 func assertReminderCount(t *testing.T, client *laraveltest.Client, want int) {
 	t.Helper()
-	count, err := actions.SendOnboardingReminders(client.Context())
+	count, err := onboarding.SendOnboardingReminders(client.Context())
 	if err != nil || count != want {
 		t.Fatalf("sent %d reminders, want %d, error %v", count, want, err)
 	}

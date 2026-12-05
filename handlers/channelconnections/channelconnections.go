@@ -1,7 +1,6 @@
 package channelconnections
 
 import (
-	"app/integrations/channex"
 	"errors"
 	"fmt"
 
@@ -10,8 +9,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
+	"app/integrations/channex"
 	"app/models"
 )
 
@@ -35,13 +35,13 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	conn, err := actions.ConnectChannel(r, prop, models.CurrentUser(r), actions.ConnectChannelInput{
+	conn, err := channels.ConnectChannel(r, prop, models.CurrentUser(r), channels.ConnectChannelInput{
 		OTACode:         form.OTACode,
 		ExternalHotelID: form.ExternalHotelID,
 		AirbnbListingID: form.AirbnbListingID,
 	})
 	if err != nil {
-		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelOTAInvalid) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, channels.ErrChannelNotSynced) || errors.Is(err, channels.ErrChannelOTAInvalid) {
 			return web.Invalid("ota_code", err.Error())
 		}
 		return web.Fail(err)

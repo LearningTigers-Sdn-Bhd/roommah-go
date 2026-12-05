@@ -12,8 +12,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/access"
+	"app/actions/onboarding"
 	"app/models"
 )
 
@@ -47,14 +47,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = actions.InviteFirstOwner(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.Email)
+	err = onboarding.InviteFirstOwner(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.Email)
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
 	case errors.Is(err, access.ErrEmailAlreadyRegistered):
 		return web.Invalid("email", "This email already has a Roommah account. Enter an email that is available for the first owner.")
-	case errors.Is(err, actions.ErrPropertyHasOwner), errors.Is(err, actions.ErrOwnerInvitePending),
-		errors.Is(err, actions.ErrPropertyInviteSuspended), errors.Is(err, access.ErrInvitationAlreadyOpen):
+	case errors.Is(err, onboarding.ErrPropertyHasOwner), errors.Is(err, onboarding.ErrOwnerInvitePending),
+		errors.Is(err, onboarding.ErrPropertyInviteSuspended), errors.Is(err, access.ErrInvitationAlreadyOpen):
 		return web.Invalid("email", err.Error())
 	case err != nil:
 		return web.Fail(err)

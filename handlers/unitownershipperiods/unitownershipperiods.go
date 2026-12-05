@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -65,7 +65,7 @@ func Store(r *web.Request) *web.Response {
 		endsOn = &parsed
 	}
 
-	_, err = actions.CreateUnitOwnershipPeriod(r, prop, models.CurrentUser(r), actions.OwnershipPeriodInput{
+	_, err = owners.CreateUnitOwnershipPeriod(r, prop, models.CurrentUser(r), owners.OwnershipPeriodInput{
 		UnitID:               form.UnitID,
 		StartsOn:             startsOn,
 		EndsOn:               endsOn,
@@ -90,7 +90,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	_, err = actions.UpdateUnitOwnershipPeriod(r, prop, models.CurrentUser(r), periodID, form.ManagementFeePercent, toShareInputs(form.Shares))
+	_, err = owners.UpdateUnitOwnershipPeriod(r, prop, models.CurrentUser(r), periodID, form.ManagementFeePercent, toShareInputs(form.Shares))
 	if err != nil {
 		return mapPeriodError(err)
 	}
@@ -99,10 +99,10 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect("/p/" + prop.Code + "/settings/unit-owners")
 }
 
-func toShareInputs(items []ShareItemForm) []actions.OwnershipShareInput {
-	out := make([]actions.OwnershipShareInput, 0, len(items))
+func toShareInputs(items []ShareItemForm) []owners.OwnershipShareInput {
+	out := make([]owners.OwnershipShareInput, 0, len(items))
 	for _, it := range items {
-		out = append(out, actions.OwnershipShareInput{UnitOwnerID: it.UnitOwnerID, SharePercent: it.SharePercent})
+		out = append(out, owners.OwnershipShareInput{UnitOwnerID: it.UnitOwnerID, SharePercent: it.SharePercent})
 	}
 	return out
 }
@@ -112,19 +112,19 @@ func mapPeriodError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrOwnershipSharesRequired),
-		errors.Is(err, actions.ErrOwnershipSharesMustTotal100),
-		errors.Is(err, actions.ErrOwnershipShareInvalid),
-		errors.Is(err, actions.ErrOwnershipDuplicateOwner),
-		errors.Is(err, actions.ErrUnitOwnerArchived):
+	case errors.Is(err, owners.ErrOwnershipSharesRequired),
+		errors.Is(err, owners.ErrOwnershipSharesMustTotal100),
+		errors.Is(err, owners.ErrOwnershipShareInvalid),
+		errors.Is(err, owners.ErrOwnershipDuplicateOwner),
+		errors.Is(err, owners.ErrUnitOwnerArchived):
 		return web.Invalid("shares", err.Error())
-	case errors.Is(err, actions.ErrOwnershipDatesInvalid),
-		errors.Is(err, actions.ErrOwnershipDatesOverlap):
+	case errors.Is(err, owners.ErrOwnershipDatesInvalid),
+		errors.Is(err, owners.ErrOwnershipDatesOverlap):
 		return web.Invalid("starts_on", err.Error())
-	case errors.Is(err, actions.ErrPercentOutOfRange):
+	case errors.Is(err, owners.ErrPercentOutOfRange):
 		return web.Invalid("management_fee_percent", err.Error())
-	case errors.Is(err, actions.ErrOwnershipUnitArchived),
-		errors.Is(err, actions.ErrOwnershipLockedByStatement):
+	case errors.Is(err, owners.ErrOwnershipUnitArchived),
+		errors.Is(err, owners.ErrOwnershipLockedByStatement):
 		return web.Invalid("unit_id", err.Error())
 	default:
 		return web.Fail(err)

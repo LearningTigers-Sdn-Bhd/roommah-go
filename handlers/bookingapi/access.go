@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/inventory"
 	"app/models"
 )
@@ -38,7 +38,7 @@ func (m Access) Handle(r *web.Request, next web.Next) *web.Response {
 		if err != nil {
 			return bookingError(err)
 		}
-		settings, err := actions.OnlineBookingWebsite(r, &prop)
+		settings, err := booking.OnlineBookingWebsite(r, &prop)
 		if err != nil {
 			return bookingError(err)
 		}
@@ -54,15 +54,15 @@ func (m Access) Handle(r *web.Request, next web.Next) *web.Response {
 func (m Access) clientAccess(r *web.Request, next web.Next, s bookingAccess) *web.Response {
 	scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !strings.EqualFold(scheme, "Bearer") {
-		return bookingError(actions.ErrBookingClientUnauthorized)
+		return bookingError(booking.ErrBookingClientUnauthorized)
 	}
-	client, err := actions.AuthenticateBookingClient(r, s.Property.ID, strings.TrimSpace(token))
+	client, err := booking.AuthenticateBookingClient(r, s.Property.ID, strings.TrimSpace(token))
 	if err != nil {
 		return bookingError(err)
 	}
 	origin := r.Header.Get("Origin")
 	if origin != "" {
-		allowed, err := actions.BookingOriginAllowed(r, client.ID, origin)
+		allowed, err := booking.BookingOriginAllowed(r, client.ID, origin)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -75,7 +75,7 @@ func (m Access) clientAccess(r *web.Request, next web.Next, s bookingAccess) *we
 	r = r.WithContext(context.WithValue(r, accessKey{}, s))
 	response := middleware.ThrottlePerMinute(120).WithBucket("booking-client").WithKey(key).Handle(r, func(r *web.Request) *web.Response {
 		return middleware.ThrottlePerMinute(m.Limit).WithBucket(m.Bucket).WithKey(key).Handle(r, func(r *web.Request) *web.Response {
-			if err := actions.TouchBookingClient(r, client); err != nil {
+			if err := booking.TouchBookingClient(r, client); err != nil {
 				return bookingError(err)
 			}
 			return next(r)
@@ -89,14 +89,14 @@ func Preflight(r *web.Request) *web.Response {
 	if err != nil {
 		return bookingError(err)
 	}
-	settings, err := actions.OnlineBookingWebsite(r, &prop)
+	settings, err := booking.OnlineBookingWebsite(r, &prop)
 	if err != nil {
 		return bookingError(err)
 	}
 	if settings.Mode != models.BookingAPIOnly {
 		return web.Abort(http.StatusForbidden)
 	}
-	client, err := actions.LoadBookingClient(r, prop.ID)
+	client, err := booking.LoadBookingClient(r, prop.ID)
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusForbidden)
 	}
@@ -104,7 +104,7 @@ func Preflight(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	origin := r.Header.Get("Origin")
-	allowed, err := actions.BookingOriginAllowed(r, client.ID, origin)
+	allowed, err := booking.BookingOriginAllowed(r, client.ID, origin)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -126,7 +126,7 @@ func withBookingOrigin(response *web.Response, origin string) *web.Response {
 func FindProperty(ctx context.Context, code string) (models.Property, error) {
 	prop, err := model.Query[models.Property]().WhereEq("code", strings.ToUpper(code)).First(ctx)
 	if db.IsNotFound(err) {
-		return models.Property{}, actions.ErrBookingOffline
+		return models.Property{}, booking.ErrBookingOffline
 	}
 	return prop, err
 }
@@ -140,31 +140,31 @@ func apiError(status int, code, message string) *web.Response {
 }
 
 func bookingError(err error) *web.Response {
-	var changed *actions.BookingPriceChanged
+	var changed *booking.BookingPriceChanged
 	switch {
 	case errors.As(err, &changed):
 		return web.JSON(map[string]any{"error": map[string]any{
 			"code": "price_changed", "message": changed.Error(), "current_total": changed.Quote.Total, "quote": changed.Quote,
 		}}).WithStatus(http.StatusConflict)
-	case errors.Is(err, actions.ErrBookingClientUnauthorized):
+	case errors.Is(err, booking.ErrBookingClientUnauthorized):
 		return apiError(http.StatusUnauthorized, "unauthorized", err.Error())
-	case errors.Is(err, actions.ErrBookingOffline):
+	case errors.Is(err, booking.ErrBookingOffline):
 		return apiError(http.StatusNotFound, "property_not_found", err.Error())
 	case db.IsNotFound(err):
 		return apiError(http.StatusNotFound, "hold_not_found", "This hold could not be found. Search again for your dates.")
-	case errors.Is(err, actions.ErrBookingDates):
+	case errors.Is(err, booking.ErrBookingDates):
 		return apiError(http.StatusUnprocessableEntity, "outside_window", err.Error())
-	case errors.Is(err, actions.ErrBookingHoldOpen):
+	case errors.Is(err, booking.ErrBookingHoldOpen):
 		return apiError(http.StatusConflict, "hold_not_open", err.Error())
-	case errors.Is(err, actions.ErrBookingHoldLimit):
+	case errors.Is(err, booking.ErrBookingHoldLimit):
 		return apiError(http.StatusTooManyRequests, "hold_limit_reached", err.Error())
 	case errors.Is(err, inventory.ErrNoAvailability), errors.Is(err, inventory.ErrUnitNotAvailable):
 		return apiError(http.StatusConflict, "not_available", "This unit is no longer available for those dates. Search for another unit.")
-	case errors.Is(err, actions.ErrBookingBasket):
+	case errors.Is(err, booking.ErrBookingBasket):
 		return apiError(http.StatusUnprocessableEntity, "invalid_basket", err.Error())
-	case errors.Is(err, actions.ErrBookingParty):
+	case errors.Is(err, booking.ErrBookingParty):
 		return apiError(http.StatusUnprocessableEntity, "party_does_not_fit", err.Error())
-	case actions.IsBookingOfferUnavailable(err):
+	case booking.IsBookingOfferUnavailable(err):
 		return apiError(http.StatusUnprocessableEntity, "rate_unavailable", "This rate is unavailable for your dates or party. Choose another offer.")
 	default:
 		return web.Fail(err)

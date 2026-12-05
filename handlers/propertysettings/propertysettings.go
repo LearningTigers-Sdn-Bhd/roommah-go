@@ -10,7 +10,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/ledger"
+	"app/actions/onboarding"
 	"app/guards"
 	"app/models"
 	"app/services"
@@ -48,7 +49,7 @@ func (f *UpdateProperty) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	if err := actions.SeedPropertyDefaults(r, prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(r, prop); err != nil {
 		return web.Fail(err)
 	}
 
@@ -81,7 +82,7 @@ func Update(r *web.Request) *web.Response {
 			return web.Invalid("time_zone", "Enter an IANA time zone such as Asia/Kuala_Lumpur or Asia/Kuching.")
 		}
 	}
-	err = actions.UpdatePropertyAndSettings(r, models.CurrentUser(r), prop, actions.UpdatePropertyInput{
+	err = onboarding.UpdatePropertyAndSettings(r, models.CurrentUser(r), prop, onboarding.UpdatePropertyInput{
 		Name:          form.Name,
 		PropertyType:  form.PropertyType,
 		AddressLine1:  form.AddressLine1,

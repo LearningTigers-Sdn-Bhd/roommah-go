@@ -9,14 +9,14 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/handlers/bookingapi"
 	"app/models"
 )
 
 func Show(r *web.Request) *web.Response {
 	prop, settings, err := hostedWebsite(r)
-	if errors.Is(err, actions.ErrBookingOffline) {
+	if errors.Is(err, booking.ErrBookingOffline) {
 		return inertia.Render("Booking/Unavailable", nil).WithStatus(http.StatusNotFound).
 			WithHeader("X-Robots-Tag", "noindex")
 	}
@@ -35,17 +35,17 @@ func Show(r *web.Request) *web.Response {
 	if description == "" {
 		description = settings.Description
 	}
-	hero := actions.BookingHeroURL(&prop, settings)
+	hero := booking.BookingHeroURL(&prop, settings)
 	meta := head.Head{Title: seo, Description: description, Type: "website"}
 	if hero != "" {
 		meta.Images = []head.Image{{URL: hero, Alt: title}}
 	}
 	head.Merge(r, meta)
-	content, err := actions.LoadBookingContent(r, prop.ID, true)
+	content, err := booking.LoadBookingContent(r, prop.ID, true)
 	if err != nil {
 		return web.Fail(err)
 	}
-	galleries, err := actions.PublicBookingGalleries(r, &prop)
+	galleries, err := booking.PublicBookingGalleries(r, &prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -61,8 +61,8 @@ func Image(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	settings, err := actions.OnlineBookingWebsite(r, &prop)
-	if errors.Is(err, actions.ErrBookingOffline) || (err == nil && settings.HeroImageMIME == "") {
+	settings, err := booking.OnlineBookingWebsite(r, &prop)
+	if errors.Is(err, booking.ErrBookingOffline) || (err == nil && settings.HeroImageMIME == "") {
 		return web.Abort(http.StatusNotFound)
 	}
 	if err != nil {
@@ -81,9 +81,9 @@ func hostedWebsite(r *web.Request) (models.Property, models.BookingWebsiteSettin
 	if err != nil {
 		return prop, models.BookingWebsiteSetting{}, err
 	}
-	settings, err := actions.OnlineBookingWebsite(r, &prop)
+	settings, err := booking.OnlineBookingWebsite(r, &prop)
 	if err == nil && settings.Mode != models.BookingMicrosite {
-		err = actions.ErrBookingOffline
+		err = booking.ErrBookingOffline
 	}
 	return prop, settings, err
 }

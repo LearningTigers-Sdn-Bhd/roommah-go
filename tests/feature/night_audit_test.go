@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/access"
 	"app/actions/inventory"
 	"app/actions/ledger"
@@ -146,8 +145,8 @@ func TestNightAuditRoutesEnforcePermissionsAndPropertyIsolation(t *testing.T) {
 	ctx := client.Context()
 	propA := client.Create(factories.Property)
 	propB := client.Create(factories.Property)
-	_ = actions.SeedPropertyDefaults(ctx, &propA)
-	_ = actions.SeedPropertyDefaults(ctx, &propB)
+	_ = ledger.SeedPropertyDefaults(ctx, &propA)
+	_ = ledger.SeedPropertyDefaults(ctx, &propB)
 
 	cleaner := createStaffWithRole(t, client, propA, models.RoleCleaning)
 	client.ActingAs(&cleaner).Get("/p/" + propA.Code + "/night-audit").AssertStatus(403)

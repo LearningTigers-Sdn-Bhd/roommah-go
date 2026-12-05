@@ -6,13 +6,13 @@ import (
 
 	"go.laravel.com/queue"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/events"
 	"app/jobs"
 )
 
 func HandleChannelARIDirty(ctx context.Context, e events.ChannelARIDirty) error {
-	return actions.RecordChannelARIChange(ctx, e.PropertyID, e.UnitTypeID, e.RatePlanID, e.Kind, e.From, e.To)
+	return inventory.RecordChannelARIChange(ctx, e.PropertyID, e.UnitTypeID, e.RatePlanID, e.Kind, e.From, e.To)
 }
 
 func HandleChannelARIFlushNeeded(ctx context.Context, e events.ChannelARIFlushNeeded) error {

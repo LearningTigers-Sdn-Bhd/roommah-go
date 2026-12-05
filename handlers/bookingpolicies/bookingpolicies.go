@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/guards"
 	"app/models"
 )
@@ -25,12 +25,12 @@ type PolicyStep struct {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	policy, err := actions.CurrentBookingPolicy(r, prop.ID)
+	policy, err := booking.CurrentBookingPolicy(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if policy == nil {
-		settings, err := actions.LoadBookingWebsite(r, prop.ID)
+		settings, err := booking.LoadBookingWebsite(r, prop.ID)
 		if err != nil {
 			return web.Fail(err)
 		}
@@ -43,8 +43,8 @@ func Edit(r *web.Request) *web.Response {
 	})
 }
 
-func legacyPolicy(settings models.BookingWebsiteSetting) *actions.BookingPolicy {
-	policy := &actions.BookingPolicy{
+func legacyPolicy(settings models.BookingWebsiteSetting) *booking.BookingPolicy {
+	policy := &booking.BookingPolicy{
 		BookingCancellationPolicy: models.BookingCancellationPolicy{Mode: models.BookingCancellationFree, Basis: models.BookingCancellationWholeStay},
 		Steps:                     []models.BookingCancellationStep{},
 	}
@@ -64,9 +64,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if len(form.Steps) > 20 {
-		return web.Invalid("steps", actions.ErrBookingPolicy.Error())
+		return web.Invalid("steps", booking.ErrBookingPolicy.Error())
 	}
-	policy := actions.BookingPolicy{BookingCancellationPolicy: models.BookingCancellationPolicy{Mode: form.Mode, Basis: form.Basis}}
+	policy := booking.BookingPolicy{BookingCancellationPolicy: models.BookingCancellationPolicy{Mode: form.Mode, Basis: form.Basis}}
 	for _, input := range form.Steps {
 		amount, err := numeric.Parse(input.Value)
 		if err != nil {
@@ -74,8 +74,8 @@ func Update(r *web.Request) *web.Response {
 		}
 		policy.Steps = append(policy.Steps, models.BookingCancellationStep{DaysBefore: input.DaysBefore, Value: amount})
 	}
-	if err := actions.SaveBookingPolicy(r, guards.CurrentProperty(r), models.CurrentUser(r), policy); err != nil {
-		if errors.Is(err, actions.ErrBookingPolicy) || errors.Is(err, actions.ErrBookingPolicyAmount) {
+	if err := booking.SaveBookingPolicy(r, guards.CurrentProperty(r), models.CurrentUser(r), policy); err != nil {
+		if errors.Is(err, booking.ErrBookingPolicy) || errors.Is(err, booking.ErrBookingPolicyAmount) {
 			return web.Invalid("steps", err.Error())
 		}
 		return web.Fail(err)

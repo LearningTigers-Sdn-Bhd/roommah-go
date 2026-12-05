@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -127,7 +127,7 @@ func submitGoLive(t *testing.T, client *laraveltest.Client, prop models.Property
 	t.Helper()
 	base := "/p/" + prop.Code + "/onboarding"
 	client.ActingAs(&owner).Post(base+"/go-live", nil).AssertRedirect(base + "/review")
-	review, err := actions.LatestGoLiveReview(client.Context(), prop.ID)
+	review, err := onboarding.LatestGoLiveReview(client.Context(), prop.ID)
 	if err != nil || review == nil || review.Decision != nil {
 		t.Fatalf("expected a pending review, got %+v and %v", review, err)
 	}

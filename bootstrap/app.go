@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
@@ -144,7 +144,7 @@ func share(r *web.Request) (inertia.Props, error) {
 }
 
 func buildOwnerPortalShared(r *web.Request, user *models.User) map[string]any {
-	properties, _ := actions.ListOwnerPropertySwitcher(r, user.ID)
+	properties, _ := owners.ListOwnerPropertySwitcher(r, user.ID)
 	var currentProp any
 	var nav []navItemProp
 

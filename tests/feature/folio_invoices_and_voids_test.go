@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/access"
 	"app/actions/inventory"
 	"app/actions/ledger"
@@ -22,7 +21,7 @@ func seedStayForFolioTests(t *testing.T, client *laraveltest.Client) (models.Pro
 	ctx := client.Context()
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	if err := actions.SeedPropertyDefaults(ctx, &prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(ctx, &prop); err != nil {
 		t.Fatalf("seed defaults: %v", err)
 	}
 	ut, err := inventory.CreateUnitType(ctx, &prop, &owner, inventory.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})

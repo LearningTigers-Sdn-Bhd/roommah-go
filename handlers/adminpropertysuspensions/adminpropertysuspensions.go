@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/models"
 )
 
@@ -21,9 +21,9 @@ func Store(r *web.Request) *web.Response {
 		return res
 	}
 
-	updated, err := actions.SuspendProperty(r, models.CurrentUser(r), &prop)
+	updated, err := onboarding.SuspendProperty(r, models.CurrentUser(r), &prop)
 	if err != nil {
-		if errors.Is(err, actions.ErrPropertyAlreadySuspended) {
+		if errors.Is(err, onboarding.ErrPropertyAlreadySuspended) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)
@@ -39,9 +39,9 @@ func Destroy(r *web.Request) *web.Response {
 		return res
 	}
 
-	updated, err := actions.ReactivateProperty(r, models.CurrentUser(r), &prop)
+	updated, err := onboarding.ReactivateProperty(r, models.CurrentUser(r), &prop)
 	if err != nil {
-		if errors.Is(err, actions.ErrPropertyNotSuspended) {
+		if errors.Is(err, onboarding.ErrPropertyNotSuspended) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

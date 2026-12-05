@@ -18,7 +18,7 @@ import (
 	"go.laravel.com/queuetest"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/actions/ledger"
 	"app/jobs"
 	"app/models"
@@ -83,10 +83,10 @@ func TestChannexWebhookHMACVerificationAndReplayIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -127,11 +127,11 @@ func TestChannexOverbookingCreatesUnassignedStayAndNotifiesStaff(t *testing.T) {
 		"amount": "300.00", "customer": map[string]any{"name": "Overbooked Guest"},
 		"rooms": []map[string]any{{"room_type_id": "chx-rt-ari", "rate_plan_id": "chx-rp-ari", "amount": "300.00", "occupancy": map[string]any{"adults": 2}}},
 	})
-	rev, _, err := actions.StoreChannelBookingRevision(ctx, prop.ID, cp.ID, payload)
+	rev, _, err := channels.StoreChannelBookingRevision(ctx, prop.ID, cp.ID, payload)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(ctx, rev.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -150,11 +150,11 @@ func TestChannexOverbookingCreatesUnassignedStayAndNotifiesStaff(t *testing.T) {
 func ingestPayloadInTest(t *testing.T, client *laraveltest.Client, prop models.Property, cp models.ChannelProperty, payload map[string]any) models.ChannelBookingRevision {
 	t.Helper()
 	raw, _ := json.Marshal(payload)
-	rev, _, err := actions.StoreChannelBookingRevision(client.Context(), prop.ID, cp.ID, raw)
+	rev, _, err := channels.StoreChannelBookingRevision(client.Context(), prop.ID, cp.ID, raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.ProcessChannexBookingRevision(client.Context(), rev.ID); err != nil {
+	if err := channels.ProcessChannexBookingRevision(client.Context(), rev.ID); err != nil {
 		t.Fatal(err)
 	}
 	updated, _ := model.Find[models.ChannelBookingRevision](client.Context(), rev.ID)

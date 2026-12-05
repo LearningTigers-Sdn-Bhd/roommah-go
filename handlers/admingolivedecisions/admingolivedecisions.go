@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/actions/ledger"
+	"app/actions/onboarding"
 	"app/models"
 )
 
@@ -35,16 +35,16 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.ReviewGoLive(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.ReviewID, form.Decision, form.Reason)
+	err = onboarding.ReviewGoLive(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.ReviewID, form.Decision, form.Reason)
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrGoLiveReviewForbidden):
+	case errors.Is(err, onboarding.ErrGoLiveReviewForbidden):
 		return web.Abort(http.StatusForbidden)
-	case errors.Is(err, actions.ErrGoLiveReasonRequired):
+	case errors.Is(err, onboarding.ErrGoLiveReasonRequired):
 		return web.Invalid("reason", err.Error())
-	case errors.Is(err, actions.ErrGoLiveNotReady), errors.Is(err, actions.ErrGoLiveNotPending),
-		errors.Is(err, actions.ErrGoLiveDateConflict), errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing):
+	case errors.Is(err, onboarding.ErrGoLiveNotReady), errors.Is(err, onboarding.ErrGoLiveNotPending),
+		errors.Is(err, onboarding.ErrGoLiveDateConflict), errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("review_id", err.Error())
 	case err != nil:
 		return web.Fail(err)

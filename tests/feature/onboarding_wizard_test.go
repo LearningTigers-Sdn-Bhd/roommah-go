@@ -8,7 +8,8 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/ledger"
+	"app/actions/onboarding"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -83,7 +84,7 @@ func readyOnboarding(t *testing.T, client *laraveltest.Client, status models.Pro
 	if err := model.Save(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.SeedPropertyDefaults(client.Context(), &prop); err != nil {
+	if err := ledger.SeedPropertyDefaults(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 	owner := client.Create(factories.OwnerOf(prop))
@@ -96,7 +97,7 @@ func readyOnboarding(t *testing.T, client *laraveltest.Client, status models.Pro
 		models.OnboardingDoorLocks, models.OnboardingChannels,
 	} {
 		skip := key == models.OnboardingDoorLocks || key == models.OnboardingChannels
-		if err := actions.SaveOnboardingStep(client.Context(), &prop, &owner, key, skip, nil); err != nil {
+		if err := onboarding.SaveOnboardingStep(client.Context(), &prop, &owner, key, skip, nil); err != nil {
 			t.Fatalf("confirm %s: %v", key, err)
 		}
 	}

@@ -6,13 +6,13 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/guards"
 )
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	checks, err := actions.BuildChannelCertificationChecklist(r, prop)
+	checks, err := channels.BuildChannelCertificationChecklist(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}

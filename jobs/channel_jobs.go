@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 
-	"app/actions"
+	"app/actions/channels"
 	"app/models"
 )
 
@@ -38,7 +38,7 @@ func (j SyncChannelStructure) Handle(ctx context.Context) error {
 			actor = &u
 		}
 	}
-	_, err = actions.SyncChannelStructure(ctx, &prop, actor)
+	_, err = channels.SyncChannelStructure(ctx, &prop, actor)
 	return err
 }
 
@@ -63,7 +63,7 @@ func (FlushChannelARI) JobOptions() queue.Options {
 }
 
 func (j FlushChannelARI) Handle(ctx context.Context) error {
-	_, err := actions.FlushChannelARI(ctx, j.ChannelPropertyID)
+	_, err := channels.FlushChannelARI(ctx, j.ChannelPropertyID)
 	return err
 }
 
@@ -82,7 +82,7 @@ func (PullChannelRevisions) JobOptions() queue.Options {
 }
 
 func (j PullChannelRevisions) Handle(ctx context.Context) error {
-	_, err := actions.PullChannelRevisions(ctx, j.ChannelPropertyID)
+	_, err := channels.PullChannelRevisions(ctx, j.ChannelPropertyID)
 	return err
 }
 
@@ -101,5 +101,5 @@ func (ProcessChannexBookingRevision) JobOptions() queue.Options {
 }
 
 func (j ProcessChannexBookingRevision) Handle(ctx context.Context) error {
-	return actions.ProcessChannexBookingRevision(ctx, j.RevisionRowID)
+	return channels.ProcessChannexBookingRevision(ctx, j.RevisionRowID)
 }

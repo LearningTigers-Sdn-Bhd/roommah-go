@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/onboarding"
 	"app/guards"
 	"app/models"
 )
@@ -25,7 +25,7 @@ func (f *Withdrawal) Rules() validation.Rules {
 
 func Store(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	err := actions.RequestGoLive(r, prop, models.CurrentUser(r))
+	err := onboarding.RequestGoLive(r, prop, models.CurrentUser(r))
 	if err != nil {
 		return requestError(err)
 	}
@@ -39,7 +39,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.WithdrawGoLive(r, prop, models.CurrentUser(r), form.ReviewID); err != nil {
+	if err := onboarding.WithdrawGoLive(r, prop, models.CurrentUser(r), form.ReviewID); err != nil {
 		return requestError(err)
 	}
 	inertia.Flash(r, "toast", "Go-live request withdrawn.")
@@ -50,7 +50,7 @@ func requestError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrGoLiveNotReady), errors.Is(err, actions.ErrGoLiveNotPending), errors.Is(err, actions.ErrGoLiveUnavailable):
+	case errors.Is(err, onboarding.ErrGoLiveNotReady), errors.Is(err, onboarding.ErrGoLiveNotPending), errors.Is(err, onboarding.ErrGoLiveUnavailable):
 		return web.Invalid("review_id", err.Error())
 	default:
 		return web.Fail(err)

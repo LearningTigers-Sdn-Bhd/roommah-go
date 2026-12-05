@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/ledger"
 )
 
@@ -24,11 +24,11 @@ func Payment(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	s := scope(r)
-	order, err := actions.StartBookingPayment(r, &s.Property, hold, form.Version)
+	order, err := booking.StartBookingPayment(r, &s.Property, hold, form.Version)
 	if errors.Is(err, ledger.ErrCurlecNotConfigured) {
 		return apiError(http.StatusServiceUnavailable, "payment_unavailable", "Online payment is unavailable. Contact the property to book.")
 	}
-	if errors.Is(err, actions.ErrBookingNoPaymentDue) {
+	if errors.Is(err, booking.ErrBookingNoPaymentDue) {
 		return apiError(http.StatusConflict, "no_payment_due", err.Error())
 	}
 	if err != nil {
@@ -47,8 +47,8 @@ func Confirm(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	s := scope(r)
-	hold, err = actions.ConfirmFreeBooking(r, &s.Property, hold, form.Version)
-	if errors.Is(err, actions.ErrBookingPaymentRequired) {
+	hold, err = booking.ConfirmFreeBooking(r, &s.Property, hold, form.Version)
+	if errors.Is(err, booking.ErrBookingPaymentRequired) {
 		return apiError(http.StatusConflict, "payment_required", err.Error())
 	}
 	if err != nil {

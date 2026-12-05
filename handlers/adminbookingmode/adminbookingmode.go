@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -36,8 +36,8 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.SwitchBookingWebsiteMode(r, &prop, models.CurrentUser(r), form.Mode)
-	if errors.Is(err, actions.ErrBookingOffline) {
+	err = booking.SwitchBookingWebsiteMode(r, &prop, models.CurrentUser(r), form.Mode)
+	if errors.Is(err, booking.ErrBookingOffline) {
 		return web.Invalid("mode", "Enable the Booking website feature before changing its mode.")
 	}
 	if err != nil {

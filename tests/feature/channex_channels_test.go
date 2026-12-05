@@ -12,8 +12,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 
-	"app/actions"
 	"app/actions/access"
+	"app/actions/channels"
 	"app/database/factories"
 	"app/features"
 	"app/jobs"
@@ -93,13 +93,13 @@ func TestChannelsFeatureGateMissingKeysPermissionsAndTenantIsolation(t *testing.
 	if err := feature.For(&otherProp).Activate(client.Context(), features.ChannelManager); err != nil {
 		t.Fatal(err)
 	}
-	otherCP, _ := actions.GetOrCreateChannelProperty(client.Context(), &otherProp)
+	otherCP, _ := channels.GetOrCreateChannelProperty(client.Context(), &otherProp)
 	otherConn := models.ChannelConnection{
 		PropertyID: otherProp.ID, ChannelPropertyID: otherCP.ID,
 		OTACode: "airbnb", OTAName: "Airbnb", ChannexCode: "AirBNB", Status: models.ChannelConnDraft,
 	}
 	_ = model.Create(client.Context(), &otherConn)
-	_ = actions.RecordChannelAlert(client.Context(), otherProp.ID, otherCP.ID, models.AlertSyncError, nil, nil, `{}`)
+	_ = channels.RecordChannelAlert(client.Context(), otherProp.ID, otherCP.ID, models.AlertSyncError, nil, nil, `{}`)
 	otherAlert, _ := model.Query[models.ChannelAlert]().WhereEq("property_id", otherProp.ID).First(client.Context())
 	otherRev := models.ChannelBookingRevision{
 		PropertyID: otherProp.ID, ChannelPropertyID: otherCP.ID,
@@ -133,7 +133,7 @@ func TestChannexStructureSyncAirbnbConnectionMappingsAndCertification(t *testing
 	queued.AssertPushed(func(j queuetest.Job[jobs.SyncChannelStructure]) bool { return j.Job.PropertyID == prop.ID })
 
 	// Run structure sync job directly -> creates Channex property, room type, rate plan & queues 500-day full sync.
-	cp, err := actions.SyncChannelStructure(client.Context(), &prop, &owner)
+	cp, err := channels.SyncChannelStructure(client.Context(), &prop, &owner)
 	if err != nil {
 		t.Fatalf("sync structure: %v", err)
 	}

@@ -18,8 +18,8 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/webtest"
 
-	"app/actions"
 	"app/actions/core"
+	"app/actions/guestapp"
 	"app/actions/ledger"
 	"app/database/factories"
 	"app/mails"
@@ -252,7 +252,7 @@ func TestRegistrationCardStaffWorkflowPermissionsAndCrossProperty(t *testing.T) 
 	for i, it := range terms.Items {
 		ids[i] = it.ID
 	}
-	cardA, err := actions.SignRegistrationCard(client.Context(), &propA, stayA, actions.SignRegistrationCardInput{
+	cardA, err := guestapp.SignRegistrationCard(client.Context(), &propA, stayA, guestapp.SignRegistrationCardInput{
 		SignerName: "Siti Aminah", TickedItemIDs: ids,
 	})
 	if err != nil {
@@ -281,7 +281,7 @@ func TestRegistrationCardStaffWorkflowPermissionsAndCrossProperty(t *testing.T) 
 	}
 
 	// Permission enforcement (403) and cross-property isolation (404).
-	cardB, _ := actions.PrepareRegistrationCard(client.Context(), &propB, stayB)
+	cardB, _ := guestapp.PrepareRegistrationCard(client.Context(), &propB, stayB)
 	client.ActingAs(&cleanerA).Get(fmt.Sprintf("/p/%s/stays/%d/registration-card", propA.Code, stayA.ID)).AssertStatus(403)
 	client.ActingAs(&cleanerA).Post(fmt.Sprintf("/p/%s/stays/%d/pre-check-in-link", propA.Code, stayA.ID), nil).AssertStatus(403)
 	client.ActingAs(&opsA).Post(fmt.Sprintf("/p/%s/stays/%d/registration-cards/%d/void", propA.Code, stayA.ID, cardA.ID), url.Values{"reason": {"No"}}).AssertStatus(403)

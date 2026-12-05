@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 )
 
@@ -15,9 +15,9 @@ func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
+	scope := owners.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
 
-	payouts, err := actions.LoadOwnerPortalPayouts(r, scope)
+	payouts, err := owners.LoadOwnerPortalPayouts(r, scope)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -32,15 +32,15 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
+	scope := owners.OwnerPortalScope{PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID}
 	payoutID, err := r.PathInt("payout")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	payout, err := actions.LoadOwnerPortalPayoutDetail(r, scope, payoutID)
+	payout, err := owners.LoadOwnerPortalPayoutDetail(r, scope, payoutID)
 	if err != nil {
-		if errors.Is(err, actions.ErrOwnerScopeNotFound) {
+		if errors.Is(err, owners.ErrOwnerScopeNotFound) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)

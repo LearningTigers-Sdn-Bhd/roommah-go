@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -21,12 +21,12 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	st, err := actions.ArchiveOwnerStatement(r, prop, models.CurrentUser(r), statementID)
+	st, err := owners.ArchiveOwnerStatement(r, prop, models.CurrentUser(r), statementID)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStatementAlreadyArchived) || errors.Is(err, actions.ErrStatementHasPayoutsNoArchive) {
+		if errors.Is(err, owners.ErrStatementAlreadyArchived) || errors.Is(err, owners.ErrStatementHasPayoutsNoArchive) {
 			return web.Invalid("statement", err.Error())
 		}
 		return web.Fail(err)

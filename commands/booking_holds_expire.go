@@ -5,7 +5,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/booking"
 )
 
 type BookingHoldsExpire struct{}
@@ -15,5 +15,5 @@ func (*BookingHoldsExpire) Name() string { return "booking:expire-holds" }
 func (*BookingHoldsExpire) Description() string { return "Release expired online booking holds" }
 
 func (*BookingHoldsExpire) Run(ctx context.Context, _ *console.Console) error {
-	return actions.ExpireBookingHolds(ctx)
+	return booking.ExpireBookingHolds(ctx)
 }

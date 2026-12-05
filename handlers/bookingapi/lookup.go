@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
 )
 
 type Lookup struct {
@@ -51,7 +51,7 @@ func FindBooking(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	link, err := actions.BookingManageURL(r, &s.Property, hold)
+	link, err := booking.BookingManageURL(r, &s.Property, hold)
 	if err != nil {
 		return web.Fail(err)
 	}

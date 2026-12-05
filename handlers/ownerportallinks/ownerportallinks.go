@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/models"
 )
 
@@ -16,7 +16,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if _, err := actions.AcceptUnitOwnerLink(r, models.CurrentUser(r), linkID); err != nil {
+	if _, err := owners.AcceptUnitOwnerLink(r, models.CurrentUser(r), linkID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
@@ -31,7 +31,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if err := actions.DeclineUnitOwnerLink(r, models.CurrentUser(r), linkID); err != nil {
+	if err := owners.DeclineUnitOwnerLink(r, models.CurrentUser(r), linkID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

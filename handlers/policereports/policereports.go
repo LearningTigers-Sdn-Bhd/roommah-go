@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/reports"
 	"app/guards"
 )
 
@@ -20,9 +20,9 @@ func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[PoliceQuery]()
 
-	from, to, err := actions.ParseReportDateRange(q.From, q.To, prop.BusinessDate, prop.BusinessDate, 31)
+	from, to, err := reports.ParseReportDateRange(q.From, q.To, prop.BusinessDate, prop.BusinessDate, 31)
 	if err != nil {
-		if errors.Is(err, actions.ErrReportDateInvalid) || errors.Is(err, actions.ErrReportDateOrder) || errors.Is(err, actions.ErrReportRangeTooBig) {
+		if errors.Is(err, reports.ErrReportDateInvalid) || errors.Is(err, reports.ErrReportDateOrder) || errors.Is(err, reports.ErrReportRangeTooBig) {
 			return web.Invalid("from", err.Error())
 		}
 		return web.Fail(err)
@@ -31,7 +31,7 @@ func Index(r *web.Request) *web.Response {
 	foreignOnly := q.Foreign == "1" || q.Foreign == "true"
 	// On-screen views always mask document numbers; full numbers only come in the logged export.
 	decrypt := false
-	report, err := actions.BuildPoliceReport(r, prop, from, to, foreignOnly, decrypt)
+	report, err := reports.BuildPoliceReport(r, prop, from, to, foreignOnly, decrypt)
 	if err != nil {
 		return web.Fail(err)
 	}

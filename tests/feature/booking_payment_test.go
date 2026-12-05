@@ -17,7 +17,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/actions/ledger"
 	"app/mails"
 	"app/models"
@@ -40,7 +40,7 @@ func testCurlecBooking(t *testing.T) *laraveltest.Client {
 	return client
 }
 
-func buildHeldBooking(t *testing.T, client *laraveltest.Client, fx directBookingFixture) (string, actions.BookingQuote) {
+func buildHeldBooking(t *testing.T, client *laraveltest.Client, fx directBookingFixture) (string, booking.BookingQuote) {
 	t.Helper()
 	quote := fx.quote(t, client)
 	created := client.PostJSON(fx.base+"/holds", fx.holdInput(quote)).AssertCreated()
@@ -119,7 +119,7 @@ func TestBookingCurlecRequotesBeforePaymentAndHandlesLateSettlement(t *testing.T
 	request := map[string]string{"quote_version": quote.Digest}
 	changed := client.PostJSON(hold+"/payment", request).AssertStatus(http.StatusConflict).AssertJSONPath("error.current_total", "300.00")
 	var updated struct {
-		Error struct{ Quote actions.BookingQuote }
+		Error struct{ Quote booking.BookingQuote }
 	}
 	if err := json.Unmarshal([]byte(changed.Body), &updated); err != nil {
 		t.Fatal(err)
@@ -139,7 +139,7 @@ func TestBookingCurlecRequotesBeforePaymentAndHandlesLateSettlement(t *testing.T
 	client.AssertDatabaseHas("payments", db.Values{"amount": "300.00", "reference": "pay_booking_late"})
 	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": fx.prop.ID, "notification_type": models.NotifChannelBookingCancelled})
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"property_id": fx.prop.ID, "amount": "300.00", "status": "pending"})
-	if err := actions.SubmitQueuedBookingRefunds(client.Context()); err != nil {
+	if err := booking.SubmitQueuedBookingRefunds(client.Context()); err != nil {
 		t.Fatal(err)
 	}
 	fake.AssertSentCount(2)
@@ -173,10 +173,10 @@ func TestBookingCancellationKeepsSavedTermsAndRefunds92(t *testing.T) {
 	if err != nil || row.StayID == nil {
 		t.Fatalf("expected confirmed stay: %+v %v", row, err)
 	}
-	if _, err := actions.CancelDirectBooking(ctx, &fx.prop, row, numeric.MustParse("200.00")); err == nil {
+	if _, err := booking.CancelDirectBooking(ctx, &fx.prop, row, numeric.MustParse("200.00")); err == nil {
 		t.Fatal("cancellation accepted an outdated refund")
 	}
-	result, err := actions.CancelDirectBooking(ctx, &fx.prop, row, numeric.MustParse("92.00"))
+	result, err := booking.CancelDirectBooking(ctx, &fx.prop, row, numeric.MustParse("92.00"))
 	if err != nil || !result.Refund.Equal(numeric.MustParse("92.00")) || !result.Fee.Equal(numeric.MustParse("108.00")) {
 		t.Fatalf("unexpected cancellation: %+v, %v", result, err)
 	}
@@ -188,7 +188,7 @@ func TestBookingCancellationKeepsSavedTermsAndRefunds92(t *testing.T) {
 
 func setBookingFee(t *testing.T, client *laraveltest.Client, fx directBookingFixture, value string) {
 	t.Helper()
-	err := actions.UpdateBookingWebsite(client.Context(), &fx.prop, &fx.owner, "booking-website.settings-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
+	err := booking.UpdateBookingWebsite(client.Context(), &fx.prop, &fx.owner, "booking-website.settings-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
 		s.CancellationDays = 14
 		s.CancellationPercent = numeric.MustParse(value)
 		return nil

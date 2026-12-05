@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -17,7 +17,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	number, err := actions.RevealUnitOwnerBankAccount(r, prop, models.CurrentUser(r), ownerID)
+	number, err := owners.RevealUnitOwnerBankAccount(r, prop, models.CurrentUser(r), ownerID)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

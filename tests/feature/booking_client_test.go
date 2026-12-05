@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/booking"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -23,11 +23,11 @@ func TestBookingClientIsPropertyScopedAndRevocable(t *testing.T) {
 	other.publish(t, client)
 	ctx := client.Context()
 	for _, property := range []directBookingFixture{fx, other} {
-		if err := actions.SwitchBookingWebsiteMode(ctx, &property.prop, &property.owner, models.BookingAPIOnly); err != nil {
+		if err := booking.SwitchBookingWebsiteMode(ctx, &property.prop, &property.owner, models.BookingAPIOnly); err != nil {
 			t.Fatal(err)
 		}
 	}
-	token, err := actions.CreateBookingClient(ctx, &fx.prop, &fx.owner, "https://stay.example.test")
+	token, err := booking.CreateBookingClient(ctx, &fx.prop, &fx.owner, "https://stay.example.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,12 +51,12 @@ func TestBookingClientIsPropertyScopedAndRevocable(t *testing.T) {
 	req.Header.Set("Origin", "https://stay.example.test")
 	req.Header.Set("Access-Control-Request-Method", "POST")
 	client.Do(req).AssertNoContent().AssertHeader("Access-Control-Allow-Origin", "https://stay.example.test")
-	if err := actions.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingMicrosite); err != nil {
+	if err := booking.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingMicrosite); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseHas("booking_website_settings", db.Values{"property_id": fx.prop.ID, "published": false})
 	client.WithHeader("Authorization", "Bearer "+token).GetJSON(fx.base).AssertNotFound()
-	if _, err := actions.AuthenticateBookingClient(ctx, fx.prop.ID, token); err == nil {
+	if _, err := booking.AuthenticateBookingClient(ctx, fx.prop.ID, token); err == nil {
 		t.Fatal("token remains valid after leaving API-only mode")
 	}
 }
@@ -69,17 +69,17 @@ func TestBookingClientConfirmsAndCancelsItsOwnFreeBooking(t *testing.T) {
 	if _, err := db.Exec(ctx, "update rate_plans set nightly_rate = 0, is_complimentary = true where id = ? and property_id = ?", fx.plan.ID, fx.prop.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := actions.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingAPIOnly); err != nil {
+	if err := booking.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingAPIOnly); err != nil {
 		t.Fatal(err)
 	}
-	token, err := actions.CreateBookingClient(ctx, &fx.prop, &fx.owner, "")
+	token, err := booking.CreateBookingClient(ctx, &fx.prop, &fx.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	fx.publish(t, client)
 	api := client.WithHeader("Authorization", "Bearer "+token)
 	quoteResponse := api.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
-	var quote actions.BookingQuote
+	var quote booking.BookingQuote
 	if err := json.Unmarshal([]byte(quoteResponse.Body), &quote); err != nil {
 		t.Fatal(err)
 	}
@@ -107,10 +107,10 @@ func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
 	}
 	fx.publish(t, client)
 	ctx := client.Context()
-	if err := actions.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingAPIOnly); err != nil {
+	if err := booking.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingAPIOnly); err != nil {
 		t.Fatal(err)
 	}
-	token, err := actions.CreateBookingClient(ctx, &fx.prop, &fx.owner, "")
+	token, err := booking.CreateBookingClient(ctx, &fx.prop, &fx.owner, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
 	api := client.WithHeader("Authorization", "Bearer "+token)
 	hold := func(guestIP string) *webtest.Response {
 		response := api.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
-		var quote actions.BookingQuote
+		var quote booking.BookingQuote
 		if err := json.Unmarshal([]byte(response.Body), &quote); err != nil {
 			t.Fatal(err)
 		}
@@ -137,7 +137,7 @@ func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
 	}
 	for _, ip := range []string{"192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"} {
 		response := browser.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
-		var quote actions.BookingQuote
+		var quote booking.BookingQuote
 		if err := json.Unmarshal([]byte(response.Body), &quote); err != nil {
 			t.Fatal(err)
 		}

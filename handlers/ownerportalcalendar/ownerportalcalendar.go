@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 )
 
@@ -23,12 +23,12 @@ func Show(r *web.Request) *web.Response {
 	prop := guards.CurrentOwnerProperty(r)
 	owner := guards.CurrentUnitOwner(r)
 	link := guards.CurrentOwnerLink(r)
-	scope := actions.OwnerPortalScope{
+	scope := owners.OwnerPortalScope{
 		PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID,
 	}
-	cal, err := actions.LoadOwnerCalendar(r, prop, scope, q.Month)
+	cal, err := owners.LoadOwnerCalendar(r, prop, scope, q.Month)
 	if err != nil {
-		if errors.Is(err, actions.ErrOwnerInvalidMonth) {
+		if errors.Is(err, owners.ErrOwnerInvalidMonth) {
 			return web.Abort(http.StatusNotFound)
 		}
 		return web.Fail(err)

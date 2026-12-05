@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/owners"
 	"app/guards"
 	"app/models"
 )
@@ -42,12 +42,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = actions.SaveUnitOwnerBankAccount(r, prop, models.CurrentUser(r), ownerID, actions.BankAccountInput{
+	_, err = owners.SaveUnitOwnerBankAccount(r, prop, models.CurrentUser(r), ownerID, owners.BankAccountInput{
 		BankName:      form.BankName,
 		AccountName:   form.AccountName,
 		AccountNumber: form.AccountNumber,
 		SwiftCode:     form.SwiftCode,
-	}, actions.BankUpdatedByOperator)
+	}, owners.BankUpdatedByOperator)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
@@ -61,15 +61,15 @@ func Update(r *web.Request) *web.Response {
 
 func mapBankError(err error) *web.Response {
 	switch {
-	case errors.Is(err, actions.ErrBankNameRequired):
+	case errors.Is(err, owners.ErrBankNameRequired):
 		return web.Invalid("bank_name", err.Error())
-	case errors.Is(err, actions.ErrAccountNameRequired):
+	case errors.Is(err, owners.ErrAccountNameRequired):
 		return web.Invalid("account_name", err.Error())
-	case errors.Is(err, actions.ErrAccountNumberInvalid):
+	case errors.Is(err, owners.ErrAccountNumberInvalid):
 		return web.Invalid("account_number", err.Error())
-	case errors.Is(err, actions.ErrSwiftCodeInvalid):
+	case errors.Is(err, owners.ErrSwiftCodeInvalid):
 		return web.Invalid("swift_code", err.Error())
-	case errors.Is(err, actions.ErrUnitOwnerArchived):
+	case errors.Is(err, owners.ErrUnitOwnerArchived):
 		return web.Invalid("bank_name", err.Error())
 	default:
 		return web.Fail(err)

@@ -11,7 +11,8 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/booking"
+	"app/actions/onboarding"
 	"app/features"
 	"app/models"
 )
@@ -70,7 +71,7 @@ func Index(r *web.Request) *web.Response {
 		}
 		var bookingMode models.BookingWebsiteMode
 		if flags["booking-engine"] {
-			settings, err := actions.LoadBookingWebsite(r, p.ID)
+			settings, err := booking.LoadBookingWebsite(r, p.ID)
 			if err != nil {
 				return web.Fail(err)
 			}
@@ -122,7 +123,7 @@ func Store(r *web.Request) *web.Response {
 		currency = *form.Currency
 	}
 
-	prop, err := actions.CreateProperty(r, models.CurrentUser(r), actions.CreatePropertyInput{
+	prop, err := onboarding.CreateProperty(r, models.CurrentUser(r), onboarding.CreatePropertyInput{
 		Name:        form.Name,
 		CountryCode: country,
 		Currency:    currency,

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/operations"
 	"app/guards"
 )
 
@@ -38,7 +38,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	preview, err := actions.PreviewStayTimeline(r, prop, stayID, actions.TimelineEditInput{
+	preview, err := operations.PreviewStayTimeline(r, prop, stayID, operations.TimelineEditInput{
 		UnitID:        form.UnitID,
 		ArrivalDate:   form.ArrivalDate,
 		DepartureDate: form.DepartureDate,

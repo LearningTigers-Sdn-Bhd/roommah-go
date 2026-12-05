@@ -15,8 +15,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions"
 	"app/actions/ledger"
+	"app/actions/owners"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -61,9 +61,9 @@ func TestOwnerPortalAuthTwoFactorAndStaffSeparation(t *testing.T) {
 	prop, manager, u1, _ := seedUnitOwnerWorld(t, client)
 	admin := client.Create(factories.User.State(factories.Admin))
 	owner, ownerUser, _ := createActiveOwnerWithLogin(t, client, prop, "Farah Owner", "farah@owner.test")
-	if _, err := actions.CreateUnitOwnershipPeriod(client.Context(), &prop, &manager, actions.OwnershipPeriodInput{
+	if _, err := owners.CreateUnitOwnershipPeriod(client.Context(), &prop, &manager, owners.OwnershipPeriodInput{
 		UnitID: u1.ID, StartsOn: date.Date{Year: 2026, Month: 1, Day: 1}, ManagementFeePercent: numeric.MustParse("30.00"),
-		Shares: []actions.OwnershipShareInput{{UnitOwnerID: owner.ID, SharePercent: numeric.MustParse("100.00")}},
+		Shares: []owners.OwnershipShareInput{{UnitOwnerID: owner.ID, SharePercent: numeric.MustParse("100.00")}},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -116,9 +116,9 @@ func TestOwnerPortalStrictIsolationAndZeroGuestPIILeakage(t *testing.T) {
 		{propA, managerA, unitA2, ownerA2},
 		{propB, managerB, unitB1, ownerB1},
 	} {
-		if _, err := actions.CreateUnitOwnershipPeriod(client.Context(), &assign.prop, &assign.actor, actions.OwnershipPeriodInput{
+		if _, err := owners.CreateUnitOwnershipPeriod(client.Context(), &assign.prop, &assign.actor, owners.OwnershipPeriodInput{
 			UnitID: assign.unit.ID, StartsOn: date.Date{Year: 2026, Month: 1, Day: 1}, ManagementFeePercent: numeric.MustParse("30.00"),
-			Shares: []actions.OwnershipShareInput{{UnitOwnerID: assign.owner.ID, SharePercent: numeric.MustParse("100.00")}},
+			Shares: []owners.OwnershipShareInput{{UnitOwnerID: assign.owner.ID, SharePercent: numeric.MustParse("100.00")}},
 		}); err != nil {
 			t.Fatal(err)
 		}

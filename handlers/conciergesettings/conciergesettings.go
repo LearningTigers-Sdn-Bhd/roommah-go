@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/guestapp"
 	"app/guards"
 	"app/models"
 )
@@ -34,7 +34,7 @@ func (f *SettingsForm) Rules() validation.Rules {
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	settings, err := actions.LoadConciergeSettings(r, prop)
+	settings, err := guestapp.LoadConciergeSettings(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -79,7 +79,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.SaveConciergeSettings(r, prop, models.CurrentUser(r), actions.ConciergeSettingsInput{
+	if _, err := guestapp.SaveConciergeSettings(r, prop, models.CurrentUser(r), guestapp.ConciergeSettingsInput{
 		WelcomeMessage:        form.WelcomeMessage,
 		ArrivalInstructions:   form.ArrivalInstructions,
 		DepartureInstructions: form.DepartureInstructions,
