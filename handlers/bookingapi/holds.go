@@ -3,6 +3,7 @@ package bookingapi
 import (
 	"fmt"
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"go.laravel.com/validation"
@@ -60,12 +61,23 @@ func Store(r *web.Request) *web.Response {
 	token := actions.BookingHoldToken(r, keyScope)
 	hold, err := actions.CreateBookingHold(r, &s.Property, actions.CreateBookingHoldInput{
 		BookingSearch: search, Lines: form.Lines, Guest: form.Guest, UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Version: form.Version,
-		IP: r.IP(), Token: token, ClientID: s.ClientID, Replay: keyScope != "",
+		IP: guestIP(r, s.ClientID), Token: token, ClientID: s.ClientID, Replay: keyScope != "",
 	})
 	if err != nil {
 		return bookingError(err)
 	}
 	return web.JSON(map[string]any{"token": token, "hold": actions.ReadBookingHold(r, hold)}).WithStatus(http.StatusCreated).WithHeader("Cache-Control", "no-store")
+}
+
+// guestIP counts open holds per guest. An API client calls from its own server,
+// so the guest's address comes from X-Guest-IP; the property-wide limit still caps a client that lies.
+func guestIP(r *web.Request, clientID *int64) string {
+	if clientID != nil {
+		if addr, err := netip.ParseAddr(strings.TrimSpace(r.Header.Get("X-Guest-IP"))); err == nil {
+			return addr.String()
+		}
+	}
+	return r.IP()
 }
 
 func findHold(r *web.Request) (models.BookingHold, error) {

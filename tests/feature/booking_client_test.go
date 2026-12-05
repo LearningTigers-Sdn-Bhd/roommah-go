@@ -7,8 +7,10 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"app/actions"
+	"app/database/factories"
 	"app/models"
 	"app/tests"
 )
@@ -95,4 +97,37 @@ func TestBookingClientConfirmsAndCancelsItsOwnFreeBooking(t *testing.T) {
 	api.PostJSON(hold+"/cancellation", map[string]string{"expected_refund": "0.00"}).AssertOK().AssertJSONPath("status", "cancelled")
 	client.AssertDatabaseEmpty("payments")
 	client.AssertDatabaseHas("stays", db.Values{"property_id": fx.prop.ID, "status": "cancelled"})
+}
+
+func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
+	client := tests.New(t)
+	fx := newDirectBooking(t, client)
+	for range 7 {
+		client.Create(factories.Unit.For("property", fx.prop).For("unit_type", fx.kind))
+	}
+	fx.publish(t, client)
+	ctx := client.Context()
+	if err := actions.SwitchBookingWebsiteMode(ctx, &fx.prop, &fx.owner, models.BookingAPIOnly); err != nil {
+		t.Fatal(err)
+	}
+	token, err := actions.CreateBookingClient(ctx, &fx.prop, &fx.owner, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.publish(t, client)
+	api := client.WithHeader("Authorization", "Bearer "+token)
+	hold := func(guestIP string) *webtest.Response {
+		response := api.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
+		var quote actions.BookingQuote
+		if err := json.Unmarshal([]byte(response.Body), &quote); err != nil {
+			t.Fatal(err)
+		}
+		return api.WithHeader("X-Guest-IP", guestIP).PostJSON(fx.base+"/holds", fx.holdInput(quote))
+	}
+	// Every request comes from the client's one server; guests are told apart by X-Guest-IP.
+	for range 3 {
+		hold("203.0.113.10").AssertCreated()
+	}
+	hold("203.0.113.10").AssertStatus(http.StatusTooManyRequests).AssertJSONPath("error.code", "hold_limit_reached")
+	hold("198.51.100.7").AssertCreated()
 }
