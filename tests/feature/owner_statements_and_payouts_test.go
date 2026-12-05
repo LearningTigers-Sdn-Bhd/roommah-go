@@ -135,6 +135,10 @@ func TestOwnerPayoutsImmutabilityIdempotencyCapAndCrossRevision(t *testing.T) {
 	if _, err := actions.RecordOwnerPayout(ctx, &prop, &manager, stPosRev2.ID, actions.OwnerPayoutInput{Amount: numeric.MustParse("100.01"), PaidOn: payDate, Method: models.PayoutCash, IdempotencyKey: "pay-rev2-over"}); !errors.Is(err, actions.ErrPayoutExceedsOwed) {
 		t.Fatalf("expected cross-revision cap ErrPayoutExceedsOwed, got %v", err)
 	}
+	// A late double submit on the superseded revision still replays the original payout.
+	if replay, err := actions.RecordOwnerPayout(ctx, &prop, &manager, stPos.ID, actions.OwnerPayoutInput{Amount: numeric.MustParse("300.00"), PaidOn: payDate, Method: models.PayoutBankTransfer, IdempotencyKey: "pay-1"}); err != nil || !replay.Replayed || replay.Payout.ID != pRes1.Payout.ID {
+		t.Fatalf("expected replay on superseded statement, got %+v err=%v", replay, err)
+	}
 }
 
 func TestOwnerStatementsPayoutsPermissionsAndPortalIsolation(t *testing.T) {

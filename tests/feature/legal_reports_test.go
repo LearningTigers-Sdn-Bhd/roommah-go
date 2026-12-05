@@ -118,6 +118,11 @@ func TestPoliceReportMaskingDecryptionTZAndCSVFormulaGuard(t *testing.T) {
 		}
 	}
 
+	// Even with reports.view-documents the on-screen page stays masked; only the logged export decrypts.
+	mgrPage := client.ActingAs(&manager).Get("/p/" + prop.Code + "/reports/police?from=2027-05-10&to=2027-05-12").AssertOK()
+	if strings.Contains(mgrPage.Body, "P88776655") || !strings.Contains(mgrPage.Body, "•••• 6655") {
+		t.Fatalf("expected masked document number on the manager's report page")
+	}
 	// Manager (reports.view-documents) sees decrypted passport in CSV export; audit logs NEVER store doc numbers!
 	mgrCSV := client.ActingAs(&manager).Post("/p/"+prop.Code+"/reports/police/export", url.Values{"from": {"2027-05-10"}, "to": {"2027-05-12"}}).AssertOK()
 	if !strings.Contains(mgrCSV.Body, "P88776655") || !strings.Contains(mgrCSV.Body, "900101-14-5566") {

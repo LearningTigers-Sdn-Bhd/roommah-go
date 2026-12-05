@@ -91,10 +91,9 @@ export default function PoliceReport({ report, baseUrl }: Props) {
                         <div>
                             <CardTitle>Guest register</CardTitle>
                             <CardDescription>
-                                Checked-in and checked-out guests ({report.timeZone}).{' '}
-                                {report.documentsMasked
-                                    ? 'Document numbers are masked without document permission.'
-                                    : 'Full document numbers shown; every export is audited.'}
+                                Checked-in and checked-out guests ({report.timeZone}). Document numbers are masked on
+                                screen. Staff with document permission get full numbers in the export, and every export
+                                is logged.
                             </CardDescription>
                         </div>
                         <Badge variant="outline">{report.rows.length} rows</Badge>

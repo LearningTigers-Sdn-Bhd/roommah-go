@@ -9,7 +9,6 @@ import (
 
 	"app/actions"
 	appmiddleware "app/middleware"
-	"app/models"
 )
 
 type NonNationalQuery struct {
@@ -30,7 +29,8 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	decrypt := appmiddleware.HasPermission(r, models.PermReportsViewDocuments)
+	// On-screen views always mask document numbers; full numbers only come in the logged export.
+	decrypt := false
 	report, err := actions.BuildNonNationalGuestsReport(r, prop, from, to, decrypt)
 	if err != nil {
 		return web.Fail(err)

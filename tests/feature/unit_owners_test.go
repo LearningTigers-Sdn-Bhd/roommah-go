@@ -223,9 +223,13 @@ func TestUnitOwnerBankAccountEncryptionMaskingAndRevealAudit(t *testing.T) {
 		t.Fatal(err)
 	}
 	baseA := "/p/" + propA.Code + "/settings/unit-owners"
-	client.ActingAs(&nonFinance).Put(baseA+"/"+itoa(res.Owner.ID)+"/bank", url.Values{
+	bankForm := url.Values{
 		"bank_name": {"Maybank"}, "account_name": {"Aisha Rahman"}, "account_number": {"5123 4567 8901"}, "swift_code": {"maybmykl"},
-	}).AssertRedirect(baseA)
+	}
+	// Owner admins without the finance permission cannot redirect payouts to another account.
+	client.ActingAs(&nonFinance).Put(baseA+"/"+itoa(res.Owner.ID)+"/bank", bankForm).AssertStatus(403)
+	client.AssertDatabaseCount("unit_owner_bank_accounts", 0)
+	client.ActingAs(&managerA).Put(baseA+"/"+itoa(res.Owner.ID)+"/bank", bankForm).AssertRedirect(baseA)
 
 	acct, err := model.Query[models.UnitOwnerBankAccount]().WhereEq("unit_owner_id", res.Owner.ID).First(client.Context())
 	if err != nil {

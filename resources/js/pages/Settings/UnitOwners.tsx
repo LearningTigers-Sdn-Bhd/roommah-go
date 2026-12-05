@@ -265,7 +265,7 @@ export default function UnitOwners({ directory, kindOptions, canManage, canRevea
                     owner={bankOwner}
                     updateUrl={`${baseUrl}/${bankOwner.id}/bank`}
                     revealUrl={`${baseUrl}/${bankOwner.id}/bank/reveal`}
-                    canManage={canManage}
+                    canManage={canManage && canRevealBank}
                     canReveal={canRevealBank}
                 />
             )}

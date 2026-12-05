@@ -37,7 +37,9 @@ func registerUnitOwnerRoutes(route *routing.Router) {
 		route.Put("/settings/unit-owners/configuration/ota-commissions/{source}", unitownerotacommissions.Update).Name("settings.unit-owners.ota-commissions.update")
 		route.Put("/settings/unit-owners/{owner}", unitowners.Update).Name("settings.unit-owners.update")
 		route.Delete("/settings/unit-owners/{owner}", unitowners.Destroy).Name("settings.unit-owners.destroy")
-		route.Put("/settings/unit-owners/{owner}/bank", unitownerbanks.Update).Name("settings.unit-owners.bank.update")
+		// Changing where payouts go needs the finance permission too, not just owner management.
+		route.Middleware(can(models.PermOwnerStatementsManage)).
+			Put("/settings/unit-owners/{owner}/bank", unitownerbanks.Update).Name("settings.unit-owners.bank.update")
 		route.Post("/settings/unit-ownerships", unitownershipperiods.Store).Name("settings.unit-ownerships.store")
 		route.Put("/settings/unit-ownerships/{period}", unitownershipperiods.Update).Name("settings.unit-ownerships.update")
 		route.Post("/settings/unit-ownerships/{period}/end", unitownershipends.Store).Name("settings.unit-ownerships.end")

@@ -8,7 +8,6 @@ import (
 
 	"app/actions"
 	appmiddleware "app/middleware"
-	"app/models"
 )
 
 type PoliceQuery struct {
@@ -30,7 +29,8 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	foreignOnly := q.Foreign == "1" || q.Foreign == "true"
-	decrypt := appmiddleware.HasPermission(r, models.PermReportsViewDocuments)
+	// On-screen views always mask document numbers; full numbers only come in the logged export.
+	decrypt := false
 	report, err := actions.BuildPoliceReport(r, prop, from, to, foreignOnly, decrypt)
 	if err != nil {
 		return web.Fail(err)

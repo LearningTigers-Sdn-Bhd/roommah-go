@@ -78,6 +78,12 @@ func RecordOwnerPayout(
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (RecordPayoutResult, error) {
+		st, err := lockStatementForPayoutTx(ctx, prop.ID, statementID)
+		if err != nil {
+			return RecordPayoutResult{}, err
+		}
+
+		// Checked under the owner lock, so a double submit replays instead of hitting the unique index.
 		if existing, err := model.Query[models.OwnerPayout]().WhereEq("idempotency_key", idemKey).First(ctx); err == nil {
 			if existing.PropertyID == prop.ID && existing.OwnerStatementID == statementID {
 				return RecordPayoutResult{Payout: existing, Replayed: true}, nil
@@ -87,13 +93,6 @@ func RecordOwnerPayout(
 			return RecordPayoutResult{}, err
 		}
 
-		st, err := db.SelectOne[models.OwnerStatement](ctx, "select * from owner_statements where id = ? and property_id = ? for update", statementID, prop.ID)
-		if err != nil {
-			return RecordPayoutResult{}, err
-		}
-		if _, err := db.SelectOne[models.UnitOwner](ctx, "select * from unit_owners where id = ? and property_id = ? for update", st.UnitOwnerID, prop.ID); err != nil {
-			return RecordPayoutResult{}, err
-		}
 		if st.Status != models.OwnerStatementIssued {
 			return RecordPayoutResult{}, ErrPayoutStatementNotIssued
 		}
@@ -123,6 +122,19 @@ func RecordOwnerPayout(
 		})
 		return RecordPayoutResult{Payout: payout, Replayed: false}, err
 	})
+}
+
+// lockStatementForPayoutTx locks the owner before the statement, the same order
+// IssueOwnerStatement uses, so a payout racing a reissue waits instead of deadlocking.
+func lockStatementForPayoutTx(ctx context.Context, propertyID, statementID int64) (models.OwnerStatement, error) {
+	ownerID, err := db.SelectOne[int64](ctx, "select unit_owner_id from owner_statements where id = ? and property_id = ?", statementID, propertyID)
+	if err != nil {
+		return models.OwnerStatement{}, err
+	}
+	if _, err := db.SelectOne[models.UnitOwner](ctx, "select * from unit_owners where id = ? and property_id = ? for update", ownerID, propertyID); err != nil {
+		return models.OwnerStatement{}, err
+	}
+	return db.SelectOne[models.OwnerStatement](ctx, "select * from owner_statements where id = ? and property_id = ? for update", statementID, propertyID)
 }
 
 func insertOwnerPayoutTx(
