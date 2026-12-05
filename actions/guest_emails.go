@@ -70,6 +70,12 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 		if view.Status == "active" {
 			doorCode, doorWindow = view.Code, view.Window
 		}
+		if opts.ActionURL == "" {
+			if link, lErr := BuildGuestConciergeURL(ctx, prop, stay.ID); lErr == nil {
+				opts.ActionURL = link
+				opts.ActionLabel = "Open your stay page"
+			}
+		}
 	}
 
 	payload := buildGuestEmailPayload(prop, stay, subject, body, doorCode, doorWindow, opts)

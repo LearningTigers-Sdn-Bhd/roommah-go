@@ -166,6 +166,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			}
 		}
 	}
+	if appmiddleware.HasPermission(r, models.PermConciergeManage) {
+		items = append(items, navItemProp{Label: "Concierge", Href: base + "/settings/concierge"})
+	}
 	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
 	}

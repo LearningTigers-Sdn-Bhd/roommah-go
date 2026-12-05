@@ -13,6 +13,8 @@ import (
 	"app/handlers/channelrevisionretries"
 	"app/handlers/channels"
 	"app/handlers/channelstructuresyncs"
+	"app/handlers/conciergesettings"
+	"app/handlers/conciergewifi"
 	"app/handlers/doorlockconnections"
 	"app/handlers/doorlocks"
 	"app/handlers/doorlocksyncs"
@@ -22,6 +24,7 @@ import (
 	"app/handlers/doorpasscodereveals"
 	"app/handlers/doorpasscoderevokes"
 	"app/handlers/doorpasscodes"
+	"app/handlers/stayconciergelinks"
 	"app/handlers/staypasscodesyncs"
 	appmiddleware "app/middleware"
 	"app/models"
@@ -30,6 +33,7 @@ import (
 func registerIntegrationRoutes(route *routing.Router) {
 	registerChannelManagerRoutes(route)
 	registerDoorLockRoutes(route)
+	registerConciergeRoutes(route)
 }
 
 func registerChannelManagerRoutes(route *routing.Router) {
@@ -68,4 +72,16 @@ func registerDoorLockRoutes(route *routing.Router) {
 			route.Post("/stays/{stay}/passcodes/sync", staypasscodesyncs.Store).Name("stays.passcodes.sync")
 		})
 	})
+}
+
+func registerConciergeRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermConciergeManage)).Group(func(route *routing.Router) {
+		route.Get("/settings/concierge", conciergesettings.Edit).Name("settings.concierge.edit")
+		route.Put("/settings/concierge", conciergesettings.Update).Name("settings.concierge.update")
+		route.Post("/settings/concierge/wifi", conciergewifi.Store).Name("settings.concierge.wifi.store")
+		route.Put("/settings/concierge/wifi/{network}", conciergewifi.Update).Name("settings.concierge.wifi.update")
+		route.Delete("/settings/concierge/wifi/{network}", conciergewifi.Destroy).Name("settings.concierge.wifi.destroy")
+	})
+	route.Middleware(can(models.PermReservationsManage)).
+		Post("/stays/{stay}/concierge-link", stayconciergelinks.Store).Name("stays.concierge-link.store")
 }

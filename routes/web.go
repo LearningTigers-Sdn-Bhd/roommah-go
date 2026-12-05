@@ -19,6 +19,7 @@ import (
 	"app/handlers/design"
 	"app/handlers/deviceverificationresends"
 	"app/handlers/deviceverifications"
+	"app/handlers/guestconcierge"
 	"app/handlers/guestprecheckin"
 	"app/handlers/guestprecheckindocs"
 	"app/handlers/guestregistrationcards"
@@ -76,6 +77,11 @@ func registerGuestRoutes(route *routing.Router) {
 }
 
 func registerGuestPortalRoutes(route *routing.Router) {
+	route.Middleware(
+		middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),
+		appmiddleware.VerifyGuestStayLink{AllowCheckedOut: true},
+	).Get("/guest/{code}/stays/{stay}", guestconcierge.Show).Name("guest.concierge.show")
+
 	route.Prefix("/guest/{code}/stays/{stay}").
 		Middleware(
 			middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),

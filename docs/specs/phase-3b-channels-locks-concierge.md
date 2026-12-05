@@ -1,7 +1,7 @@
 # Phase 3b: Channel manager (Channex), door locks (TTLock), and concierge guest app
 
 **Scope:** Core (from [features.md](../features.md) sections 21, 27, 30)
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 

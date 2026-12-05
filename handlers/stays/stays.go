@@ -204,6 +204,7 @@ func Show(r *web.Request) *web.Response {
 		"canViewRegistrationCard": appmiddleware.HasPermission(r, models.PermRegistrationCardView),
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
+		"conciergeLinkUrl":        fmt.Sprintf("/p/%s/stays/%d/concierge-link", prop.Code, stayID),
 	}
 	if appmiddleware.HasPermission(r, models.PermLocksView) {
 		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {

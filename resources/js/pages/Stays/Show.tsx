@@ -1,10 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 import {
     StayDoorPasscodesCard,
     type StayDoorPasscodesProps,
 } from '@/components/pms/door-locks/stay-door-passcodes-card';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
@@ -25,18 +25,22 @@ interface StaySummaryProps {
         total_stay_amount: string;
         folio_balance: string;
     };
+    canManage?: boolean;
     canViewRegistrationCard?: boolean;
     doorPasscodes?: StayDoorPasscodesProps;
     folioUrl: string;
     registrationCardUrl: string;
+    conciergeLinkUrl?: string;
 }
 
 export default function StayShow({
     summary,
+    canManage,
     canViewRegistrationCard,
     doorPasscodes,
     folioUrl,
     registrationCardUrl,
+    conciergeLinkUrl,
 }: StaySummaryProps) {
     const { stay } = summary;
     return (
@@ -65,6 +69,18 @@ export default function StayShow({
                                 >
                                     Registration card
                                 </Link>
+                            )}
+                            {canManage && conciergeLinkUrl && (
+                                <Form action={conciergeLinkUrl} method="post">
+                                    {({ processing }) => (
+                                        <>
+                                            <input type="hidden" name="send_email" value="true" />
+                                            <Button type="submit" size="sm" variant="outline" loading={processing}>
+                                                Email guest stay link
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
                             )}
                         </div>
                     </CardHeader>

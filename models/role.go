@@ -46,6 +46,7 @@ const (
 	PermChannelsManage           Permission = "channels.manage"
 	PermLocksView                Permission = "locks.view"
 	PermLocksManage              Permission = "locks.manage"
+	PermConciergeManage          Permission = "concierge.manage"
 )
 
 func AllPermissions() []Permission {
@@ -63,6 +64,7 @@ func AllPermissions() []Permission {
 		PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 		PermChannelsView, PermChannelsManage,
 		PermLocksView, PermLocksManage,
+		PermConciergeManage,
 	}
 }
 
@@ -125,6 +127,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 			PermChannelsView, PermChannelsManage,
 			PermLocksView, PermLocksManage,
+			PermConciergeManage,
 		}
 	case RoleOperations:
 		return []Permission{

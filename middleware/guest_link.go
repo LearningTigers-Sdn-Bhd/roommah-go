@@ -25,23 +25,29 @@ type GuestStayContext struct {
 	ExpiresAt time.Time
 }
 
-type VerifyGuestStayLink struct{}
+type VerifyGuestStayLink struct {
+	AllowCheckedOut bool
+}
 
-func (VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response {
+func (v VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response {
+	linkKind := "pre-check-in link"
+	if v.AllowCheckedOut {
+		linkKind = "stay link"
+	}
 	if err := urls.Verify(r, r.URL); err != nil {
 		if errors.Is(err, urls.ErrExpired) {
 			return renderGuestError(http.StatusForbidden, "Link expired",
-				"This link expired. Ask your host for a new pre-check-in link.")
+				"This link expired. Ask your host for a new "+linkKind+".")
 		}
 		return renderGuestError(http.StatusForbidden, "Invalid link",
-			"This link is not valid. Ask your host to send your pre-check-in link again.")
+			"This link is not valid. Ask your host to send your "+linkKind+" again.")
 	}
 
 	expStr := r.URL.Query().Get("expires")
 	expSec, err := strconv.ParseInt(expStr, 10, 64)
 	if err != nil || expSec <= 0 {
 		return renderGuestError(http.StatusForbidden, "Invalid link",
-			"This link is missing its expiry time. Ask your host for a new pre-check-in link.")
+			"This link is missing its expiry time. Ask your host for a new "+linkKind+".")
 	}
 
 	code := strings.ToUpper(strings.TrimSpace(r.PathValue("code")))
@@ -76,8 +82,10 @@ func (VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response {
 		return renderGuestError(http.StatusGone, "Booking inactive",
 			"This booking is no longer active. Contact your host if you think this is a mistake.")
 	case models.StayCheckedOut:
-		return renderGuestError(http.StatusGone, "Stay ended",
-			"This stay has already ended. Contact your host if you need a copy of your receipt.")
+		if !v.AllowCheckedOut {
+			return renderGuestError(http.StatusGone, "Stay ended",
+				"This stay has already ended. Contact your host if you need a copy of your receipt.")
+		}
 	}
 
 	ctx := context.WithValue(r, guestStayContextKey{}, &GuestStayContext{
