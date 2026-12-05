@@ -61,19 +61,19 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
-| Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
-| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
-| Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [operations.md](specs/operations.md) |
+| Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
+| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
+| Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |
 
 ## 05 Rooms → Units
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Done (unit types CRUD, archive/restore) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Done (unit types CRUD, archive/restore) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Beds (dorms), bed room types (Flag `BedRoomTypes`) | `docs/05-rooms/03-beds.md` | Port | Hostel feature. Useful only for room-share listings |
-| Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 06 Catalogues
 
@@ -100,12 +100,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | |
-| Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Child prices | `app/Actions/Rates/SaveRatePlanChildPrices.php` | Port | |
 
 ## 09 Packages
@@ -122,16 +122,16 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Done (nightly & free units; day use scheduled for Phase 4g+) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Done (nightly & free units; day use scheduled for Phase 4g+) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 11 Guests
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Done (encrypted numbers, private scan streaming, reveal logs) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Done (encrypted numbers, private scan streaming, reveal logs) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | |
-| Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | MyKad reader | `docs/11-guests/05-mykad-reader.md` | Port | Needs a desk |
 | Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | For e-invoice |
 
@@ -139,23 +139,23 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | |
 | Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Port | Goes with beds |
 | Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | |
-| Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
-| Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Day use | `docs/12-reservations/10-day-use.md` | Port | |
-| Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | |
 | Sales person | `docs/12-reservations/12-sales-person.md` | Port | |
 | Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | |
-| Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Market segments | `docs/12-reservations/15-market-segments.md` | Port | |
-| Remarks | `docs/12-reservations/16-remarks.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Remarks | `docs/12-reservations/16-remarks.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | |
 | Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Port | Goes with city ledger |
 
@@ -163,25 +163,25 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Routing rules | `docs/13-folio/03-routing.md` | Port | |
 | Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | |
-| Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page; PDF export deferred until PDF library approved) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page; PDF export deferred until PDF library approved) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | |
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
-| Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Tourism tax rules for foreigners |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | For migration |
-| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 14 Payments
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
 | Security deposits | — | New | Damage deposit hold and release |
@@ -201,45 +201,45 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Card fields | `docs/16-registration/01-card-fields.md` | Core | Done (online pre-check-in guest fields + Phase 2 encrypted ID uploads) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
-| Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | Done (versioned house rules & checklist items per property) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Card fields | `docs/16-registration/01-card-fields.md` | Core | Done (online pre-check-in guest fields + Phase 2 encrypted ID uploads) — see [operations.md](specs/operations.md) |
+| Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | Done (versioned house rules & checklist items per property) — see [operations.md](specs/operations.md) |
 | Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | |
-| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void; PDF export deferred until PDF library approved) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void; PDF export deferred until PDF library approved) — see [operations.md](specs/operations.md) |
 
 ## 17 Onboarding
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Account creation | `docs/17-onboarding/01-account-creation.md` | Core | Self-service sign-up with verified email. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
-| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps with saved progress, existing settings and optional channel planning. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
-| Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Admin approval opens the first business date. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
-| Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Stage board and 24-hour and 72-hour reminders. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
+| Account creation | `docs/17-onboarding/01-account-creation.md` | Core | Self-service sign-up with verified email. See the [Phase 4a spec](specs/onboarding.md) |
+| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps with saved progress, existing settings and optional channel planning. See the [Phase 4a spec](specs/onboarding.md) |
+| Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Admin approval opens the first business date. See the [Phase 4a spec](specs/onboarding.md) |
+| Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Stage board and 24-hour and 72-hour reminders. See the [Phase 4a spec](specs/onboarding.md) |
 | Partners | `docs/17-onboarding/05-partners.md` | Port | |
-| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated booking, folio and arrival walkthrough. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
+| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated booking, folio and arrival walkthrough. See the [Phase 4a spec](specs/onboarding.md) |
 | Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Out | Roommah customers start fresh |
-| Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
+| Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/onboarding.md) |
 
 ## 18 Front desk → Operations
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Daily arrivals, departures, and in-house operations lists done — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Daily arrivals, departures, and in-house operations lists done — see [operations.md](specs/operations.md) |
 | Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | |
-| Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Done (multi-unit stay view calendar with grouping, filters, rates, occupancy footer) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
-| Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | Done (business-date tiles, audit alert, 7-night occupancy, prioritized to-do list) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Done (multi-unit stay view calendar with grouping, filters, rates, occupancy footer) — see [operations.md](specs/operations.md) |
+| Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | Done (business-date tiles, audit alert, 7-night occupancy, prioritized to-do list) — see [operations.md](specs/operations.md) |
 | Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | |
 | Dashboard performance | `docs/18-front-desk/06-dashboard-performance.md` | Port | |
-| Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | Done (drag-to-move/resize with locks, availability check, rate-quote repricing, immutable posted lines) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | Done (drag-to-move/resize with locks, availability check, rate-quote repricing, immutable posted lines) — see [operations.md](specs/operations.md) |
 | Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | |
-| Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | Done (queued receipt email on payment & checkout) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | Done (queued receipt email on payment & checkout) — see [operations.md](specs/operations.md) |
 
 ## 19 Housekeeping → Cleaning
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Done (turnover board with departure/audit task creation, cleaner My tasks view, clean/inspect workflow) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Done (turnover board with departure/audit task creation, cleaner My tasks view, clean/inspect workflow) — see [operations.md](specs/operations.md) |
 | Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | |
-| Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [phase-3a-operations.md](specs/phase-3a-operations.md) |
+| Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [operations.md](specs/operations.md) |
 | Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Port | |
 | Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | |
 | Cleaner mobile app with checklist and photos | — | New | |
@@ -248,26 +248,26 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed & auditing immutability) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Port | Blockers & warnings built in `NightAudit/Index.tsx` — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (resumable steps: missed arrivals, overdue departures, nightly posting, dirty status, statistics, close) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled hourly) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
-| Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | Done (`daily_statistics` + `daily_revenue`) — see [phase-2-inventory-bookings.md](specs/phase-2-inventory-bookings.md) |
+| Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed & auditing immutability) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Port | Blockers & warnings built in `NightAudit/Index.tsx` — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (resumable steps: missed arrivals, overdue departures, nightly posting, dirty status, statistics, close) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled hourly) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | Done (`daily_statistics` + `daily_revenue`) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 21 Channels
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, graceful off when keys missing) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
-| Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | Done (queued structure sync + unit type/rate plan/OTA mappings) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, graceful off when keys missing) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | Done (queued structure sync + unit type/rate plan/OTA mappings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Port | |
-| ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | Done (outbox, coalesced debounced flush, 500-day full sync, 429/5xx backoff) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
-| Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | Done (HMAC-SHA256 webhook, idempotent/out-of-order revisions, unassigned overbookings, immutable ledger repricing) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | Done (outbox, coalesced debounced flush, 500-day full sync, 429/5xx backoff) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | Done (HMAC-SHA256 webhook, idempotent/out-of-order revisions, unassigned overbookings, immutable ledger repricing) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Staging verification | `docs/21-channels/06-staging-verification.md` | Core | Ready for staging credentials |
 | Admin channels tab | `docs/21-channels/07-admin-channels-tab.md` | Port | |
-| Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | Done (self-serve Settings → Channels behind `channels.view`/`channels.manage`) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
-| Certification | `docs/21-channels/09-certification.md` | Core | Done (live readiness & task-ID checklist including Airbnb) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
-| OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | Done (idempotent OTA-collected payments & channel alerts) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | Done (self-serve Settings → Channels behind `channels.view`/`channels.manage`) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| Certification | `docs/21-channels/09-certification.md` | Core | Done (live readiness & task-ID checklist including Airbnb) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | Done (idempotent OTA-collected payments & channel alerts) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Airbnb channel (listing content, reviews, messages) | — | New | Check what Channex supports for Airbnb |
 | iCal import and export | — | New | For hosts without a channel manager |
 
@@ -282,15 +282,15 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
 | Report charts | `docs/22-reports/06-report-charts.md` | Port | |
 | Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | |
-| Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | |
 | Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | |
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | |
 | Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Port | Each follows its module |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | |
-| Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
 ## 23 Company portal
 
@@ -330,7 +330,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, graceful off when keys missing; IC cards deferred) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, graceful off when keys missing; IC cards deferred) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Port | Card locks are rare in rentals |
 | eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Port | |
 
@@ -341,7 +341,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | API tokens | `docs/28-api-access/01-api-tokens.md` | Port | |
 | Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | |
 | Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | |
-| Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | [Phase 4b](specs/booking-engine.md) |
 | Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Port | |
 | Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | |
 
@@ -349,16 +349,16 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| API | `docs/29-booking-engine/02-api.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | Multiple units per hold. Shared dates and atomic unit allocation. [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Payment | `docs/29-booking-engine/04-payment.md` | Port | One Curlec charge per basket, allocated to the unit folios. [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | Saved fixed or percentage tiers. One refund per guest cancellation, allocated to the unit folios. [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | Shared amenities and moderated nearby places with property selections. [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | Published sites include galleries and amenities for sellable unit types. [Phase 4b](specs/phase-4b-booking-engine.md) |
-| API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | [Phase 4b](specs/booking-engine.md) |
+| API | `docs/29-booking-engine/02-api.md` | Port | [Phase 4b](specs/booking-engine.md) |
+| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | Multiple units per hold. Shared dates and atomic unit allocation. [Phase 4b](specs/booking-engine.md) |
+| Payment | `docs/29-booking-engine/04-payment.md` | Port | One Curlec charge per basket, allocated to the unit folios. [Phase 4b](specs/booking-engine.md) |
+| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | Saved fixed or percentage tiers. One refund per guest cancellation, allocated to the unit folios. [Phase 4b](specs/booking-engine.md) |
+| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | Shared amenities and moderated nearby places with property selections. [Phase 4b](specs/booking-engine.md) |
+| Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | [Phase 4b](specs/booking-engine.md) |
+| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | Published sites include galleries and amenities for sellable unit types. [Phase 4b](specs/booking-engine.md) |
+| API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | [Phase 4b](specs/booking-engine.md) |
+| Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | [Phase 4b](specs/booking-engine.md) |
 
 ## 30 Commission fees
 
@@ -375,7 +375,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Concierge (Flag `Concierge`): stay link, welcome, Wi-Fi, getting here, guidelines, FAQ, info topics, contacts, hero image | `docs/30-concierge/01-overview.md` | Core | Done (Phase 3b signed guest stay page at `/guest/{code}/stays/{stay}`: stay details, door code, encrypted Wi-Fi, house rules, check-out time, folio balance, Concierge settings) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Concierge (Flag `Concierge`): stay link, welcome, Wi-Fi, getting here, guidelines, FAQ, info topics, contacts, hero image | `docs/30-concierge/01-overview.md` | Core | Done (Phase 3b signed guest stay page at `/guest/{code}/stays/{stay}`: stay details, door code, encrypted Wi-Fi, house rules, check-out time, folio balance, Concierge settings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | In-stay payment, check-in, check-out request, refund request, e-invoice request | `app/Actions/Concierge/` | Core | |
 | Walk-in booking and quotes | `app/Actions/Concierge/*WalkIn*`, `*Quote*` | Port | |
 
@@ -445,23 +445,23 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `UnitOwners`) | `docs/36-unit-owners/01-overview.md` | Core | Done (central for management companies; enabled by default) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Data model (owners, contracts, shares) | `docs/36-unit-owners/02-data-model.md` | Core | Done (owners, non-overlapping periods, 100% co-owner shares, encrypted bank accounts) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Staff pages | `docs/36-unit-owners/03-staff-pages.md` | Core | Done (`Settings/UnitOwners.tsx`, `UnitOwnerConfiguration.tsx`, audited bank reveal) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Owner portal (login, link invitation, amounts visible) | `docs/36-unit-owners/04-owner-portal.md` | Core | Done (separate owner logins with 2FA/device OTP, 404 isolation, zero guest PII) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Build plan | `docs/36-unit-owners/05-build-plan.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Overview (Flag `UnitOwners`) | `docs/36-unit-owners/01-overview.md` | Core | Done (central for management companies; enabled by default) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Data model (owners, contracts, shares) | `docs/36-unit-owners/02-data-model.md` | Core | Done (owners, non-overlapping periods, 100% co-owner shares, encrypted bank accounts) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Staff pages | `docs/36-unit-owners/03-staff-pages.md` | Core | Done (`Settings/UnitOwners.tsx`, `UnitOwnerConfiguration.tsx`, audited bank reveal) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Owner portal (login, link invitation, amounts visible) | `docs/36-unit-owners/04-owner-portal.md` | Core | Done (separate owner logins with 2FA/device OTP, 404 isolation, zero guest PII) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Build plan | `docs/36-unit-owners/05-build-plan.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
 ## 37 Owner statements
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview | `docs/37-owner-statements/01-overview.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Done (ported with the source test values, ledger-only, negative results signed, 12-month forecast) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Data model | `docs/37-owner-statements/03-data-model.md` | Core | Done (Postgres-enforced immutable statements & payouts, `nextPropertySequence`) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | Done (issue, issue-all, reissue, archive, idempotent payouts) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast & payouts; PDF export deferred until PDF library approved) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
-| Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Overview | `docs/37-owner-statements/01-overview.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Done (ported with the source test values, ledger-only, negative results signed, 12-month forecast) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Data model | `docs/37-owner-statements/03-data-model.md` | Core | Done (Postgres-enforced immutable statements & payouts, `nextPropertySequence`) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | Done (issue, issue-all, reissue, archive, idempotent payouts) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast & payouts; PDF export deferred until PDF library approved) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Free Stay rule | the reference product PR 311 | Port | Still waiting for the business rule in the reference product |
 
 ## Account and security (no module doc)
