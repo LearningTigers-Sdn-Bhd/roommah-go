@@ -62,6 +62,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 56 | 2026-12-05 | Allow several units on one booking hold and one Curlec order. Keep a separate stay and folio for each unit | Supersedes decision 53. The captured total is split into folio payments. Guest cancellation submits one refund and splits it across the original payments |
 | 57 | 2026-12-05 | Save cancellation policy revisions with fixed or percentage tiers. A paid booking points to the accepted revision | Updates affect future bookings. Current tax settings apply when a guest cancels |
 | 58 | 2026-12-05 | Use one shared registry with property and unit-type selections. Attach galleries to sellable unit types | Guests choose a unit type before Roommah assigns a concrete unit. Existing property-entered content stays visible |
+| 59 | 2026-12-05 | Run sessions (encrypted) and the cache on Redis, with Postgres as cache failover. Keep the queue in Postgres | Rate limits on public booking routes no longer write to Postgres on every request, and sessions stay fast as customers grow. Jobs stay as durable as the data, and the framework sends them only after commit |
 
 ## Open
 

@@ -27,10 +27,21 @@ jobs:
                     --health-interval 5s
                     --health-timeout 5s
                     --health-retries 10
+            redis:
+                image: redis:8
+                ports:
+                    - 6379:6379
+                options: >-
+                    --health-cmd "redis-cli ping"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
 
         env:
             # Tests never touch this database: each test package borrows its own copy (db_ci_roommah_test_N).
             DATABASE_URL: postgres://postgres:postgres@127.0.0.1/db_ci_roommah
+            # Redis store tests fail instead of skipping when Redis is missing.
+            REDIS_TESTS: '1'
 
         steps:
             - name: Checkout code

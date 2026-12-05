@@ -23,6 +23,14 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Graceful shutdown.** On deploy, stop taking new requests and jobs, finish the current ones, then exit. Postings must not be cut halfway (they are idempotent, but a half-done sync is still noise).
 - **Timeouts on every outbound call** (OTA APIs, payment gateways, email). A slow partner must not hold workers forever.
 
+## Redis
+
+- **Required.** Sessions (encrypted) and the cache, which holds rate limits, run on Redis. The queue stays in Postgres: jobs are as durable as the data, and Laravel for Go only sends a job after its transaction commits.
+- **Use a managed Redis with replication and automatic failover**, in the same region as the app, over TLS (`REDIS_URL=rediss://...`).
+- **Cache failover.** `CACHE_STORE=failover` with `CACHE_FAILOVER_STORES=redis,database` keeps the app and its rate limits working on Postgres if Redis is down. Sessions have no fallback: a Redis outage signs staff out.
+- **Eviction policy `volatile-lru` or `noeviction`**, never `allkeys-*`, so session keys are not evicted under memory pressure.
+- **Watch** memory use, evictions, connected clients and command latency.
+
 ## Database
 
 - **Size the connection pool.** Total connections across all web and worker processes must stay under Postgres `max_connections`. Use PgBouncer if the process count grows.

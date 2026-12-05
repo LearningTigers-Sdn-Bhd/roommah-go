@@ -8,8 +8,8 @@ Bookings, channels, owners, cleaning and guest self check-in in one system. Buil
 
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Laravel for Go](https://img.shields.io/badge/Laravel%20for%20Go-v0.2.0%20beta-FF2D20?logo=laravel&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1?logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-optional-DC382D?logo=redis&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)
 <br>
 ![Inertia](https://img.shields.io/badge/Inertia-3-9553E9?logo=inertia&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -82,8 +82,9 @@ See [docs/overview.md](docs/overview.md) and the full [feature inventory](docs/f
 | --- | --- | --- |
 | Language | Go 1.27 | |
 | Framework | [Laravel for Go](https://laravel.com/go/docs) `go.laravel.com` v0.2.0 | **Beta.** APIs may change before 1.0. Docs ship inside the module (see [below](#framework-docs-offline)) |
-| Database | PostgreSQL 16+ | The DB user needs `CREATEDB`: tests create their own copies |
-| Cache, sessions, queues | Database by default; Redis optional | Set in `.env` |
+| Database | PostgreSQL 18 | The DB user needs `CREATEDB`: tests create their own copies |
+| Cache and sessions | Redis 8 | Cache falls back to Postgres if Redis is down. Sessions are encrypted |
+| Queue | PostgreSQL | Jobs are sent only after their transaction commits |
 | Frontend | Inertia 3, React 19, TypeScript 5.9 | Pages in `resources/js/pages/` |
 | Styling | Tailwind CSS 4 | Semantic tokens only, see [DESIGN.md](DESIGN.md) |
 | Components | shadcn/ui (Nova, Base UI) + coss ui | Installed with the shadcn CLI into `resources/js/components/ui/` |
@@ -101,10 +102,10 @@ Install these once:
 | --- | --- | --- | --- |
 | Go | 1.27 or newer | `go version` | [go.dev/dl](https://go.dev/dl) |
 | Node.js | 22.18+, 24.11+ or 26+ | `node -v` | [nodejs.org](https://nodejs.org) |
-| PostgreSQL | 16 or newer | `pg_isready` | [DBngin](https://dbngin.com), [Postgres.app](https://postgresapp.com) or Homebrew |
+| PostgreSQL | 18 | `pg_isready` | [DBngin](https://dbngin.com), [Postgres.app](https://postgresapp.com) or Homebrew |
 | Laravel CLI | 0.4 or newer | `laravel --version` | [laravel.com/go/docs/installation](https://laravel.com/go/docs/installation) |
 | Git + GitHub access | — | `git --version` | Ask the team lead for repo access |
-| Redis | optional | `redis-cli ping` | Only if you switch a driver to Redis |
+| Redis | 8 | `redis-cli ping` | Homebrew (`brew install redis`), or `apt install redis-server` in WSL |
 
 The `laravel` CLI is optional: every command also runs as `go run . <command>`.
 
@@ -143,7 +144,7 @@ Run these once, in order, from the project folder.
    DATABASE_URL=postgres://postgres@127.0.0.1/db_dev_roommah
    ```
 
-   Change the user, password or port in `DATABASE_URL` to match your Postgres.
+   Change the user, password or port in `DATABASE_URL` to match your Postgres. Redis must be running on `127.0.0.1:6379` (check with `redis-cli ping`), or set `REDIS_URL`.
 
 5. Generate the app key. It encrypts cookies and sessions, so never share or commit it.
 
@@ -432,6 +433,7 @@ Open decisions are listed in [docs/decisions.md](docs/decisions.md#open).
 | `laravel: command not found` | Install the Laravel CLI, or use `go run . <command>` |
 | `laravel` runs the PHP installer | Another `laravel` is first on your `PATH`. Put the Laravel for Go CLI first |
 | `migrate` cannot connect | Check Postgres is running (`pg_isready`) and `DATABASE_URL` in `.env` |
+| Sessions fail or `connection refused` on port 6379 | Start Redis (`brew services start redis`, or `sudo service redis-server start` in WSL) and check `REDIS_URL` |
 | Tests fail with "permission denied to create database" | Give your Postgres user `CREATEDB` |
 | Tests pass but should not after an `.env` change | Go cached the result. Run `go test -p 4 -count=1 ./...` |
 | A new job, listener or command does nothing | It is not registered in its `All` slice |
