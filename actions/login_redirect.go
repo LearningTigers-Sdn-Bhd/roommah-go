@@ -15,6 +15,9 @@ func RedirectAfterLogin(r *web.Request, user *models.User) *web.Response {
 	if user.IsAdmin {
 		return auth.RedirectIntended("/admin/settings")
 	}
+	if user.IsUnitOwner {
+		return auth.RedirectIntended("/owner")
+	}
 
 	prop := resolveLandingProperty(r, user)
 	if prop == nil {
@@ -41,6 +44,10 @@ func PropertyLandingPath(ctx context.Context, prop *models.Property, user *model
 		return base + "/guests"
 	case perms[models.PermSettingsManage]:
 		return base + "/settings/property"
+	case perms[models.PermOwnerStatementsView]:
+		return base + "/finance/owner-statements"
+	case perms[models.PermUnitOwnersView]:
+		return base + "/settings/unit-owners"
 	default:
 		return "/account/security"
 	}

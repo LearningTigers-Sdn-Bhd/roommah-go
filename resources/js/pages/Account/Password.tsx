@@ -1,14 +1,18 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
+import { OwnerLayout } from '@/layouts/owner-layout';
+import type { AuthShared } from '@/types/pms';
 
 export default function Password({ updateUrl }: { updateUrl: string }) {
+    const page = usePage<{ auth?: AuthShared }>();
+    const Shell = page.props.auth?.user?.isUnitOwner ? OwnerLayout : AppLayout;
     return (
-        <AppLayout title="Account password">
+        <Shell title="Account password">
             <Head title="Account password" />
             <Card className="max-w-lg">
                 <CardHeader>
@@ -67,6 +71,6 @@ export default function Password({ updateUrl }: { updateUrl: string }) {
                     </Form>
                 </CardContent>
             </Card>
-        </AppLayout>
+        </Shell>
     );
 }

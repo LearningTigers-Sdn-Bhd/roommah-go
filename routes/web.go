@@ -46,6 +46,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		registerAccountRoutes(route)
 		registerAdminRoutes(route)
 		registerPropertyRoutes(route)
+		registerOwnerPortalRoutes(route)
 	})
 
 	if cfg.App.Env == config.Local {

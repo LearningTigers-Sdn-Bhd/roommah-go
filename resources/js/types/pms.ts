@@ -21,6 +21,8 @@ export type AuthShared = {
         id: number;
         name: string;
         email: string;
+        isAdmin?: boolean;
+        isUnitOwner?: boolean;
     } | null;
     property: {
         code: string;
@@ -28,6 +30,17 @@ export type AuthShared = {
         currency: string;
         businessDate: string;
     } | null;
+    nav?: NavItem[];
+};
+
+export type OwnerPortalShared = {
+    property: {
+        code: string;
+        name: string;
+        currency: string;
+        businessDate: string;
+    } | null;
+    properties: { code: string; name: string }[];
     nav?: NavItem[];
 };
 

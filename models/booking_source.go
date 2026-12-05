@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/numeric"
+)
 
 type BookingSourceType string
 
@@ -38,17 +42,18 @@ func (t BookingSourceType) StaffCanCreate() bool {
 }
 
 type BookingSource struct {
-	ID           int64             `json:"id"`
-	PropertyID   int64             `json:"property_id"`
-	Name         string            `json:"name"`
-	Type         BookingSourceType `json:"type"`
-	IsSystem     bool              `json:"is_system" db:",default"`
-	IsActive     bool              `json:"is_active" db:",default"`
-	SortOrder    int               `json:"sort_order" db:",default"`
-	BadgeIcon    *string           `json:"badge_icon"`
-	BadgeLetters *string           `json:"badge_letters"`
-	BadgeColor   string            `json:"badge_color" db:",default"`
-	DeletedAt    *time.Time        `json:"deleted_at"`
-	CreatedAt    time.Time         `json:"created_at"`
-	UpdatedAt    time.Time         `json:"updated_at"`
+	ID                   int64             `json:"id"`
+	PropertyID           int64             `json:"property_id"`
+	Name                 string            `json:"name"`
+	Type                 BookingSourceType `json:"type"`
+	OTACommissionPercent numeric.Decimal   `json:"ota_commission_percent" db:",default"`
+	IsSystem             bool              `json:"is_system" db:",default"`
+	IsActive             bool              `json:"is_active" db:",default"`
+	SortOrder            int               `json:"sort_order" db:",default"`
+	BadgeIcon            *string           `json:"badge_icon"`
+	BadgeLetters         *string           `json:"badge_letters"`
+	BadgeColor           string            `json:"badge_color" db:",default"`
+	DeletedAt            *time.Time        `json:"deleted_at"`
+	CreatedAt            time.Time         `json:"created_at"`
+	UpdatedAt            time.Time         `json:"updated_at"`
 }

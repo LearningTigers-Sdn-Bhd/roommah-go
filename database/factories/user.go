@@ -34,6 +34,12 @@ func Admin(_ *factory.Faker, user *models.User) {
 	user.PropertyID = nil
 }
 
+func UnitOwnerUser(_ *factory.Faker, user *models.User) {
+	user.IsUnitOwner = true
+	user.IsAdmin = false
+	user.PropertyID = nil
+}
+
 func Deactivated(fake *factory.Faker, user *models.User) {
 	user.DeactivatedAt = new(fake.Now())
 }

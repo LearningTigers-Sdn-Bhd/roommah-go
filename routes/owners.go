@@ -1,0 +1,71 @@
+package routes
+
+import (
+	"go.laravel.com/middleware"
+	"go.laravel.com/routing"
+
+	"app/handlers/ownerportal"
+	"app/handlers/ownerportalbanks"
+	"app/handlers/ownerportalcalendar"
+	"app/handlers/ownerportallinks"
+	"app/handlers/ownerportalstays"
+	"app/handlers/ownerportalunits"
+	"app/handlers/unitownerbankreveals"
+	"app/handlers/unitownerbanks"
+	"app/handlers/unitownerconfigs"
+	"app/handlers/unitownerloginresends"
+	"app/handlers/unitownerotacommissions"
+	"app/handlers/unitownerpasswordresets"
+	"app/handlers/unitowners"
+	"app/handlers/unitownershipends"
+	"app/handlers/unitownershipperiods"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+func registerUnitOwnerRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermUnitOwnersView)).Group(func(route *routing.Router) {
+		route.Get("/settings/unit-owners", unitowners.Index).Name("settings.unit-owners.index")
+		route.Get("/settings/unit-owners/configuration", unitownerconfigs.Edit).Name("settings.unit-owners.configuration.edit")
+	})
+
+	route.Middleware(can(models.PermUnitOwnersManage)).Group(func(route *routing.Router) {
+		route.Post("/settings/unit-owners", unitowners.Store).Name("settings.unit-owners.store")
+		route.Put("/settings/unit-owners/configuration", unitownerconfigs.Update).Name("settings.unit-owners.configuration.update")
+		route.Put("/settings/unit-owners/configuration/ota-commissions/{source}", unitownerotacommissions.Update).Name("settings.unit-owners.ota-commissions.update")
+		route.Put("/settings/unit-owners/{owner}", unitowners.Update).Name("settings.unit-owners.update")
+		route.Delete("/settings/unit-owners/{owner}", unitowners.Destroy).Name("settings.unit-owners.destroy")
+		route.Put("/settings/unit-owners/{owner}/bank", unitownerbanks.Update).Name("settings.unit-owners.bank.update")
+		route.Post("/settings/unit-ownerships", unitownershipperiods.Store).Name("settings.unit-ownerships.store")
+		route.Put("/settings/unit-ownerships/{period}", unitownershipperiods.Update).Name("settings.unit-ownerships.update")
+		route.Post("/settings/unit-ownerships/{period}/end", unitownershipends.Store).Name("settings.unit-ownerships.end")
+
+		route.Middleware(middleware.ThrottlePerMinute(20).WithBucket("unit-owner-login")).Group(func(route *routing.Router) {
+			route.Post("/settings/unit-owners/{owner}/login/resend", unitownerloginresends.Store).Name("settings.unit-owners.login.resend")
+			route.Post("/settings/unit-owners/{owner}/login/reset", unitownerpasswordresets.Store).Name("settings.unit-owners.login.reset")
+		})
+	})
+
+	route.Middleware(can(models.PermOwnerStatementsManage)).
+		Post("/settings/unit-owners/{owner}/bank/reveal", unitownerbankreveals.Store).Name("settings.unit-owners.bank.reveal")
+}
+
+func registerOwnerPortalRoutes(route *routing.Router) {
+	route.Prefix("/owner").Middleware(appmiddleware.EnsureUnitOwnerPortal{}).Group(func(route *routing.Router) {
+		route.Get("", ownerportal.Index).Name("owner.index")
+		route.Middleware(middleware.ThrottlePerMinute(20).WithBucket("owner-links")).Group(func(route *routing.Router) {
+			route.Post("/links/{link}/accept", ownerportallinks.Store).Name("owner.links.accept")
+			route.Post("/links/{link}/decline", ownerportallinks.Destroy).Name("owner.links.decline")
+		})
+
+		route.Prefix("/{code}").Middleware(appmiddleware.EnsureUnitOwnerProperty{}).Group(func(route *routing.Router) {
+			route.Get("", ownerportal.Show).Name("owner.show")
+			route.Get("/units/{unit}", ownerportalunits.Show).Name("owner.units.show")
+			route.Get("/calendar", ownerportalcalendar.Show).Name("owner.calendar")
+			route.Get("/stays", ownerportalstays.Index).Name("owner.stays.index")
+			route.Get("/stays/{stay}", ownerportalstays.Show).Name("owner.stays.show")
+			route.Get("/bank", ownerportalbanks.Edit).Name("owner.bank.edit")
+			route.Put("/bank", ownerportalbanks.Update).Name("owner.bank.update")
+		})
+	})
+}

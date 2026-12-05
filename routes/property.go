@@ -98,6 +98,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
 		registerIntegrationRoutes(route)
+		registerUnitOwnerRoutes(route)
 	})
 }
 

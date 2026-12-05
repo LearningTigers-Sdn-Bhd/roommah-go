@@ -27,6 +27,24 @@ func SeedPropertyDefaults(ctx context.Context, prop *models.Property) error {
 	return SeedCatalogues(ctx, prop)
 }
 
+func EnsurePropertySettings(ctx context.Context, propertyID int64) (models.PropertySetting, error) {
+	setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx)
+	if err == nil {
+		return setting, nil
+	}
+	if !db.IsNotFound(err) {
+		return models.PropertySetting{}, err
+	}
+	prop, err := model.Find[models.Property](ctx, propertyID)
+	if err != nil {
+		return models.PropertySetting{}, err
+	}
+	if err := seedPropertySettings(ctx, &prop); err != nil {
+		return models.PropertySetting{}, err
+	}
+	return model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx)
+}
+
 func seedPropertySettings(ctx context.Context, prop *models.Property) error {
 	_, err := model.Query[models.PropertySetting]().WhereEq("property_id", prop.ID).First(ctx)
 	if err == nil {

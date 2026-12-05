@@ -20,7 +20,7 @@ type EnsurePropertyAccess struct{}
 
 func (EnsurePropertyAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	user := models.CurrentUser(r)
-	if user == nil || !user.IsActive() {
+	if user == nil || !user.IsActive() || user.IsUnitOwner {
 		return web.Abort(http.StatusNotFound)
 	}
 

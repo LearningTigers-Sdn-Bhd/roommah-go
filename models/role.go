@@ -47,6 +47,10 @@ const (
 	PermLocksView                Permission = "locks.view"
 	PermLocksManage              Permission = "locks.manage"
 	PermConciergeManage          Permission = "concierge.manage"
+	PermUnitOwnersView           Permission = "unit-owners.view"
+	PermUnitOwnersManage         Permission = "unit-owners.manage"
+	PermOwnerStatementsView      Permission = "owner-statements.view"
+	PermOwnerStatementsManage    Permission = "owner-statements.manage"
 )
 
 func AllPermissions() []Permission {
@@ -65,6 +69,8 @@ func AllPermissions() []Permission {
 		PermChannelsView, PermChannelsManage,
 		PermLocksView, PermLocksManage,
 		PermConciergeManage,
+		PermUnitOwnersView, PermUnitOwnersManage,
+		PermOwnerStatementsView, PermOwnerStatementsManage,
 	}
 }
 
@@ -128,6 +134,8 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermChannelsView, PermChannelsManage,
 			PermLocksView, PermLocksManage,
 			PermConciergeManage,
+			PermUnitOwnersView, PermUnitOwnersManage,
+			PermOwnerStatementsView, PermOwnerStatementsManage,
 		}
 	case RoleOperations:
 		return []Permission{
@@ -149,6 +157,8 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 			PermNotificationsView,
+			PermUnitOwnersView,
+			PermOwnerStatementsView, PermOwnerStatementsManage,
 		}
 	default:
 		return nil

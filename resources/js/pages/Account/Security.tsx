@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
+import { OwnerLayout } from '@/layouts/owner-layout';
+import type { AuthShared } from '@/types/pms';
 
 interface SecurityProps {
     twoFactorEnabled: boolean;
@@ -22,8 +24,10 @@ export default function Security({
     qrCodeDataUrl,
     recoveryCodes,
 }: SecurityProps) {
+    const page = usePage<{ auth?: AuthShared }>();
+    const Shell = page.props.auth?.user?.isUnitOwner ? OwnerLayout : AppLayout;
     return (
-        <AppLayout title="Account security">
+        <Shell title="Account security">
             <Head title="Account security" />
             <div className="flex max-w-xl flex-col gap-6">
                 <Card>
@@ -200,6 +204,6 @@ export default function Security({
                     </CardContent>
                 </Card>
             </div>
-        </AppLayout>
+        </Shell>
     );
 }

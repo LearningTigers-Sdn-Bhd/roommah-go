@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
@@ -62,10 +63,11 @@ func Options() laravel.Options {
 }
 
 type authUserProp struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Email   string `json:"email"`
-	IsAdmin bool   `json:"isAdmin"`
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	IsAdmin     bool   `json:"isAdmin"`
+	IsUnitOwner bool   `json:"isUnitOwner"`
 }
 
 type authPropertyProp struct {
@@ -103,13 +105,20 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	authData := map[string]any{
 		"user": authUserProp{
-			ID:      user.ID,
-			Name:    user.Name,
-			Email:   user.Email,
-			IsAdmin: user.IsAdmin,
+			ID:          user.ID,
+			Name:        user.Name,
+			Email:       user.Email,
+			IsAdmin:     user.IsAdmin,
+			IsUnitOwner: user.IsUnitOwner,
 		},
 		"property": nil,
 		"nav":      []navItemProp{},
+	}
+
+	if user.IsUnitOwner {
+		props["ownerPortal"] = buildOwnerPortalShared(r, user)
+		props["auth"] = authData
+		return props, nil
 	}
 
 	if prop := appmiddleware.CurrentProperty(r); prop != nil {
@@ -123,6 +132,42 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	props["auth"] = authData
 	return props, nil
+}
+
+func buildOwnerPortalShared(r *web.Request, user *models.User) map[string]any {
+	properties, _ := actions.ListOwnerPropertySwitcher(r, user.ID)
+	var currentProp any
+	var nav []navItemProp
+
+	prop := appmiddleware.CurrentOwnerProperty(r)
+	if prop == nil && strings.HasPrefix(r.URL.Path, "/owner/") {
+		seg := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/owner/"), "/", 2)[0]
+		code := strings.ToUpper(strings.TrimSpace(seg))
+		for _, item := range properties {
+			if item.Code == code {
+				if found, err := model.Query[models.Property]().WhereEq("code", code).First(r); err == nil {
+					prop = &found
+				}
+				break
+			}
+		}
+	}
+
+	if prop != nil {
+		currentProp = propToShared(prop)
+		base := "/owner/" + prop.Code
+		nav = []navItemProp{
+			{Label: "Dashboard", Href: base},
+			{Label: "Calendar", Href: base + "/calendar"},
+			{Label: "Stays", Href: base + "/stays"},
+			{Label: "Bank details", Href: base + "/bank"},
+		}
+	}
+	return map[string]any{
+		"property":   currentProp,
+		"properties": properties,
+		"nav":        nav,
+	}
 }
 
 func buildPropertyNav(r *web.Request, code string) []navItemProp {
@@ -168,6 +213,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	}
 	if appmiddleware.HasPermission(r, models.PermConciergeManage) {
 		items = append(items, navItemProp{Label: "Concierge", Href: base + "/settings/concierge"})
+	}
+	if appmiddleware.HasPermission(r, models.PermUnitOwnersView) {
+		items = append(items, navItemProp{Label: "Unit owners", Href: base + "/settings/unit-owners"})
 	}
 	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})

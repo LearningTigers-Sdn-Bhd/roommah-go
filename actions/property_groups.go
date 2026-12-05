@@ -57,7 +57,7 @@ func GrantPropertyAccess(ctx context.Context, prop *models.Property, actor *mode
 		if err != nil {
 			return models.PropertyMembership{}, err
 		}
-		if target.PropertyID == nil || !target.IsActive() {
+		if target.PropertyID == nil || !target.IsActive() || target.IsUnitOwner {
 			return models.PropertyMembership{}, ErrNotInSamePropertyGroup
 		}
 

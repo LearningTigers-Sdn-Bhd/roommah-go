@@ -38,4 +38,6 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000005_create_door_lock_tables", Run: createDoorLockTables},
 	{Name: "2026_12_05_000006_grant_concierge_permission", Run: grantConciergePermission},
 	{Name: "2026_12_05_000007_create_concierge_tables", Run: createConciergeTables},
+	{Name: "2026_12_05_000008_grant_unit_owner_permissions", Run: grantUnitOwnerPermissions},
+	{Name: "2026_12_05_000009_create_unit_owners_tables", Run: createUnitOwnersTables},
 }
