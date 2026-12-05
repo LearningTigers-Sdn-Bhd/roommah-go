@@ -38,7 +38,12 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+	units, err := actions.SummarizeDirectBookingUnits(r, hold)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Booking/Manage", inertia.Props{
+		"units":    units,
 		"property": prop.Name, "currency": prop.Currency, "reference": stay.Reference, "arrive": stay.ArrivalDate,
 		"depart": stay.DepartureDate, "status": stay.Status.Label(), "cancellation": cancellation,
 		"cancelURL": cancelURL, "reason": reason,

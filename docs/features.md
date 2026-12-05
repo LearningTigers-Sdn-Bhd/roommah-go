@@ -351,12 +351,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
 | API | `docs/29-booking-engine/02-api.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Payment | `docs/29-booking-engine/04-payment.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | Multiple units per hold. Shared dates and atomic unit allocation. [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Payment | `docs/29-booking-engine/04-payment.md` | Port | One Curlec charge per basket, allocated to the unit folios. [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | Saved fixed or percentage tiers. One refund per guest cancellation, allocated to the unit folios. [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | Shared amenities and moderated nearby places with property selections. [Phase 4b](specs/phase-4b-booking-engine.md) |
 | Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
-| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | Published sites include galleries and amenities for sellable unit types. [Phase 4b](specs/phase-4b-booking-engine.md) |
 | API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
 | Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
 

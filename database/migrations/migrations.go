@@ -55,4 +55,8 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000022_enable_booking_curlec", Run: enableBookingCurlec},
 	{Name: "2026_12_05_000023_create_booking_content", Run: createBookingContent},
 	{Name: "2026_12_05_000024_create_booking_clients", Run: createBookingClients},
+	{Name: "2026_12_05_000025_add_booking_baskets", Run: addBookingBaskets},
+	{Name: "2026_12_05_000026_create_booking_cancellation_policies", Run: createBookingCancellationPolicies},
+	{Name: "2026_12_05_000027_create_booking_registry", Run: createBookingRegistry},
+	{Name: "2026_12_05_000028_create_booking_unit_photos", Run: createBookingUnitPhotos},
 }

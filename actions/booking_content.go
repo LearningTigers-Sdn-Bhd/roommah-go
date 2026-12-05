@@ -15,6 +15,16 @@ func LoadBookingContent(ctx context.Context, propertyID int64, public bool) ([]m
 		query = query.WhereEq("active", true)
 	}
 	rows, err := query.OrderBy("kind").OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if public {
+		registry, err := publicRegistryContent(ctx, propertyID)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, registry...)
+	}
 	for i := range rows {
 		if !SafeBookingURL(rows[i].URL) {
 			rows[i].URL = ""

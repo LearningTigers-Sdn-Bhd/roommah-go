@@ -337,28 +337,13 @@ func settleCurlecOrderPaidTx(ctx context.Context, gp *models.GatewayPayment, gat
 	if err != nil {
 		return err
 	}
-	folio, err := FindOrCreateFolio(ctx, &prop, &stay)
+	res, err := postCurlecStayPayment(ctx, &prop, stay, gp.Amount, gp.OrderID, gatewayPaymentID, "curlec:"+gp.OrderID)
 	if err != nil {
 		return err
 	}
-
-	lineKey := "curlec:" + gp.OrderID
-	if _, ok, err := findRecordedPayment(ctx, prop.ID, stay.ID, lineKey); err != nil || ok {
-		return err
-	}
-
-	payRef := trimOptional(&gatewayPaymentID)
-	quote := PaymentQuoteResult{BillAmount: gp.Amount, TotalToCollect: gp.Amount}
-	res, err := writePaymentLedger(ctx, &prop, nil, folio, stay.ID, nil, models.PaymentOnline, "Online (Curlec)", quote, RecordPaymentInput{
-		Purpose: models.PurposeAdvance, Amount: gp.Amount, Reference: payRef, IdempotencyKey: gp.OrderID,
-	}, prop.BusinessDate, lineKey)
-	if err != nil {
-		return err
-	}
-
 	gp.FolioID = new(res.Folio.ID)
 	gp.Status = models.GatewayPaymentPaid
-	gp.GatewayPaymentID = payRef
+	gp.GatewayPaymentID = trimOptional(&gatewayPaymentID)
 	gp.GatewayPayload = &rawPayload
 	return model.Save(ctx, gp)
 }

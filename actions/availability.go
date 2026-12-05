@@ -55,7 +55,7 @@ func freeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, a
 					and ub.ends_on >= ?
 			)
 			and not exists (
-				select 1 from booking_holds bh
+				select 1 from booking_held_inventory bh
 				where bh.property_id = u.property_id and bh.unit_id = u.id and bh.id <> ?
 					and bh.status = 'held' and bh.expires_at > ?
 					and bh.arrival_date < ? and bh.departure_date > ?
@@ -114,7 +114,7 @@ func IsUnitFreeExcludingStay(ctx context.Context, propertyID, unitID, excludeSta
 		return false, nil
 	}
 	held, err := db.SelectOne[bool](ctx, `
-		select exists(select 1 from booking_holds
+		select exists(select 1 from booking_held_inventory
 			where property_id = ? and unit_id = ? and status = 'held' and expires_at > ?
 				and arrival_date < ? and departure_date > ?)
 	`, propertyID, unitID, date.Now(ctx), departure, arrival)

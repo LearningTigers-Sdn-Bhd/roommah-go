@@ -45,9 +45,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	galleries, err := actions.PublicBookingGalleries(r, &prop)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Booking/Site", inertia.Props{
 		"title": title, "description": settings.Description, "template": settings.Template,
-		"hero": hero, "content": content, "location": prop.City,
+		"hero": hero, "content": content, "unit_galleries": galleries, "location": prop.City,
 		"api": "/api/booking/" + prop.Code, "testMode": settings.PaymentMode == models.GatewayTest,
 	}).WithHeader("Referrer-Policy", "no-referrer")
 }

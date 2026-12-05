@@ -2,12 +2,10 @@ package actions
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
 	"app/models"
@@ -29,85 +27,6 @@ type BookingRefundChanged struct{ Cancellation BookingCancellation }
 
 func (e *BookingRefundChanged) Error() string {
 	return "Your refund amount has changed. Review it before confirming cancellation."
-}
-
-type cancellationPlan struct {
-	BookingCancellation
-	payment      models.Payment
-	feeBeforeTax numeric.Decimal
-	feeTaxes     []models.Tax
-}
-
-func PreviewBookingCancellation(ctx context.Context, prop *models.Property, hold models.BookingHold, stay models.Stay) (BookingCancellation, error) {
-	plan, err := planBookingCancellation(ctx, prop, hold, stay)
-	return plan.BookingCancellation, err
-}
-
-func planBookingCancellation(ctx context.Context, prop *models.Property, hold models.BookingHold, stay models.Stay) (cancellationPlan, error) {
-	if stay.Status == models.StayCancelled {
-		return cancellationPlan{}, ErrBookingAlreadyCancelled
-	}
-	today := bookingToday(ctx, prop.ID)
-	if stay.Status != models.StayConfirmed || !stay.ArrivalDate.After(today) {
-		return cancellationPlan{}, ErrBookingContactProperty
-	}
-	var plan cancellationPlan
-	gp, err := model.Query[models.GatewayPayment]().WhereEq("property_id", prop.ID).
-		WhereEq("booking_hold_id", hold.ID).WhereEq("status", models.GatewayPaymentPaid).First(ctx)
-	if db.IsNotFound(err) && hold.DueNow.Sign() == 0 {
-		return plan, nil
-	}
-	if err != nil {
-		return plan, err
-	}
-	plan.payment, err = db.SelectOne[models.Payment](ctx, `
-		select pay.* from payments pay join folio_lines fl on fl.id = pay.folio_line_id
-		where pay.property_id = ? and pay.folio_id = ? and fl.idempotency_key = ?
-	`, prop.ID, gp.FolioID, "curlec:"+gp.OrderID)
-	if err != nil {
-		return plan, err
-	}
-	left, err := remainingRefundableAmountTx(ctx, plan.payment)
-	if err != nil {
-		return plan, err
-	}
-	if today.DaysUntil(stay.ArrivalDate) < hold.CancellationDays && hold.CancellationPercent.Sign() > 0 {
-		if err := computeBookingCancellationFee(ctx, prop, hold, stay, &plan); err != nil {
-			return plan, err
-		}
-	}
-	if plan.Fee.Cmp(left) > 0 {
-		return plan, ErrBookingContactProperty
-	}
-	plan.Refund = left.Sub(plan.Fee).Round(2)
-	return plan, nil
-}
-
-func computeBookingCancellationFee(ctx context.Context, prop *models.Property, hold models.BookingHold, stay models.Stay, plan *cancellationPlan) error {
-	if hold.AcceptedNights == nil {
-		return ErrBookingContactProperty
-	}
-	var quote StayQuote
-	if err := json.Unmarshal([]byte(*hold.AcceptedNights), &quote); err != nil {
-		return err
-	}
-	plan.feeBeforeTax = quote.Total.Mul(hold.CancellationPercent).Div(numeric.FromInt(100), 2)
-	taxes, err := taxesForStay(ctx, prop, stay)
-	if err != nil {
-		return err
-	}
-	plan.feeTaxes = make([]models.Tax, 0, len(taxes))
-	for _, tax := range taxes {
-		if !tax.CollectAtCheckIn {
-			plan.feeTaxes = append(plan.feeTaxes, tax)
-		}
-	}
-	result, err := CalculateTaxes(plan.feeBeforeTax, 1, plan.feeTaxes)
-	if errors.Is(err, ErrInclusiveTaxExceedsAmount) {
-		return ErrBookingContactProperty
-	}
-	plan.Fee = result.Gross
-	return err
 }
 
 type bookingCancellationSettlement struct {
@@ -136,11 +55,15 @@ func cancelDirectBookingTx(ctx context.Context, prop *models.Property, hold mode
 	if hold.Status != models.BookingConfirmed || hold.StayID == nil {
 		return result, ErrBookingContactProperty
 	}
-	stay, err := lockStay(ctx, prop.ID, *hold.StayID)
+	hold, err := lockBookingHold(ctx, hold)
 	if err != nil {
 		return result, err
 	}
-	plan, err := planBookingCancellation(ctx, prop, hold, stay)
+	units, err := loadConfirmedBookingUnits(ctx, hold, true)
+	if err != nil {
+		return result, err
+	}
+	plan, err := planBookingCancellation(ctx, prop, hold, units)
 	if err != nil {
 		return result, err
 	}
@@ -150,28 +73,34 @@ func cancelDirectBookingTx(ctx context.Context, prop *models.Property, hold mode
 	}
 	key := fmt.Sprintf("booking-cancel:%d", hold.ID)
 	if plan.Refund.Sign() > 0 {
-		result.refund, err = queueBookingRefundTx(ctx, prop, stay, plan.payment.ID, plan.Refund, key, "Guest cancelled their online booking")
+		result.refund, err = queueBookingBasketRefund(ctx, prop, plan.gateway, plan.allocations, key, "Guest cancelled their online booking")
 		if err != nil {
 			return result, err
 		}
 	}
-	if plan.Fee.Sign() > 0 {
-		if _, err := PostManualCharge(ctx, prop, nil, stay.ID, ManualChargeInput{
-			Description: "Cancellation fee", Quantity: 1, UnitAmount: plan.feeBeforeTax, IdempotencyKey: key + ":fee", taxes: plan.feeTaxes,
-		}); err != nil {
+	for _, line := range plan.lines {
+		if err := cancelBookingUnit(ctx, prop, hold, key, line); err != nil {
 			return result, err
 		}
 	}
-	stay, err = TransitionStayStatus(ctx, prop, nil, stay.ID, models.StayCancelled)
-	if err != nil {
-		return result, err
+	return result, sendBookingCancellation(ctx, prop, units[0].Stay, key, plan.Refund)
+}
+
+func cancelBookingUnit(ctx context.Context, prop *models.Property, hold models.BookingHold, key string, line cancellationLine) error {
+	if line.Fee.Sign() > 0 {
+		if _, err := PostManualCharge(ctx, prop, nil, line.stay.ID, ManualChargeInput{
+			Description: "Cancellation fee", Quantity: 1, UnitAmount: line.feeBeforeTax,
+			IdempotencyKey: fmt.Sprintf("%s:fee:%d", key, line.stay.ID), taxes: line.feeTaxes,
+		}); err != nil {
+			return err
+		}
 	}
-	if err := LogActivity(ctx, &prop.ID, nil, "booking.cancelled", "stay", stay.ID, map[string]any{
-		"actor": "guest", "fee": plan.Fee.String(), "refund": plan.Refund.String(),
-	}); err != nil {
-		return result, err
+	if _, err := TransitionStayStatus(ctx, prop, nil, line.stay.ID, models.StayCancelled); err != nil {
+		return err
 	}
-	return result, sendBookingCancellation(ctx, prop, stay, key, plan.Refund)
+	return LogActivity(ctx, &prop.ID, nil, "booking.cancelled", "stay", line.stay.ID, map[string]any{
+		"actor": bookingHoldActor(hold), "fee": line.Fee.String(), "refund": line.Refund.String(), "hold_id": hold.ID,
+	})
 }
 
 func sendBookingCancellation(ctx context.Context, prop *models.Property, stay models.Stay, key string, refund numeric.Decimal) error {

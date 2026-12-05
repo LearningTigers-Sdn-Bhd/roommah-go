@@ -5,12 +5,15 @@ import (
 	"go.laravel.com/routing"
 
 	"app/handlers/bookingcancellations"
+	"app/handlers/bookinggalleries"
 	"app/handlers/bookingmanage"
 	"app/handlers/bookingreturns"
 	"app/handlers/bookingsite"
 )
 
 func registerBookingWeb(route *routing.Router) {
+	route.Get("/book/{code}/units/{unitType}/photos/{photo}", bookinggalleries.PublicImage).Name("booking.site.unit-photo").
+		Middleware(middleware.ThrottlePerMinute(60).WithBucket("booking-site-unit-photo"))
 	route.Get("/book/{code}", bookingsite.Show).Name("booking.site").
 		Middleware(middleware.ThrottlePerMinute(60).WithBucket("booking-site"))
 	route.Get("/book/{code}/image", bookingsite.Image).Name("booking.site.image").

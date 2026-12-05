@@ -33,6 +33,7 @@ type Props = {
     base: string;
     site: string;
     settings: Settings;
+    unitTypes: { id: number; name: string }[];
     templates: Choice[];
     plans: { id: number; name: string; bookable_online: boolean }[];
     content: BookingContent[];
@@ -47,6 +48,7 @@ export default function BookingWebsite(props: Props) {
         base,
         site,
         settings,
+        unitTypes,
         templates,
         plans,
         content,
@@ -59,6 +61,14 @@ export default function BookingWebsite(props: Props) {
         <AppLayout title="Booking website">
             <Head title="Booking website settings" />
             <div className="grid max-w-3xl gap-5">
+                <nav className="flex flex-wrap gap-4 text-sm" aria-label="Booking website settings">
+                    <Link href={`${base}/cancellation-policy`} className="underline">
+                        Cancellation policy
+                    </Link>
+                    <Link href={`${base}/registry`} className="underline">
+                        Shared content
+                    </Link>
+                </nav>
                 <BookingPublication
                     base={base}
                     site={site}
@@ -70,14 +80,18 @@ export default function BookingWebsite(props: Props) {
                 />
                 <Card>
                     <CardHeader>
-                        <CardTitle>Website, deposit and cancellation</CardTitle>
+                        <CardTitle>Website and deposit</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <Form
                             action={base}
                             method="put"
                             className="grid gap-4"
-                            transform={(data) => ({ ...data, cancellation_days: Number(data.cancellation_days) })}
+                            transform={(data) => ({
+                                ...data,
+                                cancellation_days: settings.cancellation_days,
+                                cancellation_percent: settings.cancellation_percent,
+                            })}
                         >
                             {({ processing, errors }) => (
                                 <>
@@ -131,23 +145,6 @@ export default function BookingWebsite(props: Props) {
                                             value={settings.deposit_percent}
                                             type="number"
                                             min={0.01}
-                                            max={100}
-                                            step="0.01"
-                                        />
-                                        <BookingSettingField
-                                            name="cancellation_days"
-                                            label="Free cancellation notice (days)"
-                                            value={settings.cancellation_days}
-                                            type="number"
-                                            min={0}
-                                            max={180}
-                                        />
-                                        <BookingSettingField
-                                            name="cancellation_percent"
-                                            label="Late cancellation fee (%)"
-                                            value={settings.cancellation_percent}
-                                            type="number"
-                                            min={0}
                                             max={100}
                                             step="0.01"
                                         />
@@ -216,6 +213,24 @@ export default function BookingWebsite(props: Props) {
                         ))}
                     </CardContent>
                 </Card>
+                {unitTypes.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Unit galleries</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="grid gap-2 text-sm">
+                                {unitTypes.map((unit) => (
+                                    <li key={unit.id}>
+                                        <Link className="underline" href={`${base}/units/${unit.id}/photos`}>
+                                            {unit.name}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
                 <BookingContentSettings base={base} content={content} choices={contentOptions} />
                 {canManageAPI && (
                     <Link href={`${base}/client`} className="text-sm underline">

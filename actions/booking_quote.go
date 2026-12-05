@@ -31,6 +31,7 @@ type BookingSearch struct {
 }
 
 type BookingQuote struct {
+	Cancellation        *BookingPolicy `json:"cancellation_policy,omitempty"`
 	nightPrices         StayQuote
 	UnitTypeID          int64           `json:"unit_type_id"`
 	RatePlanID          int64           `json:"rate_plan_id"`
@@ -44,6 +45,7 @@ type BookingQuote struct {
 	Digest              string          `json:"quote_version"`
 	CancellationDays    int             `json:"cancellation_days"`
 	CancellationPercent numeric.Decimal `json:"cancellation_percent"`
+	Lines               []BookingQuote  `json:"lines,omitempty"`
 }
 
 func bookingDigest(value string) string {
@@ -128,6 +130,14 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	}
 	out.Digest = bookingDigest(fmt.Sprintf("%s|%s|%s|%s|%d|%s|%s",
 		out.Subtotal, out.Total, out.Deposit, out.AtProperty, settings.CancellationDays, settings.CancellationPercent, settings.PaymentMode))
+	policy, err := CurrentBookingPolicy(ctx, prop.ID)
+	if err != nil {
+		return BookingQuote{}, err
+	}
+	if policy != nil {
+		out.Digest = bookingDigest(fmt.Sprintf("%s:%d", out.Digest, policy.ID))
+		out.Cancellation = policy
+	}
 	return out, nil
 }
 

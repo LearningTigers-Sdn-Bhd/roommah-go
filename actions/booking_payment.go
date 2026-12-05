@@ -56,40 +56,34 @@ func StartBookingPayment(ctx context.Context, prop *models.Property, hold models
 }
 
 func acceptBookingPrice(ctx context.Context, prop *models.Property, settings models.BookingWebsiteSetting, hold *models.BookingHold, version string) error {
-	kind, err := lockUnitType(ctx, prop.ID, hold.UnitTypeID)
+	extras, err := loadBookingUnits(ctx, *hold)
 	if err != nil {
 		return err
 	}
-	units, err := freeUnitsExcludingHold(ctx, prop.ID, hold.UnitTypeID, hold.ArrivalDate, hold.DepartureDate, hold.ID)
-	if err != nil {
+	units := bookedBasket(*hold, extras)
+	if err := lockBookingTypes(ctx, prop.ID, units, false); err != nil {
 		return err
 	}
-	nextUnitID := chooseBookingUnit(units, hold.UnitID)
-	if nextUnitID == nil {
-		return ErrNoAvailability
-	}
-	hold.UnitID = *nextUnitID
 	guest, err := decryptBookingGuest(ctx, *hold)
 	if err != nil {
 		return err
 	}
-	quote, err := priceBooking(ctx, prop, settings, BookingSearch{
-		Arrival: hold.ArrivalDate, Departure: hold.DepartureDate, Adults: hold.Adults, Children: hold.Children, Nationality: guest.Nationality,
-	}, kind, hold.RatePlanID)
+	quote, allocated, err := priceBookingBasket(ctx, prop, settings, BookingSearch{
+		Arrival: hold.ArrivalDate, Departure: hold.DepartureDate, Nationality: guest.Nationality,
+	}, units, hold.ID)
 	if err != nil {
 		return err
 	}
 	if version != quote.Digest {
 		return &BookingPriceChanged{Quote: quote}
 	}
-	prices, err := json.Marshal(quote.nightPrices)
-	if err != nil {
-		return err
-	}
 	hold.Total, hold.DueNow, hold.QuoteVersion = quote.Total, quote.Deposit, quote.Digest
 	hold.CancellationDays, hold.CancellationPercent = settings.CancellationDays, settings.CancellationPercent
-	hold.AcceptedNights = new(string(prices))
-	return model.Save(ctx, hold)
+	hold.CancellationPolicyID = nil
+	if quote.Cancellation != nil {
+		hold.CancellationPolicyID = &quote.Cancellation.ID
+	}
+	return saveBasketAcceptance(ctx, hold, extras, quote, allocated)
 }
 
 func openBookingOrder(ctx context.Context, prop *models.Property, hold models.BookingHold, mode models.GatewayMode) (CurlecOrderResult, error) {

@@ -16,7 +16,7 @@ func loadHeldUnitCounts(ctx context.Context, propertyID int64, from, to date.Dat
 		Count      int
 	}](ctx, `
 		select h.unit_type_id, days.day::date as day, count(distinct h.unit_id) as count
-		from booking_holds h
+		from booking_held_inventory h
 		join units u on u.property_id = h.property_id and u.id = h.unit_id
 		cross join lateral generate_series(greatest(h.arrival_date, ?::date),
 			least(h.departure_date, ?::date) - 1, interval '1 day') as days(day)

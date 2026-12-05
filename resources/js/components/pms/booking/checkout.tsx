@@ -4,6 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { BookingTerms } from './booking-terms';
 
 import {
     bookingMoney,
@@ -11,14 +12,22 @@ import {
     BookingError,
     loadCheckout,
     type CheckoutOrder,
+    type BookingSelection,
     type Hold,
     type Offer,
     type Search,
 } from './booking-api';
 
-type Props = { api: string; property: string; search: Search; initialOffer: Offer; close: () => void };
+type Props = {
+    api: string;
+    property: string;
+    search: Search;
+    initialOffer: Offer;
+    selections: BookingSelection[];
+    close: () => void;
+};
 
-export function BookingCheckout({ api, property, search, initialOffer, close }: Props) {
+export function BookingCheckout({ api, property, search, initialOffer, selections, close }: Props) {
     const [offer, setOffer] = useState(initialOffer);
     const [token, setToken] = useState('');
     const [expiry, setExpiry] = useState('');
@@ -48,8 +57,7 @@ export function BookingCheckout({ api, property, search, initialOffer, close }: 
         const fields = new FormData(event.currentTarget);
         const request = {
             ...search,
-            unit_type_id: offer.unit_type_id,
-            rate_plan_id: offer.rate_plan_id,
+            lines: selections,
             quote_version: offer.quote_version,
             guest: Object.fromEntries(fields),
         };
@@ -127,7 +135,13 @@ export function BookingCheckout({ api, property, search, initialOffer, close }: 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>{manage ? 'Booking confirmed' : offer.unit_type}</CardTitle>
+                <CardTitle>
+                    {manage
+                        ? 'Booking confirmed'
+                        : selections.length > 1
+                          ? `${selections.length} units`
+                          : offer.unit_type}
+                </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
                 {manage ? (
@@ -152,11 +166,19 @@ export function BookingCheckout({ api, property, search, initialOffer, close }: 
                                 </div>
                             )}
                         </dl>
-                        <p className="text-sm text-muted-foreground">
-                            {/^0(?:\.0+)?$/.test(offer.cancellation_percent) || offer.cancellation_days === 0
-                                ? 'Free online cancellation before check-in day.'
-                                : `Free cancellation with at least ${offer.cancellation_days} days' notice. Later cancellations before check-in day incur a ${offer.cancellation_percent}% fee on the room price plus applicable tax.`}
-                        </p>
+                        {offer.lines && (
+                            <ul className="grid gap-1 text-sm">
+                                {offer.lines.map((line, index) => (
+                                    <li key={index} className="flex justify-between gap-3">
+                                        <span>
+                                            {line.unit_type} · {line.rate_plan}
+                                        </span>
+                                        <span className="tabular-nums">{bookingMoney(line.currency, line.total)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        <BookingTerms offer={offer} />
                         {message && (
                             <p role="status" className="text-sm">
                                 {message}
@@ -187,7 +209,7 @@ export function BookingCheckout({ api, property, search, initialOffer, close }: 
                                 <GuestFields />
                                 <div className="flex flex-wrap gap-2">
                                     <Button type="submit" loading={busy}>
-                                        Hold this unit
+                                        {selections.length > 1 ? 'Hold these units' : 'Hold this unit'}
                                     </Button>
                                     <Button type="button" variant="ghost" disabled={busy} onClick={release}>
                                         Back to offers

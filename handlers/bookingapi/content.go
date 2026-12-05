@@ -17,9 +17,13 @@ func Content(r *web.Request) *web.Response {
 	if title == "" {
 		title = s.Property.Name
 	}
+	galleries, err := actions.PublicBookingGalleries(r, &s.Property)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return web.JSON(map[string]any{
 		"title": title, "description": s.Settings.Description, "city": s.Property.City,
 		"currency": s.Property.Currency, "hero": actions.BookingHeroURL(&s.Property, s.Settings),
-		"content": content, "test_mode": s.Settings.PaymentMode == models.GatewayTest,
+		"content": content, "unit_galleries": galleries, "test_mode": s.Settings.PaymentMode == models.GatewayTest,
 	})
 }

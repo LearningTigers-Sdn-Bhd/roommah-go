@@ -59,6 +59,9 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 53 | 2026-12-05 | Lock one concrete unit for each online hold. Use the same unit-type lock as stay creation and send hold, release and expiry changes through the channel availability outbox | The current stay, folio and gateway ledger link one booking payment to one stay. Booking multiple units uses separate bookings |
 | 54 | 2026-12-05 | Reprice when the guest holds inventory and immediately before payment. Freeze accepted nightly prices after opening the order. Refund a late payment in full when no unit can be assigned | Curlec’s signed webhook settles the amount the guest authorised. The cancelled unassigned stay keeps the payment and refund visible to staff |
 | 55 | 2026-12-05 | Keep one active booking API token per property. CORS matches its saved HTTPS origins exactly. Mode changes take the site offline until republished | Replacing a token or leaving API-only mode immediately stops the previous integration |
+| 56 | 2026-12-05 | Allow several units on one booking hold and one Curlec order. Keep a separate stay and folio for each unit | Supersedes decision 53. The captured total is split into folio payments. Guest cancellation submits one refund and splits it across the original payments |
+| 57 | 2026-12-05 | Save cancellation policy revisions with fixed or percentage tiers. A paid booking points to the accepted revision | Updates affect future bookings. Current tax settings apply when a guest cancels |
+| 58 | 2026-12-05 | Use one shared registry with property and unit-type selections. Attach galleries to sellable unit types | Guests choose a unit type before Roommah assigns a concrete unit. Existing property-entered content stays visible |
 
 ## Open
 

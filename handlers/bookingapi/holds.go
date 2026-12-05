@@ -59,7 +59,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	token := actions.BookingHoldToken(r, keyScope)
 	hold, err := actions.CreateBookingHold(r, &s.Property, actions.CreateBookingHoldInput{
-		BookingSearch: search, Guest: form.Guest, UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Version: form.Version,
+		BookingSearch: search, Lines: form.Lines, Guest: form.Guest, UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Version: form.Version,
 		IP: r.IP(), Token: token, ClientID: s.ClientID, Replay: keyScope != "",
 	})
 	if err != nil {

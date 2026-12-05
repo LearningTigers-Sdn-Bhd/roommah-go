@@ -94,7 +94,7 @@ func bookingRaceDatabase(t *testing.T, ctx context.Context) context.Context {
 	})
 	for _, table := range []string{
 		"properties", "property_settings", "unit_types", "units", "stays", "stay_nights",
-		"unit_blocks", "booking_website_settings", "booking_holds", "rate_plans", "rate_plan_unit_types",
+		"unit_blocks", "booking_website_settings", "booking_holds", "booking_hold_units", "booking_cancellation_policies", "booking_cancellation_steps", "rate_plans", "rate_plan_unit_types",
 		"daily_rates", "rate_occupancy_prices", "rate_plan_stay_discounts", "taxes", "activity_logs",
 	} {
 		if _, err := db.Exec(adminCtx, "create table "+schema+"."+table+" (like public."+table+" including all)"); err != nil {
@@ -109,7 +109,17 @@ func bookingRaceDatabase(t *testing.T, ctx context.Context) context.Context {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = connection.Close() })
-	return connection.Context(ctx)
+	scoped := connection.Context(ctx)
+	if _, err := db.Unprepared(scoped, `
+		create view booking_held_inventory as
+		select id, property_id, unit_id, unit_type_id, arrival_date, departure_date, status, expires_at from booking_holds
+		union all
+		select h.id, h.property_id, u.unit_id, u.unit_type_id, h.arrival_date, h.departure_date, h.status, h.expires_at
+		from booking_hold_units u join booking_holds h on h.id = u.booking_hold_id and h.property_id = u.property_id
+	`); err != nil {
+		t.Fatal(err)
+	}
+	return scoped
 }
 
 func bookingRaceInventory(t *testing.T, ctx context.Context) (models.Property, models.UnitType, models.RatePlan) {

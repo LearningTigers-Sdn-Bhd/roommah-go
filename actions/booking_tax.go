@@ -15,7 +15,11 @@ func taxesForStay(ctx context.Context, prop *models.Property, stay models.Stay) 
 	if err != nil || !slices.ContainsFunc(taxes, func(tax models.Tax) bool { return tax.ForeignGuestsOnly }) {
 		return taxes, err
 	}
-	foreign, err := db.SelectOne[bool](ctx, "select foreign_guest from booking_holds where property_id = ? and stay_id = ?", prop.ID, stay.ID)
+	foreign, err := db.SelectOne[bool](ctx, `select h.foreign_guest from booking_holds h
+		where h.property_id = ? and (h.stay_id = ? or exists(
+			select 1 from booking_hold_units u
+			where u.booking_hold_id = h.id and u.property_id = h.property_id and u.stay_id = ?))
+	`, prop.ID, stay.ID, stay.ID)
 	if db.IsNotFound(err) {
 		return taxes, nil
 	}

@@ -2,7 +2,7 @@
 
 **Scope:** Port (see [feature inventory](../features.md))
 
-**Status:** Implemented for single-unit direct bookings
+**Status:** Implemented locally
 
 ## Reference docs and tests
 
@@ -14,14 +14,14 @@ Paths are relative to `../estatell/estatell/`.
 | Search and pricing | `docs/29-booking-engine/02-api.md` | `tests/Feature/BookingEngine/BookingOffersApiTest.php`, `tests/Feature/BookingEngine/BookingPricingApiTest.php` |
 | Holds | `docs/29-booking-engine/03-checkout-and-hold.md` | `tests/Feature/BookingEngine/BookingHoldApiTest.php` |
 | Curlec | `docs/29-booking-engine/04-payment.md` | `tests/Feature/BookingEngine/CurlecPaymentTest.php` |
-| Guest cancellation | `docs/29-booking-engine/05-cancel-and-refund.md` | `tests/Feature/BookingEngine/CancelBookingOnlineTest.php` |
-| Content and microsite | `docs/29-booking-engine/06-content-registries.md`, `docs/29-booking-engine/08-microsite.md` | `tests/Feature/BookingEngine/BookingContentApiTest.php`, `tests/Feature/BookingEngine/BookingWebsiteDesignTest.php` |
+| Guest cancellation | `docs/29-booking-engine/05-cancel-and-refund.md`, `docs/06-catalogues/06-room-revenue.md` | `tests/Feature/BookingEngine/CancelBookingOnlineTest.php` |
+| Content and microsite | `docs/29-booking-engine/06-content-registries.md`, `docs/29-booking-engine/08-microsite.md`, `docs/05-rooms/01-room-types.md` | `tests/Feature/BookingEngine/BookingContentApiTest.php`, `tests/Feature/BookingEngine/BookingWebsiteDesignTest.php` |
 | API client | `docs/29-booking-engine/09-api-only-mode.md`, `docs/28-api-access/04-booking-engine-microsite.md` | `tests/Feature/BookingEngine/BookingApiOnlyTest.php`, `tests/Feature/ApiAccess/BookingClientAccessTest.php`, `tests/Feature/ApiAccess/BookingClientIdempotencyTest.php` |
 | Local checks | `docs/29-booking-engine/10-local-dev-microsite.md` | Fake Curlec calls and signed webhook delivery through the feature harness |
 
 ## What changes for short-term rentals
 
-Roommah hosts the guest site in the same application. One hold buys one rental unit because the current ledger and gateway payment link point to one stay. Amenities and nearby places are entered and enabled per property. Commission fees and general-purpose API clients and webhooks are outside this phase.
+Roommah hosts the guest site in the same application. One hold can contain multiple units for the same dates. Each confirmed unit has its own Roommah stay and folio. The hosted site and booking API use shared content and galleries on the unit types guests can buy. Commission fees and general-purpose API clients and webhooks are outside this phase.
 
 ## Behaviour and rules
 
@@ -29,15 +29,17 @@ Roommah hosts the guest site in the same application. One hold buys one rental u
 - Search up to six months ahead, for up to 30 nights. Count guests against unit-type limits. Rate restrictions apply to online guests.
 - Quote on the server using existing nightly rates, restrictions, occupancy and taxes. Use the property country when nationality is missing from the search. The hold uses the guest’s actual nationality. Room charge MYR 400 plus 8% tax is MYR 432 online. A MYR 20 nightly foreign-only tax collected at check-in adds MYR 40 at the property for two nights.
 - The hold and the final pre-payment step compare the accepted quote version with current prices and terms. A change returns the new quote for acceptance. Once checkout opens, the payment and stored nightly prices both use the guest’s accepted quote. Round to two places, half away from zero.
-- Hold for 20 minutes. Lock the unit type before selecting the unit and inserting the hold. Active holds reduce availability and feed the channel ARI path. Release and scheduled expiry return inventory.
-- Curlec uses separate test and live credentials. One open order per hold. The browser return verifies Curlec’s signature and shows that the payment is being verified. The webhook verifies the captured order, amount and currency, then posts through the existing ledger. MYR 200 must match 20,000 sen in MYR.
-- A late successful payment confirms if the property can still assign a unit. When all units are taken, Roommah records an unassigned, cancelled stay to trace the payment and uses the shared Curlec refund flow to return the full charge. The guest and reservation staff get an update.
-- Cancel before the property’s local arrival date. Keep the free-cancellation window and fee percentage the guest accepted, and apply current taxes to the fee. For example, a MYR 200 payment less a 50% fee of MYR 100 and MYR 8 tax leaves MYR 92 refundable. The guest confirms the refund shown before the cancellation writes anything. Reuse Curlec pending, failed and processed settlement.
+- Hold for 20 minutes. Lock all affected unit types in ascending order and reserve one distinct unit per line. The basket succeeds or fails as a whole. Active holds reduce availability and feed the channel ARI path. Release and scheduled expiry return all held inventory.
+- Curlec uses separate test and live credentials. One open order per hold. The browser return verifies Curlec’s signature and shows that the payment is being verified. The webhook verifies the captured order, amount and currency, then posts through the existing ledger. MYR 200 must match 20,000 sen in MYR. A basket of two MYR 200 units produces one MYR 400 Curlec order and two MYR 200 folio payments. Allocate a percentage deposit in line order by rounding the running total and subtracting prior shares.
+- A late successful payment confirms if the property can still assign a unit. When the full basket no longer fits, Roommah records unassigned, cancelled stays to trace the payment and uses the shared Curlec refund flow to return the full charge. The guest and reservation staff get an update.
+- Cancel before the property’s local arrival date. Keep a snapshot of the tiered cancellation policy the guest accepted and apply current taxes to the fee. Use the step with the greatest threshold the guest meets. Below the final threshold, use the final step. A zero step is free. Fixed charges apply once per unit. Percentage charges may use the first night or all nights. Cancel a basket together and submit one Curlec refund with per-folio allocations. For example, a MYR 200 payment less a 50% fee of MYR 100 and MYR 8 tax leaves MYR 92 refundable. The guest confirms the refund shown before the cancellation writes anything. Reuse Curlec pending, failed and processed settlement.
+- Platform admins manage shared amenity categories and entries. Properties choose property amenities, unit-type amenities and approved nearby places. A proposed place is visible only to its property until approval. Rejection hides it across all properties, clears local overrides and notifies each linked property’s first active owner. Retired amenities stay on existing selections until removed.
+- Each sellable unit type has an ordered gallery. Staff can upload JPEG, PNG and WebP images up to 2 MB, describe them and hide them. The public site and content API show up to 12 enabled images per gallery. Gallery assets require a published property and a bookable unit type.
 - Browser checkout and API responses expose only guest data needed for the transaction. Manage links last 210 days and are signed for one booking. Guests can recover a link using the booking code and booker email. Property API clients store a digest, allow exact saved HTTPS origins, and update the last-use timestamp. Replacing a token or leaving API-only mode immediately revokes the old token.
 
 ## Data
 
-Property settings, client, held inventory and site content use relational columns and property IDs. Hold guest details are encrypted. The booking stores accepted terms and links to the existing stay. The shared gateway tables own payment settlement and refund records. Existing sequences and audit actions number and log postings.
+Property settings, client, held inventory and site content use relational columns and property IDs. Hold guest details are encrypted. The booking stores accepted cancellation steps in relational rows and links its held units to their stays. A grouped refund stores one Curlec request with one allocation per original payment. Global registry records are shared, and per-property and unit-type links control what is visible. Photos are scoped to their property and unit type. The shared gateway tables own payment settlement and refund records. Existing sequences and audit actions number and log postings.
 
 ## Pages and routes
 
@@ -55,6 +57,20 @@ The staff prefix is `/p/{code}/settings/booking-website`. The public API prefix 
 | PUT staff prefix + `/content/{item}` | Staff session | — | booking-website.manage |
 | PUT staff prefix + `/rate-plans/{plan}` | Staff session | — | booking-website.manage |
 | POST staff prefix + `/hero` | Staff session | — | booking-website.manage |
+| GET, PUT staff prefix + `/cancellation-policy` | Staff session | — | booking-website.manage |
+| GET staff prefix + `/registry` | Staff session | — | booking-website.manage |
+| PUT staff prefix + `/registry/{entry}` | Staff session | — | booking-website.manage |
+| POST staff prefix + `/registry/nearby` | Staff session | — | booking-website.manage |
+| GET, POST staff prefix + `/units/{unitType}/photos` | Staff session | — | booking-website.manage |
+| PUT staff prefix + `/units/{unitType}/photos/{photo}` | Staff session | — | booking-website.manage |
+| GET staff prefix + `/units/{unitType}/photos/{photo}/image` | Staff session | — | booking-website.manage |
+| PUT staff prefix + `/units/{unitType}/amenities/{entry}` | Staff session | — | booking-website.manage |
+| GET `/admin/booking-registry` | Admin session | — | Platform admin |
+| POST `/admin/booking-registry/entries` | Admin session and support 2FA | — | Platform admin |
+| PUT `/admin/booking-registry/entries/{entry}` | Admin session and support 2FA | — | Platform admin |
+| POST `/admin/booking-registry/categories` | Admin session and support 2FA | — | Platform admin |
+| PUT `/admin/booking-registry/categories/{category}` | Admin session and support 2FA | — | Platform admin |
+| GET `/book/{code}/units/{unitType}/photos/{photo}` | Published property | 60 | — |
 | GET `/book/{code}` | Public | 60 | — |
 | GET `/book/{code}/image` | Public | 60 | — |
 | GET API prefix | Public hosted mode or booking bearer | 120 | Booking scope in API-only mode |
@@ -82,7 +98,9 @@ Booking API routes also share a 240/minute ingress limit per property and IP. AP
 
 Enable Booking website on the admin property list, switch to API only, and ask the property owner to issue a token. Use `Authorization: Bearer <token>` on the API routes. Keep the token on the client’s server whenever possible. Browser requests can use an explicitly registered HTTPS origin.
 
-Use availability to discover a unit type and rate plan. Post arrival, departure, adults, children, nationality, unit type and rate plan to quote. Send the returned `quote_version`, lead guest details, and a unique `Idempotency-Key` when creating a hold. Reuse the key if that same request needs retrying. Use the returned hold token in hold URLs. Pass the current `quote_version` to payment or free confirmation. A `price_changed` response includes the updated quote. Display it and continue only after acceptance.
+Use availability to discover a unit type and rate plan. Post arrival, departure, and nationality with a `lines` array. Each line contains `unit_type_id`, `rate_plan_id`, `adults` and `children`. Existing single-unit clients can continue to send those four fields at the root. Send the returned `quote_version`, lead guest details, and a unique `Idempotency-Key` when creating a hold. Reuse the key if that same request needs retrying. Use the returned hold token in hold URLs. Pass the current `quote_version` to payment or free confirmation. A `price_changed` response includes the updated quote. Display it and continue only after acceptance.
+
+The property content endpoint returns `unit_galleries` keyed by `unit_type_id`, with ordered photos and amenity names. The availability offers use the same unit type ID.
 
 Curlec checkout takes the returned key ID, order ID, currency, amount in sen and callback URL. Treat a browser return as pending verification. Read the hold to receive the signed manage URL after settlement. The staff API settings page shows the last use and rotates or revokes the token. [Curlec Standard Checkout](https://curlec.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) describes the client options.
 
@@ -101,12 +119,15 @@ Configure keys using `CURLEC_TEST_*` and `CURLEC_LIVE_*` from the environment ex
 | `TestBookingClientIsPropertyScopedAndRevocable` | Property-specific token, origin restrictions, last use and revocation |
 | `TestBookingClientConfirmsAndCancelsItsOwnFreeBooking` | Client hold replay, free confirmation and scoped cancellation |
 | `TestBookingCurlecLiveDepositAndSignedBrowserReturn` | Live deposit, signed browser return and webhook mode isolation |
+| `TestBookingBasketCharges400OnceAndRefunds184AcrossFolios` | One MYR 400 provider charge, two MYR 200 payments, and one MYR 184 refund with two MYR 92 allocations |
+| `TestBookingBasketLatePaymentRefundsTheWholeBasket` | Late settlement with only part of the basket available |
+| `TestBookingFixedCancellationUsesSavedNoticeThreshold` | Fixed MYR 100 fee plus tax leaves MYR 92 refundable. A MYR 200 fee plus tax exceeds the payment |
+| `TestBookingRegistrySharesApprovedPlacesAndKeepsLocalDetails` | Private proposals, approval, property-specific details and rejection |
+| `TestBookingRegistryKeepsRetiredAmenityOnlyOnExistingProperties` | Existing amenity selections survive retirement until removed |
+| `TestBookingGalleryValidatesUploadsAndPublishesOnlySelectedPhotos`, `TestBookingContentStaffRoutesEnforcePermissionsAndPropertyScope` | MIME validation, ordering, visibility and tenant isolation |
 
-## Remaining reference coverage
+## Deployment verification
 
-- A basket with multiple units and one shared gateway charge needs a reservation group with payment allocation across folios.
-- Registries are property-level. The microsite includes two templates, hero images, text and SEO. Shared platform registries and per-unit galleries are still open.
-- Cancellation supports one notice window and a percentage of room price. Tiered, fixed-amount and per-night penalties are still open.
 - Test and live paths are verified with the existing Curlec HTTP and queue fakes. A real bank return and live capture need a deployed property with provider credentials.
 
 See [decisions](../decisions.md) for implementation choices.

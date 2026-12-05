@@ -13,6 +13,7 @@ const (
 	NotifNightAuditCompleted     NotificationType = "night_audit_completed"
 	NotifChannelBookingReceived  NotificationType = "channel_booking_received"
 	NotifChannelBookingCancelled NotificationType = "channel_booking_cancelled"
+	NotifNearbyPlaceRemoved      NotificationType = "nearby_place_removed"
 	NotifChannelOverbooking      NotificationType = "channel_overbooking"
 	NotifChannelAlert            NotificationType = "channel_alert"
 	NotifDoorLockFailed          NotificationType = "door_lock_failed"
@@ -59,6 +60,8 @@ func (t NotificationType) Label() string {
 		return "Channel booking received"
 	case NotifChannelBookingCancelled:
 		return "Channel booking cancelled"
+	case NotifNearbyPlaceRemoved:
+		return "Nearby place removed"
 	case NotifChannelOverbooking:
 		return "Channel overbooking alert"
 	case NotifChannelAlert:
@@ -88,6 +91,8 @@ func (t NotificationType) Description() string {
 		return "Sent to reservations staff when an OTA booking arrives via Channex."
 	case NotifChannelBookingCancelled:
 		return "Sent to reservations staff when an OTA booking is cancelled."
+	case NotifNearbyPlaceRemoved:
+		return "Shown to the property owner when a nearby place is removed."
 	case NotifChannelOverbooking:
 		return "Sent to reservations staff when an OTA booking arrives with no free unit."
 	case NotifChannelAlert:

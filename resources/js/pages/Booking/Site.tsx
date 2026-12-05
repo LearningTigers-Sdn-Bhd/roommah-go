@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react';
 
-import { bookingMoney, bookingRequest, type Offer, type Search } from '@/components/pms/booking/booking-api';
+import {
+    bookingRequest,
+    type BookingSelection,
+    type Offer,
+    type Search,
+    type UnitGallery,
+} from '@/components/pms/booking/booking-api';
 import { BookingCheckout } from '@/components/pms/booking/checkout';
+import { BookingOffers, BookingBasket, type BasketItem } from '@/components/pms/booking/basket';
 import { FindBooking } from '@/components/pms/booking/find-booking';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,13 +26,25 @@ type Props = {
     api: string;
     content: Content[];
     testMode: boolean;
+    unit_galleries?: UnitGallery[];
 };
 
-export default function Site({ title, description, template, hero, location, api, content, testMode }: Props) {
+export default function Site({
+    title,
+    description,
+    template,
+    hero,
+    location,
+    api,
+    content,
+    testMode,
+    unit_galleries = [],
+}: Props) {
     const [search, setSearch] = useState<Search>();
     const [offers, setOffers] = useState<Offer[]>();
     const [selected, setSelected] = useState<Offer>();
     const [busy, setBusy] = useState(false);
+    const [basket, setBasket] = useState<BasketItem[]>([]);
     const [message, setMessage] = useState('');
     const editorial = template === 'editorial';
 
@@ -50,10 +69,55 @@ export default function Site({ title, description, template, hero, location, api
         setMessage('');
         setOffers(undefined);
         setSelected(undefined);
+        setBasket([]);
         try {
             const result = await bookingRequest<{ offers: Offer[] }>(`${api}/availability?${query}`);
             setOffers(result.offers);
             setSearch(next);
+        } catch (error) {
+            setMessage(error instanceof Error ? error.message : 'Please try again.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function addUnit(offer: Offer) {
+        if (!search) return;
+        setBasket((items) =>
+            items.length < 50
+                ? [
+                      ...items,
+                      {
+                          key: crypto.randomUUID(),
+                          offer,
+                          selection: {
+                              unit_type_id: offer.unit_type_id,
+                              rate_plan_id: offer.rate_plan_id,
+                              adults: search.adults,
+                              children: search.children,
+                          },
+                      },
+                  ]
+                : items,
+        );
+    }
+
+    function updateGuests(key: string, selection: BookingSelection) {
+        setBasket((items) => items.map((item) => (item.key === key ? { ...item, selection } : item)));
+    }
+
+    async function reviewBasket(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!search || basket.length === 0) return;
+        setBusy(true);
+        setMessage('');
+        try {
+            setSelected(
+                await bookingRequest<Offer>(`${api}/quote`, 'POST', {
+                    ...search,
+                    lines: basket.map((item) => item.selection),
+                }),
+            );
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Please try again.');
         } finally {
@@ -101,6 +165,7 @@ export default function Site({ title, description, template, hero, location, api
                             property={title}
                             search={search}
                             initialOffer={selected}
+                            selections={basket.map((item) => item.selection)}
                             close={() => setSelected(undefined)}
                         />
                     ) : (
@@ -119,26 +184,21 @@ export default function Site({ title, description, template, hero, location, api
                                     No units match those dates and guests. Try different dates or a smaller party.
                                 </p>
                             )}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                {offers?.map((offer) => (
-                                    <Card key={`${offer.unit_type_id}/${offer.rate_plan_id}`}>
-                                        <CardHeader>
-                                            <CardTitle>{offer.unit_type}</CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="flex flex-wrap items-center justify-between gap-4">
-                                            <div>
-                                                <p>{offer.rate_plan}</p>
-                                                <p className="text-sm tabular-nums text-muted-foreground">
-                                                    {bookingMoney(offer.currency, offer.total)} total
-                                                </p>
-                                            </div>
-                                            <Button variant="outline" onClick={() => setSelected(offer)}>
-                                                Choose this rate
-                                            </Button>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                            </div>
+                            <BookingOffers
+                                offers={offers ?? []}
+                                galleries={unit_galleries}
+                                addUnit={addUnit}
+                                disabled={busy || basket.length >= 50}
+                            />
+                            {basket.length > 0 && (
+                                <BookingBasket
+                                    items={basket}
+                                    updateGuests={updateGuests}
+                                    removeUnit={(key) => setBasket((items) => items.filter((item) => item.key !== key))}
+                                    review={(event) => void reviewBasket(event)}
+                                    busy={busy}
+                                />
+                            )}
                         </>
                     )}
                 </section>
@@ -170,7 +230,7 @@ function SearchForm({
                 <Input type="date" id="book-departure" name="departure" defaultValue={search?.departure} required />
             </div>
             <div className="grid gap-1">
-                <Label htmlFor="book-adults">Adults</Label>
+                <Label htmlFor="book-adults">Adults per unit</Label>
                 <Input
                     type="number"
                     id="book-adults"
@@ -182,7 +242,7 @@ function SearchForm({
                 />
             </div>
             <div className="grid gap-1">
-                <Label htmlFor="book-children">Children</Label>
+                <Label htmlFor="book-children">Children per unit</Label>
                 <Input
                     type="number"
                     id="book-children"

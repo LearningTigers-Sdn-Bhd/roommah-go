@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GuestLayout } from '@/layouts/guest-layout';
 
 type Props = {
+    units?: { unit_type: string; status: string }[];
     property: string;
     reference: string;
     arrive: string;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export default function Manage({
+    units = [],
     property,
     reference,
     arrive,
@@ -39,6 +41,15 @@ export default function Manage({
                     <p>
                         {status} · {arrive} to {depart}
                     </p>
+                    {units.length > 1 && (
+                        <ul className="grid gap-1 text-sm">
+                            {units.map((unit, index) => (
+                                <li key={index}>
+                                    {unit.unit_type} · {unit.status}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     {typeof message === 'string' && <p role="status">{message}</p>}
                     {reason && <p>{reason}</p>}
                     {cancelURL && (

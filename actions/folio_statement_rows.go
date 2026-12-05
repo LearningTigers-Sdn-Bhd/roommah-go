@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"go.laravel.com/db"
 	"strings"
 
 	"go.laravel.com/date"
@@ -67,8 +68,11 @@ func loadPaymentRowState(ctx context.Context, folioID int64) (paymentRowState, e
 	if err != nil {
 		return paymentRowState{}, err
 	}
-	gwRefunds, err := model.Query[models.GatewayRefund]().
-		WhereEq("folio_id", folioID).WhereEq("status", models.GatewayRefundPending).Get(ctx)
+	gwRefunds, err := db.Select[refundAllocation](ctx, `
+		select r.payment_id, r.amount from gateway_refund_allocations r
+		join payments p on p.id = r.payment_id and p.property_id = r.property_id
+		where p.folio_id = ? and r.status = 'pending'
+	`, folioID)
 	if err != nil {
 		return paymentRowState{}, err
 	}

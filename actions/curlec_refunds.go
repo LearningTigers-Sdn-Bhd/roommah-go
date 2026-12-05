@@ -207,36 +207,12 @@ func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelop
 	if err != nil || !prop.AllowsGatewaySettlement() {
 		return err
 	}
-	folio, err := db.SelectOne[models.Folio](ctx, "select * from folios where id = ? for update", gr.FolioID)
-	if err != nil {
-		return err
+	if paid := env.Payload.Refund.Entity.Amount; paid != nil && !numeric.New(*paid, 2).Equal(gr.Amount) {
+		return LogActivity(ctx, &prop.ID, nil, "curlec.refund_amount_mismatch", "gateway_refund", gr.ID,
+			map[string]any{"expected": gr.Amount.String(), "reported_sen": *paid})
 	}
-	orig, err := db.SelectOne[models.Payment](ctx, "select * from payments where id = ? for update", gr.PaymentID)
-	if err != nil {
+	if err := settleRefundAllocations(ctx, &prop, gr, env.Payload.Refund.Entity.ID); err != nil {
 		return err
-	}
-
-	var actor *models.User
-	if gr.RequestedBy != nil {
-		if u, err := model.Find[models.User](ctx, *gr.RequestedBy); err == nil {
-			actor = &u
-		}
-	}
-
-	lineKey := fmt.Sprintf("refund:curlec:%d", gr.ID)
-	if _, ok, err := findRecordedPayment(ctx, prop.ID, folio.StayID, lineKey); err != nil {
-		return err
-	} else if !ok {
-		gwRef := trimOptional(new(strings.TrimSpace(env.Payload.Refund.Entity.ID)))
-		if gwRef == nil {
-			gwRef = gr.GatewayRefundID
-		}
-		_, err = writeRefundLedger(ctx, &prop, actor, folio, orig, nil, models.PaymentOnline, nil, RefundPaymentInput{
-			Amount: gr.Amount, Reference: gwRef, Notes: gr.Reason, IdempotencyKey: fmt.Sprintf("curlec:%d", gr.ID),
-		}, lineKey)
-		if err != nil {
-			return err
-		}
 	}
 
 	gr.Status = models.GatewayRefundProcessed
@@ -306,7 +282,7 @@ func remainingRefundableAmountTx(ctx context.Context, orig models.Payment) (nume
 		return numeric.Decimal{}, err
 	}
 	pending, err := db.SelectOne[numeric.Decimal](
-		ctx, "select coalesce(sum(amount), 0) from gateway_refunds where payment_id = ? and status = 'pending'", orig.ID,
+		ctx, "select coalesce(sum(amount), 0) from gateway_refund_allocations where payment_id = ? and property_id = ? and status = 'pending'", orig.ID, orig.PropertyID,
 	)
 	if err != nil {
 		return numeric.Decimal{}, err

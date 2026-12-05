@@ -5,6 +5,20 @@ export type Search = {
     children: number;
 };
 
+export type CancellationPolicy = {
+    mode: 'free' | 'fixed' | 'percent';
+    basis: 'stay' | 'first_night';
+    steps: { days_before: number; value: string }[] | null;
+};
+
+export type BookingSelection = Pick<Search, 'adults' | 'children'> & {
+    unit_type_id: number;
+    rate_plan_id: number;
+};
+
+export type UnitPhoto = { id: number; url: string; alt_text: string; active: boolean; position: number };
+export type UnitGallery = { unit_type_id: number; photos: UnitPhoto[]; amenities: string[] };
+
 export type Offer = {
     unit_type_id: number;
     rate_plan_id: number;
@@ -17,6 +31,8 @@ export type Offer = {
     quote_version: string;
     cancellation_days: number;
     cancellation_percent: string;
+    cancellation_policy?: CancellationPolicy;
+    lines?: Offer[];
 };
 
 export type Hold = {

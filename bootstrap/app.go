@@ -127,6 +127,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		authData["nav"] = []navItemProp{
 			{Label: "Platform settings", Href: "/admin/settings"},
 			{Label: "Properties", Href: "/admin/properties"},
+			{Label: "Booking registry", Href: "/admin/booking-registry"},
 			{Label: "Onboarding", Href: "/admin/onboarding"},
 		}
 	} else if prop := appmiddleware.CurrentProperty(r); prop != nil {

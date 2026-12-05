@@ -12,6 +12,7 @@ import (
 	"app/handlers/accountpasswords"
 	"app/handlers/accountsecurity"
 	"app/handlers/adminbookingmode"
+	"app/handlers/adminbookingregistry"
 	"app/handlers/adminfeatures"
 	"app/handlers/adminproperties"
 	"app/handlers/adminpropertygroups"
@@ -117,8 +118,10 @@ func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(appmiddleware.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
+		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")
 
 		route.Middleware(appmiddleware.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
+			registerBookingRegistryAdminWrites(route)
 			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")
 			route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")

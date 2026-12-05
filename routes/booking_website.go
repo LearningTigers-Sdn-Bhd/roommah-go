@@ -15,6 +15,7 @@ import (
 
 func registerBookingWebsiteRoutes(route *routing.Router) {
 	route.Prefix("/settings/booking-website").Group(func(route *routing.Router) {
+		registerBookingContentSettings(route)
 		route.Get("", bookingwebsite.Edit).Middleware(can(models.PermBookingWebsiteManage)).Name("booking-website.edit")
 		route.Put("", bookingwebsite.Update).Middleware(can(models.PermBookingWebsiteManage)).Name("booking-website.update")
 		route.Get("/client", bookingclients.Edit).Middleware(can(models.PermBookingWebsiteAPI)).Name("booking-website.client.edit")

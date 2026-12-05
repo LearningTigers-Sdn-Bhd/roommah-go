@@ -12,13 +12,14 @@ import (
 )
 
 type QuoteInput struct {
-	Arrival     string `json:"arrival"`
-	Departure   string `json:"departure"`
-	Adults      int    `json:"adults"`
-	Children    int    `json:"children"`
-	Nationality string `json:"nationality"`
-	UnitTypeID  int64  `json:"unit_type_id"`
-	RatePlanID  int64  `json:"rate_plan_id"`
+	Lines       []actions.BookingSelection `json:"lines"`
+	Arrival     string                     `json:"arrival"`
+	Departure   string                     `json:"departure"`
+	Adults      int                        `json:"adults"`
+	Children    int                        `json:"children"`
+	Nationality string                     `json:"nationality"`
+	UnitTypeID  int64                      `json:"unit_type_id"`
+	RatePlanID  int64                      `json:"rate_plan_id"`
 }
 
 func (f QuoteInput) search() (actions.BookingSearch, error) {
@@ -68,7 +69,11 @@ func Quote(r *web.Request) *web.Response {
 		return apiError(http.StatusUnprocessableEntity, "invalid_fields", err.Error())
 	}
 	s := scope(r)
-	quote, err := actions.QuoteBooking(r, &s.Property, s.Settings, search, form.UnitTypeID, form.RatePlanID)
+	selections := form.Lines
+	if len(selections) == 0 {
+		selections = []actions.BookingSelection{{UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Adults: form.Adults, Children: form.Children}}
+	}
+	quote, err := actions.QuoteBookingBasket(r, &s.Property, s.Settings, search, selections)
 	if err != nil {
 		return bookingError(err)
 	}

@@ -71,7 +71,7 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		}
 
 		hasPendingRefund, err := db.SelectOne[bool](
-			ctx, "select exists(select 1 from gateway_refunds where folio_id = ? and status = 'pending')", folio.ID,
+			ctx, "select exists(select 1 from gateway_refund_allocations r join payments p on p.id = r.payment_id and p.property_id = r.property_id where p.folio_id = ? and r.status = 'pending')", folio.ID,
 		)
 		if err != nil {
 			return models.Folio{}, err
@@ -134,7 +134,7 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 		}
 
 		hasPendingRefund, err := db.SelectOne[bool](
-			ctx, "select exists(select 1 from gateway_refunds where folio_id = ? and status = 'pending')", folio.ID,
+			ctx, "select exists(select 1 from gateway_refund_allocations r join payments p on p.id = r.payment_id and p.property_id = r.property_id where p.folio_id = ? and r.status = 'pending')", folio.ID,
 		)
 		if err != nil {
 			return models.Folio{}, err

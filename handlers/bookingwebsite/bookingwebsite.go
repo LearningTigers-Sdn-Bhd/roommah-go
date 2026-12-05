@@ -5,6 +5,7 @@ import (
 	"errors"
 	"go.laravel.com/model"
 
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
@@ -54,9 +55,13 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	unitTypes, err := db.Select[actions.CalendarOption](r, "select id, name from unit_types where property_id = ? and archived_at is null order by position, id", prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Settings/BookingWebsite", inertia.Props{
-		"settings": settings,
-		"content":  content, "contentOptions": models.BookingContentOptions(), "plans": plans,
+		"settings": settings, "unitTypes": unitTypes,
+		"content": content, "contentOptions": models.BookingContentOptions(), "plans": plans,
 		"canManageAPI":      appmiddleware.HasPermission(r, models.PermBookingWebsiteAPI),
 		"templates":         models.BookingTemplateOptions(),
 		"base":              "/p/" + prop.Code + "/settings/booking-website",

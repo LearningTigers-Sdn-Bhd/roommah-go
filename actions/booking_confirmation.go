@@ -41,11 +41,11 @@ func ConfirmFreeBooking(ctx context.Context, prop *models.Property, hold models.
 		if hold.Total.Sign() > 0 {
 			return hold, ErrBookingPaymentRequired
 		}
-		stay, err := confirmAcceptedBookingTx(ctx, prop, &hold, false, false)
+		stays, err := confirmAcceptedBookingTx(ctx, prop, &hold, false, false)
 		if err != nil {
 			return hold, err
 		}
-		return hold, sendDirectBookingConfirmation(ctx, prop, hold, stay)
+		return hold, sendDirectBookingConfirmation(ctx, prop, hold, stays[0].Stay)
 	})
 }
 
@@ -63,55 +63,18 @@ func settleBookingPaymentTx(ctx context.Context, prop *models.Property, gp *mode
 	if hold.StayID != nil {
 		return errors.New("a second Curlec order was paid for this booking hold")
 	}
-	stay, err := confirmAcceptedBookingTx(ctx, prop, &hold, true, gp.Mode == string(models.GatewayTest))
+	stays, err := confirmAcceptedBookingTx(ctx, prop, &hold, true, gp.Mode == string(models.GatewayTest))
 	if err != nil {
 		return err
 	}
-	gp.StayID = &stay.ID
-	if err := settleCurlecOrderPaidTx(ctx, gp, paymentRef, payload); err != nil {
+	payments, err := settleBookingBasketPayment(ctx, prop, gp, stays, paymentRef, payload)
+	if err != nil {
 		return err
 	}
-	if stay.Overbooked {
-		return refundLateBookingTx(ctx, prop, hold, stay, gp)
+	if stays[0].Stay.Overbooked {
+		return refundLateBookingBasketTx(ctx, prop, hold, stays, payments, gp)
 	}
-	return sendDirectBookingConfirmation(ctx, prop, hold, stay)
-}
-
-func confirmAcceptedBookingTx(ctx context.Context, prop *models.Property, hold *models.BookingHold, paid, test bool) (models.Stay, error) {
-	if _, err := db.SelectOne[int64](ctx, "select id from unit_types where property_id = ? and id = ? for update", prop.ID, hold.UnitTypeID); err != nil {
-		return models.Stay{}, err
-	}
-	if hold.AcceptedNights == nil {
-		return models.Stay{}, errors.New("booking has no accepted nightly prices")
-	}
-	hold.Status = models.BookingExpired
-	if err := model.Save(ctx, hold); err != nil {
-		return models.Stay{}, err
-	}
-	units, err := FreeUnits(ctx, prop.ID, hold.UnitTypeID, hold.ArrivalDate, hold.DepartureDate)
-	if err != nil {
-		return models.Stay{}, err
-	}
-	var unitID *int64
-	if !hold.ArrivalDate.Before(bookingToday(ctx, prop.ID)) {
-		unitID = chooseBookingUnit(units, hold.UnitID)
-	}
-	if unitID == nil && !paid {
-		return models.Stay{}, ErrNoAvailability
-	}
-	stay, err := createDirectStay(ctx, prop, *hold, unitID, test)
-	if err != nil {
-		return models.Stay{}, err
-	}
-	hold.Status, hold.StayID = models.BookingConfirmed, &stay.ID
-	hold.GuestDetails, hold.GuestIPDigest = nil, nil
-	if err := model.Save(ctx, hold); err != nil {
-		return models.Stay{}, err
-	}
-	if err := logBookingHold(ctx, *hold, "booking.confirmed"); err != nil {
-		return models.Stay{}, err
-	}
-	return stay, recordBookingARI(ctx, *hold)
+	return sendDirectBookingConfirmation(ctx, prop, hold, stays[0].Stay)
 }
 
 func createDirectStay(ctx context.Context, prop *models.Property, hold models.BookingHold, unitID *int64, test bool) (models.Stay, error) {

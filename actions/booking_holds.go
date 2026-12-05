@@ -39,6 +39,7 @@ type BookingGuest struct {
 }
 
 type CreateBookingHoldInput struct {
+	Lines []BookingSelection
 	BookingSearch
 	Guest      BookingGuest
 	UnitTypeID int64
@@ -51,7 +52,11 @@ type CreateBookingHoldInput struct {
 }
 
 func CreateBookingHold(ctx context.Context, prop *models.Property, input CreateBookingHoldInput) (models.BookingHold, error) {
-	if err := ValidateBookingSearch(ctx, prop, input.BookingSearch); err != nil {
+	search := input.BookingSearch
+	if len(input.Lines) != 0 {
+		search.Adults, search.Children = 1, 0
+	}
+	if err := ValidateBookingSearch(ctx, prop, search); err != nil {
 		return models.BookingHold{}, err
 	}
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.BookingHold, error) {
@@ -74,21 +79,21 @@ func CreateBookingHold(ctx context.Context, prop *models.Property, input CreateB
 }
 
 func reserveBookingInventory(ctx context.Context, prop *models.Property, settings models.BookingWebsiteSetting, input CreateBookingHoldInput) (models.BookingHold, error) {
-	kind, err := lockUnitType(ctx, prop.ID, input.UnitTypeID)
-	if db.IsNotFound(err) {
-		return models.BookingHold{}, ErrBookingPlan
+	selections := input.Lines
+	if len(selections) == 0 {
+		selections = []BookingSelection{{UnitTypeID: input.UnitTypeID, RatePlanID: input.RatePlanID, Adults: input.Adults, Children: input.Children}}
 	}
-	if err != nil {
+	if len(selections) > maxBookingUnits {
+		return models.BookingHold{}, ErrBookingBasket
+	}
+	units := make([]bookingBasketUnit, len(selections))
+	for i, item := range selections {
+		units[i].BookingSelection = item
+	}
+	if err := lockBookingTypes(ctx, prop.ID, units, false); err != nil {
 		return models.BookingHold{}, err
 	}
-	units, err := FreeUnits(ctx, prop.ID, kind.ID, input.Arrival, input.Departure)
-	if err != nil {
-		return models.BookingHold{}, err
-	}
-	if len(units) == 0 {
-		return models.BookingHold{}, ErrNoAvailability
-	}
-	quote, err := priceBooking(ctx, prop, settings, input.BookingSearch, kind, input.RatePlanID)
+	quote, allocated, err := priceBookingBasket(ctx, prop, settings, input.BookingSearch, units, 0)
 	if err != nil {
 		return models.BookingHold{}, err
 	}
@@ -96,13 +101,13 @@ func reserveBookingInventory(ctx context.Context, prop *models.Property, setting
 		return models.BookingHold{}, &BookingPriceChanged{Quote: quote}
 	}
 	ipDigest := bookingSecretDigest(ctx, fmt.Sprintf("%d:%s", prop.ID, input.IP))
-	if err := checkBookingHoldLimits(ctx, prop.ID, ipDigest); err != nil {
+	if err := checkBookingHoldLimits(ctx, prop.ID, ipDigest, len(allocated)); err != nil {
 		return models.BookingHold{}, err
 	}
-	return writeBookingHold(ctx, prop, settings, input, quote, units[0].ID, ipDigest)
+	return writeBookingHold(ctx, prop, settings, input, quote, allocated, ipDigest)
 }
 
-func writeBookingHold(ctx context.Context, prop *models.Property, settings models.BookingWebsiteSetting, input CreateBookingHoldInput, quote BookingQuote, unitID int64, ipDigest string) (models.BookingHold, error) {
+func writeBookingHold(ctx context.Context, prop *models.Property, settings models.BookingWebsiteSetting, input CreateBookingHoldInput, quote BookingQuote, units []bookingBasketUnit, ipDigest string) (models.BookingHold, error) {
 	raw, err := json.Marshal(input.Guest)
 	if err != nil {
 		return models.BookingHold{}, err
@@ -111,17 +116,27 @@ func writeBookingHold(ctx context.Context, prop *models.Property, settings model
 	if err != nil {
 		return models.BookingHold{}, err
 	}
+	unit := units[0]
 	hold := models.BookingHold{
-		PropertyID: prop.ID, UnitID: unitID, UnitTypeID: input.UnitTypeID, RatePlanID: input.RatePlanID,
+		PropertyID: prop.ID, UnitID: unit.UnitID, UnitTypeID: unit.UnitTypeID, RatePlanID: unit.RatePlanID,
 		TokenDigest: bookingDigest(input.Token), ClientID: input.ClientID,
 		GuestDetails: &encrypted, GuestIPDigest: &ipDigest, Status: models.BookingHeld,
 		ForeignGuest: input.Nationality != "" && input.Nationality != prop.CountryCode,
-		ArrivalDate:  input.Arrival, DepartureDate: input.Departure, Adults: input.Adults, Children: input.Children,
+		ArrivalDate:  input.Arrival, DepartureDate: input.Departure, Adults: unit.Adults, Children: unit.Children,
 		Total: quote.Total, DueNow: quote.Deposit, QuoteVersion: quote.Digest, ExpiresAt: date.Now(ctx).Add(20 * time.Minute),
 		CancellationDays: settings.CancellationDays, CancellationPercent: settings.CancellationPercent,
 	}
 	if err := model.Create(ctx, &hold); err != nil {
 		return models.BookingHold{}, err
+	}
+	for i, unit := range units[1:] {
+		extra := models.BookingHoldUnit{
+			BookingHoldID: hold.ID, PropertyID: hold.PropertyID, UnitID: unit.UnitID, UnitTypeID: unit.UnitTypeID,
+			RatePlanID: unit.RatePlanID, Adults: unit.Adults, Children: unit.Children, Position: i + 1, Deposit: quote.Lines[i+1].Deposit,
+		}
+		if err := model.Create(ctx, &extra); err != nil {
+			return models.BookingHold{}, err
+		}
 	}
 	if err := logBookingHold(ctx, hold, "booking.hold_created"); err != nil {
 		return models.BookingHold{}, err
@@ -194,11 +209,25 @@ func lockBookingHold(ctx context.Context, hold models.BookingHold) (models.Booki
 }
 
 func recordBookingARI(ctx context.Context, hold models.BookingHold) error {
-	return RecordChannelARIChange(ctx, hold.PropertyID, hold.UnitTypeID, nil, models.ARIKindAvailability,
-		hold.ArrivalDate, hold.DepartureDate.AddDays(-1))
+	extras, err := loadBookingUnits(ctx, hold)
+	if err != nil {
+		return err
+	}
+	seen := make(map[int64]bool)
+	for _, unit := range bookedBasket(hold, extras) {
+		if seen[unit.UnitTypeID] {
+			continue
+		}
+		seen[unit.UnitTypeID] = true
+		if err := RecordChannelARIChange(ctx, hold.PropertyID, unit.UnitTypeID, nil, models.ARIKindAvailability,
+			hold.ArrivalDate, hold.DepartureDate.AddDays(-1)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-func checkBookingHoldLimits(ctx context.Context, propertyID int64, ipDigest string) error {
+func checkBookingHoldLimits(ctx context.Context, propertyID int64, ipDigest string, requestedUnits int) error {
 	total, err := db.SelectOne[int](ctx, "select count(*) from units where property_id = ? and archived_at is null and status = 'available'", propertyID)
 	if err != nil {
 		return err
@@ -213,7 +242,12 @@ func checkBookingHoldLimits(ctx context.Context, propertyID int64, ipDigest stri
 			perIP++
 		}
 	}
-	if len(guests) >= max(2, (total+1)/2) || perIP >= 3 {
+	heldUnits, err := db.SelectOne[int](ctx, "select count(*) from booking_held_inventory where property_id = ? and status = 'held' and expires_at > ?",
+		propertyID, date.Now(ctx))
+	if err != nil {
+		return err
+	}
+	if heldUnits+requestedUnits > max(2, (total+1)/2) || perIP >= 3 {
 		return ErrBookingHoldLimit
 	}
 	return nil
