@@ -36,6 +36,8 @@ func PropertyLandingPath(ctx context.Context, prop *models.Property, user *model
 	base := "/p/" + prop.Code
 
 	switch {
+	case prop.Status.IsSetup() && perms[models.PermOnboardingManage]:
+		return base + "/onboarding"
 	case perms[models.PermReservationsView]:
 		return base + "/stays"
 	case perms[models.PermCleaningView]:

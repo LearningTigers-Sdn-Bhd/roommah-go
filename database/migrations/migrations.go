@@ -45,4 +45,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000012_add_reports_permissions_and_folio_tax_id", Run: upAddReportsPermissionsAndFolioTaxID},
 	{Name: "2026_12_05_000013_allow_rejected_properties", Run: allowRejectedProperties},
 	{Name: "2026_12_05_000014_add_onboarding_start", Run: addOnboardingStart},
+	{Name: "2026_12_05_000015_create_onboarding_progress", Run: createOnboardingProgress},
 }

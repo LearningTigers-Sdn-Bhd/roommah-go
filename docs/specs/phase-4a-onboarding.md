@@ -18,7 +18,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ## What changes for short-term rentals
 
-Guide the owner through property details, unit types, units, nightly rates, taxes, payment methods, check-in times, and house rules. Door locks and channels are optional. The wizard uses existing settings screens and the actions behind them. Approval is required for each launch. Owners can edit pending properties, so approval rechecks readiness.
+Guide the owner through property details, unit types, units, nightly rates, taxes, payment methods, check-in times, and house rules. Door locks and channels are optional. The wizard links to existing settings screens and resumes at the first unfinished step. Owners confirm settings on return. Country and currency follow property creation defaults, and owners can configure the time zone during setup. Channel connections open after go-live. Approval is required for each launch. Owners can edit pending properties, so approval rechecks readiness.
 
 The test drive is an isolated sample walkthrough. Partners, shared demo properties, and migration from an old system are outside Phase 4a.
 

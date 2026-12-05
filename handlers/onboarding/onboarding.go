@@ -1,0 +1,97 @@
+package onboarding
+
+import (
+	"errors"
+	"net/http"
+
+	"go.laravel.com/feature"
+	"go.laravel.com/inertia"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/features"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+type StepConfirmation struct {
+	Intent string `json:"intent"`
+}
+
+func (f *StepConfirmation) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Intent, rule.Required, rule.In("complete", "skip")))
+}
+
+func Index(r *web.Request) *web.Response {
+	prop := appmiddleware.CurrentProperty(r)
+	if !prop.Status.IsSetup() {
+		return web.Redirect("/p/" + prop.Code + "/stays")
+	}
+	progress, err := actions.OnboardingProgress(r, prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.Redirect(stepURL(prop, progress.Next))
+}
+
+func Show(r *web.Request) *web.Response {
+	prop := appmiddleware.CurrentProperty(r)
+	if !prop.Status.IsSetup() {
+		return web.Redirect("/p/" + prop.Code + "/stays")
+	}
+
+	progress, err := actions.OnboardingProgress(r, prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+	key := models.OnboardingStep(r.PathValue("step"))
+	step, found := progress.Step(key)
+	if !found && key != models.OnboardingReview {
+		return web.Abort(http.StatusNotFound)
+	}
+
+	if key == models.OnboardingDoorLocks {
+		enabled, err := feature.For(prop).Active(r, features.DoorLocks)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !enabled {
+			step.SettingsPath = ""
+		}
+	}
+
+	return inertia.Render("Onboarding/Step", inertia.Props{
+		"propertyName": prop.Name, "status": prop.Status.Badge(), "progress": progress,
+		"step": step, "isReview": key == models.OnboardingReview, "baseUrl": stepURL(prop, ""),
+	})
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[StepConfirmation]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	prop := appmiddleware.CurrentProperty(r)
+	key := models.OnboardingStep(r.PathValue("step"))
+	err = actions.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip")
+	switch {
+	case errors.Is(err, actions.ErrOnboardingStepMissing):
+		return web.Abort(http.StatusNotFound)
+	case errors.Is(err, actions.ErrOnboardingClosed), errors.Is(err, actions.ErrOnboardingStepLocked),
+		errors.Is(err, actions.ErrOnboardingStepRequired), errors.Is(err, actions.ErrOnboardingStepIncomplete):
+		return web.Invalid("intent", err.Error())
+	case err != nil:
+		return web.Fail(err)
+	}
+	return web.Redirect(stepURL(prop, ""))
+}
+
+func stepURL(prop *models.Property, key models.OnboardingStep) string {
+	base := "/p/" + prop.Code + "/onboarding"
+	if key == "" {
+		return base
+	}
+	return base + "/" + string(key)
+}

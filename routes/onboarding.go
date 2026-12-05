@@ -1,0 +1,29 @@
+package routes
+
+import (
+	"net/http"
+
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/handlers/onboarding"
+	appmiddleware "app/middleware"
+	"app/models"
+)
+
+type requirePropertyOwner struct{}
+
+func (requirePropertyOwner) Handle(r *web.Request, next web.Next) *web.Response {
+	if role := appmiddleware.CurrentRole(r); role == nil || !role.IsOwner() {
+		return web.Abort(http.StatusForbidden)
+	}
+	return next(r)
+}
+
+func registerOnboardingRoutes(route *routing.Router) {
+	route.Prefix("/onboarding").Middleware(can(models.PermOnboardingManage), requirePropertyOwner{}).Group(func(route *routing.Router) {
+		route.Get("", onboarding.Index).Name("onboarding.index")
+		route.Get("/{step}", onboarding.Show).Name("onboarding.step.show")
+		route.Post("/{step}", onboarding.Store).Name("onboarding.step.store")
+	})
+}

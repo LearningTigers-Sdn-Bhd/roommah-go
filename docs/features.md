@@ -211,7 +211,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Account creation | `docs/17-onboarding/01-account-creation.md` | Core | Self-service sign-up with verified email. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
-| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps |
+| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps with saved progress and existing settings. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 | Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | |
 | Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | |
 | Partners | `docs/17-onboarding/05-partners.md` | Port | |

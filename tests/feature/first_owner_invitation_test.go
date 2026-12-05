@@ -44,7 +44,7 @@ func TestAdminInvitesFirstOwnerThroughStaffInvitation(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.Get(acceptURL.Path).AssertInertia("Auth/AcceptInvitation").AssertProp("valid", true)
-	client.Post(acceptURL.Path, url.Values{"name": {"Bay Owner"}, "password": {"my-password"}}).AssertRedirect("/p/" + prop.Code + "/stays")
+	client.Post(acceptURL.Path, url.Values{"name": {"Bay Owner"}, "password": {"my-password"}}).AssertRedirect("/p/" + prop.Code + "/onboarding")
 	owner, err := model.Query[models.User]().WhereEq("email", "owner@example.test").First(client.Context())
 	if err != nil {
 		t.Fatal(err)

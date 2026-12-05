@@ -87,7 +87,7 @@ export default function Catalogues({ chargeItems, taxes, paymentMethods }: Props
                 <div className="grid gap-6 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Taxes</CardTitle>
+                            <CardTitle id="taxes">Taxes</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
@@ -120,7 +120,7 @@ export default function Catalogues({ chargeItems, taxes, paymentMethods }: Props
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardTitle>Payment methods</CardTitle>
+                            <CardTitle id="payment-methods">Payment methods</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>

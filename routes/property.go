@@ -92,6 +92,7 @@ func registerPropertyRoutes(route *routing.Router) {
 			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))
 		}).Name("property.home")
 
+		registerOnboardingRoutes(route)
 		registerPropertySettingsRoutes(route)
 		registerUnitRoutes(route)
 		registerCleaningRoutes(route)

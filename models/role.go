@@ -5,6 +5,7 @@ import "time"
 type Permission string
 
 const (
+	PermOnboardingManage         Permission = "onboarding.manage"
 	PermSettingsManage           Permission = "settings.manage"
 	PermStaffView                Permission = "staff.view"
 	PermStaffManage              Permission = "staff.manage"
@@ -57,7 +58,7 @@ const (
 
 func AllPermissions() []Permission {
 	return []Permission{
-		PermSettingsManage, PermStaffView, PermStaffManage, PermRolesManage,
+		PermOnboardingManage, PermSettingsManage, PermStaffView, PermStaffManage, PermRolesManage,
 		PermUnitsView, PermUnitsManage, PermUnitsBlock,
 		PermRatesView, PermRatesManage, PermRatesOverride,
 		PermGuestsView, PermGuestsManage, PermGuestsViewDocuments, PermGuestsBlacklist, PermGuestsAnonymize,

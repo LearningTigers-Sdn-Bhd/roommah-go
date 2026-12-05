@@ -19,6 +19,16 @@ const (
 	PropertyHotel             PropertyType = "hotel"
 )
 
+func PropertyTypeOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(PropertyHomestay), Label: "Homestay"},
+		{Value: string(PropertyServicedApartment), Label: "Serviced apartment"},
+		{Value: string(PropertyVacationRental), Label: "Vacation rental"},
+		{Value: string(PropertyVilla), Label: "Villa"},
+		{Value: string(PropertyHotel), Label: "Hotel"},
+	}
+}
+
 type PropertyStatus string
 
 const (
@@ -28,6 +38,10 @@ const (
 	PropertyLive            PropertyStatus = "live"
 	PropertySuspended       PropertyStatus = "suspended"
 )
+
+func (s PropertyStatus) IsSetup() bool {
+	return s == PropertyOnboarding || s == PropertyPendingApproval || s == PropertyRejected
+}
 
 func (s PropertyStatus) Label() string {
 	switch s {
@@ -64,30 +78,32 @@ func (s PropertyStatus) Badge() Badge {
 }
 
 type Property struct {
-	ID                  int64           `json:"id"`
-	PropertyGroupID     *int64          `json:"property_group_id"`
-	Code                string          `json:"code"`
-	Name                string          `json:"name"`
-	PropertyType        *PropertyType   `json:"property_type"`
-	Status              PropertyStatus  `json:"status" db:",default"`
-	Currency            string          `json:"currency" db:",default"`
-	CountryCode         string          `json:"country_code" db:",default"`
-	BusinessDate        date.Date       `json:"business_date"`
-	AddressLine1        *string         `json:"address_line1"`
-	City                *string         `json:"city"`
-	StateCode           *string         `json:"state_code"`
-	PostalCode          *string         `json:"postal_code"`
-	ContactEmail        *string         `json:"contact_email"`
-	ContactPhone        *string         `json:"contact_phone"`
-	LegalName           *string         `json:"legal_name"`
-	RegistrationNumber  *string         `json:"registration_number"`
-	TIN                 *string         `json:"tin"`
-	About               *string         `json:"about"`
-	OnboardingStartedAt *time.Time      `json:"onboarding_started_at"`
-	SuspendedAt         *time.Time      `json:"suspended_at"`
-	SuspendedFromStatus *PropertyStatus `json:"suspended_from_status"`
-	CreatedAt           time.Time       `json:"created_at"`
-	UpdatedAt           time.Time       `json:"updated_at"`
+	ID                       int64           `json:"id"`
+	PropertyGroupID          *int64          `json:"property_group_id"`
+	Code                     string          `json:"code"`
+	Name                     string          `json:"name"`
+	PropertyType             *PropertyType   `json:"property_type"`
+	Status                   PropertyStatus  `json:"status" db:",default"`
+	Currency                 string          `json:"currency" db:",default"`
+	CountryCode              string          `json:"country_code" db:",default"`
+	BusinessDate             date.Date       `json:"business_date"`
+	AddressLine1             *string         `json:"address_line1"`
+	City                     *string         `json:"city"`
+	StateCode                *string         `json:"state_code"`
+	PostalCode               *string         `json:"postal_code"`
+	ContactEmail             *string         `json:"contact_email"`
+	ContactPhone             *string         `json:"contact_phone"`
+	LegalName                *string         `json:"legal_name"`
+	RegistrationNumber       *string         `json:"registration_number"`
+	TIN                      *string         `json:"tin"`
+	About                    *string         `json:"about"`
+	OnboardingLastActivityAt *time.Time      `json:"onboarding_last_activity_at"`
+	OnboardingReminderStage  int             `json:"-" db:",default"`
+	OnboardingStartedAt      *time.Time      `json:"onboarding_started_at"`
+	SuspendedAt              *time.Time      `json:"suspended_at"`
+	SuspendedFromStatus      *PropertyStatus `json:"suspended_from_status"`
+	CreatedAt                time.Time       `json:"created_at"`
+	UpdatedAt                time.Time       `json:"updated_at"`
 }
 
 func (p *Property) AllowsGatewaySettlement() bool {

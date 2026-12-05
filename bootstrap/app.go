@@ -175,6 +175,11 @@ func buildOwnerPortalShared(r *web.Request, user *models.User) map[string]any {
 func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	base := "/p/" + code
 	var items []navItemProp
+	if prop := appmiddleware.CurrentProperty(r); prop != nil && prop.Status.IsSetup() {
+		if role := appmiddleware.CurrentRole(r); role != nil && role.IsOwner() {
+			items = append(items, navItemProp{Label: "Property setup", Href: base + "/onboarding"})
+		}
+	}
 	if appmiddleware.HasPermission(r, models.PermReservationsView) {
 		items = append(items,
 			navItemProp{Label: "Dashboard", Href: base + "/dashboard"},
@@ -195,7 +200,7 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	if appmiddleware.HasPermission(r, models.PermRatesView) {
 		items = append(items, navItemProp{Label: "Rates", Href: base + "/rates/calendar"})
 	}
-	if appmiddleware.HasPermission(r, models.PermNightAuditRun) {
+	if prop := appmiddleware.CurrentProperty(r); prop != nil && prop.Status == models.PropertyLive && appmiddleware.HasPermission(r, models.PermNightAuditRun) {
 		items = append(items, navItemProp{Label: "Night audit", Href: base + "/night-audit"})
 	}
 	if appmiddleware.HasPermission(r, models.PermNotificationsView) {

@@ -26,6 +26,9 @@ type CreatePropertyInput struct {
 }
 
 type UpdatePropertyInput struct {
+	PropertyType  *models.PropertyType
+	AddressLine1  *string
+	TimeZone      *string
 	Name          string
 	City          *string
 	ContactEmail  *string
@@ -150,6 +153,15 @@ func UpdatePropertyAndSettings(ctx context.Context, actor *models.User, prop *mo
 		}
 
 		locked.Name = strings.TrimSpace(input.Name)
+		if input.PropertyType != nil {
+			locked.PropertyType = input.PropertyType
+		}
+		if input.AddressLine1 != nil {
+			locked.AddressLine1 = trimOptional(input.AddressLine1)
+		}
+		if input.TimeZone != nil && locked.Status.IsSetup() {
+			setting.TimeZone = *input.TimeZone
+		}
 		locked.City = trimOptional(input.City)
 		locked.ContactEmail = trimOptional(input.ContactEmail)
 		locked.ContactPhone = trimOptional(input.ContactPhone)

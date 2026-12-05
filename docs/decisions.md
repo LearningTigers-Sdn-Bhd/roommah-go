@@ -54,6 +54,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 48 | 2026-12-05 | Use “unit” and “unit type” | Confirms decision 11 |
 | 49 | 2026-12-05 | Phase 4a test drive is a read-only walkthrough with sample data | The source removed practice mode. An isolated walkthrough gives owners a preview before approval without creating property data or contacting guests and providers |
 
+| 50 | 2026-12-05 | Confirm each onboarding step from the wizard after using the existing settings screens | Reuses the settings forms and settings actions. Owners confirm the starter defaults and can return to their first unfinished step |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.

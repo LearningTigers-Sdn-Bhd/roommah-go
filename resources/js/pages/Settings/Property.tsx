@@ -15,6 +15,8 @@ type Props = {
         name: string;
         currency: string;
         city: string | null;
+        address_line1: string | null;
+        property_type: string | null;
         contact_email: string | null;
         contact_phone: string | null;
     };
@@ -26,6 +28,8 @@ type Props = {
         weekend_nights: string;
     };
     localeOptions: EnumOption[];
+    propertyTypeOptions: EnumOption[];
+    canEditTimeZone: boolean;
     weekendOptions: EnumOption[];
     updateUrl: string;
     onlinePaymentsEnabled: boolean;
@@ -35,10 +39,13 @@ export default function Property({
     property,
     setting,
     localeOptions,
+    propertyTypeOptions,
+    canEditTimeZone,
     weekendOptions,
     updateUrl,
     onlinePaymentsEnabled,
 }: Props) {
+    const [propertyType, setPropertyType] = useState(property.property_type);
     const [locale, setLocale] = useState(setting.default_locale);
     const [weekend, setWeekend] = useState(setting.weekend_nights);
 
@@ -79,6 +86,46 @@ export default function Property({
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="property-type">Property type</Label>
+                                        <Select
+                                            name="property_type"
+                                            items={propertyTypeOptions}
+                                            value={propertyType}
+                                            onValueChange={setPropertyType}
+                                        >
+                                            <SelectTrigger id="property-type">
+                                                <SelectValue placeholder="Choose a property type" />
+                                            </SelectTrigger>
+                                            <SelectPopup>
+                                                {propertyTypeOptions.map((option) => (
+                                                    <SelectItem key={option.value} value={option.value}>
+                                                        {option.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectPopup>
+                                        </Select>
+                                        {errors.property_type && (
+                                            <p className="text-sm text-destructive-foreground">
+                                                {errors.property_type}
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="address-line1">Street address</Label>
+                                        <Input
+                                            id="address-line1"
+                                            name="address_line1"
+                                            defaultValue={property.address_line1 ?? ''}
+                                        />
+                                        {errors.address_line1 && (
+                                            <p className="text-sm text-destructive-foreground">
+                                                {errors.address_line1}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="contact_email">Contact email</Label>
                                         <Input
                                             id="contact_email"
@@ -96,24 +143,53 @@ export default function Property({
                                         />
                                     </div>
                                 </div>
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                {canEditTimeZone && (
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="time-zone">Property time zone</Label>
+                                        <Input
+                                            id="time-zone"
+                                            name="time_zone"
+                                            defaultValue={setting.time_zone}
+                                            required
+                                        />
+                                        <p className="text-sm text-muted-foreground">
+                                            Use an IANA name such as Asia/Kuala_Lumpur or Asia/Kuching.
+                                        </p>
+                                        {errors.time_zone && (
+                                            <p className="text-sm text-destructive-foreground">{errors.time_zone}</p>
+                                        )}
+                                    </div>
+                                )}
+                                <div id="check-in" className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="check_in_time">Check-in time</Label>
                                         <Input
                                             id="check_in_time"
+                                            type="time"
                                             name="check_in_time"
                                             defaultValue={setting.check_in_time}
                                             required
                                         />
+                                        {errors.check_in_time && (
+                                            <p className="text-sm text-destructive-foreground">
+                                                {errors.check_in_time}
+                                            </p>
+                                        )}
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="check_out_time">Check-out time</Label>
                                         <Input
                                             id="check_out_time"
+                                            type="time"
                                             name="check_out_time"
                                             defaultValue={setting.check_out_time}
                                             required
                                         />
+                                        {errors.check_out_time && (
+                                            <p className="text-sm text-destructive-foreground">
+                                                {errors.check_out_time}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2">
