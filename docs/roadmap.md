@@ -1,6 +1,6 @@
 # Roadmap
 
-Build order for Roommah. Each phase ends with working, tested software. Feature scope comes from [features.md](features.md). Only **Core** and **Port** features appear here. **Decide** features wait for the user.
+Build order for Roommah. Each phase ends with working, tested software. Feature scope comes from [features.md](features.md). The roadmap includes the agreed feature scope.
 
 ## Phase 0: Spike (1–2 weeks)
 
@@ -9,7 +9,7 @@ Prove Laravel for Go (beta) can carry the product before committing to it.
 - One property, one unit type, two units, one rate plan.
 - Book a stay through a form, post nightly charges, take a payment, show the folio.
 - Inertia page with React, an authenticated user, a feature test per step.
-- Check a copied Estatell React page (stay view or folio) renders with the Inertia v3 setup here.
+- Check that a stay or folio page renders with the Inertia v3 setup.
 
 **Exit:** the flow works end to end with tests. Write what broke or was missing in Laravel for Go into `docs/decisions.md`. If the beta blocks the flow, stop and talk to the user.
 
@@ -50,32 +50,18 @@ The reason Roommah exists.
 - Guest emails and core notifications (04)
 - Legal reports: police, non-national guests, tourism tax (22)
 
-## Phase 4: Port the rest
+## Phase 4
 
-In order of business value. Agree the order with the user.
+| Phase | Scope |
+| --- | --- |
+| 4a | Onboarding and go-live |
+| 4b | Booking engine and microsite with live Curlec checkout |
+| 4c | Commission fees, e-invoice, accounting journal push |
+| 4d | Webhooks, API tokens, AI assistant |
+| 4e | Reports, charts, exports, guest requests, group mode |
+| 4f | Platform extras and partners |
+| 4g+ | Previously undecided features, including beds, meals, packages, day use, city ledger, POS, kiosks and MyKad |
 
-- Onboarding wizard and go-live (17)
-- Booking engine and microsite (29)
-- Commission fees and payouts (30)
-- E-invoice (31)
-- Accounting journal push (26)
-- AI assistant (35)
-- Reports, charts, exports (22)
-- Webhooks and API tokens (28, 32)
-- Guest requests (25)
-- Group mode (03)
-- Platform extras: impersonation, demo properties, sign-in log, enquiries, partners (01)
+## Phase 5
 
-## Phase 5: New short-term-rental features
-
-From the "not in Estatell" list in [features.md](features.md), after the user confirms each one.
-
-## Open decisions
-
-Ask the user. Record each answer in `docs/decisions.md` and update [features.md](features.md).
-
-1. Which **Decide** features are in scope? The big ones are city ledger, packages, POS, facilities, transportation, kiosks, beds and day use.
-2. Which old system do Roommah customers move from? This decides whether the wastays import is needed.
-3. Domain terms: confirm "unit" and "unit type" instead of room and room type.
-4. Brand and design system: Roommah's own, or Estatell's?
-5. Does Roommah share any data or login with Estatell, or is it fully separate?
+New short-term-rental features from [features.md](features.md) as the user confirms them.
