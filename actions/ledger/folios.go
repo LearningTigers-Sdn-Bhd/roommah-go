@@ -117,7 +117,10 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return folio, err
 		}
-		return folio, event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
+		return folio, db.AfterCommit(ctx, func(ctx context.Context) error {
+			// After commit: an e-invoice or accounting listener must never undo the close.
+			return event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
+		})
 	})
 }
 

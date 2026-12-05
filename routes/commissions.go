@@ -43,6 +43,6 @@ func registerPropertyPayoutRoutes(route *routing.Router) {
 		route.Get("/export", propertypayouts.Export).Name("payouts.exports.index")
 		route.Get("/vouchers", propertypayoutvouchers.Index).Name("payouts.vouchers.index")
 		route.Get("/vouchers/{voucher}", propertypayoutvouchers.Show).Name("payouts.vouchers.show")
-		route.Middleware(can(models.PermSettingsManage)).Put("/account", payoutaccounts.Update).Name("payouts.account.update")
+		route.Middleware(requirePropertyOwner{}).Put("/account", payoutaccounts.Update).Name("payouts.account.update")
 	})
 }

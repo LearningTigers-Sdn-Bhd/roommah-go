@@ -313,7 +313,10 @@ func runCloseAndOpenNextStep(
 		if err != nil {
 			return audit, err
 		}
-		return audit, event.Dispatch(ctx, events.BusinessDateClosed{PropertyID: prop.ID, BusinessDateID: bd.ID})
+		return audit, db.AfterCommit(ctx, func(ctx context.Context) error {
+			// After commit: an e-invoice or accounting listener must never undo the close.
+			return event.Dispatch(ctx, events.BusinessDateClosed{PropertyID: prop.ID, BusinessDateID: bd.ID})
+		})
 	})
 	return nextDate, finishedAudit, err
 }
