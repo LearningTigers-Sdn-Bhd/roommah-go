@@ -4,10 +4,10 @@ import (
 	"go.laravel.com/routing"
 
 	"app/guards"
-	"app/handlers/admingolivedecisions"
-	"app/handlers/admingolivereviews"
-	"app/handlers/adminonboarding"
-	"app/handlers/adminownerinvitations"
+	"app/handlers/admin/admingolivedecisions"
+	"app/handlers/admin/admingolivereviews"
+	"app/handlers/admin/adminonboarding"
+	"app/handlers/admin/adminownerinvitations"
 )
 
 func registerOnboardingAdminRoutes(route *routing.Router) {

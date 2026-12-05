@@ -4,11 +4,11 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
-	"app/handlers/bookingcancellations"
-	"app/handlers/bookinggalleries"
-	"app/handlers/bookingmanage"
-	"app/handlers/bookingreturns"
-	"app/handlers/bookingsite"
+	"app/handlers/booking/bookingcancellations"
+	"app/handlers/booking/bookinggalleries"
+	"app/handlers/booking/bookingmanage"
+	"app/handlers/booking/bookingreturns"
+	"app/handlers/booking/bookingsite"
 )
 
 func registerBookingWeb(route *routing.Router) {

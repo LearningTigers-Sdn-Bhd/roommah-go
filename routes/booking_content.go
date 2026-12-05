@@ -3,10 +3,10 @@ package routes
 import (
 	"go.laravel.com/routing"
 
-	"app/handlers/adminbookingregistry"
-	"app/handlers/bookinggalleries"
-	"app/handlers/bookingpolicies"
-	"app/handlers/bookingregistry"
+	"app/handlers/admin/adminbookingregistry"
+	"app/handlers/booking/bookinggalleries"
+	"app/handlers/booking/bookingpolicies"
+	"app/handlers/booking/bookingregistry"
 	"app/models"
 )
 

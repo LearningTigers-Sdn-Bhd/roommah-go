@@ -7,9 +7,9 @@ import (
 	"go.laravel.com/web"
 
 	"app/guards"
-	"app/handlers/goliverequests"
-	"app/handlers/onboarding"
-	"app/handlers/testdrive"
+	"app/handlers/onboarding/goliverequests"
+	"app/handlers/onboarding/onboarding"
+	"app/handlers/onboarding/testdrive"
 	"app/models"
 )
 

@@ -3,12 +3,12 @@ package routes
 import (
 	"go.laravel.com/routing"
 
-	"app/handlers/nonnationalreportexports"
-	"app/handlers/nonnationalreports"
-	"app/handlers/policereportexports"
-	"app/handlers/policereports"
-	"app/handlers/tourismtaxreportexports"
-	"app/handlers/tourismtaxreports"
+	"app/handlers/reports/nonnationalreportexports"
+	"app/handlers/reports/nonnationalreports"
+	"app/handlers/reports/policereportexports"
+	"app/handlers/reports/policereports"
+	"app/handlers/reports/tourismtaxreportexports"
+	"app/handlers/reports/tourismtaxreports"
 	"app/models"
 )
 

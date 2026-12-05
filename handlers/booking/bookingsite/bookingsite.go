@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
-	"app/handlers/bookingapi"
+	"app/handlers/booking/bookingapi"
 	"app/models"
 )
 

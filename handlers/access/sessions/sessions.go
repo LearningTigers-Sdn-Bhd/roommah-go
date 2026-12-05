@@ -9,8 +9,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
-	"app/handlers/deviceverifications"
-	"app/handlers/twofactorchallenges"
+	"app/handlers/access/deviceverifications"
+	"app/handlers/access/twofactorchallenges"
 	"app/models"
 )
 

@@ -5,8 +5,8 @@ import (
 	"go.laravel.com/routing"
 	"time"
 
-	"app/handlers/bookingapi"
-	"app/handlers/bookingreturns"
+	"app/handlers/booking/bookingapi"
+	"app/handlers/booking/bookingreturns"
 )
 
 func registerBookingAPI(route *routing.Router) {

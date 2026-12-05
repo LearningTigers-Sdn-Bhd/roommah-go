@@ -3,12 +3,12 @@ package routes
 import (
 	"go.laravel.com/routing"
 
-	"app/handlers/ownerpayouts"
-	"app/handlers/ownerstatementarchives"
-	"app/handlers/ownerstatementbatches"
-	"app/handlers/ownerstatements"
-	"app/handlers/propertycosts"
-	"app/handlers/propertycoststops"
+	"app/handlers/owners/ownerpayouts"
+	"app/handlers/owners/ownerstatementarchives"
+	"app/handlers/owners/ownerstatementbatches"
+	"app/handlers/owners/ownerstatements"
+	"app/handlers/owners/propertycosts"
+	"app/handlers/owners/propertycoststops"
 	"app/models"
 )
 

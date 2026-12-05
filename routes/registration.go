@@ -4,9 +4,9 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
-	"app/handlers/emailverificationnotifications"
-	"app/handlers/emailverifications"
-	"app/handlers/registrations"
+	"app/handlers/access/emailverificationnotifications"
+	"app/handlers/access/emailverifications"
+	"app/handlers/onboarding/registrations"
 )
 
 func registerRegistrationRoutes(route *routing.Router) {

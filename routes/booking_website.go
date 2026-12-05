@@ -3,13 +3,13 @@ package routes
 import (
 	"go.laravel.com/routing"
 
-	"app/handlers/bookingclients"
-	"app/handlers/bookingcontent"
-	"app/handlers/bookinghero"
-	"app/handlers/bookingpaymentmode"
-	"app/handlers/bookingplans"
-	"app/handlers/bookingpublication"
-	"app/handlers/bookingwebsite"
+	"app/handlers/booking/bookingclients"
+	"app/handlers/booking/bookingcontent"
+	"app/handlers/booking/bookinghero"
+	"app/handlers/booking/bookingpaymentmode"
+	"app/handlers/booking/bookingplans"
+	"app/handlers/booking/bookingpublication"
+	"app/handlers/booking/bookingwebsite"
 	"app/models"
 )
 

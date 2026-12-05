@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
-	"app/handlers/bookingmanage"
+	"app/handlers/booking/bookingmanage"
 )
 
 type ExpectedRefund struct {

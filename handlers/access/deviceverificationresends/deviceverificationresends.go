@@ -4,7 +4,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
-	"app/handlers/deviceverifications"
+	"app/handlers/access/deviceverifications"
 )
 
 func Store(r *web.Request) *web.Response {

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
-	"app/handlers/accountsecurity"
+	"app/handlers/access/accountsecurity"
 	"app/models"
 )
 

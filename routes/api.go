@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/channexwebhooks"
-	"app/handlers/curlecwebhooks"
+	"app/handlers/channels/channexwebhooks"
+	"app/handlers/folio/curlecwebhooks"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
