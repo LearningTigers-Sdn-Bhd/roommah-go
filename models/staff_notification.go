@@ -5,11 +5,15 @@ import "time"
 type NotificationType string
 
 const (
-	NotifBookingCreated       NotificationType = "booking_created"
-	NotifCleaningAssigned     NotificationType = "cleaning_assigned"
-	NotifUnitNeedsMaintenance NotificationType = "unit_needs_maintenance"
-	NotifPreCheckInCompleted  NotificationType = "pre_check_in_completed"
-	NotifNightAuditCompleted  NotificationType = "night_audit_completed"
+	NotifBookingCreated          NotificationType = "booking_created"
+	NotifCleaningAssigned        NotificationType = "cleaning_assigned"
+	NotifUnitNeedsMaintenance    NotificationType = "unit_needs_maintenance"
+	NotifPreCheckInCompleted     NotificationType = "pre_check_in_completed"
+	NotifNightAuditCompleted     NotificationType = "night_audit_completed"
+	NotifChannelBookingReceived  NotificationType = "channel_booking_received"
+	NotifChannelBookingCancelled NotificationType = "channel_booking_cancelled"
+	NotifChannelOverbooking      NotificationType = "channel_overbooking"
+	NotifChannelAlert            NotificationType = "channel_alert"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -19,6 +23,10 @@ func AllNotificationTypes() []NotificationType {
 		NotifUnitNeedsMaintenance,
 		NotifPreCheckInCompleted,
 		NotifNightAuditCompleted,
+		NotifChannelBookingReceived,
+		NotifChannelBookingCancelled,
+		NotifChannelOverbooking,
+		NotifChannelAlert,
 	}
 }
 
@@ -43,6 +51,14 @@ func (t NotificationType) Label() string {
 		return "Guest completed pre-check-in"
 	case NotifNightAuditCompleted:
 		return "Night audit completed"
+	case NotifChannelBookingReceived:
+		return "Channel booking received"
+	case NotifChannelBookingCancelled:
+		return "Channel booking cancelled"
+	case NotifChannelOverbooking:
+		return "Channel overbooking alert"
+	case NotifChannelAlert:
+		return "Channel sync alert"
 	default:
 		return string(t)
 	}
@@ -60,6 +76,14 @@ func (t NotificationType) Description() string {
 		return "Sent to staff when a guest completes online pre-check-in and signs the card."
 	case NotifNightAuditCompleted:
 		return "Sent to night audit operators when a business date closes."
+	case NotifChannelBookingReceived:
+		return "Sent to reservations staff when an OTA booking arrives via Channex."
+	case NotifChannelBookingCancelled:
+		return "Sent to reservations staff when an OTA booking is cancelled."
+	case NotifChannelOverbooking:
+		return "Sent to reservations staff when an OTA booking arrives with no free unit."
+	case NotifChannelAlert:
+		return "Sent to reservations staff when an OTA booking has an unmapped room or rate."
 	default:
 		return ""
 	}

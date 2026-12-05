@@ -9,7 +9,7 @@ type StayNight struct {
 	ID               int64            `json:"id"`
 	StayID           int64            `json:"stay_id"`
 	Date             date.Date        `json:"date"`
-	UnitID           int64            `json:"unit_id"`
+	UnitID           *int64           `json:"unit_id"`
 	RatePlanID       int64            `json:"rate_plan_id"`
 	BaseAmount       numeric.Decimal  `json:"base_amount"`
 	ExtraAmount      numeric.Decimal  `json:"extra_amount" db:",default"`

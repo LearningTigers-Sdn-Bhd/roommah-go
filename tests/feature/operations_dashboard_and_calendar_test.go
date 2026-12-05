@@ -142,8 +142,8 @@ func TestTimelineMoveAndExtendRepricesViaRateQuote(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.UnitID != u2.ID || updated.DepartureDate != biz.AddDays(3) {
-		t.Fatalf("expected u2 and %s, got unit %d dep %s", biz.AddDays(3), updated.UnitID, updated.DepartureDate)
+	if updated.UnitID == nil || *updated.UnitID != u2.ID || updated.DepartureDate != biz.AddDays(3) {
+		t.Fatalf("expected u2 and %s, got unit %v dep %s", biz.AddDays(3), updated.UnitID, updated.DepartureDate)
 	}
 }
 

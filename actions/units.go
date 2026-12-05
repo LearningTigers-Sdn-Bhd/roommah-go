@@ -7,8 +7,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/models"
 )
 
@@ -103,7 +105,7 @@ func DeleteUnitGroup(ctx context.Context, prop *models.Property, actor *models.U
 
 func CreateUnit(ctx context.Context, prop *models.Property, actor *models.User, input UnitInput) (models.Unit, error) {
 	name := strings.TrimSpace(input.Name)
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
+	unit, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
 		if err := ensureActiveUnitType(ctx, prop.ID, input.UnitTypeID); err != nil {
 			return models.Unit{}, err
 		}
@@ -137,11 +139,16 @@ func CreateUnit(ctx context.Context, prop *models.Property, actor *models.User, 
 		err = LogActivity(ctx, new(prop.ID), actor, "unit.created", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
+	if err == nil {
+		dispatchFullUnitTypeAvailability(ctx, prop.ID, unit.UnitTypeID)
+	}
+	return unit, err
 }
 
 func UpdateUnit(ctx context.Context, prop *models.Property, actor *models.User, unitID int64, input UnitInput) (models.Unit, error) {
 	name := strings.TrimSpace(input.Name)
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
+	var oldTypeID int64
+	unit, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
 		unit, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", unitID, prop.ID)
 		if err != nil {
 			return models.Unit{}, err
@@ -158,6 +165,7 @@ func UpdateUnit(ctx context.Context, prop *models.Property, actor *models.User, 
 			}
 			return models.Unit{}, ErrUnitNameTaken
 		}
+		oldTypeID = unit.UnitTypeID
 		if input.UnitTypeID != unit.UnitTypeID {
 			if err := guardUnitTypeChange(ctx, prop, unit.ID, input.UnitTypeID); err != nil {
 				return models.Unit{}, err
@@ -173,10 +181,15 @@ func UpdateUnit(ctx context.Context, prop *models.Property, actor *models.User, 
 		err = LogActivity(ctx, new(prop.ID), actor, "unit.updated", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
+	if err == nil && oldTypeID != unit.UnitTypeID {
+		dispatchFullUnitTypeAvailability(ctx, prop.ID, oldTypeID)
+		dispatchFullUnitTypeAvailability(ctx, prop.ID, unit.UnitTypeID)
+	}
+	return unit, err
 }
 
 func ArchiveUnit(ctx context.Context, prop *models.Property, actor *models.User, unitID int64) (models.Unit, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
+	unit, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
 		unit, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", unitID, prop.ID)
 		if err != nil {
 			return models.Unit{}, err
@@ -204,10 +217,14 @@ func ArchiveUnit(ctx context.Context, prop *models.Property, actor *models.User,
 		err = LogActivity(ctx, new(prop.ID), actor, "unit.archived", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
+	if err == nil {
+		dispatchFullUnitTypeAvailability(ctx, prop.ID, unit.UnitTypeID)
+	}
+	return unit, err
 }
 
 func RestoreUnit(ctx context.Context, prop *models.Property, actor *models.User, unitID int64) (models.Unit, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
+	unit, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Unit, error) {
 		unit, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", unitID, prop.ID)
 		if err != nil {
 			return models.Unit{}, err
@@ -230,6 +247,18 @@ func RestoreUnit(ctx context.Context, prop *models.Property, actor *models.User,
 
 		err = LogActivity(ctx, new(prop.ID), actor, "unit.restored", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
+	})
+	if err == nil {
+		dispatchFullUnitTypeAvailability(ctx, prop.ID, unit.UnitTypeID)
+	}
+	return unit, err
+}
+
+func dispatchFullUnitTypeAvailability(ctx context.Context, propertyID, unitTypeID int64) {
+	today := propertyToday(ctx, propertyID)
+	_ = event.Dispatch(ctx, events.ChannelARIDirty{
+		PropertyID: propertyID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability,
+		From: today, To: today.AddDays(ChannelARIHorizonDays),
 	})
 }
 

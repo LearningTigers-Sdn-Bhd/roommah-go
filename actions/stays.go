@@ -10,8 +10,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/models"
 )
 
@@ -97,6 +99,10 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		IdempotencyKey: &confirmKey, SkipIfNoEmail: true,
 	})
 	_ = NotifyBookingCreated(ctx, prop, actor, stay)
+	_ = event.Dispatch(ctx, events.ChannelARIDirty{
+		PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
+		From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
+	})
 	return stay, nil
 }
 
@@ -245,7 +251,7 @@ func insertStayAndNights(
 
 	stay := models.Stay{
 		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode,
-		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unit.ID, RatePlanID: plan.ID,
+		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
 		BookingSourceID: input.BookingSourceID, ExternalReference: trimOptional(input.ExternalReference),
 		ArrivalDate: input.ArrivalDate, DepartureDate: input.DepartureDate,
 		Adults: input.Adults, Children: max(0, input.Children),
@@ -256,7 +262,7 @@ func insertStayAndNights(
 		return models.Stay{}, err
 	}
 
-	if err := writeStayChildren(ctx, prop, stay, unit.ID, plan.ID, guest.ID, quote, input.Remarks); err != nil {
+	if err := writeStayChildren(ctx, prop, stay, new(unit.ID), plan.ID, guest.ID, quote, input.Remarks); err != nil {
 		return models.Stay{}, err
 	}
 	err = LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference})
@@ -267,7 +273,8 @@ func writeStayChildren(
 	ctx context.Context,
 	prop *models.Property,
 	stay models.Stay,
-	unitID, planID, guestID int64,
+	unitID *int64,
+	planID, guestID int64,
 	quote StayQuote,
 	remarks map[models.RemarkKind]string,
 ) error {

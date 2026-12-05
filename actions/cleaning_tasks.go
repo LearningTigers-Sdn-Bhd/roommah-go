@@ -29,7 +29,11 @@ type ManualCleaningTaskInput struct {
 }
 
 func CreateTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, stay models.Stay) error {
-	if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", stay.UnitID, prop.ID); err != nil {
+	if stay.UnitID == nil {
+		return nil
+	}
+	unitID := *stay.UnitID
+	if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", unitID, prop.ID); err != nil {
 		return err
 	}
 
@@ -39,7 +43,7 @@ func CreateTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, 
 			where property_id = ? and unit_id = ? and id <> ?
 			  and arrival_date = ? and status = 'confirmed'
 		)
-	`, prop.ID, stay.UnitID, stay.ID, prop.BusinessDate)
+	`, prop.ID, unitID, stay.ID, prop.BusinessDate)
 	if err != nil {
 		return err
 	}
@@ -51,7 +55,7 @@ func CreateTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, 
 			status, is_priority, idempotency_key, created_at, updated_at
 		) values (?, ?, ?, ?, 'departure', 'pending', ?, ?, now(), now())
 		on conflict (property_id, idempotency_key) where idempotency_key is not null do nothing
-	`, prop.ID, stay.UnitID, stay.ID, prop.BusinessDate, sameDayArrival, key)
+	`, prop.ID, unitID, stay.ID, prop.BusinessDate, sameDayArrival, key)
 	return err
 }
 

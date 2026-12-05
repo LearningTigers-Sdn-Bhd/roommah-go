@@ -178,7 +178,10 @@ func extendOverdueStayOneNight(ctx context.Context, prop *models.Property, stay 
 			return nil
 		}
 
-		free, err := IsUnitFree(ctx, prop.ID, locked.UnitID, bizDate, nextDep)
+		if locked.UnitID == nil {
+			return fmt.Errorf("stay has no assigned unit to extend for night %s", bizDate.String())
+		}
+		free, err := IsUnitFree(ctx, prop.ID, *locked.UnitID, bizDate, nextDep)
 		if err != nil {
 			return err
 		}
@@ -235,7 +238,7 @@ func runPostNightlyChargesStep(ctx context.Context, prop *models.Property, audit
 		select distinct s.id
 		from stays s
 		join stay_nights sn on sn.stay_id = s.id
-		where s.property_id = ? and s.status = 'checked_in' and sn.date = ?
+		where s.property_id = ? and s.status = 'checked_in' and s.unit_id is not null and sn.date = ?
 		order by s.id asc
 	`, prop.ID, bizDate)
 	if err != nil {
@@ -268,7 +271,7 @@ func runMarkUnitsDirtyStep(ctx context.Context, propertyID, auditID int64, bizDa
 		select distinct s.unit_id, s.id as stay_id
 		from stays s
 		join stay_nights sn on sn.stay_id = s.id
-		where s.property_id = ? and s.status = 'checked_in' and sn.date = ?
+		where s.property_id = ? and s.status = 'checked_in' and s.unit_id is not null and sn.date = ?
 	`, propertyID, bizDate)
 	if err != nil {
 		return 0, err

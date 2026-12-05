@@ -11,4 +11,6 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	// Hourly so every time zone closes soon after its local midnight; the action refuses dates that have not ended.
 	s.Command("night-audit:run").Hourly()
 	s.Command("stays:send-pre-arrival").DailyAt("09:00")
+	s.Command("channels:full-sync").DailyAt("03:00")
+	s.Command("channels:pull-revisions").EveryFiveMinutes()
 }

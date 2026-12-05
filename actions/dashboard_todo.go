@@ -83,11 +83,11 @@ func buildDashboardTodo(ctx context.Context, prop *models.Property, biz date.Dat
 	}
 
 	rows, err := db.Select[stayTodoRow](ctx, `
-		select s.id, s.reference, g.name as guest_name, u.name as unit_name,
+		select s.id, s.reference, g.name as guest_name, coalesce(u.name, 'Unassigned') as unit_name,
 		       s.arrival_date, s.departure_date, s.status
 		from stays s
 		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
+		left join units u on u.id = s.unit_id
 		where s.property_id = ?
 		  and (
 		      (s.status = 'checked_in' and s.departure_date <= ?)

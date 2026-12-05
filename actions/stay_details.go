@@ -9,9 +9,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/events"
 	"app/models"
 )
 
@@ -137,8 +139,11 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 			return models.Stay{}, ErrStayTransitionInvalid
 		}
 
-		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed {
-			free, err := IsUnitFree(ctx, prop.ID, stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
+		if next == models.StayCheckedIn && stay.UnitID == nil {
+			return models.Stay{}, ErrUnitNotAvailable
+		}
+		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
+			free, err := IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
 			if err != nil {
 				return models.Stay{}, err
 			}
@@ -175,7 +180,11 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 	if err != nil {
 		return models.Stay{}, err
 	}
+	dispatchPostStayTransitionEffects(ctx, prop, actor, stay, next)
+	return stay, nil
+}
 
+func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) {
 	if next == models.StayCheckedIn {
 		key := fmt.Sprintf("check_in_details:%d", stay.ID)
 		_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailCheckInDetails, GuestEmailOptions{
@@ -187,7 +196,12 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 			IdempotencyKey: &key, SkipIfNoEmail: true,
 		})
 	}
-	return stay, nil
+	if next == models.StayCancelled || next == models.StayNoShow || next == models.StayConfirmed {
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{
+			PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
+			From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
+		})
+	}
 }
 
 func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) (StaySummary, error) {

@@ -71,3 +71,12 @@ type NightAuditCompleted struct {
 func (n NightAuditCompleted) Messages(_ *models.User) (notification.Messages, error) {
 	return n.mailMessage(), nil
 }
+
+type ChannelEvent struct {
+	StayID *int64
+	StaffEventPayload
+}
+
+func (n ChannelEvent) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}

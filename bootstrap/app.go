@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
+	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -152,6 +153,11 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	}
 	if appmiddleware.HasPermission(r, models.PermNotificationsView) {
 		items = append(items, navItemProp{Label: "Notifications", Href: base + "/notifications"})
+	}
+	if prop := appmiddleware.CurrentProperty(r); prop != nil && appmiddleware.HasPermission(r, models.PermChannelsView) {
+		if active, err := feature.For(prop).Active(r, features.ChannelManager); err == nil && active {
+			items = append(items, navItemProp{Label: "Channels", Href: base + "/settings/channels"})
+		}
 	}
 	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})

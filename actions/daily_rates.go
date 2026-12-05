@@ -6,9 +6,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/events"
 	"app/models"
 )
 
@@ -35,7 +37,7 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 		return nil
 	}
 
-	return db.Transaction(ctx, func(ctx context.Context) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return err
@@ -61,10 +63,27 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 			"unit_type_id": unitTypeID, "dates": len(entries),
 		})
 	})
+	if err != nil {
+		return err
+	}
+	minD, maxD := entries[0].Date, entries[0].Date
+	for _, e := range entries[1:] {
+		if e.Date.Before(minD) {
+			minD = e.Date
+		}
+		if e.Date.After(maxD) {
+			maxD = e.Date
+		}
+	}
+	_ = event.Dispatch(ctx, events.ChannelARIDirty{
+		PropertyID: prop.ID, UnitTypeID: unitTypeID, RatePlanID: new(planID),
+		Kind: models.ARIKindRestrictions, From: minD, To: maxD,
+	})
+	return nil
 }
 
 func ExtendDailyRates(ctx context.Context, prop *models.Property, actor *models.User, planID int64) (int, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (int, error) {
+	written, err := db.TransactionValue(ctx, func(ctx context.Context) (int, error) {
 		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return 0, err
@@ -93,6 +112,14 @@ func ExtendDailyRates(ctx context.Context, prop *models.Property, actor *models.
 		err = LogActivity(ctx, new(prop.ID), actor, "rates.extended", "rate_plan", plan.ID, map[string]any{"days_written": written})
 		return written, err
 	})
+	if err == nil && written > 0 {
+		today := propertyToday(ctx, prop.ID)
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{
+			PropertyID: prop.ID, RatePlanID: new(planID), Kind: models.ARIKindRates,
+			From: today, To: today.AddDays(ChannelARIHorizonDays),
+		})
+	}
+	return written, err
 }
 
 func extendUnitTypeRates(ctx context.Context, prop *models.Property, planID, unitTypeID int64) (int, error) {

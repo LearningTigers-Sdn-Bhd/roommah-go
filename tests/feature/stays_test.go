@@ -106,7 +106,7 @@ func TestBookingFormCreatesStayWithQuotedNightsAndPreventsDoubleBooking(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(stays) != 2 || stays[1].UnitID != fx.unitB.ID {
+	if len(stays) != 2 || stays[1].UnitID == nil || *stays[1].UnitID != fx.unitB.ID {
 		t.Fatalf("expected second stay on unit B (%d), got %+v", fx.unitB.ID, stays)
 	}
 

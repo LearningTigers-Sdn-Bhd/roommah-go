@@ -76,7 +76,8 @@ type Stay struct {
 	ShortCode                 *string    `json:"short_code"`
 	GuestID                   int64      `json:"guest_id"`
 	UnitTypeID                int64      `json:"unit_type_id"`
-	UnitID                    int64      `json:"unit_id"`
+	UnitID                    *int64     `json:"unit_id"`
+	Overbooked                bool       `json:"overbooked" db:",default"`
 	RatePlanID                int64      `json:"rate_plan_id"`
 	BookingSourceID           *int64     `json:"booking_source_id"`
 	ExternalReference         *string    `json:"external_reference"`

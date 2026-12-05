@@ -38,7 +38,7 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	if _, err := actions.TransitionStayStatus(ctx, &prop, &owner, stay1.ID, models.StayCheckedIn); err != nil {
 		t.Fatalf("check in stay1: %v", err)
 	}
-	_, _ = db.Exec(ctx, "update units set housekeeping_status = 'clean' where id = ?", stay1.UnitID)
+	_, _ = db.Exec(ctx, "update units set housekeeping_status = 'clean' where id = ?", *stay1.UnitID)
 
 	oldDate := prop.BusinessDate
 	client.ActingAs(&owner).Post("/p/"+prop.Code+"/night-audit", nil).AssertRedirect("/p/" + prop.Code + "/night-audit")
@@ -55,7 +55,7 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	}
 
 	// Unit 1 is now dirty.
-	u1, _ := model.Find[models.Unit](ctx, stay1.UnitID)
+	u1, _ := model.Find[models.Unit](ctx, *stay1.UnitID)
 	if u1.HousekeepingStatus != models.HousekeepingDirty {
 		t.Fatalf("expected unit 1 to be dirty after audit, got %s", u1.HousekeepingStatus)
 	}

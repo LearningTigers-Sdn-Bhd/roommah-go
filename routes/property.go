@@ -97,6 +97,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerRateRoutes(route)
 		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
+		registerIntegrationRoutes(route)
 	})
 }
 

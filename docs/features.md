@@ -258,16 +258,16 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Channex |
-| Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | |
+| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, graceful off when keys missing) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | Done (queued structure sync + unit type/rate plan/OTA mappings) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
 | Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Decide | |
-| ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | |
-| Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | |
-| Staging verification | `docs/21-channels/06-staging-verification.md` | Core | |
+| ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | Done (outbox, coalesced debounced flush, 500-day full sync, 429/5xx backoff) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | Done (HMAC-SHA256 webhook, idempotent/out-of-order revisions, unassigned overbookings, immutable ledger repricing) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Staging verification | `docs/21-channels/06-staging-verification.md` | Core | Ready for staging credentials |
 | Admin channels tab | `docs/21-channels/07-admin-channels-tab.md` | Port | |
-| Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | |
-| Certification | `docs/21-channels/09-certification.md` | Core | Airbnb needs its own Channex certification |
-| OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | |
+| Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | Done (self-serve Settings → Channels behind `channels.view`/`channels.manage`) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| Certification | `docs/21-channels/09-certification.md` | Core | Done (live readiness & task-ID checklist including Airbnb) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
+| OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | Done (idempotent OTA-collected payments & channel alerts) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
 | Airbnb channel (listing content, reviews, messages) | — | New | Check what Channex supports for Airbnb |
 | iCal import and export | — | New | For hosts without a channel manager |
 

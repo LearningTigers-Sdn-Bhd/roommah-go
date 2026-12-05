@@ -8,9 +8,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/events"
 	"app/models"
 )
 
@@ -92,7 +94,7 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 }
 
 func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.User, planID int64, input RatePlanInput) (models.RatePlan, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.RatePlan, error) {
+	plan, err := db.TransactionValue(ctx, func(ctx context.Context) (models.RatePlan, error) {
 		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return models.RatePlan{}, err
@@ -133,6 +135,14 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		err = LogActivity(ctx, new(prop.ID), actor, "rate_plan.updated", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
+	if err == nil {
+		today := propertyToday(ctx, prop.ID)
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{
+			PropertyID: prop.ID, RatePlanID: new(plan.ID), Kind: models.ARIKindRates,
+			From: today, To: today.AddDays(ChannelARIHorizonDays),
+		})
+	}
+	return plan, err
 }
 
 func ArchiveRatePlan(ctx context.Context, prop *models.Property, actor *models.User, planID int64) (models.RatePlan, error) {

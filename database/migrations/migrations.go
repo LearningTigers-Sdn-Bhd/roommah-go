@@ -31,4 +31,7 @@ var All = []db.Migration{
 	{Name: "2026_12_04_000023_create_cleaning_tasks_table", Run: createCleaningTasksTable},
 	{Name: "2026_12_04_000024_create_notifications_and_mail_logs_tables", Run: createNotificationsAndMailLogsTables},
 	{Name: "2026_12_04_000025_create_registration_cards_tables", Run: createRegistrationCardsTables},
+	{Name: "2026_12_05_000001_grant_channel_permissions", Run: grantChannelPermissions},
+	{Name: "2026_12_05_000002_allow_unassigned_overbooked_stays", Run: allowUnassignedOverbookedStays},
+	{Name: "2026_12_05_000003_create_channel_tables", Run: createChannelTables},
 }

@@ -301,8 +301,10 @@ func buildFrozenCardSnapshot(
 	unitName, unitTypeName := "", ""
 	if stay.Unit != nil {
 		unitName = stay.Unit.Name
-	} else if u, err := model.Find[models.Unit](ctx, stay.UnitID); err == nil {
-		unitName = u.Name
+	} else if stay.UnitID != nil {
+		if u, err := model.Find[models.Unit](ctx, *stay.UnitID); err == nil {
+			unitName = u.Name
+		}
 	}
 	if stay.UnitType != nil {
 		unitTypeName = stay.UnitType.Name

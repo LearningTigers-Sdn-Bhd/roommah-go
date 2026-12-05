@@ -211,6 +211,7 @@ func loadCalendarStays(ctx context.Context, prop *models.Property, start, end da
 		from stays s
 		join guests g on g.id = s.guest_id
 		where s.property_id = ?
+		  and s.unit_id is not null
 		  and s.status in ('confirmed', 'checked_in', 'checked_out')
 		  and s.arrival_date < ?
 		  and s.departure_date > ?

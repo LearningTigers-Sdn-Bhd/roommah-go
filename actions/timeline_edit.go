@@ -7,9 +7,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/events"
 	"app/models"
 )
 
@@ -98,7 +100,9 @@ func PreviewStayTimeline(ctx context.Context, prop *models.Property, stayID int6
 }
 
 func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input TimelineEditInput) (models.Stay, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
+	var oldTypeID int64
+	var oldArr, oldDep date.Date
+	updated, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
 		stay, err := lockStay(ctx, prop.ID, stayID)
 		if err != nil {
 			return models.Stay{}, err
@@ -123,8 +127,10 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 			return models.Stay{}, err
 		}
 
-		oldUnitID, oldArr, oldDep := stay.UnitID, stay.ArrivalDate, stay.DepartureDate
-		stay.UnitID = targetUnit.ID
+		oldUnitID := stay.UnitID
+		oldTypeID, oldArr, oldDep = stay.UnitTypeID, stay.ArrivalDate, stay.DepartureDate
+		stay.UnitID = new(targetUnit.ID)
+		stay.Overbooked = false
 		stay.UnitTypeID = targetUnit.UnitTypeID
 		stay.ArrivalDate = input.ArrivalDate
 		stay.DepartureDate = input.DepartureDate
@@ -136,7 +142,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		}
 
 		err = LogActivity(ctx, new(prop.ID), actor, "reservation.timeline_updated", "stay", stay.ID, map[string]any{
-			"old_unit_id": oldUnitID, "new_unit_id": stay.UnitID,
+			"old_unit_id": oldUnitID, "new_unit_id": targetUnit.ID,
 			"old_arrival": oldArr.String(), "new_arrival": stay.ArrivalDate.String(),
 			"old_departure": oldDep.String(), "new_departure": stay.DepartureDate.String(),
 			"added_nights": len(tp.added), "removed_nights": len(tp.removed),
@@ -144,6 +150,18 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		})
 		return stay, err
 	})
+	if err != nil {
+		return models.Stay{}, err
+	}
+	_ = event.Dispatch(ctx, events.ChannelARIDirty{
+		PropertyID: prop.ID, UnitTypeID: oldTypeID, Kind: models.ARIKindAvailability,
+		From: oldArr, To: oldDep.AddDays(-1),
+	})
+	_ = event.Dispatch(ctx, events.ChannelARIDirty{
+		PropertyID: prop.ID, UnitTypeID: updated.UnitTypeID, Kind: models.ARIKindAvailability,
+		From: updated.ArrivalDate, To: updated.DepartureDate.AddDays(-1),
+	})
+	return updated, nil
 }
 
 func lockTimelineUnitTypes(ctx context.Context, propertyID, typeA, typeB int64) error {
@@ -242,7 +260,7 @@ func buildTimelineDiff(
 		stay: stay, targetUnit: targetUnit, targetType: targetType, plan: plan,
 		existing: existing, oldTotal: oldTotal,
 		datesChanged: input.ArrivalDate != stay.ArrivalDate || input.DepartureDate != stay.DepartureDate,
-		unitChanged:  targetUnit.ID != stay.UnitID,
+		unitChanged:  stay.UnitID == nil || targetUnit.ID != *stay.UnitID,
 	}
 	addedDates := partitionTimelineNights(&tp, nights, input.ArrivalDate, input.DepartureDate)
 
@@ -345,7 +363,7 @@ func applyTimelineNightChanges(ctx context.Context, tp timelinePlan) error {
 	}
 	for _, qn := range tp.added {
 		night := models.StayNight{
-			StayID: tp.stay.ID, Date: qn.Date, UnitID: tp.targetUnit.ID, RatePlanID: tp.plan.ID,
+			StayID: tp.stay.ID, Date: qn.Date, UnitID: new(tp.targetUnit.ID), RatePlanID: tp.plan.ID,
 			BaseAmount: qn.BaseAmount, ExtraAmount: qn.ExtraAmount,
 			SupplementAmount: qn.SupplementAmount, DiscountAmount: qn.DiscountAmount, Amount: qn.Amount,
 		}

@@ -6,8 +6,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/models"
 )
 
@@ -39,11 +41,13 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		return models.UnitBlock{}, err
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
+	var unitTypeID int64
+	block, err := db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
 		unit, err := db.SelectOne[models.Unit](ctx, "select * from units where id = ? and property_id = ? for update", input.UnitID, prop.ID)
 		if err != nil {
 			return models.UnitBlock{}, err
 		}
+		unitTypeID = unit.UnitTypeID
 		if unit.IsArchived() {
 			return models.UnitBlock{}, ErrBlockUnitArchived
 		}
@@ -77,10 +81,19 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		})
 		return block, err
 	})
+	if err == nil {
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{
+			PropertyID: prop.ID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability,
+			From: block.StartsOn, To: block.EndsOn,
+		})
+	}
+	return block, err
 }
 
 func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.User, blockID int64, input UnitBlockInput) (models.UnitBlock, error) {
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
+	var unitTypeID int64
+	var oldStart, oldEnd date.Date
+	block, err := db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
 		block, err := model.Query[models.UnitBlock]().WhereEq("id", blockID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return models.UnitBlock{}, err
@@ -93,6 +106,8 @@ func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		if err != nil {
 			return models.UnitBlock{}, err
 		}
+		unitTypeID = unit.UnitTypeID
+		oldStart, oldEnd = block.StartsOn, block.EndsOn
 		if err := lockUnitTypeRow(ctx, prop.ID, unit.UnitTypeID); err != nil {
 			return models.UnitBlock{}, err
 		}
@@ -121,6 +136,11 @@ func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		})
 		return block, err
 	})
+	if err == nil {
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{PropertyID: prop.ID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability, From: oldStart, To: oldEnd})
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{PropertyID: prop.ID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability, From: block.StartsOn, To: block.EndsOn})
+	}
+	return block, err
 }
 
 func EndUnitBlock(ctx context.Context, prop *models.Property, actor *models.User, blockID int64, status models.HousekeepingStatus) (models.UnitBlock, error) {
@@ -128,13 +148,17 @@ func EndUnitBlock(ctx context.Context, prop *models.Property, actor *models.User
 		return models.UnitBlock{}, ErrBlockEndStatusInvalid
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
+	var unitTypeID int64
+	block, err := db.TransactionValue(ctx, func(ctx context.Context) (models.UnitBlock, error) {
 		block, err := model.Query[models.UnitBlock]().WhereEq("id", blockID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return models.UnitBlock{}, err
 		}
 		if !block.IsOpen() || block.StartsOn.After(prop.BusinessDate) || block.EndsOn.Before(prop.BusinessDate) {
 			return models.UnitBlock{}, ErrBlockCannotEnd
+		}
+		if u, uErr := model.Find[models.Unit](ctx, block.UnitID); uErr == nil {
+			unitTypeID = u.UnitTypeID
 		}
 
 		now := date.Now(ctx)
@@ -150,10 +174,16 @@ func EndUnitBlock(ctx context.Context, prop *models.Property, actor *models.User
 		err = LogActivity(ctx, new(prop.ID), actor, "unit_block.ended", "unit_block", block.ID, map[string]any{"housekeeping_status": status})
 		return block, err
 	})
+	if err == nil && unitTypeID > 0 {
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{PropertyID: prop.ID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability, From: block.StartsOn, To: block.EndsOn})
+	}
+	return block, err
 }
 
 func CancelUnitBlock(ctx context.Context, prop *models.Property, actor *models.User, blockID int64) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
+	var unitTypeID int64
+	var startsOn, endsOn date.Date
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		block, err := model.Query[models.UnitBlock]().WhereEq("id", blockID).WhereEq("property_id", prop.ID).First(ctx)
 		if err != nil {
 			return err
@@ -161,6 +191,10 @@ func CancelUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		if !block.IsOpen() || !block.StartsOn.After(prop.BusinessDate) {
 			return ErrBlockCannotCancel
 		}
+		if u, uErr := model.Find[models.Unit](ctx, block.UnitID); uErr == nil {
+			unitTypeID = u.UnitTypeID
+		}
+		startsOn, endsOn = block.StartsOn, block.EndsOn
 
 		if _, err := db.Exec(ctx, "delete from unit_blocks where id = ? and property_id = ?", block.ID, prop.ID); err != nil {
 			return err
@@ -170,6 +204,10 @@ func CancelUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 			"unit_id": block.UnitID, "starts_on": block.StartsOn.String(), "ends_on": block.EndsOn.String(),
 		})
 	})
+	if err == nil && unitTypeID > 0 {
+		_ = event.Dispatch(ctx, events.ChannelARIDirty{PropertyID: prop.ID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability, From: startsOn, To: endsOn})
+	}
+	return err
 }
 
 func validateBlockFields(prop *models.Property, reason models.UnitBlockReason, startsOn, endsOn date.Date, notes *string, checkPast bool) error {

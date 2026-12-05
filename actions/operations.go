@@ -148,7 +148,8 @@ func loadOperationRows(ctx context.Context, prop *models.Property, tab string, t
 func queryOperationRows(ctx context.Context, propertyID int64, tab string, target date.Date, includeOverdue bool) ([]operationDBRow, error) {
 	const baseSelect = `
 		select s.id, s.reference, g.name as guest_name, g.phone as guest_phone,
-		       u.name as unit_name, ut.name as unit_type_name, u.housekeeping_status,
+		       coalesce(u.name, 'Unassigned') as unit_name, ut.name as unit_type_name,
+		       coalesce(u.housekeeping_status, 'clean') as housekeeping_status,
 		       s.arrival_date, s.departure_date, s.adults, s.children, s.status,
 		       coalesce((
 		           select sum(fl.amount) from folios f join folio_lines fl on fl.folio_id = f.id
@@ -156,7 +157,7 @@ func queryOperationRows(ctx context.Context, propertyID int64, tab string, targe
 		       ), 0) as folio_balance
 		from stays s
 		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
+		left join units u on u.id = s.unit_id
 		join unit_types ut on ut.id = s.unit_type_id
 		where s.property_id = ?
 	`

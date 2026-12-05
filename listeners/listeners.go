@@ -4,4 +4,8 @@ import laravel "go.laravel.com"
 
 var All = []laravel.Listener{
 	laravel.Listen(HandleExample),
+	laravel.Listen(HandleChannelARIDirty),
+	laravel.Listen(HandleChannelARIFlushNeeded),
+	laravel.Listen(HandleChannelRevisionsPullNeeded),
+	laravel.Listen(HandleChannelRevisionIngestNeeded),
 }
