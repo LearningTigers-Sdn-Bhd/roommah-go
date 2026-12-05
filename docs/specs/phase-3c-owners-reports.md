@@ -1,7 +1,7 @@
 # Phase 3c: Unit owners, owner portal, owner statements, property costs, and legal reports
 
 **Scope:** Core (from [features.md](../features.md) sections 36, 37, 22)
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 
@@ -184,11 +184,11 @@ Paths are relative to `../estatell/estatell/`.
   - `DELETE /finance/property-costs/{cost}` (`owner-statements.manage`, archive)
 - Owner statements & payouts:
   - `GET /finance/owner-statements` (`owner-statements.view`) — `Finance/OwnerStatements.tsx`
-  - `POST /finance/owner-statements/issue-all/{month}` (`owner-statements.manage`)
+  - `POST /finance/owner-statements/issue-all` (`owner-statements.manage`)
   - `GET /finance/owner-statements/{owner}/{month}` (`owner-statements.view`) — `Finance/OwnerStatementShow.tsx`
   - `POST /finance/owner-statements/{owner}/{month}` (`owner-statements.manage`, issue/reissue)
-  - `POST /finance/owner-statements/{statement}/archive` (`owner-statements.manage`)
-  - `POST /finance/owner-statements/{statement}/payouts` (`owner-statements.manage`)
+  - `POST /finance/statements/{statement}/archive` (`owner-statements.manage`)
+  - `POST /finance/statements/{statement}/payouts` (`owner-statements.manage`)
 - Legal reports:
   - `GET /reports/police` (`reports.view`) — `Reports/Police.tsx`
   - `POST /reports/police/export` (`reports.view`)
@@ -220,7 +220,7 @@ Paths are relative to `../estatell/estatell/`.
 | `tests/feature/unit_owners_test.go` | `StaffUnitOwnersTest`, `StaffRoomOwnershipTest`, `StaffUnitOwnerLoginTest`, `OwnerPayoutsTest` | Owner CRUD/archive, 100% share validation, co-ownership & handovers, overlap refusal, portal login lifecycle, encrypted bank account + masked/reveal audit, 403/404 permissions |
 | `tests/feature/owner_portal_test.go` | `EnsureUnitOwnerAccessTest`, `OwnerIsolationTest`, `OwnerLinksTest`, `OwnerDashboardTest`, `OwnerCalendarTest`, `OwnerBookingsTest`, `IdentitySafetyTest` | Two owners same property + two properties 404 isolation on unit/stay/statement/payout IDs, zero guest PII leakage, 2FA/device OTP login, staff blocked from `/owner` and owner blocked from `/p/{code}`, link accept/decline |
 | `tests/feature/property_costs_and_forecast_test.go` | `PropertyCostTest`, `CalculatorTest` | Cost CRUD/stop/archive, all/chosen units, equal/by-nights + fallback, leftover-sen deterministic split, 12-month forecast with recurring + one-off + ending ownership, 403/404 permissions |
-| `tests/feature/owner_statements_and_payouts_test.go` | `CalculatorTest`, `IssueOwnerStatementTest`, `StaffOwnerStatementTest`, `OwnerStatementPortalTest`, `OwnerPayoutsTest`, `SettingsTest` | Estatell worked example (Before/After OTA, 70/30, 90/10), negative results (`-0.63/-0.37`), handover (`103.87/126.13`), ledger-only (unposted nights ignored, reversals net out), co-owner leftover-sen splits, immutable issue/reissue/superseded/archive + `nextPropertySequence`, immutable payouts capped at owed + idempotency + `LogActivity`, 403/404 permissions |
+| `tests/feature/owner_statement_math_test.go`, `tests/feature/owner_statements_and_payouts_test.go` | `CalculatorTest`, `IssueOwnerStatementTest`, `StaffOwnerStatementTest`, `OwnerStatementPortalTest`, `OwnerPayoutsTest`, `SettingsTest` | Estatell worked example (Before/After OTA, 70/30, 90/10), negative results (`-0.63/-0.37`), handover (`103.87/126.13`), ledger-only (unposted nights ignored, reversals net out), co-owner leftover-sen splits, immutable issue/reissue/superseded/archive + `nextPropertySequence`, immutable payouts capped at owed + idempotency + `LogActivity`, 403/404 permissions |
 | `tests/feature/legal_reports_test.go` | `GuestRegisterReportsTest`, `ReportExportTest` | Police register (all + foreign filter, booker fallback, property TZ timestamps), Non-national guests (primary guest/booker nationality, missing-nationality note, nights in range, totals), Tourism tax (foreign-only taxes, reversals, by-unit totals), document masking vs `reports.view-documents` decryption, streaming CSV + formula injection prefix (`= + - @`), export audit log with zero doc numbers, 403/404 permissions |
 
 ## Open questions

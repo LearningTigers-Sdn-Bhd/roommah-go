@@ -282,15 +282,15 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 | Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
 | Report charts | `docs/22-reports/06-report-charts.md` | Port | |
 | Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | |
-| Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Legal |
-| Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Legal |
+| Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
 | Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | |
 | Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | |
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Decide | |
 | Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Decide | Each follows its module |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | |
-| Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | |
+| Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
 
 ## 23 Company portal
 
@@ -445,23 +445,23 @@ Estatell rule that carries over: concierge pages never mention vendor offers or 
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `UnitOwners`) | `docs/36-unit-owners/01-overview.md` | Core | Central for management companies |
-| Data model (owners, contracts, shares) | `docs/36-unit-owners/02-data-model.md` | Core | |
-| Staff pages | `docs/36-unit-owners/03-staff-pages.md` | Core | |
-| Owner portal (login, link invitation, amounts visible) | `docs/36-unit-owners/04-owner-portal.md` | Core | |
-| Build plan | `docs/36-unit-owners/05-build-plan.md` | Core | |
+| Overview (Flag `UnitOwners`) | `docs/36-unit-owners/01-overview.md` | Core | Done (central for management companies; enabled by default) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Data model (owners, contracts, shares) | `docs/36-unit-owners/02-data-model.md` | Core | Done (owners, non-overlapping periods, 100% co-owner shares, encrypted bank accounts) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Staff pages | `docs/36-unit-owners/03-staff-pages.md` | Core | Done (`Settings/UnitOwners.tsx`, `UnitOwnerConfiguration.tsx`, audited bank reveal) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Owner portal (login, link invitation, amounts visible) | `docs/36-unit-owners/04-owner-portal.md` | Core | Done (separate owner logins with 2FA/device OTP, 404 isolation, zero guest PII) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Build plan | `docs/36-unit-owners/05-build-plan.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
 
 ## 37 Owner statements
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| Overview | `docs/37-owner-statements/01-overview.md` | Core | |
-| Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Port with Estatell's numbers as tests |
-| Data model | `docs/37-owner-statements/03-data-model.md` | Core | |
-| Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | |
-| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | |
-| Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | |
-| Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | |
+| Overview | `docs/37-owner-statements/01-overview.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Done (ported with Estatell's exact numbers, ledger-only, negative results signed, 12-month forecast) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Data model | `docs/37-owner-statements/03-data-model.md` | Core | Done (Postgres-enforced immutable statements & payouts, `nextPropertySequence`) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | Done (issue, issue-all, reissue, archive, idempotent payouts) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast & payouts; PDF export deferred until PDF library approved) — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
+| Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [phase-3c-owners-reports.md](specs/phase-3c-owners-reports.md) |
 | Free Stay rule | Estatell PR 311 | Decide | Still waiting for the business rule in Estatell |
 
 ## Account and security (no module doc)
