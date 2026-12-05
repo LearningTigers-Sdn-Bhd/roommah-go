@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -36,9 +36,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	role, err := actions.CreateCustomRole(r, prop, models.CurrentUser(r), actorIsOwner(r), form.Name, toPermissions(form.Permissions))
+	role, err := access.CreateCustomRole(r, prop, models.CurrentUser(r), actorIsOwner(r), form.Name, toPermissions(form.Permissions))
 	if err != nil {
-		if errors.Is(err, actions.ErrInvalidPermission) || errors.Is(err, actions.ErrRoleExceedsActor) {
+		if errors.Is(err, access.ErrInvalidPermission) || errors.Is(err, access.ErrRoleExceedsActor) {
 			return web.Invalid("permissions", err.Error())
 		}
 		return web.Fail(err)
@@ -60,12 +60,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	_, err = actions.UpdateRolePermissions(r, prop, models.CurrentUser(r), actorIsOwner(r), roleID, toPermissions(form.Permissions))
+	_, err = access.UpdateRolePermissions(r, prop, models.CurrentUser(r), actorIsOwner(r), roleID, toPermissions(form.Permissions))
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrOwnerRoleLocked), errors.Is(err, actions.ErrRoleNotFound):
+		case errors.Is(err, access.ErrOwnerRoleLocked), errors.Is(err, access.ErrRoleNotFound):
 			return web.Invalid("role", err.Error())
-		case errors.Is(err, actions.ErrInvalidPermission), errors.Is(err, actions.ErrRoleExceedsActor):
+		case errors.Is(err, access.ErrInvalidPermission), errors.Is(err, access.ErrRoleExceedsActor):
 			return web.Invalid("permissions", err.Error())
 		default:
 			return web.Fail(err)

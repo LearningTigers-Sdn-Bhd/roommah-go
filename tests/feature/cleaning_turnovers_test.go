@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions"
+	"app/actions/housekeeping"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -132,11 +134,11 @@ func TestCleaningBlocksRemarksAndPermissionsIsolation(t *testing.T) {
 	utB := client.Create(factories.UnitType.For("property", propB))
 	uB := client.Create(factories.Unit.For("property", propB).For("unit_type", utB))
 
-	taskA, err := actions.CreateManualCleaningTask(client.Context(), &propA, &ownerA, actions.ManualCleaningTaskInput{UnitID: uA.ID})
+	taskA, err := housekeeping.CreateManualCleaningTask(client.Context(), &propA, &ownerA, housekeeping.ManualCleaningTaskInput{UnitID: uA.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	taskB, err := actions.CreateManualCleaningTask(client.Context(), &propB, &ownerB, actions.ManualCleaningTaskInput{UnitID: uB.ID})
+	taskB, err := housekeeping.CreateManualCleaningTask(client.Context(), &propB, &ownerB, housekeeping.ManualCleaningTaskInput{UnitID: uB.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +150,7 @@ func TestCleaningBlocksRemarksAndPermissionsIsolation(t *testing.T) {
 	client.AssertDatabaseHas("cleaning_tasks", db.Values{"id": taskA.ID, "needs_maintenance": true})
 
 	// Blocked unit refuses start.
-	if _, err := actions.CreateUnitBlock(client.Context(), &propA, &ownerA, actions.UnitBlockInput{
+	if _, err := inventory.CreateUnitBlock(client.Context(), &propA, &ownerA, inventory.UnitBlockInput{
 		UnitID: uA.ID, Reason: models.BlockMaintenance, StartsOn: propA.BusinessDate, EndsOn: propA.BusinessDate.AddDays(1),
 	}); err != nil {
 		t.Fatal(err)

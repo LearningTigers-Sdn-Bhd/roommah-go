@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -39,9 +39,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	inputs := make([]actions.StayDiscountInput, len(form.Discounts))
+	inputs := make([]inventory.StayDiscountInput, len(form.Discounts))
 	for i, d := range form.Discounts {
-		inputs[i] = actions.StayDiscountInput{
+		inputs[i] = inventory.StayDiscountInput{
 			MinNights:    d.MinNights,
 			DiscountType: d.DiscountType,
 			Value:        d.Value,
@@ -50,11 +50,11 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.SaveStayDiscounts(r, prop, models.CurrentUser(r), planID, inputs); err != nil {
+	if _, err := inventory.SaveStayDiscounts(r, prop, models.CurrentUser(r), planID, inputs); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStayDiscountInvalid) || errors.Is(err, actions.ErrStayDiscountDuplicate) || errors.Is(err, actions.ErrRatePlanArchived) {
+		if errors.Is(err, inventory.ErrStayDiscountInvalid) || errors.Is(err, inventory.ErrStayDiscountDuplicate) || errors.Is(err, inventory.ErrRatePlanArchived) {
 			return web.Invalid("discounts", err.Error())
 		}
 		return web.Fail(err)

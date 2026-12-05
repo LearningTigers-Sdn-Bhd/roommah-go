@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/integrations/channex"
 	"app/models"
 	"app/services"
@@ -122,7 +123,7 @@ func syncChannexPropertyRecord(ctx context.Context, prop *models.Property, cp *m
 }
 
 func syncChannexUnitTypes(ctx context.Context, propID, cpID int64, extPropID string, types []models.UnitType, gw channex.Gateway) (map[int64]string, error) {
-	counts, err := countActiveUnitsByType(ctx, propID)
+	counts, err := inventory.CountActiveUnitsByType(ctx, propID)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +176,7 @@ func syncChannexRatePlans(
 			continue
 		}
 		for _, plan := range plans {
-			linked, err := isPlanLinkedToUnitType(ctx, plan.ID, ut.ID)
+			linked, err := inventory.IsPlanLinkedToUnitType(ctx, plan.ID, ut.ID)
 			if err != nil || !linked {
 				continue
 			}

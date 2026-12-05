@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/actions/core"
 	"app/models"
 )
@@ -38,7 +39,7 @@ type PaymentQuoteResult struct {
 	Surcharge      numeric.Decimal
 	SurchargeTax   numeric.Decimal
 	TotalToCollect numeric.Decimal
-	TaxResult      TaxResult
+	TaxResult      access.TaxResult
 }
 
 type PaymentResult struct {
@@ -80,7 +81,7 @@ func QuotePayment(ctx context.Context, prop *models.Property, method *models.Pay
 	if err != nil {
 		return PaymentQuoteResult{}, err
 	}
-	taxRes, err := CalculateTaxes(fee, 1, taxes)
+	taxRes, err := access.CalculateTaxes(fee, 1, taxes)
 	if err != nil {
 		return PaymentQuoteResult{}, err
 	}

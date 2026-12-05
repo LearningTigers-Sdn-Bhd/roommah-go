@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/handlers/availability"
 	"app/handlers/bookingsources"
@@ -89,7 +89,7 @@ func registerPropertyRoutes(route *routing.Router) {
 	route.Prefix("/p/{code}").Middleware(guards.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
 		route.Get("", func(r *web.Request) *web.Response {
 			prop := guards.CurrentProperty(r)
-			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))
+			return web.Redirect(access.PropertyLandingPath(r, prop, models.CurrentUser(r)))
 		}).Name("property.home")
 
 		registerOnboardingRoutes(route)

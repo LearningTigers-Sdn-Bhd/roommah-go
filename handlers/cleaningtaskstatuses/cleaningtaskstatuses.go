@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/housekeeping"
 	"app/guards"
 	"app/models"
 )
@@ -37,14 +37,14 @@ func Update(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	canInspect := guards.HasPermission(r, models.PermCleaningInspect)
 
-	if _, err := actions.UpdateCleaningTaskStatus(r, prop, models.CurrentUser(r), taskID, form.Status, canInspect); err != nil {
+	if _, err := housekeeping.UpdateCleaningTaskStatus(r, prop, models.CurrentUser(r), taskID, form.Status, canInspect); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrInspectPermissionRequired) {
+		if errors.Is(err, housekeeping.ErrInspectPermissionRequired) {
 			return web.Abort(http.StatusForbidden)
 		}
-		if errors.Is(err, actions.ErrUnitBlockedForCleaning) || errors.Is(err, actions.ErrCleaningTransitionInvalid) {
+		if errors.Is(err, housekeeping.ErrUnitBlockedForCleaning) || errors.Is(err, housekeeping.ErrCleaningTransitionInvalid) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

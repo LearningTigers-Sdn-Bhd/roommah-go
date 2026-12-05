@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -35,9 +36,9 @@ func confirmAcceptedBookingTx(ctx context.Context, prop *models.Property, hold *
 	if !hold.ArrivalDate.Before(bookingToday(ctx, prop.ID)) {
 		assigned, err = assignBookingBasket(ctx, prop, BookingSearch{Arrival: hold.ArrivalDate, Departure: hold.DepartureDate}, units, hold.ID)
 	} else {
-		err = ErrNoAvailability
+		err = inventory.ErrNoAvailability
 	}
-	if err != nil && (!paid || !errors.Is(err, ErrNoAvailability)) {
+	if err != nil && (!paid || !errors.Is(err, inventory.ErrNoAvailability)) {
 		return nil, err
 	}
 	confirmed, err := writeConfirmedBookingUnits(ctx, prop, *hold, extras, assigned, test)

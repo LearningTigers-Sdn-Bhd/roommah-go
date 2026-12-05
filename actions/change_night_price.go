@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/actions/core"
 	"app/models"
 )
@@ -209,7 +210,7 @@ func writeCorrectedNightLines(ctx context.Context, prop *models.Property, actor 
 	if err != nil {
 		return err
 	}
-	taxRes, err := CalculateTaxes(night.Amount, 1, taxes)
+	taxRes, err := access.CalculateTaxes(night.Amount, 1, taxes)
 	if err != nil {
 		return err
 	}

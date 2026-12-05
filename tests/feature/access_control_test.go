@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
-	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -68,7 +68,7 @@ func TestNonOwnerCannotGrantPermissionsTheyLack(t *testing.T) {
 	attachMembership(t, client, prop, manager, seedRoleByDefault(t, client, prop, models.RoleManager))
 
 	// A custom role holding roles.manage, which the manager does not have.
-	powerful, err := actions.CreateCustomRole(client.Context(), &prop, &owner, true, "Admin helper", []models.Permission{models.PermRolesManage})
+	powerful, err := access.CreateCustomRole(client.Context(), &prop, &owner, true, "Admin helper", []models.Permission{models.PermRolesManage})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -29,7 +29,7 @@ func (f *AcceptInvitation) Rules() validation.Rules {
 
 func Show(r *web.Request) *web.Response {
 	token := r.PathValue("token")
-	inv, ok, err := actions.LookupOpenInvitation(r, token)
+	inv, ok, err := access.LookupOpenInvitation(r, token)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -50,9 +50,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user, err := actions.AcceptStaffInvitation(r, r.PathValue("token"), form.Name, form.Password)
+	user, err := access.AcceptStaffInvitation(r, r.PathValue("token"), form.Name, form.Password)
 	if err != nil {
-		if errors.Is(err, actions.ErrInvitationInvalid) {
+		if errors.Is(err, access.ErrInvitationInvalid) {
 			return web.Invalid("token", err.Error())
 		}
 		return web.Fail(err)
@@ -63,7 +63,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	if user.PropertyID != nil {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
-			return web.Redirect(actions.PropertyLandingPath(r, &prop, &user))
+			return web.Redirect(access.PropertyLandingPath(r, &prop, &user))
 		}
 	}
 

@@ -1,7 +1,6 @@
 package doorlockconnections
 
 import (
-	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 
@@ -10,8 +9,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
+	"app/integrations/ttlock"
 	"app/models"
 )
 
@@ -39,7 +39,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	_, err = actions.SaveDoorLockConnection(r, prop, models.CurrentUser(r), actions.SaveDoorLockConnectionInput{
+	_, err = doorlocks.SaveDoorLockConnection(r, prop, models.CurrentUser(r), doorlocks.SaveDoorLockConnectionInput{
 		Username:       form.Username,
 		Password:       form.Password,
 		Enabled:        form.Enabled,
@@ -48,7 +48,7 @@ func Update(r *web.Request) *web.Response {
 		IssueTiming:    models.PasscodeIssueTiming(form.IssueTiming),
 	})
 	if err != nil {
-		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, actions.ErrDoorLockPasswordNeeded) {
+		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, doorlocks.ErrDoorLockPasswordNeeded) {
 			return web.Invalid("username", err.Error())
 		}
 		var ttErr *ttlock.Error

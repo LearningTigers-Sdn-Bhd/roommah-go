@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/housekeeping"
 	"app/guards"
 	"app/models"
 )
@@ -36,7 +36,7 @@ func Update(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 
-	if _, err := actions.UpdateCleaningTaskNotes(r, prop, models.CurrentUser(r), taskID, form.Remark, form.NeedsMaintenance); err != nil {
+	if _, err := housekeeping.UpdateCleaningTaskNotes(r, prop, models.CurrentUser(r), taskID, form.Remark, form.NeedsMaintenance); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

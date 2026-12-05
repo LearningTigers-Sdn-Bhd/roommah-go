@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/factory"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -47,7 +47,7 @@ func Deactivated(fake *factory.Faker, user *models.User) {
 // OwnerOf makes a user who owns prop through a real owner membership, the way production grants access.
 func OwnerOf(prop models.Property) *factory.Factory[models.User] {
 	return User.State(ForProperty(prop)).AfterCreating(func(ctx context.Context, user *models.User) error {
-		if err := actions.SeedDefaultRoles(ctx, &prop); err != nil {
+		if err := access.SeedDefaultRoles(ctx, &prop); err != nil {
 			return err
 		}
 		role, err := model.Query[models.Role]().WhereEq("property_id", prop.ID).WhereEq("default_role", models.RoleOwner).First(ctx)

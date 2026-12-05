@@ -14,19 +14,9 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/events"
 	"app/models"
-)
-
-var (
-	ErrNoAvailability            = errors.New("no units are available for the selected dates")
-	ErrUnitNotAvailable          = errors.New("the selected unit is already booked for those dates")
-	ErrInvalidStayDates          = errors.New("departure date must be after arrival date")
-	ErrRatePlanMismatch          = errors.New("rate plan is inactive or does not belong to this unit type")
-	ErrAdultsExceedUnitMax       = errors.New("adult count exceeds unit type maximum occupancy")
-	ErrRestrictionBlocked        = errors.New("stay violates rate restrictions; an override permission and reason are required")
-	ErrExternalReferenceRequired = errors.New("an external reference is required for OTA booking sources")
-	ErrBookingSourceInvalid      = errors.New("selected booking source is invalid or inactive")
 )
 
 const shortCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -53,7 +43,7 @@ type CreateStayInput struct {
 
 func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, input CreateStayInput) (models.Stay, error) {
 	if !input.DepartureDate.After(input.ArrivalDate) {
-		return models.Stay{}, ErrInvalidStayDates
+		return models.Stay{}, inventory.ErrInvalidStayDates
 	}
 
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
@@ -62,7 +52,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, err
 		}
 		if input.Adults < 1 || input.Adults > unitType.MaxAdults {
-			return models.Stay{}, ErrAdultsExceedUnitMax
+			return models.Stay{}, inventory.ErrAdultsExceedUnitMax
 		}
 
 		plan, err := findActiveRatePlan(ctx, prop.ID, unitType.ID, input.RatePlanID)
@@ -76,7 +66,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, err
 		}
 
-		quote, err := QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children)
+		quote, err := inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -124,17 +114,17 @@ func findActiveRatePlan(ctx context.Context, propertyID, unitTypeID, ratePlanID 
 		WhereNull("archived_at").
 		First(ctx)
 	if db.IsNotFound(err) {
-		return models.RatePlan{}, ErrRatePlanMismatch
+		return models.RatePlan{}, inventory.ErrRatePlanMismatch
 	}
 	if err != nil {
 		return models.RatePlan{}, err
 	}
-	linked, err := isPlanLinkedToUnitType(ctx, plan.ID, unitTypeID)
+	linked, err := inventory.IsPlanLinkedToUnitType(ctx, plan.ID, unitTypeID)
 	if err != nil {
 		return models.RatePlan{}, err
 	}
 	if !linked {
-		return models.RatePlan{}, ErrRatePlanMismatch
+		return models.RatePlan{}, inventory.ErrRatePlanMismatch
 	}
 
 	return plan, nil
@@ -148,26 +138,26 @@ func validateBookingSource(ctx context.Context, propertyID int64, sourceID *int6
 		WhereEq("id", *sourceID).WhereEq("property_id", propertyID).
 		WhereEq("is_active", true).WhereNull("deleted_at").First(ctx)
 	if db.IsNotFound(err) {
-		return ErrBookingSourceInvalid
+		return inventory.ErrBookingSourceInvalid
 	}
 	if err != nil {
 		return err
 	}
 	if src.Type.RequiresExternalReference() && core.TrimOptional(externalRef) == nil {
-		return ErrExternalReferenceRequired
+		return inventory.ErrExternalReferenceRequired
 	}
 	return nil
 }
 
 func checkStayRestrictions(ctx context.Context, planID, unitTypeID int64, input CreateStayInput) error {
-	violations, err := CheckRestrictions(ctx, planID, unitTypeID, input.ArrivalDate, input.DepartureDate)
+	violations, err := inventory.CheckRestrictions(ctx, planID, unitTypeID, input.ArrivalDate, input.DepartureDate)
 	if err != nil || len(violations) == 0 {
 		return err
 	}
 	if input.AllowRestrictionOverride && core.TrimOptional(input.RestrictionOverrideReason) != nil {
 		return nil
 	}
-	return ErrRestrictionBlocked
+	return inventory.ErrRestrictionBlocked
 }
 
 func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requested *int64, arrival, departure date.Date) (models.Unit, error) {
@@ -177,27 +167,27 @@ func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requeste
 			WhereEq("unit_type_id", unitTypeID).WhereEq("status", models.UnitAvailable).
 			WhereNull("archived_at").First(ctx)
 		if db.IsNotFound(err) {
-			return models.Unit{}, ErrUnitNotAvailable
+			return models.Unit{}, inventory.ErrUnitNotAvailable
 		}
 		if err != nil {
 			return models.Unit{}, err
 		}
-		free, err := IsUnitFree(ctx, propertyID, unit.ID, arrival, departure)
+		free, err := inventory.IsUnitFree(ctx, propertyID, unit.ID, arrival, departure)
 		if err != nil {
 			return models.Unit{}, err
 		}
 		if !free {
-			return models.Unit{}, ErrUnitNotAvailable
+			return models.Unit{}, inventory.ErrUnitNotAvailable
 		}
 		return unit, nil
 	}
 
-	freeUnits, err := FreeUnits(ctx, propertyID, unitTypeID, arrival, departure)
+	freeUnits, err := inventory.FreeUnits(ctx, propertyID, unitTypeID, arrival, departure)
 	if err != nil {
 		return models.Unit{}, err
 	}
 	if len(freeUnits) == 0 {
-		return models.Unit{}, ErrNoAvailability
+		return models.Unit{}, inventory.ErrNoAvailability
 	}
 	return freeUnits[0], nil
 }
@@ -234,7 +224,7 @@ func insertStayAndNights(
 	unitID *int64,
 	plan models.RatePlan,
 	guest models.Guest,
-	quote StayQuote,
+	quote inventory.StayQuote,
 	input CreateStayInput,
 ) (models.Stay, error) {
 	ref, err := nextStayReference(ctx, prop.ID, prop.Code)
@@ -277,7 +267,7 @@ func writeStayChildren(
 	stay models.Stay,
 	unitID *int64,
 	planID, guestID int64,
-	quote StayQuote,
+	quote inventory.StayQuote,
 	remarks map[models.RemarkKind]string,
 ) error {
 	sg := models.StayGuest{StayID: stay.ID, GuestID: guestID, IsPrimary: true}

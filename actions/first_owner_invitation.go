@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/access"
 	"app/mails"
 	"app/models"
 )
@@ -37,7 +38,7 @@ func InviteFirstOwner(ctx context.Context, code string, actor *models.User, emai
 			return err
 		}
 
-		invite, err := InviteStaff(ctx, &prop, actor, true, email, role.ID)
+		invite, err := access.InviteStaff(ctx, &prop, actor, true, email, role.ID)
 		if err != nil {
 			return err
 		}

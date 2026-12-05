@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -18,10 +18,10 @@ func TestRateQuotePerUnitOccupancyAndLongStayDiscountsMatchEstatell(t *testing.T
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{
 		Name: "Deluxe", MaxAdults: 5, MaxChildren: 2, BaseOccupancy: 2,
 	})
-	plan, err := actions.CreateRatePlan(client.Context(), &prop, &owner, actions.RatePlanInput{
+	plan, err := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{
 		Name: "Basic", PricingBasis: models.PricingPerUnit,
 		ExtraAdultAmount: numeric.MustParse("40.00"), ExtraChildAmount: numeric.MustParse("25.00"),
 		UnitTypeIDs: []int64{ut.ID},
@@ -33,7 +33,7 @@ func TestRateQuotePerUnitOccupancyAndLongStayDiscountsMatchEstatell(t *testing.T
 	d1 := date.Date{Year: 2026, Month: 11, Day: 2}
 	d2 := date.Date{Year: 2026, Month: 11, Day: 3}
 	d3 := date.Date{Year: 2026, Month: 11, Day: 4}
-	err = actions.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []actions.DailyRateEntry{
+	err = inventory.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []inventory.DailyRateEntry{
 		{Date: d1, Amount: new(numeric.MustParse("200.00")), OccupancyPrices: map[int]numeric.Decimal{3: numeric.MustParse("280.00")}},
 		{Date: d2, Amount: new(numeric.MustParse("250.00"))},
 	})
@@ -42,35 +42,35 @@ func TestRateQuotePerUnitOccupancyAndLongStayDiscountsMatchEstatell(t *testing.T
 	}
 
 	// Estatell RateQuoteServiceTest: 200 + 250 = 450.00
-	q, err := actions.QuoteStay(client.Context(), plan, ut, d1, d3, 2, 0)
+	q, err := inventory.QuoteStay(client.Context(), plan, ut, d1, d3, 2, 0)
 	if err != nil || q.Total.String() != "450.00" {
 		t.Fatalf("want 450.00, got %s (err=%v)", q.Total, err)
 	}
 
 	// Extra adult + flat child: occupancy price 280 for 3 adults + 25 child = 305.00; 5 adults = 200 + 3*40 = 320.00
-	qOcc, err := actions.QuoteStay(client.Context(), plan, ut, d1, d2, 3, 1)
+	qOcc, err := inventory.QuoteStay(client.Context(), plan, ut, d1, d2, 3, 1)
 	if err != nil || qOcc.Total.String() != "305.00" {
 		t.Fatalf("want 305.00, got %s (err=%v)", qOcc.Total, err)
 	}
-	q5, err := actions.QuoteStay(client.Context(), plan, ut, d1, d2, 5, 0)
+	q5, err := inventory.QuoteStay(client.Context(), plan, ut, d1, d2, 5, 0)
 	if err != nil || q5.Total.String() != "320.00" {
 		t.Fatalf("want 320.00, got %s (err=%v)", q5.Total, err)
 	}
 
 	// Estatell RateQuoteServiceTest: 3 nights @ 200.00, 20% LOS discount from night 2 -> 200 + 160 + 160 = 520.00 (discount 80.00)
-	_ = actions.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []actions.DailyRateEntry{
+	_ = inventory.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []inventory.DailyRateEntry{
 		{Date: d1, Amount: new(numeric.MustParse("200.00"))},
 		{Date: d2, Amount: new(numeric.MustParse("200.00"))},
 		{Date: d3, Amount: new(numeric.MustParse("200.00"))},
 	})
-	_, err = actions.SaveStayDiscounts(client.Context(), &prop, &owner, plan.ID, []actions.StayDiscountInput{
+	_, err = inventory.SaveStayDiscounts(client.Context(), &prop, &owner, plan.ID, []inventory.StayDiscountInput{
 		{MinNights: 3, DiscountType: models.StayDiscountPercent, Value: numeric.MustParse("20.00"), FromNight: 2},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	qLos, err := actions.QuoteStay(client.Context(), plan, ut, d1, d3.AddDays(1), 2, 0)
+	qLos, err := inventory.QuoteStay(client.Context(), plan, ut, d1, d3.AddDays(1), 2, 0)
 	if err != nil || qLos.Total.String() != "520.00" || qLos.DiscountAmount.String() != "80.00" {
 		t.Fatalf("want total 520.00 discount 80.00, got total=%s disc=%s (err=%v)", qLos.Total, qLos.DiscountAmount, err)
 	}
@@ -83,8 +83,8 @@ func TestRestrictionsExtendRatesArchiveGuardAndCalendar(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Studio", MaxAdults: 2, BaseOccupancy: 2})
-	plan, _ := actions.CreateRatePlan(client.Context(), &prop, &owner, actions.RatePlanInput{Name: "Standard", UnitTypeIDs: []int64{ut.ID}})
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Studio", MaxAdults: 2, BaseOccupancy: 2})
+	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{Name: "Standard", UnitTypeIDs: []int64{ut.ID}})
 
 	// Last active plan for unit type cannot be archived.
 	client.ActingAs(&owner).From("/p/"+prop.Code+"/rates/plans").Post("/p/"+prop.Code+"/rates/plans/"+itoa(plan.ID)+"/archives", nil).
@@ -98,7 +98,7 @@ func TestRestrictionsExtendRatesArchiveGuardAndCalendar(t *testing.T) {
 		"amount": "220.00", "min_stay": 3, "stop_sell": true,
 	}).AssertRedirect("/p/" + prop.Code + "/rates/calendar")
 
-	violations, err := actions.CheckRestrictions(client.Context(), plan.ID, ut.ID, d1, d1.AddDays(2))
+	violations, err := inventory.CheckRestrictions(client.Context(), plan.ID, ut.ID, d1, d1.AddDays(2))
 	if err != nil || len(violations) < 2 {
 		t.Fatalf("expected stop_sell and min_stay violations, got %+v (err=%v)", violations, err)
 	}
@@ -132,8 +132,8 @@ func TestRateRoutesEnforcePermissionsAndCrossPropertyIsolation(t *testing.T) {
 	cleanerA := createStaffWithRole(t, client, propA, models.RoleCleaning)
 	opsA := createStaffWithRole(t, client, propA, models.RoleOperations)
 
-	utB, _ := actions.CreateUnitType(client.Context(), &propB, &ownerB, actions.UnitTypeInput{Name: "B", MaxAdults: 2, BaseOccupancy: 2})
-	planB, _ := actions.CreateRatePlan(client.Context(), &propB, &ownerB, actions.RatePlanInput{Name: "B Plan", UnitTypeIDs: []int64{utB.ID}})
+	utB, _ := inventory.CreateUnitType(client.Context(), &propB, &ownerB, inventory.UnitTypeInput{Name: "B", MaxAdults: 2, BaseOccupancy: 2})
+	planB, _ := inventory.CreateRatePlan(client.Context(), &propB, &ownerB, inventory.RatePlanInput{Name: "B Plan", UnitTypeIDs: []int64{utB.ID}})
 
 	// Missing permission -> 403.
 	client.ActingAs(&cleanerA).Get("/p/" + propA.Code + "/rates/plans").AssertStatus(403)

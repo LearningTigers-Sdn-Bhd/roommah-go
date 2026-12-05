@@ -7,14 +7,14 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	if err := actions.SeedCatalogues(r, prop); err != nil {
+	if err := access.SeedCatalogues(r, prop); err != nil {
 		return web.Fail(err)
 	}
 

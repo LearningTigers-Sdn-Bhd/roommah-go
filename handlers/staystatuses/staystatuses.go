@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -39,7 +40,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrStayTransitionInvalid) || errors.Is(err, actions.ErrUnitNotAvailable) {
+		if errors.Is(err, actions.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

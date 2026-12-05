@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -30,7 +30,7 @@ func TestSeedCataloguesPopulatesSystemCodesItemsTaxesMethodsAndPolicies(t *testi
 	client.AssertDatabaseCount("unit_revenue_policies", 4)
 
 	// Re-running SeedCatalogues is idempotent.
-	if err := actions.SeedCatalogues(client.Context(), &prop); err != nil {
+	if err := access.SeedCatalogues(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseCount("unit_revenue_policies", 4)
@@ -40,7 +40,7 @@ func TestChargeItemLifecycleRecordsCodeVersionsAndDeactivatesCode(t *testing.T) 
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
-	_ = actions.SeedCatalogues(client.Context(), &prop)
+	_ = access.SeedCatalogues(client.Context(), &prop)
 
 	base := "/p/" + prop.Code + "/settings/charge-items"
 	client.ActingAs(&owner).Post(base, url.Values{
@@ -85,7 +85,7 @@ func TestPaymentMethodSurchargeValidationAndCustomTaxCreation(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
-	_ = actions.SeedCatalogues(client.Context(), &prop)
+	_ = access.SeedCatalogues(client.Context(), &prop)
 
 	feeItem, err := model.Query[models.ChargeItem]().WhereEq("property_id", prop.ID).WhereEq("name", "General fee").First(client.Context())
 	if err != nil {

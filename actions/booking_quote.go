@@ -13,6 +13,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -32,7 +34,7 @@ type BookingSearch struct {
 
 type BookingQuote struct {
 	Cancellation        *BookingPolicy `json:"cancellation_policy,omitempty"`
-	nightPrices         StayQuote
+	nightPrices         inventory.StayQuote
 	UnitTypeID          int64           `json:"unit_type_id"`
 	RatePlanID          int64           `json:"rate_plan_id"`
 	UnitType            string          `json:"unit_type"`
@@ -88,12 +90,12 @@ func QuoteBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	if err != nil {
 		return BookingQuote{}, err
 	}
-	free, err := FreeUnits(ctx, prop.ID, kind.ID, search.Arrival, search.Departure)
+	free, err := inventory.FreeUnits(ctx, prop.ID, kind.ID, search.Arrival, search.Departure)
 	if err != nil {
 		return BookingQuote{}, err
 	}
 	if len(free) == 0 {
-		return BookingQuote{}, ErrNoAvailability
+		return BookingQuote{}, inventory.ErrNoAvailability
 	}
 	return priceBooking(ctx, prop, settings, search, kind, planID)
 }
@@ -103,7 +105,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 		return BookingQuote{}, ErrBookingParty
 	}
 	plan, err := findActiveRatePlan(ctx, prop.ID, kind.ID, planID)
-	if errors.Is(err, ErrRatePlanMismatch) || (err == nil && !plan.BookableOnline) {
+	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && !plan.BookableOnline) {
 		return BookingQuote{}, ErrBookingPlan
 	}
 	if err != nil {
@@ -114,7 +116,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	}); err != nil {
 		return BookingQuote{}, err
 	}
-	price, err := QuoteStay(ctx, plan, kind, search.Arrival, search.Departure, search.Adults, search.Children)
+	price, err := inventory.QuoteStay(ctx, plan, kind, search.Arrival, search.Departure, search.Adults, search.Children)
 	if err != nil {
 		return BookingQuote{}, err
 	}
@@ -141,7 +143,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	return out, nil
 }
 
-func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationality string, price StayQuote) (numeric.Decimal, numeric.Decimal, error) {
+func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationality string, price inventory.StayQuote) (numeric.Decimal, numeric.Decimal, error) {
 	rows, err := loadEnabledTaxes(ctx, prop.ID)
 	if err != nil {
 		return numeric.Decimal{}, numeric.Decimal{}, err
@@ -153,7 +155,7 @@ func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationali
 	}
 	total, atProperty := numeric.FromInt(0), numeric.FromInt(0)
 	for _, night := range price.Nights {
-		tax, err := CalculateTaxes(night.Amount, 1, taxes)
+		tax, err := access.CalculateTaxes(night.Amount, 1, taxes)
 		if err != nil {
 			return numeric.Decimal{}, numeric.Decimal{}, err
 		}
@@ -204,6 +206,6 @@ type bookingRateChoice struct {
 
 func IsBookingOfferUnavailable(err error) bool {
 	return errors.Is(err, ErrBookingParty) || errors.Is(err, ErrBookingPlan) ||
-		errors.Is(err, ErrRestrictionBlocked) || errors.Is(err, ErrNoAvailability) ||
-		errors.Is(err, ErrRateMissing) || errors.Is(err, ErrInclusiveTaxExceedsAmount)
+		errors.Is(err, inventory.ErrRestrictionBlocked) || errors.Is(err, inventory.ErrNoAvailability) ||
+		errors.Is(err, inventory.ErrRateMissing) || errors.Is(err, access.ErrInclusiveTaxExceedsAmount)
 }

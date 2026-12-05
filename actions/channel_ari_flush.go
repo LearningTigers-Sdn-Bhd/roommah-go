@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/channex"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,6 +13,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/inventory"
+	"app/integrations/channex"
 	"app/models"
 	"app/services"
 )
@@ -95,7 +96,7 @@ func flushAvailabilityBatch(ctx context.Context, cp *models.ChannelProperty, row
 			continue
 		}
 		for _, rg := range ranges {
-			availMap, err := UnitTypeAvailability(ctx, cp.PropertyID, []int64{utID}, rg.from, rg.to.AddDays(1))
+			availMap, err := inventory.UnitTypeAvailability(ctx, cp.PropertyID, []int64{utID}, rg.from, rg.to.AddDays(1))
 			if err != nil {
 				return 0, "", err
 			}

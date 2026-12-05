@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/housekeeping"
 	"app/guards"
 	"app/models"
 )
@@ -62,7 +63,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateManualCleaningTask(r, prop, models.CurrentUser(r), actions.ManualCleaningTaskInput{
+	_, err = housekeeping.CreateManualCleaningTask(r, prop, models.CurrentUser(r), housekeeping.ManualCleaningTaskInput{
 		UnitID:     form.UnitID,
 		AssignedTo: form.AssignedTo,
 		IsPriority: form.IsPriority,
@@ -72,7 +73,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrAssigneeNotInProperty) {
+		if errors.Is(err, housekeeping.ErrAssigneeNotInProperty) {
 			return web.Invalid("assigned_to", err.Error())
 		}
 		return web.Fail(err)

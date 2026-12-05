@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -36,12 +36,12 @@ func Store(r *web.Request) *web.Response {
 	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
-	_, err = actions.GrantPropertyAccess(r, prop, models.CurrentUser(r), isOwner, form.UserID, form.RoleID)
+	_, err = access.GrantPropertyAccess(r, prop, models.CurrentUser(r), isOwner, form.UserID, form.RoleID)
 	if err != nil {
 		switch {
-		case errors.Is(err, actions.ErrNotInSamePropertyGroup), errors.Is(err, actions.ErrAlreadyPropertyMember):
+		case errors.Is(err, access.ErrNotInSamePropertyGroup), errors.Is(err, access.ErrAlreadyPropertyMember):
 			return web.Invalid("user_id", err.Error())
-		case errors.Is(err, actions.ErrRoleNotFound), errors.Is(err, actions.ErrOnlyOwnerAssignsOwner), errors.Is(err, actions.ErrRoleExceedsActor):
+		case errors.Is(err, access.ErrRoleNotFound), errors.Is(err, access.ErrOnlyOwnerAssignsOwner), errors.Is(err, access.ErrRoleExceedsActor):
 			return web.Invalid("role_id", err.Error())
 		default:
 			return web.Fail(err)

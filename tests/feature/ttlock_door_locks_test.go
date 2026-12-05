@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/queuetest"
 
 	"app/actions"
+	"app/actions/doorlocks"
 	"app/database/factories"
 	"app/features"
 	"app/jobs"
@@ -47,7 +48,7 @@ func seedTTLockFixture(t *testing.T, client *laraveltest.Client, hasGateway bool
 	u2 := client.Create(factories.Unit.For("property", prop).For("unit_type", ut))
 	plan := client.Create(factories.RatePlan.For("property", prop).For("unit_type", ut))
 
-	if _, err := actions.SaveDoorLockConnection(ctx, &prop, &owner, actions.SaveDoorLockConnectionInput{
+	if _, err := doorlocks.SaveDoorLockConnection(ctx, &prop, &owner, doorlocks.SaveDoorLockConnectionInput{
 		Username: "host@ttlock.test", Password: "secret-password", Enabled: true,
 		PasscodeMode: mode, PasscodeLength: 6, IssueTiming: timing,
 	}); err != nil {
@@ -220,7 +221,7 @@ func TestTTLockUnitMoveCheckoutCancelAndFailureRetry(t *testing.T) {
 		t.Fatalf("expected failed passcode, got %s", failedPC.Status)
 	}
 	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": prop.ID, "notification_type": "door_lock_failed"})
-	guestView := actions.DecryptStayActivePasscode(ctx, &prop, checkedIn)
+	guestView := doorlocks.DecryptStayActivePasscode(ctx, &prop, checkedIn)
 	if guestView.Status != "failed" || !strings.Contains(guestView.Message, "Your door code is not ready yet.") {
 		t.Fatalf("expected specific guest door code error, got %+v", guestView)
 	}
@@ -270,7 +271,7 @@ func TestTTLockPreArrivalTimingAndQueuedSync(t *testing.T) {
 	}
 
 	// Pre-arrival sync creates active passcode for a Confirmed stay ahead of arrival.
-	if err := actions.SyncStayPasscodes(ctx, prop.ID, stay.ID); err != nil {
+	if err := doorlocks.SyncStayPasscodes(ctx, prop.ID, stay.ID); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseHas("door_passcodes", db.Values{"stay_id": stay.ID, "status": "active"})
@@ -280,7 +281,7 @@ func TestTTLockPreArrivalTimingAndQueuedSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	queued.AssertPushed(func(j queuetest.Job[jobs.SyncStayPasscodes]) bool { return j.Job.StayID == stay.ID })
-	if err := actions.SyncStayPasscodes(ctx, prop.ID, stay.ID); err != nil {
+	if err := doorlocks.SyncStayPasscodes(ctx, prop.ID, stay.ID); err != nil {
 		t.Fatal(err)
 	}
 	client.AssertDatabaseHas("door_passcodes", db.Values{"stay_id": stay.ID, "status": "revoked"})

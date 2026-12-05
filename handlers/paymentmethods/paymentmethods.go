@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -41,7 +41,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	pm, err := actions.CreatePaymentMethod(r, prop, models.CurrentUser(r), toPaymentMethodInput(form))
+	pm, err := access.CreatePaymentMethod(r, prop, models.CurrentUser(r), toPaymentMethodInput(form))
 	if err != nil {
 		return mapPaymentMethodError(err)
 	}
@@ -62,7 +62,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	pm, err := actions.UpdatePaymentMethod(r, prop, models.CurrentUser(r), methodID, toPaymentMethodInput(form))
+	pm, err := access.UpdatePaymentMethod(r, prop, models.CurrentUser(r), methodID, toPaymentMethodInput(form))
 	if err != nil {
 		return mapPaymentMethodError(err)
 	}
@@ -71,12 +71,12 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect(fmt.Sprintf("/p/%s/settings/catalogues", prop.Code))
 }
 
-func toPaymentMethodInput(form PaymentMethodForm) actions.PaymentMethodInput {
+func toPaymentMethodInput(form PaymentMethodForm) access.PaymentMethodInput {
 	st := models.SurchargeType(form.SurchargeType)
 	if st == "" {
 		st = models.SurchargeNone
 	}
-	return actions.PaymentMethodInput{
+	return access.PaymentMethodInput{
 		Name:                  form.Name,
 		Code:                  form.Code,
 		Type:                  models.PaymentMethodType(form.Type),
@@ -90,11 +90,11 @@ func toPaymentMethodInput(form PaymentMethodForm) actions.PaymentMethodInput {
 
 func mapPaymentMethodError(err error) *web.Response {
 	switch {
-	case errors.Is(err, actions.ErrDuplicateCode):
+	case errors.Is(err, access.ErrDuplicateCode):
 		return web.Invalid("code", err.Error())
-	case errors.Is(err, actions.ErrMethodTypeNotAddable):
+	case errors.Is(err, access.ErrMethodTypeNotAddable):
 		return web.Invalid("type", err.Error())
-	case errors.Is(err, actions.ErrInvalidSurcharge):
+	case errors.Is(err, access.ErrInvalidSurcharge):
 		return web.Invalid("surcharge_value", err.Error())
 	default:
 		return web.Fail(err)

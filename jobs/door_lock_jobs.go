@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/models"
 )
 
@@ -27,7 +27,7 @@ func (SyncStayPasscodes) JobOptions() queue.Options {
 }
 
 func (j SyncStayPasscodes) Handle(ctx context.Context) error {
-	return actions.SyncStayPasscodes(ctx, j.PropertyID, j.StayID)
+	return doorlocks.SyncStayPasscodes(ctx, j.PropertyID, j.StayID)
 }
 
 type SyncDoorLocks struct {
@@ -56,6 +56,6 @@ func (j SyncDoorLocks) Handle(ctx context.Context) error {
 			actor = &u
 		}
 	}
-	_, err = actions.SyncDoorLocks(ctx, &prop, actor)
+	_, err = doorlocks.SyncDoorLocks(ctx, &prop, actor)
 	return err
 }

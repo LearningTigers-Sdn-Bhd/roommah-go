@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/handlers/accountsecurity"
 	"app/models"
 )
@@ -34,9 +34,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("password", "The provided password does not match your current password.")
 	}
 
-	codes, err := actions.RegenerateRecoveryCodes(r, user)
+	codes, err := access.RegenerateRecoveryCodes(r, user)
 	if err != nil {
-		if errors.Is(err, actions.ErrTwoFactorNotConfirmed) {
+		if errors.Is(err, access.ErrTwoFactorNotConfirmed) {
 			return web.Invalid("password", "Two-factor authentication is not enabled.")
 		}
 		return web.Fail(err)

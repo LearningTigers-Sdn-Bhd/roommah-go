@@ -13,6 +13,8 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/access"
+	"app/actions/housekeeping"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -161,8 +163,8 @@ func TestStaffNotificationsQueueRespectPreferencesAndInbox(t *testing.T) {
 		},
 	}).AssertRedirect("/p/" + prop.Code + "/settings/notifications")
 
-	task, _ := actions.CreateManualCleaningTask(client.Context(), &prop, &owner, actions.ManualCleaningTaskInput{UnitID: unit.ID})
-	_, _ = actions.UpdateCleaningTaskAssignment(client.Context(), &prop, &owner, task.ID, new(cleaner.ID), false, false)
+	task, _ := housekeeping.CreateManualCleaningTask(client.Context(), &prop, &owner, housekeeping.ManualCleaningTaskInput{UnitID: unit.ID})
+	_, _ = housekeeping.UpdateCleaningTaskAssignment(client.Context(), &prop, &owner, task.ID, new(cleaner.ID), false, false)
 
 	sent.AssertNotSentTo[notifications.CleaningAssigned](&cleaner)
 	client.ActingAs(&cleaner).Get("/p/"+prop.Code+"/notifications").
@@ -185,7 +187,7 @@ func TestEmailAndNotificationRoutesEnforcePermissionsAndIsolation(t *testing.T) 
 	attachMembership(t, client, propA, cleanerA, seedRoleByDefault(t, client, propA, models.RoleCleaning))
 
 	// Custom role without notifications.view -> 403 on notifications routes.
-	noNotifRole, err := actions.CreateCustomRole(client.Context(), &propA, &ownerA, true, "No Notifications", []models.Permission{models.PermUnitsView})
+	noNotifRole, err := access.CreateCustomRole(client.Context(), &propA, &ownerA, true, "No Notifications", []models.Permission{models.PermUnitsView})
 	if err != nil {
 		t.Fatal(err)
 	}

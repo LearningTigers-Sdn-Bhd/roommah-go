@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -18,7 +18,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.ArchiveUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
+	if _, err := inventory.ArchiveUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
@@ -34,11 +34,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.RestoreUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
+	if _, err := inventory.RestoreUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitNameTaken) {
+		if errors.Is(err, inventory.ErrUnitNameTaken) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)

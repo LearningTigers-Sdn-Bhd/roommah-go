@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
+	"app/actions/access"
 	"app/models"
 )
 
@@ -35,7 +36,7 @@ func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyN
 		}
 		if err := model.Create(ctx, &user); err != nil {
 			if db.IsUniqueViolation(err) {
-				return nil, ErrEmailAlreadyRegistered
+				return nil, access.ErrEmailAlreadyRegistered
 			}
 			return nil, err
 		}
@@ -49,7 +50,7 @@ func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyN
 		}
 		return &user, nil
 	})
-	if errors.Is(err, ErrEmailAlreadyRegistered) {
+	if errors.Is(err, access.ErrEmailAlreadyRegistered) {
 		return nil, nil
 	}
 	return user, err

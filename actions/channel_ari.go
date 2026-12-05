@@ -12,12 +12,11 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/events"
 	"app/features"
 	"app/models"
 )
-
-const ChannelARIHorizonDays = 499
 
 var ErrChannelFullSyncCooldown = errors.New("a full sync already ran within the last 24 hours")
 
@@ -65,7 +64,7 @@ func QueueChannelFullSync(ctx context.Context, prop *models.Property, actor *mod
 	}
 
 	today := core.PropertyToday(ctx, prop.ID)
-	horizon := today.AddDays(ChannelARIHorizonDays)
+	horizon := today.AddDays(inventory.ChannelARIHorizonDays)
 
 	utMappings, err := model.Query[models.ChannelUnitTypeMapping]().WhereEq("channel_property_id", cp.ID).Get(ctx)
 	if err != nil {
@@ -205,7 +204,7 @@ func mappedUnitTypeIDsForARI(ctx context.Context, cpID, unitTypeID int64) ([]int
 
 func clipToARIWindow(ctx context.Context, propertyID int64, from, to date.Date) (date.Date, date.Date, bool) {
 	today := core.PropertyToday(ctx, propertyID)
-	horizon := today.AddDays(ChannelARIHorizonDays)
+	horizon := today.AddDays(inventory.ChannelARIHorizonDays)
 	if to.Before(today) || from.After(horizon) {
 		return date.Date{}, date.Date{}, false
 	}

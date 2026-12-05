@@ -5,14 +5,14 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
 func Store(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 	if user.EmailVerifiedAt != nil {
-		return actions.RedirectAfterLogin(r, user)
+		return access.RedirectAfterLogin(r, user)
 	}
 	if err := auth.SendVerificationLink(r, user); err != nil {
 		return web.Fail(err)

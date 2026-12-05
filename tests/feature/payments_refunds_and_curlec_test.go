@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/actions"
+	"app/actions/access"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -31,14 +32,14 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 
 	// Enable a single 8% exclusive SST tax on the property so math matches Estatell's RM 105.40 example.
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
-	if _, err := actions.CreateTax(ctx, &prop, &owner, actions.TaxInput{
+	if _, err := access.CreateTax(ctx, &prop, &owner, access.TaxInput{
 		Name: "Service tax 8%", Code: "SST8", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.0000"),
 		IsInclusive: false, Enabled: true,
 	}); err != nil {
 		t.Fatalf("create tax: %v", err)
 	}
 
-	surchargeItem, err := actions.CreateChargeItem(ctx, &prop, &owner, actions.ChargeItemInput{
+	surchargeItem, err := access.CreateChargeItem(ctx, &prop, &owner, access.ChargeItemInput{
 		Name: "Card Fee", Code: "CRDFEE", Category: models.CatFee,
 		ChargingUnit: models.ChargingPerItem, AllowOverride: true, Active: true,
 	})
@@ -46,7 +47,7 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 		t.Fatalf("create surcharge item: %v", err)
 	}
 
-	fixedCard, err := actions.CreatePaymentMethod(ctx, &prop, &owner, actions.PaymentMethodInput{
+	fixedCard, err := access.CreatePaymentMethod(ctx, &prop, &owner, access.PaymentMethodInput{
 		Name: "Visa Fixed", Code: "VISAF", Type: models.MethodCard,
 		SurchargeType: models.SurchargeFixed, SurchargeValue: numeric.MustParse("5.00"),
 		SurchargeChargeItemID: new(surchargeItem.ID), RequiresReference: true, Active: true,
@@ -79,7 +80,7 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 	assertBalance(t, ctx, pay.FolioID, "-100.00")
 
 	// Percent surcharge 2.00% on RM 100.00 => fee 2.00 + 8% SST 0.16 => total 102.16.
-	pctCard, _ := actions.CreatePaymentMethod(ctx, &prop, &owner, actions.PaymentMethodInput{
+	pctCard, _ := access.CreatePaymentMethod(ctx, &prop, &owner, access.PaymentMethodInput{
 		Name: "Master Pct", Code: "MCTP", Type: models.MethodCard,
 		SurchargeType: models.SurchargePercent, SurchargeValue: numeric.MustParse("2.00"),
 		SurchargeChargeItemID: new(surchargeItem.ID), RequiresReference: true, Active: true,

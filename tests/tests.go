@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"app/actions"
+	"app/actions/access"
 	"app/bootstrap"
 	"app/models"
 )
@@ -53,7 +53,7 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 func TrustBrowser(t testing.TB, client *laraveltest.Client, user models.User) string {
 	t.Helper()
 
-	token, err := actions.GenerateDeviceToken()
+	token, err := access.GenerateDeviceToken()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TrustBrowser(t testing.TB, client *laraveltest.Client, user models.User) st
 	_, err = db.Exec(client.Context(), `
 		insert into user_trusted_devices (user_id, token_hash, device_name, last_used_at, expires_at, created_at, updated_at)
 		values (?, ?, 'Test Browser', ?, ?, ?, ?)
-	`, user.ID, actions.HashDeviceToken(token), now, now.Add(actions.TrustedDeviceLifetime), now, now)
+	`, user.ID, access.HashDeviceToken(token), now, now.Add(access.TrustedDeviceLifetime), now, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TrustBrowser(t testing.TB, client *laraveltest.Client, user models.User) st
 	if err != nil {
 		t.Fatal(err)
 	}
-	client.SetCookie(actions.TrustedDeviceCookie, cookie.Encrypt(encrypter, actions.TrustedDeviceCookie, token))
+	client.SetCookie(access.TrustedDeviceCookie, cookie.Encrypt(encrypter, access.TrustedDeviceCookie, token))
 
 	return token
 }

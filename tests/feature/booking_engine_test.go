@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/features"
 	"app/models"
@@ -42,7 +43,7 @@ func newDirectBooking(t *testing.T, client *laraveltest.Client) directBookingFix
 	}
 	kind := client.Create(factories.UnitType.For("property", prop))
 	unit := client.Create(factories.Unit.For("property", prop).For("unit_type", kind))
-	plan, err := actions.CreateRatePlan(ctx, &prop, &owner, actions.RatePlanInput{
+	plan, err := inventory.CreateRatePlan(ctx, &prop, &owner, inventory.RatePlanInput{
 		Name: "Public rate", NightlyRate: numeric.MustParse("100.00"), UnitTypeIDs: []int64{kind.ID},
 	})
 	if err != nil {
@@ -172,7 +173,7 @@ func TestBookingHoldReservesAndExpiresInventory(t *testing.T) {
 	arrive, _ := date.Parse("2026-10-20")
 	depart := arrive.AddDays(2)
 	ctx := client.Context()
-	free, err := actions.FreeUnits(ctx, fx.prop.ID, fx.kind.ID, arrive, depart)
+	free, err := inventory.FreeUnits(ctx, fx.prop.ID, fx.kind.ID, arrive, depart)
 	if err != nil || len(free) != 0 {
 		t.Fatalf("held unit returned from inventory: %v (%v)", free, err)
 	}

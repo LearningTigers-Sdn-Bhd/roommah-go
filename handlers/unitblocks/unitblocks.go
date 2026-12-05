@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -57,7 +57,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateUnitBlock(r, prop, models.CurrentUser(r), actions.UnitBlockInput{
+	_, err = inventory.CreateUnitBlock(r, prop, models.CurrentUser(r), inventory.UnitBlockInput{
 		UnitID:   form.UnitID,
 		Reason:   form.Reason,
 		StartsOn: form.StartsOn,
@@ -81,7 +81,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.UpdateUnitBlock(r, prop, models.CurrentUser(r), id, actions.UnitBlockInput{
+	_, err = inventory.UpdateUnitBlock(r, prop, models.CurrentUser(r), id, inventory.UnitBlockInput{
 		Reason:   form.Reason,
 		StartsOn: form.StartsOn,
 		EndsOn:   form.EndsOn,
@@ -100,7 +100,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.CancelUnitBlock(r, prop, models.CurrentUser(r), id); err != nil {
+	if err := inventory.CancelUnitBlock(r, prop, models.CurrentUser(r), id); err != nil {
 		return blockError(err)
 	}
 
@@ -112,18 +112,18 @@ func blockError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrBlockNotesRequired):
+	case errors.Is(err, inventory.ErrBlockNotesRequired):
 		return web.Invalid("notes", err.Error())
-	case errors.Is(err, actions.ErrBlockReasonInvalid):
+	case errors.Is(err, inventory.ErrBlockReasonInvalid):
 		return web.Invalid("reason", err.Error())
-	case errors.Is(err, actions.ErrBlockPastStart),
-		errors.Is(err, actions.ErrBlockInvalidRange),
-		errors.Is(err, actions.ErrBlockStartLocked),
-		errors.Is(err, actions.ErrBlockOverlap),
-		errors.Is(err, actions.ErrBlockHasStay),
-		errors.Is(err, actions.ErrBlockUnitArchived),
-		errors.Is(err, actions.ErrBlockNotEditable),
-		errors.Is(err, actions.ErrBlockCannotCancel):
+	case errors.Is(err, inventory.ErrBlockPastStart),
+		errors.Is(err, inventory.ErrBlockInvalidRange),
+		errors.Is(err, inventory.ErrBlockStartLocked),
+		errors.Is(err, inventory.ErrBlockOverlap),
+		errors.Is(err, inventory.ErrBlockHasStay),
+		errors.Is(err, inventory.ErrBlockUnitArchived),
+		errors.Is(err, inventory.ErrBlockNotEditable),
+		errors.Is(err, inventory.ErrBlockCannotCancel):
 		return web.Invalid("starts_on", err.Error())
 	default:
 		return web.Fail(err)

@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/housekeeping"
 	"app/guards"
 	"app/models"
 )
@@ -36,11 +36,11 @@ func Update(r *web.Request) *web.Response {
 	}
 	prop := guards.CurrentProperty(r)
 
-	if _, err := actions.UpdateCleaningTaskAssignment(r, prop, models.CurrentUser(r), taskID, assignedID, form.IsPriority, form.ClearMaintenance); err != nil {
+	if _, err := housekeeping.UpdateCleaningTaskAssignment(r, prop, models.CurrentUser(r), taskID, assignedID, form.IsPriority, form.ClearMaintenance); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrAssigneeNotInProperty) {
+		if errors.Is(err, housekeeping.ErrAssigneeNotInProperty) {
 			return web.Invalid("assigned_to", err.Error())
 		}
 		return web.Fail(err)

@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -66,19 +67,19 @@ func mapTimelineError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrUnitNotAvailable):
+	case errors.Is(err, inventory.ErrUnitNotAvailable):
 		return web.Invalid("unit_id", err.Error())
-	case errors.Is(err, actions.ErrInvalidStayDates),
+	case errors.Is(err, inventory.ErrInvalidStayDates),
 		errors.Is(err, actions.ErrArrivalLocked),
 		errors.Is(err, actions.ErrTimelineDateInPast),
 		errors.Is(err, actions.ErrPostedNightImmutable):
 		return web.Invalid("departure_date", err.Error())
-	case errors.Is(err, actions.ErrRestrictionBlocked):
+	case errors.Is(err, inventory.ErrRestrictionBlocked):
 		return web.Invalid("restriction_override_reason", err.Error())
 	case errors.Is(err, actions.ErrStayNotEditable),
-		errors.Is(err, actions.ErrAdultsExceedUnitMax),
-		errors.Is(err, actions.ErrRatePlanMismatch),
-		errors.Is(err, actions.ErrRateMissing),
+		errors.Is(err, inventory.ErrAdultsExceedUnitMax),
+		errors.Is(err, inventory.ErrRatePlanMismatch),
+		errors.Is(err, inventory.ErrRateMissing),
 		errors.Is(err, actions.ErrTimelineTypeLocked):
 		return web.Invalid("unit_id", err.Error())
 	default:

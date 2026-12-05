@@ -1,7 +1,6 @@
 package doorlockunlocks
 
 import (
-	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,8 +9,9 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
+	"app/integrations/ttlock"
 	"app/models"
 )
 
@@ -21,11 +21,11 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if err := actions.UnlockDoorLock(r, prop, models.CurrentUser(r), lockID); err != nil {
+	if err := doorlocks.UnlockDoorLock(r, prop, models.CurrentUser(r), lockID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, actions.ErrDoorLockGatewayNeeded) || errors.Is(err, actions.ErrDoorLockNotConnected) {
+		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, doorlocks.ErrDoorLockGatewayNeeded) || errors.Is(err, doorlocks.ErrDoorLockNotConnected) {
 			return web.Invalid("lock", err.Error())
 		}
 		return web.Fail(err)

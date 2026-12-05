@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
 	"app/models"
 )
@@ -19,7 +19,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	if _, err := actions.RetryDoorPasscode(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := doorlocks.RetryDoorPasscode(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

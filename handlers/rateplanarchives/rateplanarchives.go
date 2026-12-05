@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -18,11 +18,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.ArchiveRatePlan(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := inventory.ArchiveRatePlan(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrRatePlanLastActiveForType) {
+		if errors.Is(err, inventory.ErrRatePlanLastActiveForType) {
 			return web.Invalid("plan", err.Error())
 		}
 		return web.Fail(err)

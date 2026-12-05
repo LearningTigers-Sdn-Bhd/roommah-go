@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -42,7 +42,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	item, err := actions.CreateChargeItem(r, prop, models.CurrentUser(r), toChargeItemInput(form))
+	item, err := access.CreateChargeItem(r, prop, models.CurrentUser(r), toChargeItemInput(form))
 	if err != nil {
 		return mapChargeItemError(err)
 	}
@@ -63,7 +63,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	item, err := actions.UpdateChargeItem(r, prop, models.CurrentUser(r), itemID, toChargeItemInput(form))
+	item, err := access.UpdateChargeItem(r, prop, models.CurrentUser(r), itemID, toChargeItemInput(form))
 	if err != nil {
 		return mapChargeItemError(err)
 	}
@@ -72,7 +72,7 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect(fmt.Sprintf("/p/%s/settings/catalogues", prop.Code))
 }
 
-func toChargeItemInput(form ChargeItemForm) actions.ChargeItemInput {
+func toChargeItemInput(form ChargeItemForm) access.ChargeItemInput {
 	cat := models.TransactionCategory(form.Category)
 	if cat == "" {
 		cat = models.CatFee
@@ -81,7 +81,7 @@ func toChargeItemInput(form ChargeItemForm) actions.ChargeItemInput {
 	if unit == "" {
 		unit = models.ChargingPerItem
 	}
-	return actions.ChargeItemInput{
+	return access.ChargeItemInput{
 		Name:          form.Name,
 		Code:          form.Code,
 		Category:      cat,
@@ -96,9 +96,9 @@ func toChargeItemInput(form ChargeItemForm) actions.ChargeItemInput {
 
 func mapChargeItemError(err error) *web.Response {
 	switch {
-	case errors.Is(err, actions.ErrDuplicateCode):
+	case errors.Is(err, access.ErrDuplicateCode):
 		return web.Invalid("code", err.Error())
-	case errors.Is(err, actions.ErrAutoAddNeedsPrice):
+	case errors.Is(err, access.ErrAutoAddNeedsPrice):
 		return web.Invalid("default_amount", err.Error())
 	default:
 		return web.Fail(err)

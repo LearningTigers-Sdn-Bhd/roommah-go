@@ -3,7 +3,7 @@ package deviceverificationresends
 import (
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/handlers/deviceverifications"
 )
 
@@ -13,7 +13,7 @@ func Store(r *web.Request) *web.Response {
 		return web.RedirectRoute("login")
 	}
 
-	sent, err := actions.SendNewDeviceCode(r, user)
+	sent, err := access.SendNewDeviceCode(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -17,14 +18,14 @@ func TestAvailabilityServiceExcludesBookedBlockedAndArchivedUnits(t *testing.T) 
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
 	cleaner := createStaffWithRole(t, client, prop, models.RoleCleaning)
 
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Suite", MaxAdults: 2, BaseOccupancy: 2})
-	u1, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "S-1"})
-	u2, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "S-2"})
-	u3, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "S-3"})
-	u4, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "S-4"})
-	_, _ = actions.ArchiveUnit(client.Context(), &prop, &owner, u4.ID)
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Suite", MaxAdults: 2, BaseOccupancy: 2})
+	u1, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "S-1"})
+	u2, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "S-2"})
+	u3, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "S-3"})
+	u4, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "S-4"})
+	_, _ = inventory.ArchiveUnit(client.Context(), &prop, &owner, u4.ID)
 
-	plan, _ := actions.CreateRatePlan(client.Context(), &prop, &owner, actions.RatePlanInput{
+	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{
 		Name: "Basic", NightlyRate: numeric.MustParse("200.00"), UnitTypeIDs: []int64{ut.ID},
 	})
 
@@ -39,14 +40,14 @@ func TestAvailabilityServiceExcludesBookedBlockedAndArchivedUnits(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = actions.CreateUnitBlock(client.Context(), &prop, &owner, actions.UnitBlockInput{
+	_, err = inventory.CreateUnitBlock(client.Context(), &prop, &owner, inventory.UnitBlockInput{
 		UnitID: u2.ID, Reason: models.BlockMaintenance, StartsOn: d1, EndsOn: d1,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	avail, err := actions.UnitTypeAvailability(client.Context(), prop.ID, []int64{ut.ID}, d1, d3)
+	avail, err := inventory.UnitTypeAvailability(client.Context(), prop.ID, []int64{ut.ID}, d1, d3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,12 +56,12 @@ func TestAvailabilityServiceExcludesBookedBlockedAndArchivedUnits(t *testing.T) 
 	if nights[0].Total != 3 || nights[0].Booked != 1 || nights[0].Blocked != 1 || nights[0].Available != 1 {
 		t.Fatalf("unexpected night 1 availability: %+v", nights[0])
 	}
-	if nights[1].Available != 2 || actions.AvailableForStay(nights) != 1 {
+	if nights[1].Available != 2 || inventory.AvailableForStay(nights) != 1 {
 		t.Fatalf("unexpected night 2 / stay availability: %+v", nights[1])
 	}
 
 	// FreeUnits returns only u3 for [d1, d3).
-	free, err := actions.FreeUnits(client.Context(), prop.ID, ut.ID, d1, d3)
+	free, err := inventory.FreeUnits(client.Context(), prop.ID, ut.ID, d1, d3)
 	if err != nil || len(free) != 1 || free[0].ID != u3.ID {
 		t.Fatalf("expected only u3 free, got %+v (err=%v)", free, err)
 	}

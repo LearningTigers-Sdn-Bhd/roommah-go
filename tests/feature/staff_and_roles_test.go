@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -18,7 +18,7 @@ import (
 
 func seedRoleByDefault(t *testing.T, client *laraveltest.Client, prop models.Property, def models.DefaultRole) models.Role {
 	t.Helper()
-	if err := actions.SeedDefaultRoles(client.Context(), &prop); err != nil {
+	if err := access.SeedDefaultRoles(client.Context(), &prop); err != nil {
 		t.Fatal(err)
 	}
 	role, err := model.Query[models.Role]().WhereEq("property_id", prop.ID).WhereEq("default_role", def).First(client.Context())
@@ -45,7 +45,7 @@ func TestStaffInvitationLifecycleAndPermissions(t *testing.T) {
 	attachMembership(t, client, prop, owner, ownerRole)
 
 	// Invite a cleaner via action so we receive the plain token.
-	res, err := actions.InviteStaff(client.Context(), &prop, &owner, true, "cleaner@roommah.test", cleaningRole.ID)
+	res, err := access.InviteStaff(client.Context(), &prop, &owner, true, "cleaner@roommah.test", cleaningRole.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestExpiredAndRevokedInvitationsCannotBeAccepted(t *testing.T) {
 	owner := client.Create(factories.OwnerOf(prop))
 	managerRole := seedRoleByDefault(t, client, prop, models.RoleManager)
 
-	res, err := actions.InviteStaff(client.Context(), &prop, &owner, true, "late@roommah.test", managerRole.ID)
+	res, err := access.InviteStaff(client.Context(), &prop, &owner, true, "late@roommah.test", managerRole.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestExpiredAndRevokedInvitationsCannotBeAccepted(t *testing.T) {
 	client.Get("/invitations/"+res.PlainToken).AssertOK().AssertProp("valid", false)
 
 	// Revoking an open invite frees the email.
-	inv2, err := actions.InviteStaff(client.Context(), &prop, &owner, true, "revoked@roommah.test", managerRole.ID)
+	inv2, err := access.InviteStaff(client.Context(), &prop, &owner, true, "revoked@roommah.test", managerRole.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,12 +136,12 @@ func TestPropertyGroupAccessGrantsDistinctRolesWithoutLeaking(t *testing.T) {
 	propB := client.Create(factories.Property)
 	propOutside := client.Create(factories.Property)
 
-	group, err := actions.CreatePropertyGroup(client.Context(), &admin, "Borneo Stays")
+	group, err := access.CreatePropertyGroup(client.Context(), &admin, "Borneo Stays")
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = actions.AddPropertyToGroup(client.Context(), &admin, &propA, group.ID)
-	_ = actions.AddPropertyToGroup(client.Context(), &admin, &propB, group.ID)
+	_ = access.AddPropertyToGroup(client.Context(), &admin, &propA, group.ID)
+	_ = access.AddPropertyToGroup(client.Context(), &admin, &propB, group.ID)
 
 	ownerB := client.Create(factories.User.State(factories.ForProperty(propB)))
 	ownerRoleB := seedRoleByDefault(t, client, propB, models.RoleOwner)

@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -22,7 +22,7 @@ import (
 func enableAndConfirmTwoFactor(t *testing.T, client *laraveltest.Client, user *models.User) (string, []string) {
 	t.Helper()
 
-	setup, err := actions.BeginTwoFactorSetup(client.Context(), user)
+	setup, err := access.BeginTwoFactorSetup(client.Context(), user)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func enableAndConfirmTwoFactor(t *testing.T, client *laraveltest.Client, user *m
 		t.Fatal(err)
 	}
 
-	codes, err := actions.ConfirmTwoFactorSetup(client.Context(), user, code)
+	codes, err := access.ConfirmTwoFactorSetup(client.Context(), user, code)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestTwoFactorConfirmActivatesAndShowsRecoveryCodesOnce(t *testing.T) {
 	user := client.Create(factories.OwnerOf(prop))
 	tests.TrustBrowser(t, client, user)
 
-	setup, err := actions.BeginTwoFactorSetup(client.Context(), &user)
+	setup, err := access.BeginTwoFactorSetup(client.Context(), &user)
 	if err != nil {
 		t.Fatal(err)
 	}

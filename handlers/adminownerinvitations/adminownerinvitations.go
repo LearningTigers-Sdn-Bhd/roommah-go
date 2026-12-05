@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -50,10 +51,10 @@ func Store(r *web.Request) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, actions.ErrEmailAlreadyRegistered):
+	case errors.Is(err, access.ErrEmailAlreadyRegistered):
 		return web.Invalid("email", "This email already has a Roommah account. Enter an email that is available for the first owner.")
 	case errors.Is(err, actions.ErrPropertyHasOwner), errors.Is(err, actions.ErrOwnerInvitePending),
-		errors.Is(err, actions.ErrPropertyInviteSuspended), errors.Is(err, actions.ErrInvitationAlreadyOpen):
+		errors.Is(err, actions.ErrPropertyInviteSuspended), errors.Is(err, access.ErrInvitationAlreadyOpen):
 		return web.Invalid("email", err.Error())
 	case err != nil:
 		return web.Fail(err)

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -34,11 +34,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.EndUnitBlock(r, prop, models.CurrentUser(r), id, form.HousekeepingStatus); err != nil {
+	if _, err := inventory.EndUnitBlock(r, prop, models.CurrentUser(r), id, form.HousekeepingStatus); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrBlockCannotEnd) || errors.Is(err, actions.ErrBlockEndStatusInvalid) {
+		if errors.Is(err, inventory.ErrBlockCannotEnd) || errors.Is(err, inventory.ErrBlockEndStatusInvalid) {
 			return web.Invalid("housekeeping_status", err.Error())
 		}
 		return web.Fail(err)

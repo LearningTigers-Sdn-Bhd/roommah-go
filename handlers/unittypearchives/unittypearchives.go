@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -18,11 +18,11 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.ArchiveUnitType(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := inventory.ArchiveUnitType(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitTypeHasFutureStay) {
+		if errors.Is(err, inventory.ErrUnitTypeHasFutureStay) {
 			return web.Invalid("unit_type", err.Error())
 		}
 		return web.Fail(err)
@@ -37,11 +37,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.RestoreUnitType(r, prop, models.CurrentUser(r), id); err != nil {
+	if _, err := inventory.RestoreUnitType(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitTypeNameTaken) {
+		if errors.Is(err, inventory.ErrUnitTypeNameTaken) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)

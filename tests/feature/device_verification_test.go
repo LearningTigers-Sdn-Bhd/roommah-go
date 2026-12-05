@@ -16,7 +16,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
-	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -29,14 +29,14 @@ var sixDigitsPattern = regexp.MustCompile(`^\d{6}$`)
 func signInExpectingDeviceCode(t *testing.T, client *laraveltest.Client, emails *mailtest.Fake, user models.User) string {
 	t.Helper()
 
-	before := len(emails.Sent[actions.NewDeviceCodeMail]())
+	before := len(emails.Sent[access.NewDeviceCodeMail]())
 	client.WithHeader("User-Agent", chromeMacUA).WithIP("203.0.113.42").
 		Post("/login", url.Values{
 			"email":    {user.Email},
 			"password": {"password"},
 		}).AssertRedirect("/login/verify-device").AssertGuest()
 
-	sent := emails.Sent[actions.NewDeviceCodeMail]()
+	sent := emails.Sent[access.NewDeviceCodeMail]()
 	if len(sent) != before+1 {
 		t.Fatalf("expected %d new-device emails sent, got %d", before+1, len(sent))
 	}
@@ -67,7 +67,7 @@ func TestNewDeviceGetsEmailOTPAndTrustsBrowserFor90Days(t *testing.T) {
 		t.Fatalf("expected email OTP to be stored hashed")
 	}
 
-	sent := emails.Sent[actions.NewDeviceCodeMail]()
+	sent := emails.Sent[access.NewDeviceCodeMail]()
 	body := sent[0].Email.Text
 	for _, want := range []string{code, "Chrome on macOS", "203.0.113.42", "15 minutes"} {
 		if !strings.Contains(body, want) {
@@ -86,7 +86,7 @@ func TestNewDeviceGetsEmailOTPAndTrustsBrowserFor90Days(t *testing.T) {
 		"code": {code},
 	}).AssertRedirect("/p/" + prop.Code + "/stays")
 
-	deviceCookie := resp.Cookie(actions.TrustedDeviceCookie)
+	deviceCookie := resp.Cookie(access.TrustedDeviceCookie)
 	if deviceCookie == nil || !deviceCookie.HttpOnly || !deviceCookie.Secure || deviceCookie.SameSite != http.SameSiteLaxMode {
 		t.Fatalf("expected HttpOnly, Secure, SameSite=Lax trusted-device cookie, got %+v", deviceCookie)
 	}
@@ -141,7 +141,7 @@ func TestTrustedBrowserSkipsEmailOTPSharedBrowserAndExpiredTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(devices) != 2 || devices[0].TokenHash != actions.HashDeviceToken(token) || devices[1].TokenHash != actions.HashDeviceToken(token) {
+	if len(devices) != 2 || devices[0].TokenHash != access.HashDeviceToken(token) || devices[1].TokenHash != access.HashDeviceToken(token) {
 		t.Fatalf("expected 2 trusted rows sharing browser token hash")
 	}
 
@@ -251,13 +251,13 @@ func TestEmailOTPResendCooldownSingleUseAndPendingSessionRequired(t *testing.T) 
 	// Resend within 60 seconds is blocked; after 61 seconds a new code replaces the old one.
 	firstCode := signInExpectingDeviceCode(t, client, emails, staff)
 	client.Post("/login/verify-device/resend", nil).AssertRedirect("/login/verify-device")
-	emails.AssertSentTimes[actions.NewDeviceCodeMail](1)
+	emails.AssertSentTimes[access.NewDeviceCodeMail](1)
 
 	client.Travel(61 * time.Second)
 	client.Post("/login/verify-device/resend", nil).AssertRedirect("/login/verify-device")
-	emails.AssertSentTimes[actions.NewDeviceCodeMail](2)
+	emails.AssertSentTimes[access.NewDeviceCodeMail](2)
 
-	sent := emails.Sent[actions.NewDeviceCodeMail]()
+	sent := emails.Sent[access.NewDeviceCodeMail]()
 	secondCode := sent[1].Mailable.Code
 
 	// Old code fails; new code succeeds once.
@@ -280,14 +280,14 @@ func TestDeviceCodesAreCappedPerHour(t *testing.T) {
 	staff := client.Create(factories.OwnerOf(prop))
 
 	signInExpectingDeviceCode(t, client, emails, staff)
-	for range actions.NewDeviceCodesPerHour - 1 {
+	for range access.NewDeviceCodesPerHour - 1 {
 		client.Travel(61 * time.Second)
 		client.Post("/login/verify-device/resend", nil).AssertRedirect("/login/verify-device")
 	}
-	emails.AssertSentTimes[actions.NewDeviceCodeMail](actions.NewDeviceCodesPerHour)
+	emails.AssertSentTimes[access.NewDeviceCodeMail](access.NewDeviceCodesPerHour)
 
 	// Each code resets the 5-try limit, so a sixth code within the hour is refused.
 	client.Travel(61 * time.Second)
 	client.Post("/login/verify-device/resend", nil).AssertTooManyRequests()
-	emails.AssertSentTimes[actions.NewDeviceCodeMail](actions.NewDeviceCodesPerHour)
+	emails.AssertSentTimes[access.NewDeviceCodeMail](access.NewDeviceCodesPerHour)
 }

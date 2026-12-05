@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -319,7 +320,7 @@ func buildCalendarOccupancy(ctx context.Context, propertyID int64, unitTypes []C
 	for i, ut := range unitTypes {
 		ids[i] = ut.ID
 	}
-	availMap, err := UnitTypeAvailability(ctx, propertyID, ids, start, end)
+	availMap, err := inventory.UnitTypeAvailability(ctx, propertyID, ids, start, end)
 	if err != nil {
 		return nil, err
 	}

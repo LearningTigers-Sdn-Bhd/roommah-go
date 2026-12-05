@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
 	"app/models"
 )
@@ -22,12 +22,12 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	plain, err := actions.RevealDoorPasscode(r, prop, models.CurrentUser(r), new(stayID), passcodeID)
+	plain, err := doorlocks.RevealDoorPasscode(r, prop, models.CurrentUser(r), new(stayID), passcodeID)
 	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrPasscodeNotReady) {
+		if errors.Is(err, doorlocks.ErrPasscodeNotReady) {
 			return web.JSON(map[string]string{"error": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
 		}
 		return web.Fail(err)

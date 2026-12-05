@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -43,7 +44,7 @@ func TestFolioPageSendsServerDecidedPermissionFlagsAndOnlineState(t *testing.T) 
 		AssertSee(`"canVoidPayment":true`)
 
 	// View-only custom role receives every mutating can* flag = false and zero row actions.
-	viewerRole, err := actions.CreateCustomRole(ctx, &prop, &owner, true, "Stay Viewer", []models.Permission{models.PermReservationsView})
+	viewerRole, err := access.CreateCustomRole(ctx, &prop, &owner, true, "Stay Viewer", []models.Permission{models.PermReservationsView})
 	if err != nil {
 		t.Fatal(err)
 	}

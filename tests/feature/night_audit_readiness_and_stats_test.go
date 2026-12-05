@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/queuetest"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -79,7 +80,7 @@ func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testi
 
 	ut, _ := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).First(ctx)
 	plan, _ := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).First(ctx)
-	unit2, _ := actions.CreateUnit(ctx, &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "102"})
+	unit2, _ := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "102"})
 
 	// stay1: confirmed missed arrival on businessDate -> marked no_show.
 	// stay2: checked in with departure == businessDate -> extended 1 night and charged RM 200.00.

@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -31,7 +31,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("password", "The provided password does not match your current password.")
 	}
 
-	if _, err := actions.BeginTwoFactorSetup(r, user); err != nil {
+	if _, err := access.BeginTwoFactorSetup(r, user); err != nil {
 		return web.Fail(err)
 	}
 
@@ -49,7 +49,7 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Invalid("password", "The provided password does not match your current password.")
 	}
 
-	if err := actions.DisableTwoFactor(r, user); err != nil {
+	if err := access.DisableTwoFactor(r, user); err != nil {
 		return web.Fail(err)
 	}
 

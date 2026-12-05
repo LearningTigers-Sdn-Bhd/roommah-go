@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -32,13 +32,13 @@ func Create(r *web.Request) *web.Response {
 		return web.RedirectRoute("login")
 	}
 
-	wait, err := actions.SecondsUntilNewDeviceResend(r, user)
+	wait, err := access.SecondsUntilNewDeviceResend(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	return inertia.Render("Auth/VerifyDevice", inertia.Props{
-		"email":           actions.MaskEmail(user.Email),
+		"email":           access.MaskEmail(user.Email),
 		"resendInSeconds": wait,
 	})
 }
@@ -55,7 +55,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	remember, _ := r.Session().Value[bool](SessionRememberKey)
-	deviceCookie, ok, err := actions.ConfirmNewDeviceSignIn(r, user, form.Code, remember)
+	deviceCookie, ok, err := access.ConfirmNewDeviceSignIn(r, user, form.Code, remember)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -65,7 +65,7 @@ func Store(r *web.Request) *web.Response {
 
 	r.Session().Forget(SessionUserKey, SessionRememberKey)
 
-	return actions.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
+	return access.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
 }
 
 func PendingUser(r *web.Request) *models.User {
@@ -73,7 +73,7 @@ func PendingUser(r *web.Request) *models.User {
 	if !ok || id <= 0 {
 		return nil
 	}
-	if actions.PendingLoginExpired(r) {
+	if access.PendingLoginExpired(r) {
 		r.Session().Forget(SessionUserKey, SessionRememberKey)
 		return nil
 	}

@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/queuetest"
 
 	"app/actions"
+	"app/actions/access"
 	"app/database/factories"
 	"app/features"
 	"app/jobs"
@@ -70,7 +71,7 @@ func TestChannelsFeatureGateMissingKeysPermissionsAndTenantIsolation(t *testing.
 	client.ActingAs(&cleaner).Get(base).AssertForbidden()
 	client.ActingAs(&cleaner).Get(base + "/certification").AssertForbidden()
 
-	viewerRole, err := actions.CreateCustomRole(client.Context(), &prop, &owner, true, "Channel Viewer", []models.Permission{models.PermChannelsView})
+	viewerRole, err := access.CreateCustomRole(client.Context(), &prop, &owner, true, "Channel Viewer", []models.Permission{models.PermChannelsView})
 	if err != nil {
 		t.Fatal(err)
 	}

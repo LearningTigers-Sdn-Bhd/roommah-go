@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/numeric"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -34,7 +34,7 @@ func TestExclusiveServiceTaxMatchesEstatellNumbers(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res, err := actions.CalculateTaxes(numeric.MustParse(tc.entered), 1, []models.Tax{sst})
+			res, err := access.CalculateTaxes(numeric.MustParse(tc.entered), 1, []models.Tax{sst})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -59,7 +59,7 @@ func TestInclusivePercentTaxExtractsFromGross(t *testing.T) {
 		Enabled:     true,
 	}
 
-	res, err := actions.CalculateTaxes(numeric.MustParse("108.00"), 1, []models.Tax{sst})
+	res, err := access.CalculateTaxes(numeric.MustParse("108.00"), 1, []models.Tax{sst})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestFlatTaxMultipliesByQuantityAndRefusesExcessiveInclusiveFlat(t *testing.
 		Enabled:  true,
 	}
 
-	res, err := actions.CalculateTaxes(numeric.MustParse("200.00"), 2, []models.Tax{tourism})
+	res, err := access.CalculateTaxes(numeric.MustParse("200.00"), 2, []models.Tax{tourism})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +98,8 @@ func TestFlatTaxMultipliesByQuantityAndRefusesExcessiveInclusiveFlat(t *testing.
 		IsInclusive: true,
 		Enabled:     true,
 	}
-	_, err = actions.CalculateTaxes(numeric.MustParse("30.00"), 1, []models.Tax{tooBig})
-	if !errors.Is(err, actions.ErrInclusiveTaxExceedsAmount) {
+	_, err = access.CalculateTaxes(numeric.MustParse("30.00"), 1, []models.Tax{tooBig})
+	if !errors.Is(err, access.ErrInclusiveTaxExceedsAmount) {
 		t.Fatalf("expected ErrInclusiveTaxExceedsAmount, got %v", err)
 	}
 }

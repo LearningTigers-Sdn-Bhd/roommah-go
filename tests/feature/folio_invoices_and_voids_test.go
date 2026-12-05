@@ -9,6 +9,8 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/access"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -22,14 +24,14 @@ func seedStayForFolioTests(t *testing.T, client *laraveltest.Client) (models.Pro
 	if err := actions.SeedPropertyDefaults(ctx, &prop); err != nil {
 		t.Fatalf("seed defaults: %v", err)
 	}
-	ut, err := actions.CreateUnitType(ctx, &prop, &owner, actions.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})
+	ut, err := inventory.CreateUnitType(ctx, &prop, &owner, inventory.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})
 	if err != nil {
 		t.Fatalf("create unit type: %v", err)
 	}
-	if _, err := actions.CreateUnit(ctx, &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "101"}); err != nil {
+	if _, err := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "101"}); err != nil {
 		t.Fatalf("create unit: %v", err)
 	}
-	plan, err := actions.CreateRatePlan(ctx, &prop, &owner, actions.RatePlanInput{
+	plan, err := inventory.CreateRatePlan(ctx, &prop, &owner, inventory.RatePlanInput{
 		Name: "Standard", NightlyRate: numeric.MustParse("200.00"), UnitTypeIDs: []int64{ut.ID},
 	})
 	if err != nil {
@@ -52,7 +54,7 @@ func TestManualChargesIdempotencyTaxAndOverrideRules(t *testing.T) {
 	prop, owner, stay := seedStayForFolioTests(t, client)
 
 	defAmt := numeric.MustParse("25.00")
-	item, err := actions.CreateChargeItem(ctx, &prop, &owner, actions.ChargeItemInput{
+	item, err := access.CreateChargeItem(ctx, &prop, &owner, access.ChargeItemInput{
 		Name: "Laundry", Code: "LNDRY", Category: models.CatLaundry,
 		DefaultAmount: &defAmt, ChargingUnit: models.ChargingPerItem, AllowOverride: false, Active: true,
 	})

@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/queuetest"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/jobs"
 	"app/models"
 	"app/tests"
@@ -69,14 +70,14 @@ func TestChannexARICoalescedPushOnRateBlockAndStayChanges(t *testing.T) {
 	zero := numeric.MustParse("0.00")
 	p250 := numeric.MustParse("250.00")
 
-	if err := actions.SaveDailyRates(ctx, &prop, &owner, plan.ID, ut.ID, []actions.DailyRateEntry{
+	if err := inventory.SaveDailyRates(ctx, &prop, &owner, plan.ID, ut.ID, []inventory.DailyRateEntry{
 		{Date: d1, Amount: &p250, MinStay: &minStay},
 		{Date: d2, Amount: &p250, MinStay: &minStay},
 		{Date: d3, Amount: &zero},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.CreateUnitBlock(ctx, &prop, &owner, actions.UnitBlockInput{
+	if _, err := inventory.CreateUnitBlock(ctx, &prop, &owner, inventory.UnitBlockInput{
 		UnitID: unit.ID, Reason: models.BlockMaintenance, StartsOn: d1, EndsOn: d2,
 	}); err != nil {
 		t.Fatal(err)
@@ -119,7 +120,7 @@ func TestChannexARIRateLimit429PausesWithoutDroppingChanges(t *testing.T) {
 	ctx := client.Context()
 
 	d1 := prop.BusinessDate.AddDays(1)
-	if _, err := actions.CreateUnitBlock(ctx, &prop, &owner, actions.UnitBlockInput{
+	if _, err := inventory.CreateUnitBlock(ctx, &prop, &owner, inventory.UnitBlockInput{
 		UnitID: unit.ID, Reason: models.BlockOwnerUse, StartsOn: d1, EndsOn: d1,
 	}); err != nil {
 		t.Fatal(err)

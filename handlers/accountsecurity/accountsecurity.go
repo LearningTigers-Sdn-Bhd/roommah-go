@@ -4,7 +4,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -13,7 +13,7 @@ const FlashRecoveryCodesKey = "two_factor_recovery_codes"
 func Edit(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 
-	pending, err := actions.PendingTwoFactorSetup(r, user)
+	pending, err := access.PendingTwoFactorSetup(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}

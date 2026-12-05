@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -102,7 +103,7 @@ func validateBookingPolicy(policy BookingPolicy) error {
 	return nil
 }
 
-func bookingPolicyFee(policy *BookingPolicy, hold models.BookingHold, quote StayQuote, notice int) (numeric.Decimal, error) {
+func bookingPolicyFee(policy *BookingPolicy, hold models.BookingHold, quote inventory.StayQuote, notice int) (numeric.Decimal, error) {
 	if policy == nil {
 		if notice >= hold.CancellationDays {
 			return numeric.FromInt(0), nil

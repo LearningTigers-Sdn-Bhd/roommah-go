@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -22,12 +22,12 @@ func Store(r *web.Request) *web.Response {
 	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
-	if err := actions.DeactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {
+	if err := access.DeactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {
 		switch {
-		case errors.Is(err, actions.ErrCannotDeactivateSelf),
-			errors.Is(err, actions.ErrLastActiveOwner),
-			errors.Is(err, actions.ErrOnlyOwnerAssignsOwner),
-			errors.Is(err, actions.ErrStaffNotActive):
+		case errors.Is(err, access.ErrCannotDeactivateSelf),
+			errors.Is(err, access.ErrLastActiveOwner),
+			errors.Is(err, access.ErrOnlyOwnerAssignsOwner),
+			errors.Is(err, access.ErrStaffNotActive):
 			return web.Invalid("staff", err.Error())
 		default:
 			return web.Fail(err)
@@ -48,8 +48,8 @@ func Destroy(r *web.Request) *web.Response {
 	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
-	if err := actions.ReactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {
-		if errors.Is(err, actions.ErrOnlyOwnerAssignsOwner) {
+	if err := access.ReactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {
+		if errors.Is(err, access.ErrOnlyOwnerAssignsOwner) {
 			return web.Invalid("staff", err.Error())
 		}
 		return web.Fail(err)

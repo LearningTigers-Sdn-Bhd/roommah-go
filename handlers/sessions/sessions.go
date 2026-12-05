@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/handlers/deviceverifications"
 	"app/handlers/twofactorchallenges"
 	"app/models"
@@ -72,11 +72,11 @@ func completeSignIn(r *web.Request, user *models.User, remember bool) *web.Respo
 	if user.HasConfirmedTwoFactor() {
 		r.Session().Put(twofactorchallenges.SessionUserKey, user.ID)
 		r.Session().Put(twofactorchallenges.SessionRememberKey, remember)
-		actions.MarkPendingLogin(r)
+		access.MarkPendingLogin(r)
 		return web.RedirectRoute("two-factor.login")
 	}
 
-	if actions.RequiresNewDeviceCheck(r, user) {
+	if access.RequiresNewDeviceCheck(r, user) {
 		return handleNewDeviceCheck(r, user, remember)
 	}
 
@@ -84,32 +84,32 @@ func completeSignIn(r *web.Request, user *models.User, remember bool) *web.Respo
 		return web.Fail(err)
 	}
 
-	return actions.RedirectAfterLogin(r, user)
+	return access.RedirectAfterLogin(r, user)
 }
 
 func handleNewDeviceCheck(r *web.Request, user *models.User, remember bool) *web.Response {
-	trusted, err := actions.FindTrustedDevice(r, user)
+	trusted, err := access.FindTrustedDevice(r, user)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	if trusted != nil {
-		deviceCookie, err := actions.TrustDevice(r, user, trusted)
+		deviceCookie, err := access.TrustDevice(r, user, trusted)
 		if err != nil {
 			return web.Fail(err)
 		}
 		if err := auth.Login(r, user, remember); err != nil {
 			return web.Fail(err)
 		}
-		return actions.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
+		return access.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
 	}
 
-	if _, err := actions.SendNewDeviceCode(r, user); err != nil {
+	if _, err := access.SendNewDeviceCode(r, user); err != nil {
 		return web.Fail(err)
 	}
 
 	r.Session().Put(deviceverifications.SessionUserKey, user.ID)
 	r.Session().Put(deviceverifications.SessionRememberKey, remember)
-	actions.MarkPendingLogin(r)
+	access.MarkPendingLogin(r)
 	return web.RedirectRoute("login.otp.show")
 }

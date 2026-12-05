@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/access"
 	"app/models"
 )
 
@@ -147,7 +148,7 @@ func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *mo
 		return nil, err
 	}
 
-	taxRes, err := CalculateTaxes(night.Amount, 1, taxes)
+	taxRes, err := access.CalculateTaxes(night.Amount, 1, taxes)
 	if err != nil {
 		return nil, err
 	}

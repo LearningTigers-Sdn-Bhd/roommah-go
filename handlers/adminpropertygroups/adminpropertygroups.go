@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -26,7 +26,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	group, err := actions.CreatePropertyGroup(r, models.CurrentUser(r), form.Name)
+	group, err := access.CreatePropertyGroup(r, models.CurrentUser(r), form.Name)
 	if err != nil {
 		return web.Fail(err)
 	}

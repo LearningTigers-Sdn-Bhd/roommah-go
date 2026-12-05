@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"app/actions"
+	"app/actions/doorlocks"
 )
 
 type DoorLocksExpire struct{}
@@ -18,7 +18,7 @@ func (*DoorLocksExpire) Description() string {
 }
 
 func (*DoorLocksExpire) Run(ctx context.Context, c *console.Console) error {
-	n, err := actions.ExpireDoorPasscodes(ctx)
+	n, err := doorlocks.ExpireDoorPasscodes(ctx)
 	if err != nil {
 		return err
 	}

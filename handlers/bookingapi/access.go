@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -157,7 +158,7 @@ func bookingError(err error) *web.Response {
 		return apiError(http.StatusConflict, "hold_not_open", err.Error())
 	case errors.Is(err, actions.ErrBookingHoldLimit):
 		return apiError(http.StatusTooManyRequests, "hold_limit_reached", err.Error())
-	case errors.Is(err, actions.ErrNoAvailability), errors.Is(err, actions.ErrUnitNotAvailable):
+	case errors.Is(err, inventory.ErrNoAvailability), errors.Is(err, inventory.ErrUnitNotAvailable):
 		return apiError(http.StatusConflict, "not_available", "This unit is no longer available for those dates. Search for another unit.")
 	case errors.Is(err, actions.ErrBookingBasket):
 		return apiError(http.StatusUnprocessableEntity, "invalid_basket", err.Error())

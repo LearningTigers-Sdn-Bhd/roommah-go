@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/urls"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -96,7 +97,7 @@ func createDirectStay(ctx context.Context, prop *models.Property, hold models.Bo
 	if err == nil {
 		sourceID = &source.ID
 	}
-	var quote StayQuote
+	var quote inventory.StayQuote
 	if err := json.Unmarshal([]byte(*hold.AcceptedNights), &quote); err != nil {
 		return models.Stay{}, err
 	}

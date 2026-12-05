@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/access"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -24,7 +26,7 @@ func TestNightAuditPostsCheckedInStaysMarksDirtyAndAdvancesBusinessDate(t *testi
 	// Add a second unit + stay that stays confirmed (not checked in) so we prove only checked-in stays post automatically.
 	ut, _ := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).First(ctx)
 	plan, _ := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).First(ctx)
-	unit2, _ := actions.CreateUnit(ctx, &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "102"})
+	unit2, _ := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "102"})
 	stay2, err := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit2.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2),
@@ -87,7 +89,7 @@ func TestNightAuditIsolatesPerStayExceptionsAndEnforcesForceRules(t *testing.T) 
 
 	ut, _ := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).First(ctx)
 	plan, _ := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).First(ctx)
-	unit2, _ := actions.CreateUnit(ctx, &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "102"})
+	unit2, _ := inventory.CreateUnit(ctx, &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "102"})
 	stay2, _ := actions.CreateStay(ctx, &prop, &owner, actions.CreateStayInput{
 		UnitTypeID: ut.ID, UnitID: new(unit2.ID), RatePlanID: plan.ID,
 		ArrivalDate: prop.BusinessDate, DepartureDate: prop.BusinessDate.AddDays(2),
@@ -152,7 +154,7 @@ func TestNightAuditRoutesEnforcePermissionsAndPropertyIsolation(t *testing.T) {
 
 	// Custom role with night-audit.run but NOT night-audit.force gets 403 on forced=true.
 	ownerA := createStaffWithRole(t, client, propA, models.RoleOwner)
-	auditorRole, err := actions.CreateCustomRole(ctx, &propA, &ownerA, true, "Night Runner", []models.Permission{models.PermNightAuditRun})
+	auditorRole, err := access.CreateCustomRole(ctx, &propA, &ownerA, true, "Night Runner", []models.Permission{models.PermNightAuditRun})
 	if err != nil {
 		t.Fatalf("create auditor role: %v", err)
 	}

@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -278,19 +279,19 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
-	case errors.Is(err, actions.ErrInvalidStayDates):
+	case errors.Is(err, inventory.ErrInvalidStayDates):
 		return web.Invalid("departure_date", err.Error())
-	case errors.Is(err, actions.ErrAdultsExceedUnitMax):
+	case errors.Is(err, inventory.ErrAdultsExceedUnitMax):
 		return web.Invalid("adults", err.Error())
-	case errors.Is(err, actions.ErrRatePlanMismatch), errors.Is(err, actions.ErrRateMissing), errors.Is(err, actions.ErrRestrictionBlocked):
+	case errors.Is(err, inventory.ErrRatePlanMismatch), errors.Is(err, inventory.ErrRateMissing), errors.Is(err, inventory.ErrRestrictionBlocked):
 		return web.Invalid("rate_plan_id", err.Error())
-	case errors.Is(err, actions.ErrExternalReferenceRequired):
+	case errors.Is(err, inventory.ErrExternalReferenceRequired):
 		return web.Invalid("external_reference", err.Error())
-	case errors.Is(err, actions.ErrBookingSourceInvalid):
+	case errors.Is(err, inventory.ErrBookingSourceInvalid):
 		return web.Invalid("booking_source_id", err.Error())
-	case errors.Is(err, actions.ErrUnitNotAvailable):
+	case errors.Is(err, inventory.ErrUnitNotAvailable):
 		return web.Invalid("unit_id", err.Error())
-	case errors.Is(err, actions.ErrNoAvailability):
+	case errors.Is(err, inventory.ErrNoAvailability):
 		return web.Invalid("unit_type_id", err.Error())
 	case db.IsNotFound(err):
 		return web.Invalid("unit_type_id", "Unit type was not found for this property.")

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -74,7 +74,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return actions.RedirectAfterLogin(r, user)
+	return access.RedirectAfterLogin(r, user)
 }
 
 func verifyChallenge(r *web.Request, user *models.User, form ChallengeForm) (bool, string, error) {
@@ -83,11 +83,11 @@ func verifyChallenge(r *web.Request, user *models.User, form ChallengeForm) (boo
 	}
 
 	if strings.TrimSpace(form.RecoveryCode) != "" {
-		ok, err := actions.ConsumeRecoveryCode(r, user, form.RecoveryCode)
+		ok, err := access.ConsumeRecoveryCode(r, user, form.RecoveryCode)
 		return ok, "recovery_code", err
 	}
 
-	ok, err := actions.VerifyTwoFactorCode(r, user, form.Code)
+	ok, err := access.VerifyTwoFactorCode(r, user, form.Code)
 	return ok, "code", err
 }
 
@@ -96,7 +96,7 @@ func pendingUser(r *web.Request) *models.User {
 	if !ok || id <= 0 {
 		return nil
 	}
-	if actions.PendingLoginExpired(r) {
+	if access.PendingLoginExpired(r) {
 		r.Session().Forget(SessionUserKey, SessionRememberKey)
 		return nil
 	}

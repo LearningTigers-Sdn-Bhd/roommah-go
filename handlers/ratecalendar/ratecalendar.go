@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -59,9 +59,9 @@ func Index(r *web.Request) *web.Response {
 		to = parsed
 	}
 
-	cal, err := actions.BuildRateCalendar(r, prop, from, to)
+	cal, err := inventory.BuildRateCalendar(r, prop, from, to)
 	if err != nil {
-		if errors.Is(err, actions.ErrRateRangeInvalid) || errors.Is(err, actions.ErrCalendarRangeTooLong) {
+		if errors.Is(err, inventory.ErrRateRangeInvalid) || errors.Is(err, inventory.ErrCalendarRangeTooLong) {
 			return web.Invalid("to", err.Error())
 		}
 		return web.Fail(err)
@@ -79,12 +79,12 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if form.To.Before(form.From) {
-		return web.Invalid("to", actions.ErrRateRangeInvalid.Error())
+		return web.Invalid("to", inventory.ErrRateRangeInvalid.Error())
 	}
 
-	entries := make([]actions.DailyRateEntry, 0, form.From.DaysUntil(form.To)+1)
+	entries := make([]inventory.DailyRateEntry, 0, form.From.DaysUntil(form.To)+1)
 	for d := form.From; !d.After(form.To); d = d.AddDays(1) {
-		entries = append(entries, actions.DailyRateEntry{
+		entries = append(entries, inventory.DailyRateEntry{
 			Date:              d,
 			Amount:            form.Amount,
 			OccupancyPrices:   form.OccupancyPrices,
@@ -97,11 +97,11 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	if err := actions.SaveDailyRates(r, prop, models.CurrentUser(r), form.RatePlanID, form.UnitTypeID, entries); err != nil {
+	if err := inventory.SaveDailyRates(r, prop, models.CurrentUser(r), form.RatePlanID, form.UnitTypeID, entries); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrRatePlanArchived) || errors.Is(err, actions.ErrRateUnitTypeNotLinked) || errors.Is(err, actions.ErrRateMinExceedsMax) {
+		if errors.Is(err, inventory.ErrRatePlanArchived) || errors.Is(err, inventory.ErrRateUnitTypeNotLinked) || errors.Is(err, inventory.ErrRateMinExceedsMax) {
 			return web.Invalid("rate_plan_id", err.Error())
 		}
 		return web.Fail(err)

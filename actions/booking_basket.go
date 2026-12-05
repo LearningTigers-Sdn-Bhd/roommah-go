@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -72,22 +73,22 @@ func priceBookingBasket(ctx context.Context, prop *models.Property, settings mod
 
 func assignBookingBasket(ctx context.Context, prop *models.Property, search BookingSearch, requested []bookingBasketUnit, holdID int64) ([]bookingBasketUnit, error) {
 	allocated := slices.Clone(requested)
-	inventory := make(map[int64][]models.Unit)
+	freeByType := make(map[int64][]models.Unit)
 	used := make(map[int64]bool, len(requested))
 	for i, item := range requested {
-		available, loaded := inventory[item.UnitTypeID]
+		available, loaded := freeByType[item.UnitTypeID]
 		if !loaded {
 			var err error
-			available, err = freeUnitsExcludingHold(ctx, prop.ID, item.UnitTypeID, search.Arrival, search.Departure, holdID)
+			available, err = inventory.FreeUnitsExcludingHold(ctx, prop.ID, item.UnitTypeID, search.Arrival, search.Departure, holdID)
 			if err != nil {
 				return nil, err
 			}
-			inventory[item.UnitTypeID] = available
+			freeByType[item.UnitTypeID] = available
 		}
 		remaining := slices.DeleteFunc(slices.Clone(available), func(unit models.Unit) bool { return used[unit.ID] })
-		id := chooseBookingUnit(remaining, item.UnitID)
+		id := inventory.ChooseBookingUnit(remaining, item.UnitID)
 		if id == nil {
-			return nil, ErrNoAvailability
+			return nil, inventory.ErrNoAvailability
 		}
 		used[*id], allocated[i].UnitID = true, *id
 	}

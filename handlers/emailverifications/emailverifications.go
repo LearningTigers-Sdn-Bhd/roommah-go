@@ -8,14 +8,14 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
 func Show(r *web.Request) *web.Response {
 	user := models.CurrentUser(r)
 	if user.EmailVerifiedAt != nil {
-		return actions.RedirectAfterLogin(r, user)
+		return access.RedirectAfterLogin(r, user)
 	}
 	return inertia.Render("Auth/VerifyEmail", inertia.Props{"email": user.Email})
 }
@@ -29,5 +29,5 @@ func Update(r *web.Request) *web.Response {
 	case err != nil:
 		return web.Fail(err)
 	}
-	return actions.RedirectAfterLogin(r, user)
+	return access.RedirectAfterLogin(r, user)
 }

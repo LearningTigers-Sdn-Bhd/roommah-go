@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -54,7 +54,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateUnitType(r, prop, models.CurrentUser(r), toInput(form))
+	_, err = inventory.CreateUnitType(r, prop, models.CurrentUser(r), toInput(form))
 	if err != nil {
 		return handleErr(err)
 	}
@@ -72,7 +72,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.UpdateUnitType(r, prop, models.CurrentUser(r), id, toInput(form))
+	_, err = inventory.UpdateUnitType(r, prop, models.CurrentUser(r), id, toInput(form))
 	if err != nil {
 		return handleErr(err)
 	}
@@ -80,8 +80,8 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect("/p/"+prop.Code+"/unit-types").With("status", "Unit type updated.")
 }
 
-func toInput(form UnitTypeForm) actions.UnitTypeInput {
-	return actions.UnitTypeInput{
+func toInput(form UnitTypeForm) inventory.UnitTypeInput {
+	return inventory.UnitTypeInput{
 		Name:           form.Name,
 		Description:    form.Description,
 		MaxAdults:      form.MaxAdults,
@@ -97,7 +97,7 @@ func handleErr(err error) *web.Response {
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)
 	}
-	if errors.Is(err, actions.ErrUnitTypeNameTaken) || errors.Is(err, actions.ErrUnitTypeArchived) {
+	if errors.Is(err, inventory.ErrUnitTypeNameTaken) || errors.Is(err, inventory.ErrUnitTypeArchived) {
 		return web.Invalid("name", err.Error())
 	}
 	return web.Fail(err)

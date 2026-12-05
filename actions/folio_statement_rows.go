@@ -3,13 +3,14 @@ package actions
 import (
 	"context"
 	"fmt"
-	"go.laravel.com/db"
 	"strings"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/models"
 )
 
@@ -251,7 +252,7 @@ func buildScheduledRows(nights []models.StayNight, taxes []models.Tax, postedKey
 }
 
 func scheduledRowsForNight(n models.StayNight, taxes []models.Tax) ([]FolioRow, numeric.Decimal) {
-	taxRes, err := CalculateTaxes(n.Amount, 1, taxes)
+	taxRes, err := access.CalculateTaxes(n.Amount, 1, taxes)
 	if err != nil {
 		return nil, numeric.MustParse("0.00")
 	}

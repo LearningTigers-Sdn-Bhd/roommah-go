@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -73,7 +74,7 @@ func applyChannexNewTx(
 		return models.Stay{}, 0, nil, err
 	}
 
-	freeUnits, err := FreeUnits(ctx, prop.ID, rpm.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
+	freeUnits, err := inventory.FreeUnits(ctx, prop.ID, rpm.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
@@ -134,7 +135,7 @@ func applyChannexModifyTx(
 	stay.Children = room.Children
 
 	if stay.UnitID != nil {
-		free, err := IsUnitFreeExcludingStay(ctx, prop.ID, *stay.UnitID, stay.ID, parsed.ArrivalDate, parsed.DepartureDate)
+		free, err := inventory.IsUnitFreeExcludingStay(ctx, prop.ID, *stay.UnitID, stay.ID, parsed.ArrivalDate, parsed.DepartureDate)
 		if err != nil {
 			return models.Stay{}, 0, nil, err
 		}
@@ -253,7 +254,7 @@ func syncModifiedChannelNightsTx(ctx context.Context, prop *models.Property, sta
 }
 
 func reassignOrOverbookTx(ctx context.Context, prop *models.Property, rev *models.ChannelBookingRevision, stay models.Stay, parsed parsedChannexRevision) (*int64, bool) {
-	freeUnits, err := FreeUnits(ctx, prop.ID, stay.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
+	freeUnits, err := inventory.FreeUnits(ctx, prop.ID, stay.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
 	if err == nil && len(freeUnits) > 0 {
 		return new(freeUnits[0].ID), false
 	}

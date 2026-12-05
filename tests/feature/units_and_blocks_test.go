@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -45,7 +46,7 @@ func TestUnitTypesGroupsAndUnitsLifecycleAndStayGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondType, err := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Studio", MaxAdults: 2, BaseOccupancy: 2})
+	secondType, err := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Studio", MaxAdults: 2, BaseOccupancy: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,11 +97,11 @@ func TestUnitBlocksOverlapStayGuardEndCancelAndArchiveAutoEnds(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	ut, err := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
+	ut, err := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
-	unit, err := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "L-01"})
+	unit, err := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "L-01"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,10 +146,10 @@ func TestUnitBlocksCancelUpcomingAndArchiveAutoEndsBlocks(t *testing.T) {
 	client := tests.New(t)
 	prop := client.Create(factories.Property)
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
-	unit, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "L-02"})
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
+	unit, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "L-02"})
 
-	upcoming, err := actions.CreateUnitBlock(client.Context(), &prop, &owner, actions.UnitBlockInput{
+	upcoming, err := inventory.CreateUnitBlock(client.Context(), &prop, &owner, inventory.UnitBlockInput{
 		UnitID: unit.ID, Reason: models.BlockOwnerUse,
 		StartsOn: prop.BusinessDate.AddDays(5), EndsOn: prop.BusinessDate.AddDays(7),
 	})
@@ -158,7 +159,7 @@ func TestUnitBlocksCancelUpcomingAndArchiveAutoEndsBlocks(t *testing.T) {
 	client.ActingAs(&owner).Delete("/p/" + prop.Code + "/unit-blocks/" + itoa(upcoming.ID)).
 		AssertRedirect("/p/" + prop.Code + "/unit-blocks")
 
-	autoEndBlock, err := actions.CreateUnitBlock(client.Context(), &prop, &owner, actions.UnitBlockInput{
+	autoEndBlock, err := inventory.CreateUnitBlock(client.Context(), &prop, &owner, inventory.UnitBlockInput{
 		UnitID: unit.ID, Reason: models.BlockMaintenance,
 		StartsOn: prop.BusinessDate.AddDays(10), EndsOn: prop.BusinessDate.AddDays(12),
 	})
@@ -183,10 +184,10 @@ func TestUnitRoutesEnforcePermissionsAndCrossPropertyIsolation(t *testing.T) {
 	cleanerA := createStaffWithRole(t, client, propA, models.RoleCleaning)
 	financeA := createStaffWithRole(t, client, propA, models.RoleFinance)
 
-	utB, _ := actions.CreateUnitType(client.Context(), &propB, &ownerB, actions.UnitTypeInput{Name: "B Suite", MaxAdults: 2, BaseOccupancy: 2})
-	groupB, _ := actions.CreateUnitGroup(client.Context(), &propB, &ownerB, "Wing B")
-	unitB, _ := actions.CreateUnit(client.Context(), &propB, &ownerB, actions.UnitInput{UnitTypeID: utB.ID, Name: "B-101"})
-	blockB, _ := actions.CreateUnitBlock(client.Context(), &propB, &ownerB, actions.UnitBlockInput{
+	utB, _ := inventory.CreateUnitType(client.Context(), &propB, &ownerB, inventory.UnitTypeInput{Name: "B Suite", MaxAdults: 2, BaseOccupancy: 2})
+	groupB, _ := inventory.CreateUnitGroup(client.Context(), &propB, &ownerB, "Wing B")
+	unitB, _ := inventory.CreateUnit(client.Context(), &propB, &ownerB, inventory.UnitInput{UnitTypeID: utB.ID, Name: "B-101"})
+	blockB, _ := inventory.CreateUnitBlock(client.Context(), &propB, &ownerB, inventory.UnitBlockInput{
 		UnitID: unitB.ID, Reason: models.BlockMaintenance, StartsOn: date.Date{Year: 2026, Month: 10, Day: 15}, EndsOn: date.Date{Year: 2026, Month: 10, Day: 16},
 	})
 

@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/features"
 	"app/models"
 	"app/tests"
@@ -60,7 +61,7 @@ func TestBookingConcurrentHoldsForLastUnit(t *testing.T) {
 		switch err := <-results; {
 		case err == nil:
 			winners++
-		case errors.Is(err, actions.ErrNoAvailability):
+		case errors.Is(err, inventory.ErrNoAvailability):
 			rejected++
 		default:
 			t.Fatal(err)

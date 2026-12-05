@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -59,7 +59,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateRatePlan(r, prop, models.CurrentUser(r), toRatePlanInput(form))
+	_, err = inventory.CreateRatePlan(r, prop, models.CurrentUser(r), toRatePlanInput(form))
 	if err != nil {
 		return ratePlanErr(err)
 	}
@@ -77,7 +77,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	_, err = actions.UpdateRatePlan(r, prop, models.CurrentUser(r), id, toRatePlanInput(form))
+	_, err = inventory.UpdateRatePlan(r, prop, models.CurrentUser(r), id, toRatePlanInput(form))
 	if err != nil {
 		return ratePlanErr(err)
 	}
@@ -85,8 +85,8 @@ func Update(r *web.Request) *web.Response {
 	return web.Redirect("/p/"+prop.Code+"/rates/plans").With("status", "Rate plan updated.")
 }
 
-func toRatePlanInput(form RatePlanForm) actions.RatePlanInput {
-	return actions.RatePlanInput{
+func toRatePlanInput(form RatePlanForm) inventory.RatePlanInput {
+	return inventory.RatePlanInput{
 		Name:             form.Name,
 		Description:      form.Description,
 		PricingBasis:     form.PricingBasis,
@@ -104,11 +104,11 @@ func ratePlanErr(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrRatePlanPricingInvalid):
+	case errors.Is(err, inventory.ErrRatePlanPricingInvalid):
 		return web.Invalid("pricing_basis", err.Error())
-	case errors.Is(err, actions.ErrUnitTypeInactiveForNew):
+	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew):
 		return web.Invalid("unit_type_ids", err.Error())
-	case errors.Is(err, actions.ErrRatePlanArchived):
+	case errors.Is(err, inventory.ErrRatePlanArchived):
 		return web.Invalid("name", err.Error())
 	default:
 		return web.Fail(err)

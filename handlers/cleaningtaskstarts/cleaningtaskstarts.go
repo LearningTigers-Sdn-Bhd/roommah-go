@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/housekeeping"
 	"app/guards"
 	"app/models"
 )
@@ -19,13 +19,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.StartCleaningTask(r, prop, models.CurrentUser(r), taskID); err != nil {
+	if _, err := housekeeping.StartCleaningTask(r, prop, models.CurrentUser(r), taskID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitBlockedForCleaning) ||
-			errors.Is(err, actions.ErrCleaningAlreadyStarted) ||
-			errors.Is(err, actions.ErrCleaningTransitionInvalid) {
+		if errors.Is(err, housekeeping.ErrUnitBlockedForCleaning) ||
+			errors.Is(err, housekeeping.ErrCleaningAlreadyStarted) ||
+			errors.Is(err, housekeeping.ErrCleaningTransitionInvalid) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

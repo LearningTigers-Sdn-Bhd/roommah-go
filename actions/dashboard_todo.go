@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -21,7 +22,7 @@ func buildTonightOccupancy(ctx context.Context, prop *models.Property, biz date.
 		typeIDs[i] = ut.ID
 	}
 
-	availMap, err := UnitTypeAvailability(ctx, prop.ID, typeIDs, biz, biz.AddDays(7))
+	availMap, err := inventory.UnitTypeAvailability(ctx, prop.ID, typeIDs, biz, biz.AddDays(7))
 	if err != nil {
 		return DashboardTonight{}, err
 	}
@@ -49,7 +50,7 @@ func buildTonightOccupancy(ctx context.Context, prop *models.Property, biz date.
 	return tonight, nil
 }
 
-func summarizeNightPoint(d date.Date, typeIDs []int64, availMap map[int64][]NightAvailability, offset int) DashboardNightPoint {
+func summarizeNightPoint(d date.Date, typeIDs []int64, availMap map[int64][]inventory.NightAvailability, offset int) DashboardNightPoint {
 	var total, blocked, booked, avail int
 	for _, id := range typeIDs {
 		nights := availMap[id]

@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/events"
 	"app/models"
 )
@@ -34,22 +35,22 @@ type TimelineEditInput struct {
 }
 
 type TimelinePreview struct {
-	Available     bool                   `json:"available"`
-	UnitID        int64                  `json:"unitId"`
-	UnitName      string                 `json:"unitName"`
-	UnitTypeName  string                 `json:"unitTypeName"`
-	OldArrival    string                 `json:"oldArrival"`
-	OldDeparture  string                 `json:"oldDeparture"`
-	NewArrival    string                 `json:"newArrival"`
-	NewDeparture  string                 `json:"newDeparture"`
-	AddedNights   int                    `json:"addedNights"`
-	RemovedNights int                    `json:"removedNights"`
-	OldTotal      string                 `json:"oldTotal"`
-	NewTotal      string                 `json:"newTotal"`
-	PriceDelta    string                 `json:"priceDelta"`
-	Restricted    bool                   `json:"restricted"`
-	Restrictions  []RestrictionViolation `json:"restrictions"`
-	Error         string                 `json:"error,omitempty"`
+	Available     bool                             `json:"available"`
+	UnitID        int64                            `json:"unitId"`
+	UnitName      string                           `json:"unitName"`
+	UnitTypeName  string                           `json:"unitTypeName"`
+	OldArrival    string                           `json:"oldArrival"`
+	OldDeparture  string                           `json:"oldDeparture"`
+	NewArrival    string                           `json:"newArrival"`
+	NewDeparture  string                           `json:"newDeparture"`
+	AddedNights   int                              `json:"addedNights"`
+	RemovedNights int                              `json:"removedNights"`
+	OldTotal      string                           `json:"oldTotal"`
+	NewTotal      string                           `json:"newTotal"`
+	PriceDelta    string                           `json:"priceDelta"`
+	Restricted    bool                             `json:"restricted"`
+	Restrictions  []inventory.RestrictionViolation `json:"restrictions"`
+	Error         string                           `json:"error,omitempty"`
 }
 
 type timelinePlan struct {
@@ -60,8 +61,8 @@ type timelinePlan struct {
 	existing     map[date.Date]models.StayNight
 	kept         []models.StayNight
 	removed      []models.StayNight
-	added        []QuotedNight
-	restrictions []RestrictionViolation
+	added        []inventory.QuotedNight
+	restrictions []inventory.RestrictionViolation
 	oldTotal     numeric.Decimal
 	newTotal     numeric.Decimal
 	datesChanged bool
@@ -121,7 +122,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 			return models.Stay{}, err
 		}
 		if len(tp.restrictions) > 0 && (!input.AllowRestrictionOverride || core.TrimOptional(input.RestrictionOverrideReason) == nil) {
-			return models.Stay{}, ErrRestrictionBlocked
+			return models.Stay{}, inventory.ErrRestrictionBlocked
 		}
 
 		if err := applyTimelineNightChanges(ctx, tp); err != nil {
@@ -186,10 +187,10 @@ func evaluateTimelinePlan(ctx context.Context, prop *models.Property, stay model
 
 	targetType, err := model.Query[models.UnitType]().WhereEq("id", targetUnit.UnitTypeID).WhereEq("property_id", prop.ID).WhereNull("archived_at").First(ctx)
 	if err != nil {
-		return timelinePlan{}, ErrUnitNotAvailable
+		return timelinePlan{}, inventory.ErrUnitNotAvailable
 	}
 	if stay.Adults > targetType.MaxAdults {
-		return timelinePlan{}, ErrAdultsExceedUnitMax
+		return timelinePlan{}, inventory.ErrAdultsExceedUnitMax
 	}
 
 	plan, err := findActiveRatePlan(ctx, prop.ID, targetType.ID, stay.RatePlanID)
@@ -197,12 +198,12 @@ func evaluateTimelinePlan(ctx context.Context, prop *models.Property, stay model
 		return timelinePlan{}, err
 	}
 
-	free, err := IsUnitFreeExcludingStay(ctx, prop.ID, targetUnit.ID, stay.ID, input.ArrivalDate, input.DepartureDate)
+	free, err := inventory.IsUnitFreeExcludingStay(ctx, prop.ID, targetUnit.ID, stay.ID, input.ArrivalDate, input.DepartureDate)
 	if err != nil {
 		return timelinePlan{}, err
 	}
 	if !free {
-		return timelinePlan{}, ErrUnitNotAvailable
+		return timelinePlan{}, inventory.ErrUnitNotAvailable
 	}
 
 	nights, err := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
@@ -218,10 +219,10 @@ func validateTimelineStateAndDates(prop *models.Property, stay models.Stay, targ
 		return ErrStayNotEditable
 	}
 	if !input.DepartureDate.After(input.ArrivalDate) {
-		return ErrInvalidStayDates
+		return inventory.ErrInvalidStayDates
 	}
 	if targetUnit.Status != models.UnitAvailable || targetUnit.IsArchived() {
-		return ErrUnitNotAvailable
+		return inventory.ErrUnitNotAvailable
 	}
 	if stay.Status == models.StayCheckedIn {
 		if input.ArrivalDate != stay.ArrivalDate {
@@ -274,7 +275,7 @@ func buildTimelineDiff(
 		tp.added = added
 	}
 	if tp.datesChanged {
-		violations, err := CheckRestrictions(ctx, plan.ID, targetType.ID, input.ArrivalDate, input.DepartureDate)
+		violations, err := inventory.CheckRestrictions(ctx, plan.ID, targetType.ID, input.ArrivalDate, input.DepartureDate)
 		if err != nil {
 			return timelinePlan{}, err
 		}
@@ -323,23 +324,23 @@ func partitionTimelineNights(tp *timelinePlan, nights []models.StayNight, newArr
 	return addedDates
 }
 
-func quoteAddedTimelineNights(ctx context.Context, plan models.RatePlan, targetType models.UnitType, stay models.Stay, input TimelineEditInput, addedDates []date.Date) ([]QuotedNight, error) {
-	quote, err := QuoteStay(ctx, plan, targetType, input.ArrivalDate, input.DepartureDate, stay.Adults, stay.Children)
+func quoteAddedTimelineNights(ctx context.Context, plan models.RatePlan, targetType models.UnitType, stay models.Stay, input TimelineEditInput, addedDates []date.Date) ([]inventory.QuotedNight, error) {
+	quote, err := inventory.QuoteStay(ctx, plan, targetType, input.ArrivalDate, input.DepartureDate, stay.Adults, stay.Children)
 	if err != nil {
 		return nil, err
 	}
-	quotedByDate := make(map[date.Date]QuotedNight, len(quote.Nights))
+	quotedByDate := make(map[date.Date]inventory.QuotedNight, len(quote.Nights))
 	for _, qn := range quote.Nights {
 		quotedByDate[qn.Date] = qn
 	}
-	added := make([]QuotedNight, 0, len(addedDates))
+	added := make([]inventory.QuotedNight, 0, len(addedDates))
 	for _, d := range addedDates {
 		added = append(added, quotedByDate[d])
 	}
 	return added, nil
 }
 
-func sumTimelineTotal(kept []models.StayNight, added []QuotedNight) numeric.Decimal {
+func sumTimelineTotal(kept []models.StayNight, added []inventory.QuotedNight) numeric.Decimal {
 	total := numeric.MustParse("0.00")
 	for _, n := range kept {
 		total = total.Add(n.Amount).Round(2)

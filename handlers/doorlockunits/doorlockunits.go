@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
 	"app/models"
 )
@@ -28,11 +28,11 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := actions.LinkDoorLockUnit(r, prop, models.CurrentUser(r), lockID, form.UnitID); err != nil {
+	if _, err := doorlocks.LinkDoorLockUnit(r, prop, models.CurrentUser(r), lockID, form.UnitID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrDoorLockUnitAlreadySet) {
+		if errors.Is(err, doorlocks.ErrDoorLockUnitAlreadySet) {
 			return web.Invalid("unit_id", err.Error())
 		}
 		return web.Fail(err)

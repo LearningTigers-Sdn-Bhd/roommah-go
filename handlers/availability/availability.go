@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -30,16 +30,16 @@ func Index(r *web.Request) *web.Response {
 		typeIDs[i] = ut.ID
 	}
 
-	nightsByType, err := actions.UnitTypeAvailability(r, prop.ID, typeIDs, arrival, departure)
+	nightsByType, err := inventory.UnitTypeAvailability(r, prop.ID, typeIDs, arrival, departure)
 	if err != nil {
 		return web.Fail(err)
 	}
 
 	type summaryRow struct {
-		UnitTypeID int64                       `json:"unit_type_id"`
-		Name       string                      `json:"name"`
-		Available  int                         `json:"available"`
-		Nights     []actions.NightAvailability `json:"nights"`
+		UnitTypeID int64                         `json:"unit_type_id"`
+		Name       string                        `json:"name"`
+		Available  int                           `json:"available"`
+		Nights     []inventory.NightAvailability `json:"nights"`
 	}
 	out := make([]summaryRow, 0, len(types))
 	for _, ut := range types {
@@ -47,7 +47,7 @@ func Index(r *web.Request) *web.Response {
 		out = append(out, summaryRow{
 			UnitTypeID: ut.ID,
 			Name:       ut.Name,
-			Available:  actions.AvailableForStay(nights),
+			Available:  inventory.AvailableForStay(nights),
 			Nights:     nights,
 		})
 	}

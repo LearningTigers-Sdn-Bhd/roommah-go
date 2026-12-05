@@ -5,7 +5,7 @@ import (
 
 	"go.laravel.com/db"
 
-	"app/actions"
+	"app/actions/access"
 	"app/models"
 )
 
@@ -22,7 +22,7 @@ func backfillHomePropertyOwners(ctx context.Context) error {
 	}
 
 	for i := range props {
-		if err := actions.SeedDefaultRoles(ctx, &props[i]); err != nil {
+		if err := access.SeedDefaultRoles(ctx, &props[i]); err != nil {
 			return err
 		}
 	}

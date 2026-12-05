@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -64,7 +64,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	_, err = actions.CreateUnit(r, prop, models.CurrentUser(r), actions.UnitInput{
+	_, err = inventory.CreateUnit(r, prop, models.CurrentUser(r), inventory.UnitInput{
 		UnitTypeID:  form.UnitTypeID,
 		UnitGroupID: form.UnitGroupID,
 		Name:        form.Name,
@@ -87,7 +87,7 @@ func Update(r *web.Request) *web.Response {
 	}
 
 	prop := guards.CurrentProperty(r)
-	_, err = actions.UpdateUnit(r, prop, models.CurrentUser(r), unitID, actions.UnitInput{
+	_, err = inventory.UpdateUnit(r, prop, models.CurrentUser(r), unitID, inventory.UnitInput{
 		UnitTypeID:  form.UnitTypeID,
 		UnitGroupID: form.UnitGroupID,
 		Name:        form.Name,
@@ -104,11 +104,11 @@ func unitError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, actions.ErrUnitNameTaken):
+	case errors.Is(err, inventory.ErrUnitNameTaken):
 		return web.Invalid("name", err.Error())
-	case errors.Is(err, actions.ErrUnitHasAssignedFuture),
-		errors.Is(err, actions.ErrUnitTypeInactiveForNew),
-		errors.Is(err, actions.ErrUnitArchivedReadOnly):
+	case errors.Is(err, inventory.ErrUnitHasAssignedFuture),
+		errors.Is(err, inventory.ErrUnitTypeInactiveForNew),
+		errors.Is(err, inventory.ErrUnitArchivedReadOnly):
 		return web.Invalid("unit_type_id", err.Error())
 	default:
 		return web.Fail(err)

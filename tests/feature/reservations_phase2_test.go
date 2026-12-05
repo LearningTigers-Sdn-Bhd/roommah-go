@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -32,9 +33,9 @@ func TestBookingSourcesReservationShortCodeRemarksAndGuests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
-	_, _ = actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "L-1"})
-	plan, _ := actions.CreateRatePlan(client.Context(), &prop, &owner, actions.RatePlanInput{
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Loft", MaxAdults: 2, BaseOccupancy: 2})
+	_, _ = inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "L-1"})
+	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{
 		Name: "Basic", NightlyRate: numeric.MustParse("300.00"), UnitTypeIDs: []int64{ut.ID},
 	})
 
@@ -86,9 +87,9 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	owner := createStaffWithRole(t, client, prop, models.RoleOwner)
 	tax := models.Tax{PropertyID: prop.ID, Name: "Service Tax", Code: "SST", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.00"), Enabled: true}
 	_ = model.Create(client.Context(), &tax)
-	ut, _ := actions.CreateUnitType(client.Context(), &prop, &owner, actions.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})
-	u, _ := actions.CreateUnit(client.Context(), &prop, &owner, actions.UnitInput{UnitTypeID: ut.ID, Name: "D-1"})
-	plan, _ := actions.CreateRatePlan(client.Context(), &prop, &owner, actions.RatePlanInput{
+	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})
+	u, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "D-1"})
+	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{
 		Name: "Standard", NightlyRate: numeric.MustParse("300.00"), UnitTypeIDs: []int64{ut.ID},
 	})
 	stay, err := actions.CreateStay(client.Context(), &prop, &owner, actions.CreateStayInput{
@@ -159,9 +160,9 @@ func TestReservationPhase2PermissionsAndCrossPropertyIsolation(t *testing.T) {
 	opsA := createStaffWithRole(t, client, propA, models.RoleOperations)
 	cleanerA := createStaffWithRole(t, client, propA, models.RoleCleaning)
 
-	utB, _ := actions.CreateUnitType(client.Context(), &propB, &ownerB, actions.UnitTypeInput{Name: "B", MaxAdults: 2, BaseOccupancy: 2})
-	uB, _ := actions.CreateUnit(client.Context(), &propB, &ownerB, actions.UnitInput{UnitTypeID: utB.ID, Name: "B-1"})
-	planB, _ := actions.CreateRatePlan(client.Context(), &propB, &ownerB, actions.RatePlanInput{
+	utB, _ := inventory.CreateUnitType(client.Context(), &propB, &ownerB, inventory.UnitTypeInput{Name: "B", MaxAdults: 2, BaseOccupancy: 2})
+	uB, _ := inventory.CreateUnit(client.Context(), &propB, &ownerB, inventory.UnitInput{UnitTypeID: utB.ID, Name: "B-1"})
+	planB, _ := inventory.CreateRatePlan(client.Context(), &propB, &ownerB, inventory.RatePlanInput{
 		Name: "B", NightlyRate: numeric.MustParse("100.00"), UnitTypeIDs: []int64{utB.ID},
 	})
 	stayB, _ := actions.CreateStay(client.Context(), &propB, &ownerB, actions.CreateStayInput{

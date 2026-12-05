@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/doorlocks"
 	"app/models"
 )
 
@@ -38,27 +39,27 @@ type ConciergeFolioView struct {
 }
 
 type GuestConciergeView struct {
-	PropertyName          string              `json:"propertyName"`
-	PropertyAddress       string              `json:"propertyAddress"`
-	PropertyAbout         *string             `json:"propertyAbout"`
-	ContactPhone          *string             `json:"contactPhone"`
-	ContactEmail          *string             `json:"contactEmail"`
-	CheckInTime           string              `json:"checkInTime"`
-	CheckOutTime          string              `json:"checkOutTime"`
-	TimeZone              string              `json:"timeZone"`
-	WelcomeMessage        *string             `json:"welcomeMessage"`
-	ArrivalInstructions   *string             `json:"arrivalInstructions"`
-	DepartureInstructions *string             `json:"departureInstructions"`
-	HouseRules            string              `json:"houseRules"`
-	HouseRuleItems        []string            `json:"houseRuleItems"`
-	EmergencyContact      *string             `json:"emergencyContact"`
-	IsActiveStay          bool                `json:"isActiveStay"`
-	IsCheckedOut          bool                `json:"isCheckedOut"`
-	Stay                  map[string]any      `json:"stay"`
-	DoorCode              GuestDoorCodeView   `json:"doorCode"`
-	WifiNetworks          []ConciergeWifiItem `json:"wifiNetworks"`
-	Folio                 ConciergeFolioView  `json:"folio"`
-	Links                 map[string]string   `json:"links"`
+	PropertyName          string                      `json:"propertyName"`
+	PropertyAddress       string                      `json:"propertyAddress"`
+	PropertyAbout         *string                     `json:"propertyAbout"`
+	ContactPhone          *string                     `json:"contactPhone"`
+	ContactEmail          *string                     `json:"contactEmail"`
+	CheckInTime           string                      `json:"checkInTime"`
+	CheckOutTime          string                      `json:"checkOutTime"`
+	TimeZone              string                      `json:"timeZone"`
+	WelcomeMessage        *string                     `json:"welcomeMessage"`
+	ArrivalInstructions   *string                     `json:"arrivalInstructions"`
+	DepartureInstructions *string                     `json:"departureInstructions"`
+	HouseRules            string                      `json:"houseRules"`
+	HouseRuleItems        []string                    `json:"houseRuleItems"`
+	EmergencyContact      *string                     `json:"emergencyContact"`
+	IsActiveStay          bool                        `json:"isActiveStay"`
+	IsCheckedOut          bool                        `json:"isCheckedOut"`
+	Stay                  map[string]any              `json:"stay"`
+	DoorCode              doorlocks.GuestDoorCodeView `json:"doorCode"`
+	WifiNetworks          []ConciergeWifiItem         `json:"wifiNetworks"`
+	Folio                 ConciergeFolioView          `json:"folio"`
+	Links                 map[string]string           `json:"links"`
 }
 
 func BuildGuestConciergeView(ctx context.Context, prop *models.Property, stay models.Stay, expiresAt time.Time) (GuestConciergeView, error) {
@@ -72,12 +73,12 @@ func BuildGuestConciergeView(ctx context.Context, prop *models.Property, stay mo
 	isActive := stay.Status == models.StayConfirmed || stay.Status == models.StayCheckedIn
 	isCheckedOut := stay.Status == models.StayCheckedOut
 
-	doorCode := GuestDoorCodeView{Status: "none"}
+	doorCode := doorlocks.GuestDoorCodeView{Status: "none"}
 	wifi := []ConciergeWifiItem{}
 	links := map[string]string{}
 
 	if isActive {
-		doorCode = DecryptStayActivePasscode(ctx, prop, stay)
+		doorCode = doorlocks.DecryptStayActivePasscode(ctx, prop, stay)
 		wifi, err = loadGuestWifiNetworks(ctx, prop.ID)
 		if err != nil {
 			return GuestConciergeView{}, err

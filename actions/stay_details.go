@@ -14,6 +14,8 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/housekeeping"
+	"app/actions/inventory"
 	"app/events"
 	"app/models"
 )
@@ -141,15 +143,15 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 		}
 
 		if next == models.StayCheckedIn && stay.UnitID == nil {
-			return models.Stay{}, ErrUnitNotAvailable
+			return models.Stay{}, inventory.ErrUnitNotAvailable
 		}
 		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
-			free, err := IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
+			free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
 			if err != nil {
 				return models.Stay{}, err
 			}
 			if !free {
-				return models.Stay{}, ErrUnitNotAvailable
+				return models.Stay{}, inventory.ErrUnitNotAvailable
 			}
 		}
 
@@ -168,7 +170,7 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 			return models.Stay{}, err
 		}
 		if next == models.StayCheckedOut {
-			if err := CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
+			if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
 				return models.Stay{}, err
 			}
 		}

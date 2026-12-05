@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -22,7 +22,7 @@ type memberRow struct {
 
 func Index(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	if err := actions.SeedDefaultRoles(r, prop); err != nil {
+	if err := access.SeedDefaultRoles(r, prop); err != nil {
 		return web.Fail(err)
 	}
 

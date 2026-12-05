@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/actions/core"
 	"app/models"
 )
@@ -179,7 +180,7 @@ func writeFolioChargeLines(
 	taxes []models.Tax,
 ) ([]models.FolioLine, error) {
 	gross := unitAmt.Mul(numeric.FromInt(int64(qty))).Round(2)
-	taxRes, err := CalculateTaxes(gross, qty, taxes)
+	taxRes, err := access.CalculateTaxes(gross, qty, taxes)
 	if err != nil {
 		return nil, err
 	}

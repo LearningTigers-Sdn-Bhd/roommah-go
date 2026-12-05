@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/doorlocks"
 	"app/events"
 	"app/mails"
 	"app/models"
@@ -67,7 +68,7 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 
 	var doorCode, doorWindow string
 	if kind == models.EmailCheckInDetails {
-		view := DecryptStayActivePasscode(ctx, prop, stay)
+		view := doorlocks.DecryptStayActivePasscode(ctx, prop, stay)
 		if view.Status == "active" {
 			doorCode, doorWindow = view.Code, view.Window
 		}

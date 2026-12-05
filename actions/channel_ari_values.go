@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/channex"
 	"context"
 	"sort"
 
@@ -9,6 +8,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/inventory"
+	"app/integrations/channex"
 	"app/models"
 )
 
@@ -67,7 +68,7 @@ func coalesceDateSpans(spans []dateSpan) []dateSpan {
 	return merged
 }
 
-func compressAvailabilitySpans(extPropID, extRT string, nights []NightAvailability) []channex.AvailabilityValue {
+func compressAvailabilitySpans(extPropID, extRT string, nights []inventory.NightAvailability) []channex.AvailabilityValue {
 	var out []channex.AvailabilityValue
 	for _, n := range nights {
 		day := n.Date.String()

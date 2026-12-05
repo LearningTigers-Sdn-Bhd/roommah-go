@@ -9,6 +9,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -157,7 +159,7 @@ func planCancellationLine(ctx context.Context, prop *models.Property, hold model
 }
 
 func priceCancellationLine(ctx context.Context, prop *models.Property, hold models.BookingHold, unit confirmedBookingUnit, policy *BookingPolicy, notice int, line *cancellationLine) error {
-	var quote StayQuote
+	var quote inventory.StayQuote
 	if unit.AcceptedNights != nil {
 		if err := json.Unmarshal([]byte(*unit.AcceptedNights), &quote); err != nil {
 			return err
@@ -180,8 +182,8 @@ func priceCancellationLine(ctx context.Context, prop *models.Property, hold mode
 			line.feeTaxes = append(line.feeTaxes, tax)
 		}
 	}
-	total, err := CalculateTaxes(fee, 1, line.feeTaxes)
-	if errors.Is(err, ErrInclusiveTaxExceedsAmount) {
+	total, err := access.CalculateTaxes(fee, 1, line.feeTaxes)
+	if errors.Is(err, access.ErrInclusiveTaxExceedsAmount) {
 		return ErrBookingContactProperty
 	}
 	line.Fee = total.Gross

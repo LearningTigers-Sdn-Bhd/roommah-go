@@ -1,7 +1,6 @@
 package doorpasscodes
 
 import (
-	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,8 +13,9 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/doorlocks"
 	"app/guards"
+	"app/integrations/ttlock"
 	"app/models"
 )
 
@@ -50,7 +50,7 @@ func Store(r *web.Request) *web.Response {
 	ends := starts.Add(time.Duration(hours) * time.Hour)
 	key := fmt.Sprintf("manual:%d:%d:%d", prop.ID, form.LockID, now.UnixNano())
 
-	_, err = actions.IssueDoorPasscode(r, prop, models.CurrentUser(r), actions.IssuePasscodeInput{
+	_, err = doorlocks.IssueDoorPasscode(r, prop, models.CurrentUser(r), doorlocks.IssuePasscodeInput{
 		LockID:         form.LockID,
 		Kind:           models.PasscodeKind(form.Kind),
 		CustomCode:     form.CustomCode,
@@ -65,10 +65,10 @@ func Store(r *web.Request) *web.Response {
 			return web.Abort(http.StatusNotFound)
 		}
 		if errors.Is(err, ttlock.ErrNotConfigured) ||
-			errors.Is(err, actions.ErrDoorLockGatewayNeeded) ||
-			errors.Is(err, actions.ErrPasscodeWeak) ||
-			errors.Is(err, actions.ErrPasscodeLengthInvalid) ||
-			errors.Is(err, actions.ErrDoorLockNotConnected) {
+			errors.Is(err, doorlocks.ErrDoorLockGatewayNeeded) ||
+			errors.Is(err, doorlocks.ErrPasscodeWeak) ||
+			errors.Is(err, doorlocks.ErrPasscodeLengthInvalid) ||
+			errors.Is(err, doorlocks.ErrDoorLockNotConnected) {
 			return web.Invalid("custom_code", err.Error())
 		}
 		return web.Fail(err)

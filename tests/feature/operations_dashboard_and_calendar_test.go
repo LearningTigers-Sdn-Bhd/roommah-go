@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/inventory"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -43,7 +44,7 @@ func TestDashboardTilesAndCleaningPermissionGate(t *testing.T) {
 	if _, err := actions.TransitionStayStatus(client.Context(), &prop, &owner, depStay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := actions.CreateUnitBlock(client.Context(), &prop, &owner, actions.UnitBlockInput{
+	if _, err := inventory.CreateUnitBlock(client.Context(), &prop, &owner, inventory.UnitBlockInput{
 		UnitID: u3.ID, Reason: models.BlockMaintenance, StartsOn: biz, EndsOn: biz.AddDays(1),
 	}); err != nil {
 		t.Fatal(err)
@@ -107,7 +108,7 @@ func TestTimelineMoveAndExtendRepricesViaRateQuote(t *testing.T) {
 
 	biz := prop.BusinessDate
 	baseRate, highRate := numeric.MustParse("180.00"), numeric.MustParse("250.00")
-	if err := actions.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []actions.DailyRateEntry{
+	if err := inventory.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []inventory.DailyRateEntry{
 		{Date: biz, Amount: &baseRate},
 		{Date: biz.AddDays(1), Amount: &baseRate},
 		{Date: biz.AddDays(2), Amount: &highRate},
@@ -157,7 +158,7 @@ func TestTimelineChecksRestrictionsAvailabilityAndPreservesPostedLines(t *testin
 
 	biz := prop.BusinessDate
 	baseRate, stopSell := numeric.MustParse("180.00"), true
-	if err := actions.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []actions.DailyRateEntry{
+	if err := inventory.SaveDailyRates(client.Context(), &prop, &owner, plan.ID, ut.ID, []inventory.DailyRateEntry{
 		{Date: biz, Amount: &baseRate},
 		{Date: biz.AddDays(1), Amount: &baseRate},
 		{Date: biz.AddDays(2), Amount: &baseRate, StopSell: &stopSell},

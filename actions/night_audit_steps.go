@@ -10,6 +10,8 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/housekeeping"
+	"app/actions/inventory"
 	"app/events"
 	"app/models"
 )
@@ -197,7 +199,7 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if locked.UnitID == nil {
 			return fmt.Errorf("stay has no assigned unit to extend for night %s", bizDate.String())
 		}
-		free, err := IsUnitFree(ctx, prop.ID, *locked.UnitID, bizDate, nextDep)
+		free, err := inventory.IsUnitFree(ctx, prop.ID, *locked.UnitID, bizDate, nextDep)
 		if err != nil {
 			return err
 		}
@@ -213,7 +215,7 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err != nil {
 			return err
 		}
-		quote, err := QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children)
+		quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children)
 		if err != nil {
 			return err
 		}
@@ -298,7 +300,7 @@ func runMarkUnitsDirtyStep(ctx context.Context, propertyID, auditID int64, bizDa
 		if _, err := db.Exec(ctx, "update units set housekeeping_status = 'dirty', updated_at = now() where id = ? and property_id = ?", r.UnitID, propertyID); err != nil {
 			return updated, err
 		}
-		if err := CreateTurnoverTaskFromAudit(ctx, propertyID, r.UnitID, new(r.StayID), nextDate); err != nil {
+		if err := housekeeping.CreateTurnoverTaskFromAudit(ctx, propertyID, r.UnitID, new(r.StayID), nextDate); err != nil {
 			return updated, err
 		}
 		updated++

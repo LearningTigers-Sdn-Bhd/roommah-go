@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/inventory"
 	"app/guards"
 	"app/models"
 )
@@ -30,8 +30,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.CreateUnitGroup(r, prop, models.CurrentUser(r), form.Name); err != nil {
-		if errors.Is(err, actions.ErrUnitGroupNameTaken) {
+	if _, err := inventory.CreateUnitGroup(r, prop, models.CurrentUser(r), form.Name); err != nil {
+		if errors.Is(err, inventory.ErrUnitGroupNameTaken) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)
@@ -50,11 +50,11 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := actions.UpdateUnitGroup(r, prop, models.CurrentUser(r), id, form.Name); err != nil {
+	if _, err := inventory.UpdateUnitGroup(r, prop, models.CurrentUser(r), id, form.Name); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitGroupNameTaken) {
+		if errors.Is(err, inventory.ErrUnitGroupNameTaken) {
 			return web.Invalid("name", err.Error())
 		}
 		return web.Fail(err)
@@ -69,11 +69,11 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.DeleteUnitGroup(r, prop, models.CurrentUser(r), id); err != nil {
+	if err := inventory.DeleteUnitGroup(r, prop, models.CurrentUser(r), id); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, actions.ErrUnitGroupHasActiveUnits) {
+		if errors.Is(err, inventory.ErrUnitGroupHasActiveUnits) {
 			return web.Invalid("group", err.Error())
 		}
 		return web.Fail(err)

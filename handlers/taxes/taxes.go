@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/guards"
 	"app/models"
 )
@@ -47,7 +47,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	tax, err := actions.CreateTax(r, prop, models.CurrentUser(r), actions.TaxInput{
+	tax, err := access.CreateTax(r, prop, models.CurrentUser(r), access.TaxInput{
 		Name:              form.Name,
 		Code:              form.Code,
 		RateType:          models.TaxRateType(form.RateType),
@@ -59,7 +59,7 @@ func Store(r *web.Request) *web.Response {
 		Enabled:           form.Enabled,
 	})
 	if err != nil {
-		if errors.Is(err, actions.ErrDuplicateCode) {
+		if errors.Is(err, access.ErrDuplicateCode) {
 			return web.Invalid("code", err.Error())
 		}
 		return web.Fail(err)
@@ -81,7 +81,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := actions.SetTaxEnabled(r, prop, models.CurrentUser(r), taxID, form.Enabled); err != nil {
+	if _, err := access.SetTaxEnabled(r, prop, models.CurrentUser(r), taxID, form.Enabled); err != nil {
 		return web.Fail(err)
 	}
 

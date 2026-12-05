@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/access"
 	"app/handlers/accountsecurity"
 	"app/models"
 )
@@ -29,12 +29,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	user := models.CurrentUser(r)
-	codes, err := actions.ConfirmTwoFactorSetup(r, user, form.Code)
+	codes, err := access.ConfirmTwoFactorSetup(r, user, form.Code)
 	if err != nil {
-		if errors.Is(err, actions.ErrTwoFactorInvalidCode) {
+		if errors.Is(err, access.ErrTwoFactorInvalidCode) {
 			return web.Invalid("code", "The provided two-factor authentication code was invalid.")
 		}
-		if errors.Is(err, actions.ErrTwoFactorNotPending) {
+		if errors.Is(err, access.ErrTwoFactorNotPending) {
 			return web.Invalid("code", "Start two-factor setup before confirming a code.")
 		}
 		return web.Fail(err)
