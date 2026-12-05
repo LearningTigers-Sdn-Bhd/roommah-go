@@ -102,7 +102,7 @@ func TestBookingClientConfirmsAndCancelsItsOwnFreeBooking(t *testing.T) {
 func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
 	client := tests.New(t)
 	fx := newDirectBooking(t, client)
-	for range 7 {
+	for range 14 { // 15 units: the property-wide cap (8) stays above every hold below
 		client.Create(factories.Unit.For("property", fx.prop).For("unit_type", fx.kind))
 	}
 	fx.publish(t, client)
@@ -130,4 +130,22 @@ func TestBookingClientCountsOpenHoldsPerGuestIP(t *testing.T) {
 	}
 	hold("203.0.113.10").AssertStatus(http.StatusTooManyRequests).AssertJSONPath("error.code", "hold_limit_reached")
 	hold("198.51.100.7").AssertCreated()
+	// A browser call carries Origin and comes from the guest, so a spoofed header is ignored.
+	browser := api.WithHeader("Origin", "https://stay.example.test")
+	if _, err := db.Exec(ctx, "insert into booking_client_origins (client_id, origin) select id, 'https://stay.example.test' from booking_clients where property_id = ? and revoked_at is null", fx.prop.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, ip := range []string{"192.0.2.1", "192.0.2.2", "192.0.2.3", "192.0.2.4"} {
+		response := browser.PostJSON(fx.base+"/quote", fx.quoteInput()).AssertOK()
+		var quote actions.BookingQuote
+		if err := json.Unmarshal([]byte(response.Body), &quote); err != nil {
+			t.Fatal(err)
+		}
+		result := browser.WithHeader("X-Guest-IP", ip).PostJSON(fx.base+"/holds", fx.holdInput(quote))
+		if ip == "192.0.2.4" {
+			result.AssertStatus(http.StatusTooManyRequests)
+		} else {
+			result.AssertCreated()
+		}
+	}
 }

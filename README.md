@@ -4,9 +4,8 @@
 
 **Property management for Airbnb hosts, homestays, serviced apartments and the companies that run units for owners.**
 
-The short-term-rental sibling of [Estatell](../estatell/estatell) (hotels, hostels, resorts). Built for Malaysia and Southeast Asia first.
+Bookings, channels, owners, cleaning and guest self check-in in one system. Built for Malaysia and Southeast Asia first.
 
-![Status](https://img.shields.io/badge/status-setup%20done%2C%20spike%20next-orange)
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Laravel for Go](https://img.shields.io/badge/Laravel%20for%20Go-v0.2.0%20beta-FF2D20?logo=laravel&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1?logo=postgresql&logoColor=white)
@@ -30,7 +29,7 @@ The short-term-rental sibling of [Estatell](../estatell/estatell) (hotels, hoste
 ## Contents
 
 - [What Roommah is](#what-roommah-is)
-- [Status](#status)
+- [Features](#features)
 - [Tech stack](#tech-stack)
 - [Before you start](#before-you-start)
 - [First-time setup](#first-time-setup)
@@ -40,38 +39,42 @@ The short-term-rental sibling of [Estatell](../estatell/estatell) (hotels, hoste
 - [Project layout](#project-layout)
 - [How to contribute](#how-to-contribute)
 - [Working with AI agents](#working-with-ai-agents)
-- [Milestones](#milestones)
+- [Roadmap](#roadmap)
 - [Documentation map](#documentation-map)
 - [Troubleshooting](#troubleshooting)
 
 ## What Roommah is
 
-The company split its products by sector:
-
-| Product | For | Stack |
-| --- | --- | --- |
-| [Estatell](../estatell/estatell) | Hotels, hostels, resorts | Laravel PHP 13, Inertia, React |
-| **Roommah** | Airbnb hosts, homestays, serviced apartments, rental management companies | Laravel for Go, Inertia, React |
-
-Roommah starts from Estatell's feature set and changes it for short-term rentals:
+Roommah is a property management system (PMS) for short-term rentals: Airbnb hosts, homestays, serviced apartments, and the companies that run units for their owners.
 
 - **Units and owners first.** Most units belong to an owner who gets a share of the revenue and a monthly statement.
-- **Channels lead.** Most bookings come from Airbnb and Booking.com through a channel manager (Channex).
-- **No front desk.** Guests check in themselves: online pre-check-in, door PINs (TTLock) and a guest app.
+- **Channels lead.** Most bookings come from Airbnb and Booking.com through a channel manager (Channex), plus a direct booking engine.
+- **No front desk.** Guests check in themselves: online pre-check-in, door PINs (TTLock) and a guest stay page.
 - **Cleaning turnovers** between stays instead of daily housekeeping.
+- **Malaysian rules built in:** MYR, SST and tourism tax, police and non-national guest registers, Curlec payments, PDPA.
 
-Roommah **ports features, not code**. Estatell's docs and tests are the spec. The Go code is written fresh. See [docs/overview.md](docs/overview.md) and the full [feature inventory](docs/features.md).
+See [docs/overview.md](docs/overview.md) and the full [feature inventory](docs/features.md).
 
-## Status
+## Features
 
-| Area | State |
+| Area | What works today |
 | --- | --- |
-| Project scaffold (Laravel for Go, Inertia, React) | Done |
-| Agent rules, design contract, feature inventory, roadmap | Done |
-| UI foundation: shadcn + coss ui + motion, 6 colour themes, light/dark/system | Done. Preview at `/design` (local only) |
-| CI (tests, lint, types, size limits, audits) | Done; first run happens on the first push |
-| Phase 0 spike (listing → booking → payment) | **Next** |
-| Product features | Not started |
+| Accounts and security | Login, password reset, TOTP two-factor, new-device email codes, platform admins, activity log |
+| Properties and staff | Property settings, roles and permissions, staff invitations, property groups, catalogues (charge items, taxes, payment methods) |
+| Onboarding | Owner self sign-up, guided setup, sample test drive, go-live review by platform admins |
+| Inventory and rates | Unit types, units, blocks, rate plans, daily rates and calendar, length-of-stay discounts, availability |
+| Reservations and guests | Bookings, booking sources, guest profiles, encrypted ID documents, PDPA privacy tools |
+| Folio and payments | Immutable ledger, nightly charges, invoices, voids, refunds, Curlec online payments with queued webhooks |
+| Night audit | Business dates, readiness checks, automatic nightly posting, statistics snapshot |
+| Front office | Dashboard, stay calendar with drag-to-move, arrivals, departures and in-house lists |
+| Cleaning | Turnover tasks, cleaner board, inspections |
+| Guest communication | Queued guest emails and templates, mail log, staff notifications |
+| Guest self-service | Signed pre-check-in links, registration cards with signatures, guest stay page and concierge |
+| Channels | Channex channel manager, Airbnb, ARI sync, booking import with overbooking handling |
+| Door locks | TTLock timed passcodes sent to guests |
+| Owners | Unit owners and shares, encrypted bank accounts, owner portal, property costs, monthly statements, payouts |
+| Legal reports | Guest register for police, non-national guests, tourism tax, logged CSV exports |
+| Direct bookings | Booking engine with Curlec checkout, holds, cancellation policies and refunds, property microsite, API-only mode for a property's own website |
 
 ## Tech stack
 
@@ -114,7 +117,7 @@ Run these once, in order, from the project folder.
 1. Clone the repo and enter it.
 
    ```bash
-   git clone <repo-url> roommah
+   git clone git@github.com:LearningTigers-Sdn-Bhd/roommah.git roommah
    ```
 
    ```bash
@@ -242,9 +245,9 @@ Laravel for Go does **not** auto-discover files. Every job, listener, workflow, 
 
 | Task | Command |
 | --- | --- |
-| Run all tests | `go test ./...` |
-| Run one test | `go test ./tests/feature -run TestTheWelcomePageRenders` |
-| Run tests without the cache (after changing `.env`) | `go test -count=1 ./...` |
+| Run all tests | `go test -p 4 ./...` |
+| Run one test | `go test -p 4 ./tests/feature -run TestTheWelcomePageRenders` |
+| Run tests without the cache (after changing `.env`) | `go test -p 4 -count=1 ./...` |
 | Vet | `go vet ./...` |
 | Format | `gofmt -w .` |
 | Size limits | `npm run check:size` |
@@ -272,7 +275,7 @@ go vet ./...
 ```
 
 ```bash
-go test ./...
+go test -p 4 ./...
 ```
 
 ```bash
@@ -348,11 +351,11 @@ roommah/
 
 ### How to build a feature
 
-1. **Find it** in [docs/features.md](docs/features.md). Check its scope label. Do not start a **Decide** feature until the user has decided.
-2. **Read the Estatell source**: its doc in `../estatell/estatell/docs/`, its tests, and its code for behaviour only.
+1. **Find it** in [docs/features.md](docs/features.md) and check its scope label.
+2. **Read the reference docs** for that module (the path is in [AGENTS.md](AGENTS.md)). Port the behaviour, never the code.
 3. **Write the spec** in `docs/specs/<feature>.md` from [the template](docs/specs/_template.md). Every money rule gets real numbers. Get it agreed before coding.
-4. **Build it** in Go, following [AGENTS.md](AGENTS.md) and the skills in `.agents/skills/`. You may copy and adapt Estatell's React pages.
-5. **Test it.** Port each money rule with a Go test that uses the same numbers as the Estatell test.
+4. **Build it** in Go, following [AGENTS.md](AGENTS.md) and the skills in `.agents/skills/`. Match the existing pages and components.
+5. **Test it.** Cover each money rule with a Go test that uses the reference numbers.
 6. **Update the docs** in the same change: the spec, the row in `features.md`, and `decisions.md` if you decided something.
 7. **Run every check** in [Checks before you push](#checks-before-you-push).
 
@@ -390,19 +393,24 @@ Claude Code, Codex, Cursor, Amp and other agents read [AGENTS.md](AGENTS.md) (`C
 
 Agents must read the installed framework docs instead of guessing from Laravel PHP. Review agent work against the same checks as human work.
 
-## Milestones
+## Roadmap
 
 From [docs/roadmap.md](docs/roadmap.md). Feature scope from [docs/features.md](docs/features.md).
 
-- [x] **Setup**: scaffold, agent rules, design contract and themes, feature inventory, CI, size limits
-- [ ] **Phase 0 — Spike (1–2 weeks):** one property, two units, one rate plan; book, post nightly charges, take a payment, show the folio. Proves the beta framework. Write what broke in `docs/decisions.md`
-- [ ] **Phase 1 — Foundation:** platform admins, accounts and two-factor, properties, staff and roles, property groups, catalogues (charge items, taxes, payment methods), routing, activity log
-- [ ] **Phase 2 — Inventory and bookings:** unit types, units, blocks, rate plans and calendar, availability, guests and ID documents, reservations, folio, payments (Curlec), business dates and nightly posting
-- [ ] **Phase 3 — Short-term-rental core:** Channex channel manager with Airbnb, unit owners and owner portal, owner statements, TTLock door PINs, online pre-check-in and registration cards, concierge guest app, stay calendar, cleaning turnovers, legal reports (police, tourism tax)
-- [ ] **Phase 4 — Port the rest:** onboarding wizard, booking engine, commissions, e-invoice (LHDN MyInvois), accounting, AI assistant, reports, webhooks and API, guest requests, group mode
-- [ ] **Phase 5 — New rental features** (after the user confirms each): iCal sync, security deposits, cleaner app, automated guest messages, unified inbox, dynamic pricing, owner blocks, mid-term stays
+- [x] Core ledger: bookings, nightly charges, payments and folio on the Laravel for Go beta
+- [x] Foundation: accounts and two-factor, properties, staff and roles, catalogues, activity log
+- [x] Inventory and bookings: units, rates, availability, guests, reservations, folio, Curlec payments, night audit
+- [x] Short-term-rental core: Channex with Airbnb, owners and statements, TTLock, pre-check-in, concierge, stay calendar, cleaning, legal reports
+- [x] Onboarding and go-live review
+- [x] Direct booking engine and microsite
+- [ ] Commission fees, e-invoice (LHDN MyInvois) and accounting journal
+- [ ] Webhooks, API tokens and AI assistant
+- [ ] Reports, charts and exports, guest requests, group mode
+- [ ] Platform extras and partners
+- [ ] Beds, meals, packages, day use, city ledger, POS, kiosks and MyKad reading
+- [ ] New rental features: iCal sync, security deposits, cleaner app, automated guest messages, unified inbox, dynamic pricing, owner blocks, mid-term stays
 
-Open decisions that block parts of these are listed in [docs/decisions.md](docs/decisions.md#open).
+Open decisions are listed in [docs/decisions.md](docs/decisions.md#open).
 
 ## Documentation map
 
@@ -411,8 +419,8 @@ Open decisions that block parts of these are listed in [docs/decisions.md](docs/
 | [AGENTS.md](AGENTS.md) | Rules for agents and people: porting, architecture, size limits, approvals, definition of done |
 | [DESIGN.md](DESIGN.md) | UI contract, components, themes |
 | [docs/overview.md](docs/overview.md) | Product background, stack, what to avoid, glossary |
-| [docs/features.md](docs/features.md) | Every Estatell feature with its Roommah scope |
-| [docs/roadmap.md](docs/roadmap.md) | Build phases and open questions |
+| [docs/features.md](docs/features.md) | Every feature with its scope and status |
+| [docs/roadmap.md](docs/roadmap.md) | Build order and open questions |
 | [docs/decisions.md](docs/decisions.md) | Decisions made and still open |
 | [docs/production.md](docs/production.md) | Notes for running in production: build, memory, workers, database |
 | [docs/specs/](docs/specs/) | One spec per feature, from `_template.md` |
@@ -425,10 +433,10 @@ Open decisions that block parts of these are listed in [docs/decisions.md](docs/
 | `laravel` runs the PHP installer | Another `laravel` is first on your `PATH`. Put the Laravel for Go CLI first |
 | `migrate` cannot connect | Check Postgres is running (`pg_isready`) and `DATABASE_URL` in `.env` |
 | Tests fail with "permission denied to create database" | Give your Postgres user `CREATEDB` |
-| Tests pass but should not after an `.env` change | Go cached the result. Run `go test -count=1 ./...` |
+| Tests pass but should not after an `.env` change | Go cached the result. Run `go test -p 4 -count=1 ./...` |
 | A new job, listener or command does nothing | It is not registered in its `All` slice |
 | Page shows old styles | Check `laravel dev` (Vite) is running, then hard-refresh |
-| Port 8000 already in use | Another `laravel dev` (Estatell or a second Roommah) is running. Stop it first |
+| Port 8000 already in use | Another `laravel dev` (a second Roommah or another project) is running. Stop it first |
 | Mac slows down, freezes or reboots during builds | Too many Go builds at once (often several dev servers or AI agents). Run one `laravel dev`, test with `go test -p 4 ./...`, and add `export GOFLAGS=-p=4` to `~/.zshrc`. See "Protect the developer machine" in `AGENTS.md` |
 | `npm install` refuses a package | `.npmrc` blocks versions younger than 7 days. For an urgent security fix: `npm install <pkg>@<version> --min-release-age=0` |
 

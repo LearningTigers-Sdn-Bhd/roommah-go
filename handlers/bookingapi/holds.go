@@ -69,10 +69,11 @@ func Store(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"token": token, "hold": actions.ReadBookingHold(r, hold)}).WithStatus(http.StatusCreated).WithHeader("Cache-Control", "no-store")
 }
 
-// guestIP counts open holds per guest. An API client calls from its own server,
-// so the guest's address comes from X-Guest-IP; the property-wide limit still caps a client that lies.
+// guestIP counts open holds per guest. A browser call already comes from the guest.
+// A server-to-server call (no Origin) comes from the client's server, so the guest's
+// address comes from X-Guest-IP; the property-wide limit still caps a client that lies.
 func guestIP(r *web.Request, clientID *int64) string {
-	if clientID != nil {
+	if clientID != nil && r.Header.Get("Origin") == "" {
 		if addr, err := netip.ParseAddr(strings.TrimSpace(r.Header.Get("X-Guest-IP"))); err == nil {
 			return addr.String()
 		}

@@ -112,7 +112,7 @@ func Preflight(r *web.Request) *web.Response {
 	}
 	return withBookingOrigin(web.NoContent(), origin).
 		WithHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS").
-		WithHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Guest-IP")
+		WithHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key")
 }
 
 func withBookingOrigin(response *web.Response, origin string) *web.Response {
