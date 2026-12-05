@@ -17,11 +17,15 @@ import (
 )
 
 type StepConfirmation struct {
-	Intent string `json:"intent"`
+	Intent   string   `json:"intent"`
+	Channels []string `json:"channels"`
 }
 
 func (f *StepConfirmation) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Intent, rule.Required, rule.In("complete", "skip")))
+	return validation.For(f,
+		rule.Field(&f.Intent, rule.Required, rule.In("complete", "skip")),
+		rule.Field(&f.Channels, rule.Max(len(models.SupportedChannelOTAs()))),
+	)
 }
 
 func Index(r *web.Request) *web.Response {
@@ -77,11 +81,20 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
-	return inertia.Render("Onboarding/Step", inertia.Props{
+	props := inertia.Props{
 		"propertyName": prop.Name, "status": prop.Status.Badge(), "progress": progress,
 		"step": step, "isReview": key == models.OnboardingReview, "baseUrl": stepURL(prop, ""),
 		"review": review,
-	})
+	}
+	if key == models.OnboardingChannels {
+		planned, err := actions.PlannedOnboardingChannels(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["plannedChannels"] = planned
+		props["channelOptions"] = models.SupportedChannelOTAs()
+	}
+	return inertia.Render("Onboarding/Step", props)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -91,8 +104,10 @@ func Store(r *web.Request) *web.Response {
 	}
 	prop := appmiddleware.CurrentProperty(r)
 	key := models.OnboardingStep(r.PathValue("step"))
-	err = actions.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip")
+	err = actions.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip", form.Channels)
 	switch {
+	case errors.Is(err, actions.ErrOnboardingChannelChoice):
+		return web.Invalid("channels", err.Error())
 	case errors.Is(err, actions.ErrOnboardingStepMissing):
 		return web.Abort(http.StatusNotFound)
 	case errors.Is(err, actions.ErrOnboardingClosed), errors.Is(err, actions.ErrOnboardingStepLocked),

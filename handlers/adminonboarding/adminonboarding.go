@@ -31,6 +31,7 @@ type boardRow struct {
 	Step         string       `json:"step"`
 	Progress     int          `json:"progress"`
 	LastActivity time.Time    `json:"last_activity"`
+	TimeZone     string       `json:"time_zone"`
 	ReviewURL    string       `json:"review_url,omitempty"`
 }
 
@@ -72,7 +73,14 @@ func Index(r *web.Request) *web.Response {
 func boardRows(r *web.Request, properties []models.Property) ([]boardRow, error) {
 	rows := make([]boardRow, 0, len(properties))
 	for _, prop := range properties {
-		row := boardRow{Code: prop.Code, Name: prop.Name, Stage: prop.Status.Badge(), LastActivity: actions.OnboardingLastActivity(prop)}
+		location, err := actions.OnboardingPropertyLocation(r, prop.ID)
+		if err != nil {
+			return nil, err
+		}
+		row := boardRow{
+			Code: prop.Code, Name: prop.Name, Stage: prop.Status.Badge(),
+			LastActivity: actions.OnboardingLastActivity(prop), TimeZone: location.String(),
+		}
 		switch prop.Status {
 		case models.PropertyLive:
 			row.Progress, row.Step = 100, "Live"

@@ -18,7 +18,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ## What changes for short-term rentals
 
-Guide the owner through property details, unit types, units, nightly rates, taxes, payment methods, check-in times, and house rules. Door locks and channels are optional. The wizard links to existing settings screens and resumes at the first unfinished step. Owners confirm settings on return. Country and currency follow property creation defaults, and owners can configure the time zone during setup. Channel connections open after go-live. Approval is required for each launch. Owners can edit pending properties, so approval rechecks readiness.
+Guide the owner through property details, unit types, units, nightly rates, taxes, payment methods, check-in times, and house rules. Door locks and channels are optional. The wizard links to existing settings screens and resumes at the first unfinished step. Owners confirm settings on return. Country and currency follow property creation defaults, and owners can configure the time zone during setup. Owners can save their planned channels during setup. Channel connections open after go-live. Approval is required for each launch. Owners can edit pending properties, so approval rechecks readiness.
 
 The test drive is a three-step sample walkthrough with a booking, folio and guest arrival preview. Partners, shared demo properties, and migration from an old system are outside Phase 4a.
 
@@ -44,6 +44,7 @@ The test drive is a three-step sample walkthrough with a booking, folio and gues
 - Property onboarding confirmations record completed or skipped steps. Readiness is checked from the actual property settings and inventory.
 - A property-scoped go-live review records each submission and decision. At most one review is pending per property.
 - Reminder claims are property-scoped and unique by type and day.
+- Channel choices store only the selected supported channel codes per property.
 
 ## Pages and routes
 

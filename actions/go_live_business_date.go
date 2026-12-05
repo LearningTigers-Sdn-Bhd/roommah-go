@@ -30,15 +30,26 @@ func approveGoLive(ctx context.Context, prop *models.Property, review *models.Go
 }
 
 func CurrentPropertyLocalDate(ctx context.Context, propertyID int64) (date.Date, error) {
-	setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx)
+	loc, err := OnboardingPropertyLocation(ctx, propertyID)
 	if err != nil {
 		return date.Date{}, err
 	}
+	return date.TodayIn(ctx, loc), nil
+}
+
+func OnboardingPropertyLocation(ctx context.Context, propertyID int64) (*time.Location, error) {
+	setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx)
+	if db.IsNotFound(err) {
+		return time.LoadLocation("Asia/Kuala_Lumpur")
+	}
+	if err != nil {
+		return nil, err
+	}
 	loc, err := time.LoadLocation(setting.TimeZone)
 	if err != nil {
-		return date.Date{}, fmt.Errorf("load property time zone: %w", err)
+		return nil, fmt.Errorf("load property time zone: %w", err)
 	}
-	return date.TodayIn(ctx, loc), nil
+	return loc, nil
 }
 
 func openGoLiveBusinessDate(ctx context.Context, prop *models.Property, today date.Date) error {

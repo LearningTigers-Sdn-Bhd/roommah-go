@@ -5,6 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
+import type { EnumOption } from '@/types/pms';
 
 type Props = {
     property: {
@@ -21,6 +22,7 @@ type Props = {
     reviewId: number;
     progress: SetupProgress;
     decisionUrl: string;
+    plannedChannels: EnumOption[];
 };
 
 export default function GoLiveReview({
@@ -31,6 +33,7 @@ export default function GoLiveReview({
     reviewId,
     progress,
     decisionUrl,
+    plannedChannels,
 }: Props) {
     const address = [property.address, property.city, property.country].filter(Boolean).join(', ');
     return (
@@ -55,9 +58,14 @@ export default function GoLiveReview({
                         <div>
                             <p>{address}</p>
                             <p className="text-sm text-muted-foreground">
-                                Submitted by {submitter} on {new Date(submittedAt).toLocaleDateString()}
+                                Submitted by {submitter} on {submittedAt}
                             </p>
                         </div>
+                        {plannedChannels.length > 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                Planned channels {plannedChannels.map((channel) => channel.label).join(', ')}
+                            </p>
+                        )}
                         <ul className="divide-y">
                             {progress.steps
                                 .filter((step) => step.required)

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -33,7 +34,11 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	openingDate, err := actions.CurrentPropertyLocalDate(r, prop.ID)
+	location, err := actions.OnboardingPropertyLocation(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	channels, err := actions.PlannedOnboardingChannels(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -46,8 +51,9 @@ func Show(r *web.Request) *web.Response {
 			"name": prop.Name, "code": prop.Code, "city": prop.City, "address": prop.AddressLine1,
 			"country": prop.CountryCode, "currency": prop.Currency,
 		},
-		"submitter": submitter.Name, "submittedAt": review.SubmittedAt, "openingDate": openingDate,
-		"reviewId": review.ID, "progress": progress,
+		"submitter": submitter.Name, "submittedAt": review.SubmittedAt.In(location).Format("2 Jan 2006, 15:04 MST"), "openingDate": date.TodayIn(r, location),
+		"plannedChannels": channels,
+		"reviewId":        review.ID, "progress": progress,
 		"decisionUrl": "/admin/properties/" + prop.Code + "/go-live-decisions",
 	})
 }

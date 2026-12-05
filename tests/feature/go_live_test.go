@@ -38,6 +38,10 @@ func TestReadyOwnerRequestsGoLiveAndAdminApproves(t *testing.T) {
 	approval := goLiveDecisionForm(review.ID, models.GoLiveApproved, "")
 	client.ActingAs(&owner).Get(adminPath).AssertForbidden()
 	client.ActingAs(&owner).Post(adminDecision, approval).AssertForbidden()
+	staff := createStaffWithRole(t, client, prop, models.RoleManager)
+	ownerReview := "/p/" + prop.Code + "/onboarding/go-live"
+	client.ActingAs(&staff).Post(ownerReview, nil).AssertForbidden()
+	client.ActingAs(&staff).DeleteJSON(ownerReview, map[string]any{"review_id": review.ID}).AssertForbidden()
 	client.ActingAs(&admin).Get(adminPath).AssertInertia("Admin/GoLiveReview").AssertProp("openingDate", "2026-12-06")
 	client.ActingAs(&admin).Post(adminDecision, approval).AssertRedirect("/admin/properties")
 

@@ -14,6 +14,7 @@ type Row = {
     step: string;
     progress: number;
     last_activity: string;
+    time_zone: string;
     review_url?: string;
 };
 
@@ -78,7 +79,9 @@ export default function Onboarding({ rows, stages, stage, previousUrl, nextUrl }
                                         </TableCell>
                                         <TableCell className="tabular-nums">
                                             <time dateTime={row.last_activity}>
-                                                {new Date(row.last_activity).toLocaleDateString()}
+                                                {new Date(row.last_activity).toLocaleDateString(undefined, {
+                                                    timeZone: row.time_zone,
+                                                })}
                                             </time>
                                         </TableCell>
                                         <TableCell className="text-right">

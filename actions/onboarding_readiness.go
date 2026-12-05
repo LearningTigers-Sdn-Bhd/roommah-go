@@ -17,7 +17,6 @@ type onboardingReadiness struct {
 	CheckIn    bool
 	HouseRules bool
 	DoorLocks  bool
-	Channels   bool
 }
 
 func loadOnboardingReadiness(ctx context.Context, propertyID int64) (onboardingReadiness, error) {
@@ -45,8 +44,7 @@ func loadOnboardingReadiness(ctx context.Context, propertyID int64) (onboardingR
 			exists(select 1 from registration_card_terms t where t.property_id = p.id and t.is_active
 				and exists(select 1 from registration_card_term_items i where i.terms_id = t.id)) as house_rules,
 			exists(select 1 from door_lock_connections d where d.property_id = p.id and d.enabled
-				and exists(select 1 from door_locks l where l.property_id = p.id and l.unit_id is not null)) as door_locks,
-			exists(select 1 from channel_connections c where c.property_id = p.id and c.status = 'active') as channels
+				and exists(select 1 from door_locks l where l.property_id = p.id and l.unit_id is not null)) as door_locks
 		from properties p left join property_settings s on s.property_id = p.id where p.id = ?
 	`, propertyID, propertyID)
 }
@@ -62,7 +60,7 @@ func onboardingSteps(c onboardingReadiness) []OnboardingStepView {
 		{Key: models.OnboardingCheckIn, Title: "Check-in and check-out", Description: "Confirm the local times guests can arrive and must leave.", SettingsPath: "/settings/property#check-in", Required: true, Ready: c.CheckIn},
 		{Key: models.OnboardingHouseRules, Title: "House rules", Description: "Review the terms and checklist your guests will see before arrival.", SettingsPath: "/settings/registration-card", Required: true, Ready: c.HouseRules},
 		{Key: models.OnboardingDoorLocks, Title: "Door locks", Description: "If door locks are enabled for your property, connect a lock and assign it to a unit. Passcodes become available after approval.", SettingsPath: "/settings/door-locks", Ready: c.DoorLocks},
-		{Key: models.OnboardingChannels, Title: "Booking channels", Description: "Plan which booking channels to connect after approval. You can skip this step and finish setup.", Ready: c.Channels},
+		{Key: models.OnboardingChannels, Title: "Booking channels", Description: "Choose the booking channels you plan to connect after approval.", Ready: true},
 	}
 }
 

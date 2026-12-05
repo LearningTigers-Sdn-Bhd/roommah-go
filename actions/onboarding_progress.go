@@ -95,7 +95,7 @@ var (
 	ErrOnboardingStepRequired   = errors.New("This step is required. Complete it before requesting approval.")
 )
 
-func SaveOnboardingStep(ctx context.Context, prop *models.Property, actor *models.User, key models.OnboardingStep, skip bool) error {
+func SaveOnboardingStep(ctx context.Context, prop *models.Property, actor *models.User, key models.OnboardingStep, skip bool, channels []string) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := db.SelectOne[models.Property](ctx, "select * from properties where id = ? for update", prop.ID)
 		if err != nil {
@@ -120,6 +120,11 @@ func SaveOnboardingStep(ctx context.Context, prop *models.Property, actor *model
 			return ErrOnboardingStepIncomplete
 		}
 
+		if key == models.OnboardingChannels {
+			if err := saveOnboardingChannels(ctx, locked.ID, skip, channels); err != nil {
+				return err
+			}
+		}
 		_, err = db.Exec(ctx, `
 			insert into property_onboarding_steps (property_id, step, skipped) values (?, ?, ?)
 			on conflict (property_id, step) do update set skipped = excluded.skipped

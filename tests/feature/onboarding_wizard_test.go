@@ -96,7 +96,7 @@ func readyOnboarding(t *testing.T, client *laraveltest.Client, status models.Pro
 		models.OnboardingDoorLocks, models.OnboardingChannels,
 	} {
 		skip := key == models.OnboardingDoorLocks || key == models.OnboardingChannels
-		if err := actions.SaveOnboardingStep(client.Context(), &prop, &owner, key, skip); err != nil {
+		if err := actions.SaveOnboardingStep(client.Context(), &prop, &owner, key, skip, nil); err != nil {
 			t.Fatalf("confirm %s: %v", key, err)
 		}
 	}

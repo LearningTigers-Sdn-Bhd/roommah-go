@@ -6,7 +6,7 @@ import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppLayout } from '@/layouts/app-layout';
-import type { BadgeData } from '@/types/pms';
+import type { BadgeData, EnumOption } from '@/types/pms';
 
 type Props = {
     propertyName: string;
@@ -16,9 +16,21 @@ type Props = {
     isReview: boolean;
     baseUrl: string;
     review: GoLiveReview | null;
+    channelOptions?: { code: string; name: string }[];
+    plannedChannels?: EnumOption[];
 };
 
-export default function Step({ propertyName, status, progress, step, isReview, baseUrl, review }: Props) {
+export default function Step({
+    propertyName,
+    status,
+    progress,
+    step,
+    isReview,
+    baseUrl,
+    review,
+    channelOptions,
+    plannedChannels,
+}: Props) {
     const propertyUrl = baseUrl.slice(0, -'/onboarding'.length);
     return (
         <AppLayout
@@ -60,6 +72,35 @@ export default function Step({ propertyName, status, progress, step, isReview, b
                                 <Form action={`${baseUrl}/${step.key}`} method="post">
                                     {({ errors, processing }) => (
                                         <div className="flex flex-col gap-3">
+                                            {channelOptions && (
+                                                <fieldset className="flex flex-col gap-2">
+                                                    <legend className="mb-2 text-sm font-medium">
+                                                        Which channels will you use?
+                                                    </legend>
+                                                    {channelOptions.map((channel) => (
+                                                        <label
+                                                            key={channel.code}
+                                                            className="flex items-center gap-2 text-sm"
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                name="channels[]"
+                                                                value={channel.code}
+                                                                defaultChecked={plannedChannels?.some(
+                                                                    (saved) => saved.value === channel.code,
+                                                                )}
+                                                                className="size-4 accent-primary"
+                                                            />
+                                                            {channel.name}
+                                                        </label>
+                                                    ))}
+                                                    {errors.channels && (
+                                                        <p role="alert" className="text-sm text-destructive-foreground">
+                                                            {errors.channels}
+                                                        </p>
+                                                    )}
+                                                </fieldset>
+                                            )}
                                             {!step.ready && step.required && (
                                                 <p className="text-sm text-muted-foreground">
                                                     Save the required details in settings, then return here to continue.
