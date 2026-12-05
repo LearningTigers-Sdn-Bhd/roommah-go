@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -16,7 +16,7 @@ type Query struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[Query]()
 
 	start := prop.BusinessDate
@@ -37,9 +37,9 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Calendar/Index", inertia.Props{
 		"calendar":            cal,
-		"canManage":           appmiddleware.HasPermission(r, models.PermReservationsManage),
-		"canOverrideRate":     appmiddleware.HasPermission(r, models.PermRatesOverride),
-		"canBlock":            appmiddleware.HasPermission(r, models.PermUnitsBlock),
+		"canManage":           guards.HasPermission(r, models.PermReservationsManage),
+		"canOverrideRate":     guards.HasPermission(r, models.PermRatesOverride),
+		"canBlock":            guards.HasPermission(r, models.PermUnitsBlock),
 		"blockReasons":        models.UnitBlockReasonOptions(),
 		"housekeepingOptions": models.HousekeepingStatusOptions(),
 		"baseUrl":             "/p/" + prop.Code,

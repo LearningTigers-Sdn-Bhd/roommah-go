@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,7 +19,7 @@ type ExportForm struct {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, _ := r.Bind[ExportForm]()
 
 	from, to, err := actions.ParseReportDateRange(form.From, form.To, prop.BusinessDate, prop.BusinessDate, 31)
@@ -31,7 +31,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	foreignOnly := form.Foreign == "1" || form.Foreign == "true"
-	decrypt := appmiddleware.HasPermission(r, models.PermReportsViewDocuments)
+	decrypt := guards.HasPermission(r, models.PermReportsViewDocuments)
 	report, err := actions.BuildPoliceReport(r, prop, from, to, foreignOnly, decrypt)
 	if err != nil {
 		return web.Fail(err)

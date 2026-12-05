@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -18,7 +18,7 @@ type TourismTaxQuery struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[TourismTaxQuery]()
 
 	monthFirst := date.Date{Year: prop.BusinessDate.Year, Month: prop.BusinessDate.Month, Day: 1}
@@ -30,7 +30,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	decrypt := appmiddleware.HasPermission(r, models.PermReportsViewDocuments)
+	decrypt := guards.HasPermission(r, models.PermReportsViewDocuments)
 	report, err := actions.BuildTourismTaxReport(r, prop, from, to, decrypt)
 	if err != nil {
 		return web.Fail(err)

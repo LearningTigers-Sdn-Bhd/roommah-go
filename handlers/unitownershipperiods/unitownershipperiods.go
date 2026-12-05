@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -47,7 +47,7 @@ func (f *UpdatePeriodForm) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StorePeriodForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -81,7 +81,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	periodID, err := r.PathInt("period")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

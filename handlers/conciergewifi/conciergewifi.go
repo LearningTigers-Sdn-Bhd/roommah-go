@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -33,7 +33,7 @@ func (f *WifiForm) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[WifiForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -52,7 +52,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	id, err := r.PathInt("network")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -79,7 +79,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	id, err := r.PathInt("network")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

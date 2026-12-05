@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -26,7 +26,7 @@ func toggleVIP(r *web.Request, vip bool) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := actions.SetGuestVIP(r, prop, models.CurrentUser(r), id, vip); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

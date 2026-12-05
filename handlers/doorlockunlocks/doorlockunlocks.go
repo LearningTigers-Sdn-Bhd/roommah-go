@@ -1,6 +1,7 @@
 package doorlockunlocks
 
 import (
+	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,13 +11,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	lockID, err := r.PathInt("lock")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -25,7 +25,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, services.ErrTTLockNotConfigured) || errors.Is(err, actions.ErrDoorLockGatewayNeeded) || errors.Is(err, actions.ErrDoorLockNotConnected) {
+		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, actions.ErrDoorLockGatewayNeeded) || errors.Is(err, actions.ErrDoorLockNotConnected) {
 			return web.Invalid("lock", err.Error())
 		}
 		return web.Fail(err)

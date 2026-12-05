@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -27,7 +27,7 @@ func (f *UpdateTemplateForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	templates, err := actions.ListGuestEmailTemplates(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -49,7 +49,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	if err := actions.SaveGuestEmailTemplate(r, prop, models.CurrentUser(r), kind, form.Subject, form.Body); err != nil {
 		if errors.Is(err, actions.ErrUnknownPlaceholder) {
@@ -67,7 +67,7 @@ func Destroy(r *web.Request) *web.Response {
 	if !models.IsValidGuestEmailKind(kind) {
 		return web.Abort(http.StatusNotFound)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	if err := actions.ResetGuestEmailTemplate(r, prop, models.CurrentUser(r), kind); err != nil {
 		return web.Fail(err)

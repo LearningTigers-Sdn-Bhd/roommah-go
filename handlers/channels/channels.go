@@ -8,13 +8,13 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 	"app/services"
 )
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	cp, err := actions.GetOrCreateChannelProperty(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -54,7 +54,7 @@ func Index(r *web.Request) *web.Response {
 	base := fmt.Sprintf("/p/%s/settings/channels", prop.Code)
 	return inertia.Render("Settings/Channels", inertia.Props{
 		"channexConfigured": services.From(r).ChannexConfigured(),
-		"canManage":         appmiddleware.HasPermission(r, models.PermChannelsManage),
+		"canManage":         guards.HasPermission(r, models.PermChannelsManage),
 		"channelProperty": map[string]any{
 			"id":                 cp.ID,
 			"externalPropertyId": cp.ExternalPropertyID,

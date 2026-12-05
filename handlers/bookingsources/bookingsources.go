@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -32,7 +32,7 @@ func (f *SourceForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	sources, err := model.Query[models.BookingSource]().
 		WhereEq("property_id", prop.ID).WhereNull("deleted_at").
 		OrderBy("is_system").OrderBy("sort_order").OrderBy("id").Get(r)
@@ -48,7 +48,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateBookingSource(r, prop, models.CurrentUser(r), actions.BookingSourceInput{
 		Name: form.Name, Type: form.Type, IsActive: true,
 		BadgeIcon: form.BadgeIcon, BadgeLetters: form.BadgeLetters, BadgeColor: form.BadgeColor,
@@ -69,7 +69,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.UpdateBookingSource(r, prop, models.CurrentUser(r), id, actions.BookingSourceInput{
 		Name: form.Name, Type: form.Type, IsActive: form.IsActive,
 		BadgeIcon: form.BadgeIcon, BadgeLetters: form.BadgeLetters, BadgeColor: form.BadgeColor,
@@ -86,7 +86,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.DeleteBookingSource(r, prop, models.CurrentUser(r), id); err != nil {
 		return sourceError(err)
 	}

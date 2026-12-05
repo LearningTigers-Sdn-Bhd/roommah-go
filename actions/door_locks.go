@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/ttlock"
 	"context"
 	"crypto/md5"
 	"encoding/hex"
@@ -37,7 +38,7 @@ type SaveDoorLockConnectionInput struct {
 func SaveDoorLockConnection(ctx context.Context, prop *models.Property, actor *models.User, input SaveDoorLockConnectionInput) (models.DoorLockConnection, error) {
 	svc := services.From(ctx)
 	if !svc.TTLockConfigured() {
-		return models.DoorLockConnection{}, services.ErrTTLockNotConfigured
+		return models.DoorLockConnection{}, ttlock.ErrNotConfigured
 	}
 	existing, err := model.Query[models.DoorLockConnection]().WhereEq("property_id", prop.ID).First(ctx)
 	isNew := db.IsNotFound(err)
@@ -135,7 +136,7 @@ func resolveTTLockTokens(
 func EnsureValidTTLockToken(ctx context.Context, conn *models.DoorLockConnection) (string, error) {
 	svc := services.From(ctx)
 	if !svc.TTLockConfigured() {
-		return "", services.ErrTTLockNotConfigured
+		return "", ttlock.ErrNotConfigured
 	}
 	now := date.Now(ctx)
 	if conn.TokenExpiresAt.After(now.Add(5 * time.Minute)) {

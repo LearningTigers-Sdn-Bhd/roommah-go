@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -27,13 +27,13 @@ func (f *StoreAccess) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreAccess]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	role := appmiddleware.CurrentRole(r)
+	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
 	_, err = actions.GrantPropertyAccess(r, prop, models.CurrentUser(r), isOwner, form.UserID, form.RoleID)

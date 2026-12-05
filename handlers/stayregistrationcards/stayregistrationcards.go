@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,7 +19,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stay, err := model.Query[models.Stay]().
 		WhereEq("id", stayID).WhereEq("property_id", prop.ID).
 		With("guest", "unit", "unit_type").First(r)
@@ -67,8 +67,8 @@ func Show(r *web.Request) *web.Response {
 			"snapshot":            card.Snapshot,
 		},
 		"guestLink":   preLink,
-		"canSendLink": appmiddleware.HasPermission(r, models.PermRegistrationCardSendLink),
-		"canVoid":     appmiddleware.HasPermission(r, models.PermRegistrationCardVoid),
+		"canSendLink": guards.HasPermission(r, models.PermRegistrationCardSendLink),
+		"canVoid":     guards.HasPermission(r, models.PermRegistrationCardVoid),
 		"sendLinkUrl": fmt.Sprintf("/p/%s/stays/%d/pre-check-in-link", prop.Code, stay.ID),
 		"voidUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-cards/%d/void", prop.Code, stay.ID, card.ID),
 		"stayUrl":     fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),

@@ -10,13 +10,13 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
 // Store creates a real Curlec order via the gateway. The server always computes the amount; any browser amount is ignored.
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stayID, err := r.PathInt("stay")
 	if err != nil {
 		return web.Fail(err)

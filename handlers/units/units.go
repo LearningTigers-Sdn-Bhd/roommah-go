@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -30,7 +30,7 @@ func (f *UnitForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	items, err := model.Query[models.Unit]().
 		WhereEq("property_id", prop.ID).
@@ -53,7 +53,7 @@ func Index(r *web.Request) *web.Response {
 		"units":     items,
 		"unitTypes": types,
 		"groups":    groups,
-		"canManage": appmiddleware.HasPermission(r, models.PermUnitsManage),
+		"canManage": guards.HasPermission(r, models.PermUnitsManage),
 	})
 }
 
@@ -63,7 +63,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateUnit(r, prop, models.CurrentUser(r), actions.UnitInput{
 		UnitTypeID:  form.UnitTypeID,
 		UnitGroupID: form.UnitGroupID,
@@ -86,7 +86,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.UpdateUnit(r, prop, models.CurrentUser(r), unitID, actions.UnitInput{
 		UnitTypeID:  form.UnitTypeID,
 		UnitGroupID: form.UnitGroupID,

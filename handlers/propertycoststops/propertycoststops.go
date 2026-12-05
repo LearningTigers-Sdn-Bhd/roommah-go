@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -26,7 +26,7 @@ func (f *StopCostForm) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	costID, err := r.PathInt("cost")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -41,7 +41,7 @@ func (f *CalendarChangeForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	from := prop.BusinessDate
 	if raw := r.URL.Query().Get("from"); raw != "" {
 		parsed, err := date.Parse(raw)
@@ -69,7 +69,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Rates/Calendar", inertia.Props{
 		"calendar":  cal,
-		"canManage": appmiddleware.HasPermission(r, models.PermRatesManage),
+		"canManage": guards.HasPermission(r, models.PermRatesManage),
 	})
 }
 
@@ -96,7 +96,7 @@ func Update(r *web.Request) *web.Response {
 		})
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.SaveDailyRates(r, prop, models.CurrentUser(r), form.RatePlanID, form.UnitTypeID, entries); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

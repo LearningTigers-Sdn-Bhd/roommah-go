@@ -15,7 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -40,7 +40,7 @@ func (f *RecordPayoutForm) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	statementID, err := r.PathInt("statement")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

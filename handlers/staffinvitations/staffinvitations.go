@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -27,13 +27,13 @@ func (f *StoreInvitation) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreInvitation]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	role := appmiddleware.CurrentRole(r)
+	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
 	res, err := actions.InviteStaff(r, prop, models.CurrentUser(r), isOwner, form.Email, form.RoleID)
@@ -54,7 +54,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	invID, err := r.PathInt("invitation")
 	if err != nil {
 		return web.Fail(err)

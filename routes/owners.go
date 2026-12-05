@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 
+	"app/guards"
 	"app/handlers/ownerportal"
 	"app/handlers/ownerportalbanks"
 	"app/handlers/ownerportalcalendar"
@@ -21,7 +22,6 @@ import (
 	"app/handlers/unitowners"
 	"app/handlers/unitownershipends"
 	"app/handlers/unitownershipperiods"
-	appmiddleware "app/middleware"
 	"app/models"
 )
 
@@ -55,14 +55,14 @@ func registerUnitOwnerRoutes(route *routing.Router) {
 }
 
 func registerOwnerPortalRoutes(route *routing.Router) {
-	route.Prefix("/owner").Middleware(appmiddleware.EnsureUnitOwnerPortal{}).Group(func(route *routing.Router) {
+	route.Prefix("/owner").Middleware(guards.EnsureUnitOwnerPortal{}).Group(func(route *routing.Router) {
 		route.Get("", ownerportal.Index).Name("owner.index")
 		route.Middleware(middleware.ThrottlePerMinute(20).WithBucket("owner-links")).Group(func(route *routing.Router) {
 			route.Post("/links/{link}/accept", ownerportallinks.Store).Name("owner.links.accept")
 			route.Post("/links/{link}/decline", ownerportallinks.Destroy).Name("owner.links.decline")
 		})
 
-		route.Prefix("/{code}").Middleware(appmiddleware.EnsureUnitOwnerProperty{}).Group(func(route *routing.Router) {
+		route.Prefix("/{code}").Middleware(guards.EnsureUnitOwnerProperty{}).Group(func(route *routing.Router) {
 			route.Get("", ownerportal.Show).Name("owner.show")
 			route.Get("/units/{unit}", ownerportalunits.Show).Name("owner.units.show")
 			route.Get("/calendar", ownerportalcalendar.Show).Name("owner.calendar")

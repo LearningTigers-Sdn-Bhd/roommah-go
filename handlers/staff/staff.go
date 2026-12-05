@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -21,7 +21,7 @@ type memberRow struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.SeedDefaultRoles(r, prop); err != nil {
 		return web.Fail(err)
 	}
@@ -59,7 +59,7 @@ func Index(r *web.Request) *web.Response {
 		"invitations": invitations,
 		"roles":       roles,
 		"inviteUrl":   fmt.Sprintf("/p/%s/settings/invitations", prop.Code),
-		"canManage":   appmiddleware.HasPermission(r, models.PermStaffManage),
+		"canManage":   guards.HasPermission(r, models.PermStaffManage),
 	})
 }
 

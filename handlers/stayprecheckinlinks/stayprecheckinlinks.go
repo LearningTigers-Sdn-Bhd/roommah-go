@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -25,7 +25,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	form, _ := r.Bind[LinkForm]()
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	stay, err := model.Query[models.Stay]().WhereEq("id", stayID).WhereEq("property_id", prop.ID).First(r)
 	if db.IsNotFound(err) {

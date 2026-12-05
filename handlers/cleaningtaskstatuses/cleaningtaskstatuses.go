@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -34,8 +34,8 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
-	canInspect := appmiddleware.HasPermission(r, models.PermCleaningInspect)
+	prop := guards.CurrentProperty(r)
+	canInspect := guards.HasPermission(r, models.PermCleaningInspect)
 
 	if _, err := actions.UpdateCleaningTaskStatus(r, prop, models.CurrentUser(r), taskID, form.Status, canInspect); err != nil {
 		if db.IsNotFound(err) {

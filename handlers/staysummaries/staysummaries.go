@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -15,7 +15,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	summary, err := actions.BuildStaySummary(r, prop, stayID)
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)

@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -27,20 +27,20 @@ func (f *UpdateConfigForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	cfg, err := actions.LoadUnitOwnerConfiguration(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Settings/UnitOwnerConfiguration", inertia.Props{
 		"config":    cfg,
-		"canManage": appmiddleware.HasPermission(r, models.PermUnitOwnersManage),
+		"canManage": guards.HasPermission(r, models.PermUnitOwnersManage),
 		"baseUrl":   "/p/" + prop.Code + "/settings/unit-owners",
 	})
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[UpdateConfigForm]()
 	if err != nil {
 		return web.Fail(err)

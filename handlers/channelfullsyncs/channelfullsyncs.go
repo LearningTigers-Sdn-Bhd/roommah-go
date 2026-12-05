@@ -1,6 +1,7 @@
 package channelfullsyncs
 
 import (
+	"app/integrations/channex"
 	"errors"
 	"fmt"
 
@@ -8,15 +9,15 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if !services.From(r).ChannexConfigured() {
-		return web.Invalid("channex", services.ErrChannexNotConfigured.Error())
+		return web.Invalid("channex", channex.ErrNotConfigured.Error())
 	}
 	if _, err := actions.QueueChannelFullSync(r, prop, models.CurrentUser(r), false); err != nil {
 		if errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelFullSyncCooldown) {

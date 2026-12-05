@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -30,7 +30,7 @@ type UpdateRole struct {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreRole]()
 	if err != nil {
 		return web.Fail(err)
@@ -49,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	roleID, err := r.PathInt("role")
 	if err != nil {
 		return web.Fail(err)
@@ -85,6 +85,6 @@ func toPermissions(raw []string) []models.Permission {
 }
 
 func actorIsOwner(r *web.Request) bool {
-	role := appmiddleware.CurrentRole(r)
+	role := guards.CurrentRole(r)
 	return role != nil && role.IsOwner()
 }

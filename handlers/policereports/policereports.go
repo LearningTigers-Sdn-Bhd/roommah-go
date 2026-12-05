@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 )
 
 type PoliceQuery struct {
@@ -17,7 +17,7 @@ type PoliceQuery struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[PoliceQuery]()
 
 	from, to, err := actions.ParseReportDateRange(q.From, q.To, prop.BusinessDate, prop.BusinessDate, 31)

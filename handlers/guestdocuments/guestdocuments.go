@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -52,7 +52,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := model.Query[models.Guest]().WhereEq("id", guestID).WhereEq("property_id", prop.ID).First(r); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
@@ -94,7 +94,7 @@ func Store(r *web.Request) *web.Response {
 	frontData, frontMime := readUpload(form.FrontScan)
 	backData, backMime := readUpload(form.BackScan)
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.AddIdentityDocument(r, prop, models.CurrentUser(r), guestID, actions.IdentityDocumentInput{
 		DocType:            form.DocType,
 		Number:             form.Number,
@@ -128,7 +128,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.DeleteIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

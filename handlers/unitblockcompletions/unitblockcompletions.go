@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -33,7 +33,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := actions.EndUnitBlock(r, prop, models.CurrentUser(r), id, form.HousekeepingStatus); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

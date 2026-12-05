@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/handlers/accountpasswords"
 	"app/handlers/accountsecurity"
 	"app/handlers/adminbookingmode"
@@ -34,7 +35,6 @@ import (
 	"app/handlers/twofactorconfirmations"
 	"app/handlers/twofactorsetup"
 	"app/handlers/welcome"
-	appmiddleware "app/middleware"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
@@ -86,13 +86,13 @@ func registerGuestRoutes(route *routing.Router) {
 func registerGuestPortalRoutes(route *routing.Router) {
 	route.Middleware(
 		middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),
-		appmiddleware.VerifyGuestStayLink{AllowCheckedOut: true},
+		guards.VerifyGuestStayLink{AllowCheckedOut: true},
 	).Get("/guest/{code}/stays/{stay}", guestconcierge.Show).Name("guest.concierge.show")
 
 	route.Prefix("/guest/{code}/stays/{stay}").
 		Middleware(
 			middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),
-			appmiddleware.VerifyGuestStayLink{},
+			guards.VerifyGuestStayLink{},
 		).
 		Group(func(route *routing.Router) {
 			route.Get("/pre-check-in", guestprecheckin.Show).Name("guest.pre-check-in.show")
@@ -115,12 +115,12 @@ func registerAccountRoutes(route *routing.Router) {
 }
 
 func registerAdminRoutes(route *routing.Router) {
-	route.Prefix("/admin").Middleware(appmiddleware.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
+	route.Prefix("/admin").Middleware(guards.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
 		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")
 
-		route.Middleware(appmiddleware.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
+		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
 			registerBookingRegistryAdminWrites(route)
 			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")

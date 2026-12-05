@@ -1,6 +1,7 @@
 package channelconnections
 
 import (
+	"app/integrations/channex"
 	"errors"
 	"fmt"
 
@@ -10,9 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 type StoreConnection struct {
@@ -30,7 +30,7 @@ func (f *StoreConnection) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreConnection]()
 	if err != nil {
 		return web.Fail(err)
@@ -41,7 +41,7 @@ func Store(r *web.Request) *web.Response {
 		AirbnbListingID: form.AirbnbListingID,
 	})
 	if err != nil {
-		if errors.Is(err, services.ErrChannexNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelOTAInvalid) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelOTAInvalid) {
 			return web.Invalid("ota_code", err.Error())
 		}
 		return web.Fail(err)

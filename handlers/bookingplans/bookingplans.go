@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,7 +19,7 @@ type OnlineRate struct {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	id, err := strconv.ParseInt(r.PathValue("plan"), 10, 64)
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

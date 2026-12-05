@@ -8,18 +8,18 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	userID, err := r.PathInt("user")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	role := appmiddleware.CurrentRole(r)
+	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
 	if err := actions.DeactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {
@@ -39,13 +39,13 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	userID, err := r.PathInt("user")
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	role := appmiddleware.CurrentRole(r)
+	role := guards.CurrentRole(r)
 	isOwner := role != nil && role.IsOwner()
 
 	if err := actions.ReactivateStaff(r, prop, models.CurrentUser(r), isOwner, userID); err != nil {

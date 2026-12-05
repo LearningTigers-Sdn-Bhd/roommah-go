@@ -9,7 +9,7 @@ import (
 
 	"app/actions"
 	"app/features"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -28,7 +28,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	err = actions.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.publication-updated", func(ctx context.Context, s *models.BookingWebsiteSetting) error {
 		if form.Published {
 			active, err := feature.For(prop).Active(ctx, features.BookingEngine)

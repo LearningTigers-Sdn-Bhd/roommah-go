@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -24,7 +24,7 @@ func (f *Withdrawal) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	err := actions.RequestGoLive(r, prop, models.CurrentUser(r))
 	if err != nil {
 		return requestError(err)
@@ -38,7 +38,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.WithdrawGoLive(r, prop, models.CurrentUser(r), form.ReviewID); err != nil {
 		return requestError(err)
 	}

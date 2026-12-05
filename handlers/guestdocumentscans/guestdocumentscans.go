@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -23,7 +23,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	data, mime, err := actions.ReadIdentityDocumentScan(r, prop, models.CurrentUser(r), guestID, docID, r.PathValue("side"))
 	if err != nil {
 		if db.IsNotFound(err) || errors.Is(err, actions.ErrIDDocScanMissing) {

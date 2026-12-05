@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/curlec"
 	"context"
 	"errors"
 	"fmt"
@@ -45,7 +46,7 @@ func submitOnlineRefund(ctx context.Context, prop *models.Property, actor *model
 	if gateway == nil {
 		return PaymentResult{}, ErrCurlecNotConfigured
 	}
-	gwRes, gwErr := gateway.Refund(ctx, services.CurlecCreateRefundInput{
+	gwRes, gwErr := gateway.Refund(ctx, curlec.CreateRefundInput{
 		PaymentID: *gp.GatewayPaymentID,
 		AmountSen: amountSen,
 		Receipt:   fmt.Sprintf("refund-%d-%d", gr.ID, gr.Attempts),
@@ -170,7 +171,7 @@ func finalizeSubmittedGatewayRefundTx(
 	actor *models.User,
 	folio models.Folio,
 	refundRowID int64,
-	gwRes services.CurlecGatewayRefund,
+	gwRes curlec.Refund,
 ) (PaymentResult, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (PaymentResult, error) {
 		gr, err := db.SelectOne[models.GatewayRefund](ctx, "select * from gateway_refunds where id = ? for update", refundRowID)

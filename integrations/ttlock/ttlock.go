@@ -1,4 +1,4 @@
-package services
+package ttlock
 
 import (
 	"context"
@@ -14,15 +14,15 @@ import (
 	"go.laravel.com/httpclient"
 )
 
-var ErrTTLockNotConfigured = errors.New("Door locks are off: TTLock keys are not set.")
+var ErrNotConfigured = errors.New("Door locks are off: TTLock keys are not set.")
 
-type TTLockError struct {
+type Error struct {
 	Code        int
 	Message     string
 	Description string
 }
 
-func (e *TTLockError) Error() string {
+func (e *Error) Error() string {
 	if e.Description != "" {
 		return fmt.Sprintf("ttlock error %d: %s", e.Code, e.Description)
 	}
@@ -32,17 +32,17 @@ func (e *TTLockError) Error() string {
 	return fmt.Sprintf("ttlock error %d", e.Code)
 }
 
-func (e *TTLockError) IsPermanent() bool {
+func (e *Error) IsPermanent() bool {
 	return e.Code == -3009 || e.Code == 10004 || e.Code == -2032
 }
 
-type TTLockTokenResponse struct {
+type TokenResponse struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	ExpiresIn    int64  `json:"expires_in"`
 }
 
-type TTLockDevice struct {
+type Device struct {
 	LockID           int64  `json:"lockId"`
 	LockAlias        string `json:"lockAlias"`
 	LockName         string `json:"lockName"`
@@ -50,16 +50,16 @@ type TTLockDevice struct {
 	HasGateway       int    `json:"hasGateway"`
 }
 
-type TTLockPasscodeResponse struct {
+type PasscodeResponse struct {
 	KeyboardPwd   string `json:"keyboardPwd"`
 	KeyboardPwdID int64  `json:"keyboardPwdId"`
 }
 
-type TTLockGateway interface {
-	Authenticate(ctx context.Context, username, passwordMD5 string) (TTLockTokenResponse, error)
-	RefreshToken(ctx context.Context, refreshToken string) (TTLockTokenResponse, error)
-	ListLocks(ctx context.Context, accessToken string, pageNo, pageSize int) ([]TTLockDevice, error)
-	GetGeneratedPasscode(ctx context.Context, accessToken string, lockID int64, name string, startMs, endMs int64) (TTLockPasscodeResponse, error)
+type Gateway interface {
+	Authenticate(ctx context.Context, username, passwordMD5 string) (TokenResponse, error)
+	RefreshToken(ctx context.Context, refreshToken string) (TokenResponse, error)
+	ListLocks(ctx context.Context, accessToken string, pageNo, pageSize int) ([]Device, error)
+	GetGeneratedPasscode(ctx context.Context, accessToken string, lockID int64, name string, startMs, endMs int64) (PasscodeResponse, error)
 	GetDeletePasscode(ctx context.Context, accessToken string, lockID int64) (string, error)
 	AddCustomPasscode(ctx context.Context, accessToken string, lockID int64, code, name string, startMs, endMs int64) (int64, error)
 	ChangePasscodeWindow(ctx context.Context, accessToken string, lockID, passcodeID int64, code string, startMs, endMs int64) error
@@ -67,7 +67,7 @@ type TTLockGateway interface {
 	Unlock(ctx context.Context, accessToken string, lockID int64) error
 }
 
-type HTTPTTLockGateway struct {
+type HTTPGateway struct {
 	client       *httpclient.Client
 	remoteClient *httpclient.Client
 	clientID     string
@@ -75,7 +75,7 @@ type HTTPTTLockGateway struct {
 	ready        bool
 }
 
-func NewHTTPTTLockGateway(baseURL, clientID, clientSecret string) *HTTPTTLockGateway {
+func NewHTTPGateway(baseURL, clientID, clientSecret string) *HTTPGateway {
 	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if base == "" {
 		base = "https://euapi.ttlock.com"
@@ -83,9 +83,9 @@ func NewHTTPTTLockGateway(baseURL, clientID, clientSecret string) *HTTPTTLockGat
 	id := strings.TrimSpace(clientID)
 	sec := strings.TrimSpace(clientSecret)
 	if id == "" || sec == "" {
-		return &HTTPTTLockGateway{ready: false}
+		return &HTTPGateway{ready: false}
 	}
-	return &HTTPTTLockGateway{
+	return &HTTPGateway{
 		client:       httpclient.BaseURL(base).AcceptJSON().Timeout(15 * time.Second),
 		remoteClient: httpclient.BaseURL(base).AcceptJSON().Timeout(35 * time.Second),
 		clientID:     id,
@@ -94,9 +94,9 @@ func NewHTTPTTLockGateway(baseURL, clientID, clientSecret string) *HTTPTTLockGat
 	}
 }
 
-func (g *HTTPTTLockGateway) Authenticate(ctx context.Context, username, passwordMD5 string) (TTLockTokenResponse, error) {
+func (g *HTTPGateway) Authenticate(ctx context.Context, username, passwordMD5 string) (TokenResponse, error) {
 	if !g.ready {
-		return TTLockTokenResponse{}, ErrTTLockNotConfigured
+		return TokenResponse{}, ErrNotConfigured
 	}
 	form := url.Values{
 		"clientId":     {g.clientID},
@@ -106,21 +106,21 @@ func (g *HTTPTTLockGateway) Authenticate(ctx context.Context, username, password
 	}
 	body, err := g.postForm(ctx, g.client, "/oauth2/token", form)
 	if err != nil {
-		return TTLockTokenResponse{}, err
+		return TokenResponse{}, err
 	}
-	var out TTLockTokenResponse
+	var out TokenResponse
 	if err := json.Unmarshal(body, &out); err != nil {
-		return TTLockTokenResponse{}, fmt.Errorf("decode ttlock token: %w", err)
+		return TokenResponse{}, fmt.Errorf("decode ttlock token: %w", err)
 	}
 	if strings.TrimSpace(out.AccessToken) == "" {
-		return TTLockTokenResponse{}, errors.New("ttlock returned an empty access token")
+		return TokenResponse{}, errors.New("ttlock returned an empty access token")
 	}
 	return out, nil
 }
 
-func (g *HTTPTTLockGateway) RefreshToken(ctx context.Context, refreshToken string) (TTLockTokenResponse, error) {
+func (g *HTTPGateway) RefreshToken(ctx context.Context, refreshToken string) (TokenResponse, error) {
 	if !g.ready {
-		return TTLockTokenResponse{}, ErrTTLockNotConfigured
+		return TokenResponse{}, ErrNotConfigured
 	}
 	form := url.Values{
 		"clientId":      {g.clientID},
@@ -130,16 +130,16 @@ func (g *HTTPTTLockGateway) RefreshToken(ctx context.Context, refreshToken strin
 	}
 	body, err := g.postForm(ctx, g.client, "/oauth2/token", form)
 	if err != nil {
-		return TTLockTokenResponse{}, err
+		return TokenResponse{}, err
 	}
-	var out TTLockTokenResponse
+	var out TokenResponse
 	if err := json.Unmarshal(body, &out); err != nil {
-		return TTLockTokenResponse{}, fmt.Errorf("decode ttlock refresh token: %w", err)
+		return TokenResponse{}, fmt.Errorf("decode ttlock refresh token: %w", err)
 	}
 	return out, nil
 }
 
-func (g *HTTPTTLockGateway) ListLocks(ctx context.Context, accessToken string, pageNo, pageSize int) ([]TTLockDevice, error) {
+func (g *HTTPGateway) ListLocks(ctx context.Context, accessToken string, pageNo, pageSize int) ([]Device, error) {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("pageNo", strconv.Itoa(max(1, pageNo)))
 	form.Set("pageSize", strconv.Itoa(max(1, pageSize)))
@@ -148,7 +148,7 @@ func (g *HTTPTTLockGateway) ListLocks(ctx context.Context, accessToken string, p
 		return nil, err
 	}
 	var env struct {
-		List []TTLockDevice `json:"list"`
+		List []Device `json:"list"`
 	}
 	if err := json.Unmarshal(body, &env); err != nil {
 		return nil, fmt.Errorf("decode ttlock lock list: %w", err)
@@ -156,7 +156,7 @@ func (g *HTTPTTLockGateway) ListLocks(ctx context.Context, accessToken string, p
 	return env.List, nil
 }
 
-func (g *HTTPTTLockGateway) GetGeneratedPasscode(ctx context.Context, accessToken string, lockID int64, name string, startMs, endMs int64) (TTLockPasscodeResponse, error) {
+func (g *HTTPGateway) GetGeneratedPasscode(ctx context.Context, accessToken string, lockID int64, name string, startMs, endMs int64) (PasscodeResponse, error) {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	form.Set("keyboardPwdType", "3")
@@ -165,19 +165,19 @@ func (g *HTTPTTLockGateway) GetGeneratedPasscode(ctx context.Context, accessToke
 	form.Set("endDate", strconv.FormatInt(endMs, 10))
 	body, err := g.postForm(ctx, g.client, "/v3/keyboardPwd/get", form)
 	if err != nil {
-		return TTLockPasscodeResponse{}, err
+		return PasscodeResponse{}, err
 	}
-	var out TTLockPasscodeResponse
+	var out PasscodeResponse
 	if err := json.Unmarshal(body, &out); err != nil {
-		return TTLockPasscodeResponse{}, fmt.Errorf("decode ttlock passcode: %w", err)
+		return PasscodeResponse{}, fmt.Errorf("decode ttlock passcode: %w", err)
 	}
 	if strings.TrimSpace(out.KeyboardPwd) == "" {
-		return TTLockPasscodeResponse{}, errors.New("ttlock returned an empty passcode")
+		return PasscodeResponse{}, errors.New("ttlock returned an empty passcode")
 	}
 	return out, nil
 }
 
-func (g *HTTPTTLockGateway) GetDeletePasscode(ctx context.Context, accessToken string, lockID int64) (string, error) {
+func (g *HTTPGateway) GetDeletePasscode(ctx context.Context, accessToken string, lockID int64) (string, error) {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	form.Set("keyboardPwdType", "4")
@@ -185,14 +185,14 @@ func (g *HTTPTTLockGateway) GetDeletePasscode(ctx context.Context, accessToken s
 	if err != nil {
 		return "", err
 	}
-	var out TTLockPasscodeResponse
+	var out PasscodeResponse
 	if err := json.Unmarshal(body, &out); err != nil {
 		return "", fmt.Errorf("decode ttlock delete passcode: %w", err)
 	}
 	return strings.TrimSpace(out.KeyboardPwd), nil
 }
 
-func (g *HTTPTTLockGateway) AddCustomPasscode(ctx context.Context, accessToken string, lockID int64, code, name string, startMs, endMs int64) (int64, error) {
+func (g *HTTPGateway) AddCustomPasscode(ctx context.Context, accessToken string, lockID int64, code, name string, startMs, endMs int64) (int64, error) {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	form.Set("keyboardPwd", code)
@@ -204,14 +204,14 @@ func (g *HTTPTTLockGateway) AddCustomPasscode(ctx context.Context, accessToken s
 	if err != nil {
 		return 0, err
 	}
-	var out TTLockPasscodeResponse
+	var out PasscodeResponse
 	if err := json.Unmarshal(body, &out); err != nil {
 		return 0, fmt.Errorf("decode ttlock add passcode: %w", err)
 	}
 	return out.KeyboardPwdID, nil
 }
 
-func (g *HTTPTTLockGateway) ChangePasscodeWindow(ctx context.Context, accessToken string, lockID, passcodeID int64, code string, startMs, endMs int64) error {
+func (g *HTTPGateway) ChangePasscodeWindow(ctx context.Context, accessToken string, lockID, passcodeID int64, code string, startMs, endMs int64) error {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	form.Set("keyboardPwdId", strconv.FormatInt(passcodeID, 10))
@@ -223,7 +223,7 @@ func (g *HTTPTTLockGateway) ChangePasscodeWindow(ctx context.Context, accessToke
 	return err
 }
 
-func (g *HTTPTTLockGateway) DeletePasscode(ctx context.Context, accessToken string, lockID, passcodeID int64) error {
+func (g *HTTPGateway) DeletePasscode(ctx context.Context, accessToken string, lockID, passcodeID int64) error {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	form.Set("keyboardPwdId", strconv.FormatInt(passcodeID, 10))
@@ -232,14 +232,14 @@ func (g *HTTPTTLockGateway) DeletePasscode(ctx context.Context, accessToken stri
 	return err
 }
 
-func (g *HTTPTTLockGateway) Unlock(ctx context.Context, accessToken string, lockID int64) error {
+func (g *HTTPGateway) Unlock(ctx context.Context, accessToken string, lockID int64) error {
 	form := g.authedForm(ctx, accessToken)
 	form.Set("lockId", strconv.FormatInt(lockID, 10))
 	_, err := g.postForm(ctx, g.remoteClient, "/v3/lock/unlock", form)
 	return err
 }
 
-func (g *HTTPTTLockGateway) authedForm(ctx context.Context, accessToken string) url.Values {
+func (g *HTTPGateway) authedForm(ctx context.Context, accessToken string) url.Values {
 	return url.Values{
 		"clientId":    {g.clientID},
 		"accessToken": {strings.TrimSpace(accessToken)},
@@ -247,16 +247,16 @@ func (g *HTTPTTLockGateway) authedForm(ctx context.Context, accessToken string) 
 	}
 }
 
-func (g *HTTPTTLockGateway) postForm(ctx context.Context, c *httpclient.Client, path string, form url.Values) ([]byte, error) {
+func (g *HTTPGateway) postForm(ctx context.Context, c *httpclient.Client, path string, form url.Values) ([]byte, error) {
 	if !g.ready {
-		return nil, ErrTTLockNotConfigured
+		return nil, ErrNotConfigured
 	}
 	res, err := c.Form(form).Post(ctx, path)
 	if err != nil {
 		return nil, fmt.Errorf("ttlock request %s: %w", path, err)
 	}
 	if !res.Successful() {
-		return nil, &TTLockError{Code: res.Status, Message: strings.TrimSpace(res.Text())}
+		return nil, &Error{Code: res.Status, Message: strings.TrimSpace(res.Text())}
 	}
 	var errEnv struct {
 		ErrCode     int    `json:"errcode"`
@@ -264,7 +264,7 @@ func (g *HTTPTTLockGateway) postForm(ctx context.Context, c *httpclient.Client, 
 		Description string `json:"description"`
 	}
 	if json.Unmarshal(res.Body, &errEnv) == nil && errEnv.ErrCode != 0 {
-		return nil, &TTLockError{Code: errEnv.ErrCode, Message: errEnv.ErrMsg, Description: errEnv.Description}
+		return nil, &Error{Code: errEnv.ErrCode, Message: errEnv.ErrMsg, Description: errEnv.Description}
 	}
 	return res.Body, nil
 }

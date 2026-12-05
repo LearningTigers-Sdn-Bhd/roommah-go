@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -49,7 +49,7 @@ func (f *SavePropertyCostForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[CostsQuery]()
 	monthFilter := strings.TrimSpace(q.Month)
 	if monthFilter == "" {
@@ -75,13 +75,13 @@ func Index(r *web.Request) *web.Response {
 		"recurrenceOptions": models.CostRecurrenceOptions(),
 		"scopeOptions":      models.CostScopeOptions(),
 		"allocationOptions": models.CostAllocationOptions(),
-		"canManage":         appmiddleware.HasPermission(r, models.PermOwnerStatementsManage),
+		"canManage":         guards.HasPermission(r, models.PermOwnerStatementsManage),
 		"baseUrl":           "/p/" + prop.Code + "/finance/property-costs",
 	})
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[SavePropertyCostForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -99,7 +99,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	costID, err := r.PathInt("cost")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -121,7 +121,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	costID, err := r.PathInt("cost")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

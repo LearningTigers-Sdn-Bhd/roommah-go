@@ -1,4 +1,4 @@
-package services
+package channex
 
 import (
 	"context"
@@ -12,54 +12,54 @@ import (
 	"go.laravel.com/httpclient"
 )
 
-type HTTPChannexGateway struct {
+type HTTPGateway struct {
 	client *httpclient.Client
 	ready  bool
 }
 
-func NewHTTPChannexGateway(baseURL, apiKey string) *HTTPChannexGateway {
+func NewHTTPGateway(baseURL, apiKey string) *HTTPGateway {
 	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if base == "" {
 		base = "https://staging.channex.io/api/v1"
 	}
 	key := strings.TrimSpace(apiKey)
 	if key == "" {
-		return &HTTPChannexGateway{ready: false}
+		return &HTTPGateway{ready: false}
 	}
 	c := httpclient.BaseURL(base).
 		Header("user-api-key", key).
 		AcceptJSON().
 		Timeout(15 * time.Second)
-	return &HTTPChannexGateway{client: c, ready: true}
+	return &HTTPGateway{client: c, ready: true}
 }
 
-func (g *HTTPChannexGateway) CreateProperty(ctx context.Context, input ChannexPropertyInput) (string, error) {
+func (g *HTTPGateway) CreateProperty(ctx context.Context, input PropertyInput) (string, error) {
 	return g.createResource(ctx, "/properties", map[string]any{"property": input})
 }
 
-func (g *HTTPChannexGateway) UpdateProperty(ctx context.Context, externalID string, input ChannexPropertyInput) error {
+func (g *HTTPGateway) UpdateProperty(ctx context.Context, externalID string, input PropertyInput) error {
 	return g.updateResource(ctx, "/properties/{id}", externalID, map[string]any{"property": input})
 }
 
-func (g *HTTPChannexGateway) CreateRoomType(ctx context.Context, input ChannexRoomTypeInput) (string, error) {
+func (g *HTTPGateway) CreateRoomType(ctx context.Context, input RoomTypeInput) (string, error) {
 	return g.createResource(ctx, "/room_types", map[string]any{"room_type": input})
 }
 
-func (g *HTTPChannexGateway) UpdateRoomType(ctx context.Context, externalID string, input ChannexRoomTypeInput) error {
+func (g *HTTPGateway) UpdateRoomType(ctx context.Context, externalID string, input RoomTypeInput) error {
 	return g.updateResource(ctx, "/room_types/{id}", externalID, map[string]any{"room_type": input})
 }
 
-func (g *HTTPChannexGateway) CreateRatePlan(ctx context.Context, input ChannexRatePlanInput) (string, error) {
+func (g *HTTPGateway) CreateRatePlan(ctx context.Context, input RatePlanInput) (string, error) {
 	return g.createResource(ctx, "/rate_plans", map[string]any{"rate_plan": input})
 }
 
-func (g *HTTPChannexGateway) UpdateRatePlan(ctx context.Context, externalID string, input ChannexRatePlanInput) error {
+func (g *HTTPGateway) UpdateRatePlan(ctx context.Context, externalID string, input RatePlanInput) error {
 	return g.updateResource(ctx, "/rate_plans/{id}", externalID, map[string]any{"rate_plan": input})
 }
 
-func (g *HTTPChannexGateway) TestConnection(ctx context.Context, channexCode string, settings map[string]any) error {
+func (g *HTTPGateway) TestConnection(ctx context.Context, channexCode string, settings map[string]any) error {
 	if !g.ready {
-		return ErrChannexNotConfigured
+		return ErrNotConfigured
 	}
 	res, err := g.client.JSON(map[string]any{
 		"channel": channexCode, "settings": settings,
@@ -67,41 +67,41 @@ func (g *HTTPChannexGateway) TestConnection(ctx context.Context, channexCode str
 	return checkChannexResponse(res, err)
 }
 
-func (g *HTTPChannexGateway) CreateChannel(ctx context.Context, input ChannexChannelInput) (string, error) {
+func (g *HTTPGateway) CreateChannel(ctx context.Context, input ChannelInput) (string, error) {
 	return g.createResource(ctx, "/channels", map[string]any{"channel": input})
 }
 
-func (g *HTTPChannexGateway) UpdateChannel(ctx context.Context, externalChannelID string, input ChannexChannelInput) error {
+func (g *HTTPGateway) UpdateChannel(ctx context.Context, externalChannelID string, input ChannelInput) error {
 	return g.updateResource(ctx, "/channels/{id}", externalChannelID, map[string]any{"channel": input})
 }
 
-func (g *HTTPChannexGateway) ActivateChannel(ctx context.Context, externalChannelID string) error {
+func (g *HTTPGateway) ActivateChannel(ctx context.Context, externalChannelID string) error {
 	if !g.ready {
-		return ErrChannexNotConfigured
+		return ErrNotConfigured
 	}
 	res, err := g.client.URLParameters("id", strings.TrimSpace(externalChannelID)).Post(ctx, "/channels/{id}/activate")
 	return checkChannexResponse(res, err)
 }
 
-func (g *HTTPChannexGateway) DeactivateChannel(ctx context.Context, externalChannelID string) error {
+func (g *HTTPGateway) DeactivateChannel(ctx context.Context, externalChannelID string) error {
 	if !g.ready {
-		return ErrChannexNotConfigured
+		return ErrNotConfigured
 	}
 	res, err := g.client.URLParameters("id", strings.TrimSpace(externalChannelID)).Post(ctx, "/channels/{id}/deactivate")
 	return checkChannexResponse(res, err)
 }
 
-func (g *HTTPChannexGateway) PushAvailability(ctx context.Context, values []ChannexAvailabilityValue) (ChannexPushResult, error) {
+func (g *HTTPGateway) PushAvailability(ctx context.Context, values []AvailabilityValue) (PushResult, error) {
 	return g.pushARI(ctx, "/availability", values)
 }
 
-func (g *HTTPChannexGateway) PushRestrictions(ctx context.Context, values []ChannexRestrictionValue) (ChannexPushResult, error) {
+func (g *HTTPGateway) PushRestrictions(ctx context.Context, values []RestrictionValue) (PushResult, error) {
 	return g.pushARI(ctx, "/restrictions", values)
 }
 
-func (g *HTTPChannexGateway) FetchBookingRevisions(ctx context.Context, externalPropertyID string) ([]ChannexFeedRevision, error) {
+func (g *HTTPGateway) FetchBookingRevisions(ctx context.Context, externalPropertyID string) ([]FeedRevision, error) {
 	if !g.ready {
-		return nil, ErrChannexNotConfigured
+		return nil, ErrNotConfigured
 	}
 	res, err := g.client.
 		QueryParam("filter[property_id]", strings.TrimSpace(externalPropertyID)).
@@ -117,9 +117,9 @@ func (g *HTTPChannexGateway) FetchBookingRevisions(ctx context.Context, external
 	if err := json.Unmarshal(res.Body, &envelope); err != nil {
 		return nil, fmt.Errorf("decode channex revisions feed: %w", err)
 	}
-	out := make([]ChannexFeedRevision, 0, len(envelope.Data))
+	out := make([]FeedRevision, 0, len(envelope.Data))
 	for _, raw := range envelope.Data {
-		var item ChannexFeedRevision
+		var item FeedRevision
 		if err := json.Unmarshal(raw, &item); err != nil {
 			return nil, fmt.Errorf("decode channex revision item: %w", err)
 		}
@@ -129,17 +129,17 @@ func (g *HTTPChannexGateway) FetchBookingRevisions(ctx context.Context, external
 	return out, nil
 }
 
-func (g *HTTPChannexGateway) AcknowledgeRevision(ctx context.Context, revisionID string) error {
+func (g *HTTPGateway) AcknowledgeRevision(ctx context.Context, revisionID string) error {
 	if !g.ready {
-		return ErrChannexNotConfigured
+		return ErrNotConfigured
 	}
 	res, err := g.client.URLParameters("id", strings.TrimSpace(revisionID)).Post(ctx, "/booking_revisions/{id}/ack")
 	return checkChannexResponse(res, err)
 }
 
-func (g *HTTPChannexGateway) createResource(ctx context.Context, path string, body map[string]any) (string, error) {
+func (g *HTTPGateway) createResource(ctx context.Context, path string, body map[string]any) (string, error) {
 	if !g.ready {
-		return "", ErrChannexNotConfigured
+		return "", ErrNotConfigured
 	}
 	res, err := g.client.JSON(body).Post(ctx, path)
 	if err := checkChannexResponse(res, err); err != nil {
@@ -159,21 +159,21 @@ func (g *HTTPChannexGateway) createResource(ctx context.Context, path string, bo
 	return env.Data.ID, nil
 }
 
-func (g *HTTPChannexGateway) updateResource(ctx context.Context, path, id string, body map[string]any) error {
+func (g *HTTPGateway) updateResource(ctx context.Context, path, id string, body map[string]any) error {
 	if !g.ready {
-		return ErrChannexNotConfigured
+		return ErrNotConfigured
 	}
 	res, err := g.client.URLParameters("id", strings.TrimSpace(id)).JSON(body).Put(ctx, path)
 	return checkChannexResponse(res, err)
 }
 
-func (g *HTTPChannexGateway) pushARI(ctx context.Context, path string, values any) (ChannexPushResult, error) {
+func (g *HTTPGateway) pushARI(ctx context.Context, path string, values any) (PushResult, error) {
 	if !g.ready {
-		return ChannexPushResult{}, ErrChannexNotConfigured
+		return PushResult{}, ErrNotConfigured
 	}
 	res, err := g.client.JSON(map[string]any{"values": values}).Post(ctx, path)
 	if err := checkChannexResponse(res, err); err != nil {
-		return ChannexPushResult{}, err
+		return PushResult{}, err
 	}
 	var env struct {
 		Meta struct {
@@ -195,12 +195,12 @@ func (g *HTTPChannexGateway) pushARI(ctx context.Context, path string, values an
 		b, _ := json.Marshal(w)
 		warnings = append(warnings, string(b))
 	}
-	return ChannexPushResult{TaskID: taskID, Warnings: warnings}, nil
+	return PushResult{TaskID: taskID, Warnings: warnings}, nil
 }
 
 func checkChannexResponse(res *httpclient.Response, err error) error {
 	if err != nil {
-		return &ChannexHTTPError{StatusCode: 0, RetryAfter: 60 * time.Second, Message: err.Error()}
+		return &HTTPError{StatusCode: 0, RetryAfter: 60 * time.Second, Message: err.Error()}
 	}
 	if res.Successful() {
 		return nil
@@ -215,5 +215,5 @@ func checkChannexResponse(res *httpclient.Response, err error) error {
 	if len(msg) > 400 {
 		msg = msg[:400]
 	}
-	return &ChannexHTTPError{StatusCode: res.Status, RetryAfter: retryAfter, Message: msg}
+	return &HTTPError{StatusCode: res.Status, RetryAfter: retryAfter, Message: msg}
 }

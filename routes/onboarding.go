@@ -6,17 +6,17 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/handlers/goliverequests"
 	"app/handlers/onboarding"
 	"app/handlers/testdrive"
-	appmiddleware "app/middleware"
 	"app/models"
 )
 
 type requirePropertyOwner struct{}
 
 func (requirePropertyOwner) Handle(r *web.Request, next web.Next) *web.Response {
-	if role := appmiddleware.CurrentRole(r); role == nil || !role.IsOwner() {
+	if role := guards.CurrentRole(r); role == nil || !role.IsOwner() {
 		return web.Abort(http.StatusForbidden)
 	}
 	return next(r)

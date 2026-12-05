@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -34,7 +34,7 @@ func (f *BlockForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	blocks, err := model.Query[models.UnitBlock]().WhereEq("property_id", prop.ID).OrderByDesc("starts_on").OrderByDesc("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -56,7 +56,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateUnitBlock(r, prop, models.CurrentUser(r), actions.UnitBlockInput{
 		UnitID:   form.UnitID,
 		Reason:   form.Reason,
@@ -80,7 +80,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.UpdateUnitBlock(r, prop, models.CurrentUser(r), id, actions.UnitBlockInput{
 		Reason:   form.Reason,
 		StartsOn: form.StartsOn,
@@ -99,7 +99,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.CancelUnitBlock(r, prop, models.CurrentUser(r), id); err != nil {
 		return blockError(err)
 	}

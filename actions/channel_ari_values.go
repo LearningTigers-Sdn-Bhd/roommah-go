@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/channex"
 	"context"
 	"sort"
 
@@ -9,7 +10,6 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/models"
-	"app/services"
 )
 
 type dateSpan struct{ from, to date.Date }
@@ -67,8 +67,8 @@ func coalesceDateSpans(spans []dateSpan) []dateSpan {
 	return merged
 }
 
-func compressAvailabilitySpans(extPropID, extRT string, nights []NightAvailability) []services.ChannexAvailabilityValue {
-	var out []services.ChannexAvailabilityValue
+func compressAvailabilitySpans(extPropID, extRT string, nights []NightAvailability) []channex.AvailabilityValue {
+	var out []channex.AvailabilityValue
 	for _, n := range nights {
 		day := n.Date.String()
 		if len(out) > 0 {
@@ -79,7 +79,7 @@ func compressAvailabilitySpans(extPropID, extRT string, nights []NightAvailabili
 				continue
 			}
 		}
-		out = append(out, services.ChannexAvailabilityValue{
+		out = append(out, channex.AvailabilityValue{
 			PropertyID: extPropID, RoomTypeID: extRT, DateFrom: day, DateTo: day, Availability: n.Available,
 		})
 	}
@@ -94,7 +94,7 @@ func buildRestrictionDays(
 	plan models.RatePlan,
 	ut models.UnitType,
 	from, to date.Date,
-) ([]services.ChannexRestrictionValue, error) {
+) ([]channex.RestrictionValue, error) {
 	dailyRows, err := db.Select[models.DailyRate](ctx, `
 		select * from daily_rates
 		where property_id = ? and unit_type_id = ? and rate_plan_id = ? and date >= ? and date <= ?
@@ -107,7 +107,7 @@ func buildRestrictionDays(
 		byDate[r.Date] = r
 	}
 
-	var days []services.ChannexRestrictionValue
+	var days []channex.RestrictionValue
 	for d := from; !d.After(to); d = d.AddDays(1) {
 		dr, hasDaily := byDate[d]
 		days = append(days, buildSingleRestrictionDay(extPropID, rpm, plan, ut, d, dr, hasDaily))
@@ -123,12 +123,12 @@ func buildSingleRestrictionDay(
 	d date.Date,
 	dr models.DailyRate,
 	hasDaily bool,
-) services.ChannexRestrictionValue {
+) channex.RestrictionValue {
 	baseAmt := plan.NightlyRate.Round(2)
 	if hasDaily && dr.Amount != nil {
 		baseAmt = dr.Amount.Round(2)
 	}
-	val := services.ChannexRestrictionValue{
+	val := channex.RestrictionValue{
 		PropertyID: extPropID, RatePlanID: rpm.ExternalRatePlanID,
 		DateFrom: d.String(), DateTo: d.String(),
 		MinStayArrival: 1, MaxStay: 0,
@@ -158,10 +158,10 @@ func buildSingleRestrictionDay(
 	return val
 }
 
-func buildPerPersonRates(baseAmt numeric.Decimal, plan models.RatePlan, ut models.UnitType) []services.ChannexRestrictionRate {
+func buildPerPersonRates(baseAmt numeric.Decimal, plan models.RatePlan, ut models.UnitType) []channex.RestrictionRate {
 	maxAdults := max(1, ut.MaxAdults)
 	baseOcc := max(1, ut.BaseOccupancy)
-	rates := make([]services.ChannexRestrictionRate, 0, maxAdults)
+	rates := make([]channex.RestrictionRate, 0, maxAdults)
 	for occ := 1; occ <= maxAdults; occ++ {
 		amt := baseAmt
 		if plan.PricingBasis == models.PricingPerGuest {
@@ -170,13 +170,13 @@ func buildPerPersonRates(baseAmt numeric.Decimal, plan models.RatePlan, ut model
 			extra := plan.ExtraAdultAmount.Mul(numeric.FromInt(int64(occ - baseOcc))).Round(2)
 			amt = baseAmt.Add(extra).Round(2)
 		}
-		rates = append(rates, services.ChannexRestrictionRate{Occupancy: occ, Rate: amt.String()})
+		rates = append(rates, channex.RestrictionRate{Occupancy: occ, Rate: amt.String()})
 	}
 	return rates
 }
 
-func compressRestrictionSpans(days []services.ChannexRestrictionValue) []services.ChannexRestrictionValue {
-	var out []services.ChannexRestrictionValue
+func compressRestrictionSpans(days []channex.RestrictionValue) []channex.RestrictionValue {
+	var out []channex.RestrictionValue
 	for _, cur := range days {
 		if len(out) > 0 {
 			last := &out[len(out)-1]
@@ -192,7 +192,7 @@ func compressRestrictionSpans(days []services.ChannexRestrictionValue) []service
 	return out
 }
 
-func sameRestrictionValues(a, b services.ChannexRestrictionValue) bool {
+func sameRestrictionValues(a, b channex.RestrictionValue) bool {
 	if a.StopSell != b.StopSell || a.ClosedToArrival != b.ClosedToArrival ||
 		a.ClosedToDeparture != b.ClosedToDeparture || a.MinStayArrival != b.MinStayArrival ||
 		a.MaxStay != b.MaxStay || len(a.Rates) != len(b.Rates) {

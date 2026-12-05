@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -14,7 +14,7 @@ type UpdatePreferencesForm struct {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	prefs, err := actions.ListNotificationPreferences(r, prop, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
@@ -31,7 +31,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.SaveNotificationPreferences(r, prop, models.CurrentUser(r), form.Preferences); err != nil {
 		return web.Fail(err)
 	}

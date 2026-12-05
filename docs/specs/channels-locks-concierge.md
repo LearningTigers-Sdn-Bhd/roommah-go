@@ -51,7 +51,7 @@ Paths are relative to `../estatell/estatell/`.
 - **No dorm beds or day-use strategies:** Roommah sells whole units and unit types (`per_room` or `per_person` sell modes). Dorm bed strategies and day-use plans stay deferred.
 - **Pre-arrival + check-in TTLock passcodes:** STR properties have no front desk, so properties can issue timed passcodes either at check-in or pre-arrival (still valid strictly from check-in time on arrival date to check-out time on departure date in the property time zone). Keyport/eLock card encoders and IC cards stay deferred as **Decide** items.
 - **Passcode reveal auditing:** Staff with `locks.view` or `locks.manage` see masked passcodes by default and reveal the code via a logged endpoint so every staff view is audited in `activity_logs` without ever logging the code value.
-- **Focused Concierge guest page:** Lives behind the existing signed guest stay link (`middleware/guest_link.go`), rate limited, showing only data Roommah holds (stay details, door code, Wi-Fi, house rules, arrival/departure instructions, check-out time, folio balance, and links to pre-check-in/registration card). No lobby walk-in booking, no vendor offers, no marketplace, no AI chat, and e-invoices only mentioned as "later".
+- **Focused Concierge guest page:** Lives behind the existing signed guest stay link (`guards/guest_link.go`), rate limited, showing only data Roommah holds (stay details, door code, Wi-Fi, house rules, arrival/departure instructions, check-out time, folio balance, and links to pre-check-in/registration card). No lobby walk-in booking, no vendor offers, no marketplace, no AI chat, and e-invoices only mentioned as "later".
 
 ## Behaviour
 

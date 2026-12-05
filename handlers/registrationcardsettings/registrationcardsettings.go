@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -29,7 +29,7 @@ func (f *TermsForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	active, err := actions.ActiveRegistrationTerms(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -52,7 +52,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	items := strings.Split(strings.ReplaceAll(form.ChecklistLines, "\r\n", "\n"), "\n")
 
 	if _, err := actions.SaveRegistrationTerms(r, prop, models.CurrentUser(r), form.Title, form.Body, items); err != nil {

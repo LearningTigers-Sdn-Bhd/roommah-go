@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -17,7 +17,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := actions.ArchiveUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
@@ -33,7 +33,7 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := actions.RestoreUnit(r, prop, models.CurrentUser(r), unitID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

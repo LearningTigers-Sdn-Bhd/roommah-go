@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/curlec"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -93,7 +94,7 @@ func CreateCurlecTestOrder(ctx context.Context, prop *models.Property, actor *mo
 		return CurlecOrderResult{}, err
 	}
 
-	gwOrder, err := svc.Curlec.CreateOrder(ctx, services.CurlecCreateOrderInput{
+	gwOrder, err := svc.Curlec.CreateOrder(ctx, curlec.CreateOrderInput{
 		AmountSen: amountSen,
 		Currency:  prop.Currency,
 		Receipt:   fmt.Sprintf("stay-%d-%s", stay.ID, randomHexToken(4)),

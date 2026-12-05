@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -37,7 +37,7 @@ func (f *StoreRefund) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stayID, err := r.PathInt("stay")
 	if err != nil {
 		return web.Fail(err)
@@ -59,7 +59,7 @@ func Store(r *web.Request) *web.Response {
 		Reference:        form.Reference,
 		Notes:            form.Notes,
 		IdempotencyKey:   form.IdempotencyKey,
-		AllowOtherMethod: appmiddleware.HasPermission(r, models.PermPaymentRefundOtherMethod),
+		AllowOtherMethod: guards.HasPermission(r, models.PermPaymentRefundOtherMethod),
 	})
 	if err != nil {
 		return mapRefundError(err)

@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,7 +19,7 @@ type LinkUnitForm struct {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	lockID, err := r.PathInt("lock")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

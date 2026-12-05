@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 	"app/services"
 )
@@ -58,7 +58,7 @@ type folioPermissions struct {
 }
 
 func Show(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stayID, err := r.PathInt("stay")
 	if err != nil {
 		return web.Fail(err)
@@ -115,16 +115,16 @@ func Show(r *web.Request) *web.Response {
 
 func resolveFolioPermissions(r *web.Request) folioPermissions {
 	return folioPermissions{
-		PostCharge:        appmiddleware.HasPermission(r, models.PermFolioPostCharge),
-		Reverse:           appmiddleware.HasPermission(r, models.PermFolioReverse),
-		RecordPayment:     appmiddleware.HasPermission(r, models.PermPaymentRecord),
-		Refund:            appmiddleware.HasPermission(r, models.PermPaymentRefund),
-		RefundOtherMethod: appmiddleware.HasPermission(r, models.PermPaymentRefundOtherMethod),
-		Close:             appmiddleware.HasPermission(r, models.PermFolioClose),
-		Reopen:            appmiddleware.HasPermission(r, models.PermFolioReopen),
-		VoidFolio:         appmiddleware.HasPermission(r, models.PermFolioVoid),
-		PrintInvoice:      appmiddleware.HasPermission(r, models.PermFolioPrintVoucher),
-		NightAudit:        appmiddleware.HasPermission(r, models.PermNightAuditRun),
+		PostCharge:        guards.HasPermission(r, models.PermFolioPostCharge),
+		Reverse:           guards.HasPermission(r, models.PermFolioReverse),
+		RecordPayment:     guards.HasPermission(r, models.PermPaymentRecord),
+		Refund:            guards.HasPermission(r, models.PermPaymentRefund),
+		RefundOtherMethod: guards.HasPermission(r, models.PermPaymentRefundOtherMethod),
+		Close:             guards.HasPermission(r, models.PermFolioClose),
+		Reopen:            guards.HasPermission(r, models.PermFolioReopen),
+		VoidFolio:         guards.HasPermission(r, models.PermFolioVoid),
+		PrintInvoice:      guards.HasPermission(r, models.PermFolioPrintVoucher),
+		NightAudit:        guards.HasPermission(r, models.PermNightAuditRun),
 	}
 }
 

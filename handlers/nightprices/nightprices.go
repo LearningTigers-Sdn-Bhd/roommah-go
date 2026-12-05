@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -37,7 +37,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.ChangeNightPrice(r, prop, models.CurrentUser(r), stayID, form.NightIDs, form.Price, form.Reason)
 	if err != nil {
 		if db.IsNotFound(err) {

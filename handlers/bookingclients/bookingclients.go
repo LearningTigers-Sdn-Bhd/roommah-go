@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -23,7 +23,7 @@ func (f *ClientForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	settings, err := actions.LoadBookingWebsite(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
@@ -53,7 +53,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	token, err := actions.CreateBookingClient(r, prop, models.CurrentUser(r), form.Origins)
 	if errors.Is(err, actions.ErrBookingClientMode) || errors.Is(err, actions.ErrBookingClientOrigin) {
 		return web.Invalid("origins", err.Error())
@@ -66,7 +66,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.RevokeBookingClient(r, prop, models.CurrentUser(r)); err != nil {
 		return web.Fail(err)
 	}

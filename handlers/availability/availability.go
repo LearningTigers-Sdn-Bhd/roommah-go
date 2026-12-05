@@ -6,12 +6,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	arrival, err := date.Parse(r.URL.Query().Get("arrival"))
 	if err != nil {
 		return web.Invalid("arrival", "valid arrival date required")

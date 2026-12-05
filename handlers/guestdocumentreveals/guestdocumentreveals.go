@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -21,7 +21,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	number, err := actions.RevealIdentityDocument(r, prop, models.CurrentUser(r), guestID, docID)
 	if err != nil {
 		if db.IsNotFound(err) {

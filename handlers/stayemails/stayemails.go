@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -35,7 +35,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	_, err = actions.QueueGuestEmail(r, prop, models.CurrentUser(r), stayID, form.Kind, actions.GuestEmailOptions{})
 	if err != nil {

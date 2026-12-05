@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -47,7 +47,7 @@ func (f *SaveOwnerForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	dir, err := actions.LoadUnitOwnersDirectory(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -55,14 +55,14 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Settings/UnitOwners", inertia.Props{
 		"directory":     dir,
 		"kindOptions":   models.UnitOwnerKindOptions(),
-		"canManage":     appmiddleware.HasPermission(r, models.PermUnitOwnersManage),
-		"canRevealBank": appmiddleware.HasPermission(r, models.PermOwnerStatementsManage),
+		"canManage":     guards.HasPermission(r, models.PermUnitOwnersManage),
+		"canRevealBank": guards.HasPermission(r, models.PermOwnerStatementsManage),
 		"baseUrl":       "/p/" + prop.Code + "/settings/unit-owners",
 	})
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[SaveOwnerForm]()
 	if err != nil {
 		return web.Fail(err)
@@ -86,7 +86,7 @@ func Store(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	ownerID, err := r.PathInt("owner")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -115,7 +115,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	ownerID, err := r.PathInt("owner")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

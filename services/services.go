@@ -1,6 +1,9 @@
 package services
 
 import (
+	"app/integrations/channex"
+	"app/integrations/curlec"
+	"app/integrations/ttlock"
 	"context"
 	"log/slog"
 	"strings"
@@ -25,22 +28,22 @@ type Services struct {
 	CurlecTestKeyID         string
 	CurlecTestKeySecret     string
 	CurlecTestWebhookSecret string
-	Curlec                  CurlecGateway
+	Curlec                  curlec.Gateway
 	CurlecLiveKeyID         string
 	CurlecLiveKeySecret     string
 	CurlecLiveWebhookSecret string
-	CurlecLive              CurlecGateway
+	CurlecLive              curlec.Gateway
 
 	ChannexBaseURL       string
 	ChannexAPIKey        string
 	ChannexGroupID       string
 	ChannexWebhookSecret string
-	Channex              ChannexGateway
+	Channex              channex.Gateway
 
 	TTLockBaseURL      string
 	TTLockClientID     string
 	TTLockClientSecret string
-	TTLock             TTLockGateway
+	TTLock             ttlock.Gateway
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -67,21 +70,21 @@ func New(env *config.Env, app *laravel.App) Services {
 		CurlecTestKeyID:         keyID,
 		CurlecTestKeySecret:     keySecret,
 		CurlecTestWebhookSecret: webhookSecret,
-		Curlec:                  NewHTTPCurlecGateway(baseURL, keyID, keySecret),
+		Curlec:                  curlec.NewHTTPGateway(baseURL, keyID, keySecret),
 		CurlecLiveKeyID:         liveKey, CurlecLiveKeySecret: liveSecret,
 		CurlecLiveWebhookSecret: strings.TrimSpace(env.String("CURLEC_LIVE_WEBHOOK_SECRET", "")),
-		CurlecLive:              NewHTTPCurlecGateway(baseURL, liveKey, liveSecret),
+		CurlecLive:              curlec.NewHTTPGateway(baseURL, liveKey, liveSecret),
 
 		ChannexBaseURL:       chBaseURL,
 		ChannexAPIKey:        chAPIKey,
 		ChannexGroupID:       chGroupID,
 		ChannexWebhookSecret: chWebhookSecret,
-		Channex:              NewHTTPChannexGateway(chBaseURL, chAPIKey),
+		Channex:              channex.NewHTTPGateway(chBaseURL, chAPIKey),
 
 		TTLockBaseURL:      ttBaseURL,
 		TTLockClientID:     ttClientID,
 		TTLockClientSecret: ttClientSecret,
-		TTLock:             NewHTTPTTLockGateway(ttBaseURL, ttClientID, ttClientSecret),
+		TTLock:             ttlock.NewHTTPGateway(ttBaseURL, ttClientID, ttClientSecret),
 	}
 	if env.String("APP_ENV", "local") != "testing" {
 		if !svc.CurlecConfigured() {
@@ -130,7 +133,7 @@ func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
 }
 
-func (s *Services) CurlecFor(mode models.GatewayMode) (CurlecGateway, string, string) {
+func (s *Services) CurlecFor(mode models.GatewayMode) (curlec.Gateway, string, string) {
 	if s == nil {
 		return nil, "", ""
 	}

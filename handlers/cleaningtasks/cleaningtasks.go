@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -34,13 +34,13 @@ func (f *StoreTaskForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[IndexQuery]()
 	mineOnly := q.Mine == "1" || q.Mine == "true"
 
-	canUpdate := appmiddleware.HasPermission(r, models.PermCleaningUpdate)
-	canAssign := appmiddleware.HasPermission(r, models.PermCleaningAssign)
-	canInspect := appmiddleware.HasPermission(r, models.PermCleaningInspect)
+	canUpdate := guards.HasPermission(r, models.PermCleaningUpdate)
+	canAssign := guards.HasPermission(r, models.PermCleaningAssign)
+	canInspect := guards.HasPermission(r, models.PermCleaningInspect)
 
 	board, err := actions.BuildCleaningBoard(r, prop, models.CurrentUser(r), mineOnly, canUpdate, canInspect)
 	if err != nil {
@@ -61,7 +61,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateManualCleaningTask(r, prop, models.CurrentUser(r), actions.ManualCleaningTaskInput{
 		UnitID:     form.UnitID,
 		AssignedTo: form.AssignedTo,

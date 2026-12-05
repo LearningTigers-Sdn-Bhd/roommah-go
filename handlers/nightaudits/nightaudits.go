@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -55,7 +55,7 @@ type auditHistoryRow struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	readiness, err := actions.BuildAuditReadiness(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -73,7 +73,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("NightAudit/Index", inertia.Props{
 		"businessDate": prop.BusinessDate.String(),
-		"canForce":     appmiddleware.HasPermission(r, models.PermNightAuditForce),
+		"canForce":     guards.HasPermission(r, models.PermNightAuditForce),
 		"readiness":    readiness,
 		"audits":       mapAuditHistory(audits),
 		"urls": map[string]string{
@@ -115,13 +115,13 @@ func mapAuditHistory(audits []models.NightAudit) []auditHistoryRow {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreNightAudit]()
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	if form.Forced && !appmiddleware.HasPermission(r, models.PermNightAuditForce) {
+	if form.Forced && !guards.HasPermission(r, models.PermNightAuditForce) {
 		return web.Abort(http.StatusForbidden)
 	}
 

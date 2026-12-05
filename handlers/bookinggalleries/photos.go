@@ -15,7 +15,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -40,7 +40,7 @@ func (f *UploadForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	id, _ := strconv.ParseInt(r.PathValue("unitType"), 10, 64)
 	kind, err := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).WhereEq("id", id).WhereNull("archived_at").First(r)
 	if err != nil {
@@ -81,7 +81,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.StoreBookingUnitPhoto(r, appmiddleware.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
+	err = actions.StoreBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
 		UnitTypeID: id, AltText: form.AltText, Position: form.Position,
 	}, data)
 	return photoError(err)
@@ -96,7 +96,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.UpdateBookingUnitPhoto(r, appmiddleware.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
+	err = actions.UpdateBookingUnitPhoto(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingUnitPhoto{
 		ID: photoID, UnitTypeID: unitID, AltText: form.AltText, Position: form.Position, Active: form.Active,
 	})
 	return photoError(err)

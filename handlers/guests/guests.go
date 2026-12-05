@@ -14,7 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -37,8 +37,8 @@ func (f *GuestForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
-	canViewDocs := appmiddleware.HasPermission(r, models.PermGuestsViewDocuments)
+	prop := guards.CurrentProperty(r)
+	canViewDocs := guards.HasPermission(r, models.PermGuestsViewDocuments)
 
 	items, err := actions.SearchGuests(r, prop.ID, r.URL.Query().Get("q"), canViewDocs)
 	if err != nil {
@@ -48,7 +48,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Guests/Index", inertia.Props{
 		"guests":    items,
 		"query":     r.URL.Query().Get("q"),
-		"canManage": appmiddleware.HasPermission(r, models.PermGuestsManage),
+		"canManage": guards.HasPermission(r, models.PermGuestsManage),
 	})
 }
 
@@ -57,7 +57,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	guest, err := model.Query[models.Guest]().WhereEq("id", guestID).WhereEq("property_id", prop.ID).First(r)
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)
@@ -74,10 +74,10 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Guests/Show", inertia.Props{
 		"guest":            guest,
 		"notes":            notes,
-		"canManage":        appmiddleware.HasPermission(r, models.PermGuestsManage),
-		"canViewDocuments": appmiddleware.HasPermission(r, models.PermGuestsViewDocuments),
-		"canBlacklist":     appmiddleware.HasPermission(r, models.PermGuestsBlacklist),
-		"canAnonymize":     appmiddleware.HasPermission(r, models.PermGuestsAnonymize),
+		"canManage":        guards.HasPermission(r, models.PermGuestsManage),
+		"canViewDocuments": guards.HasPermission(r, models.PermGuestsViewDocuments),
+		"canBlacklist":     guards.HasPermission(r, models.PermGuestsBlacklist),
+		"canAnonymize":     guards.HasPermission(r, models.PermGuestsAnonymize),
 	})
 }
 
@@ -86,7 +86,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	guest, err := actions.CreateGuest(r, prop, models.CurrentUser(r), toGuestInput(form))
 	if err != nil {
 		if errors.Is(err, actions.ErrGuestGenderInvalid) {
@@ -107,7 +107,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	guest, err := actions.UpdateGuest(r, prop, models.CurrentUser(r), guestID, toGuestInput(form))
 	if err != nil {
 		if db.IsNotFound(err) {

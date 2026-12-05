@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -44,13 +44,13 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stay, err := actions.UpdateStayTimeline(r, prop, models.CurrentUser(r), stayID, actions.TimelineEditInput{
 		UnitID:                    form.UnitID,
 		ArrivalDate:               form.ArrivalDate,
 		DepartureDate:             form.DepartureDate,
 		Reason:                    form.Reason,
-		AllowRestrictionOverride:  appmiddleware.HasPermission(r, models.PermRatesOverride),
+		AllowRestrictionOverride:  guards.HasPermission(r, models.PermRatesOverride),
 		RestrictionOverrideReason: form.RestrictionOverrideReason,
 	})
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -24,7 +24,7 @@ func (f *UpdateCommissionForm) Rules() validation.Rules {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	sourceID, err := r.PathInt("source")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

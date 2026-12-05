@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -36,7 +36,7 @@ func (f *RatePlanForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	plans, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -49,7 +49,7 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Rates/Plans", inertia.Props{
 		"plans":     plans,
 		"unitTypes": types,
-		"canManage": appmiddleware.HasPermission(r, models.PermRatesManage),
+		"canManage": guards.HasPermission(r, models.PermRatesManage),
 	})
 }
 
@@ -58,7 +58,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateRatePlan(r, prop, models.CurrentUser(r), toRatePlanInput(form))
 	if err != nil {
 		return ratePlanErr(err)
@@ -76,7 +76,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.UpdateRatePlan(r, prop, models.CurrentUser(r), id, toRatePlanInput(form))
 	if err != nil {
 		return ratePlanErr(err)

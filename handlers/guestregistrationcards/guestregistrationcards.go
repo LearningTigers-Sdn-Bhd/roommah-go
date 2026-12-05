@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -32,7 +32,7 @@ func (f *SignCardForm) Rules() validation.Rules {
 }
 
 func Show(r *web.Request) *web.Response {
-	gs := appmiddleware.CurrentGuestStay(r)
+	gs := guards.CurrentGuestStay(r)
 	card, err := actions.PrepareRegistrationCard(r, &gs.Property, gs.Stay)
 	if err != nil {
 		return web.Fail(err)
@@ -79,7 +79,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	gs := appmiddleware.CurrentGuestStay(r)
+	gs := guards.CurrentGuestStay(r)
 	form, err := r.Validate[SignCardForm]()
 	if err != nil {
 		return web.Fail(err)

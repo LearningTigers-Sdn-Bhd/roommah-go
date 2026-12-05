@@ -16,7 +16,7 @@ import (
 
 	"app/actions"
 	"app/features"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 	"app/services"
 )
@@ -68,7 +68,7 @@ type staySummary struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	stays, err := model.Query[models.Stay]().
 		WhereEq("property_id", prop.ID).
@@ -113,7 +113,7 @@ type CreateQuery struct {
 }
 
 func Create(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[CreateQuery]()
 
 	unitTypes, err := model.Query[models.UnitType]().
@@ -188,7 +188,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	summary, err := actions.BuildStaySummary(r, prop, stayID)
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)
@@ -199,14 +199,14 @@ func Show(r *web.Request) *web.Response {
 
 	props := inertia.Props{
 		"summary":                 summary,
-		"canManage":               appmiddleware.HasPermission(r, models.PermReservationsManage),
-		"canChangePrice":          appmiddleware.HasPermission(r, models.PermReservationsChangePrice),
-		"canViewRegistrationCard": appmiddleware.HasPermission(r, models.PermRegistrationCardView),
+		"canManage":               guards.HasPermission(r, models.PermReservationsManage),
+		"canChangePrice":          guards.HasPermission(r, models.PermReservationsChangePrice),
+		"canViewRegistrationCard": guards.HasPermission(r, models.PermRegistrationCardView),
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
 		"conciergeLinkUrl":        fmt.Sprintf("/p/%s/stays/%d/concierge-link", prop.Code, stayID),
 	}
-	if appmiddleware.HasPermission(r, models.PermLocksView) {
+	if guards.HasPermission(r, models.PermLocksView) {
 		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {
 			props["doorPasscodes"] = loadStayPasscodeProps(r, prop.Code, prop.ID, stayID)
 		}
@@ -238,14 +238,14 @@ func loadStayPasscodeProps(r *web.Request, code string, propertyID, stayID int64
 	}
 	return map[string]any{
 		"items":            items,
-		"canManage":        appmiddleware.HasPermission(r, models.PermLocksManage),
+		"canManage":        guards.HasPermission(r, models.PermLocksManage),
 		"ttlockConfigured": services.From(r).TTLockConfigured(),
 		"syncUrl":          fmt.Sprintf("/p/%s/stays/%d/passcodes/sync", code, stayID),
 	}
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StoreStay]()
 	if err != nil {
 		return web.Fail(err)
@@ -265,7 +265,7 @@ func Store(r *web.Request) *web.Response {
 		GuestEmail:                form.GuestEmail,
 		GuestPhone:                form.GuestPhone,
 		Notes:                     form.Notes,
-		AllowRestrictionOverride:  appmiddleware.HasPermission(r, models.PermRatesOverride),
+		AllowRestrictionOverride:  guards.HasPermission(r, models.PermRatesOverride),
 		RestrictionOverrideReason: form.RestrictionOverrideReason,
 	})
 	if err != nil {

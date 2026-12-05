@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 )
 
 type PreviewForm struct {
@@ -37,7 +37,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	preview, err := actions.PreviewStayTimeline(r, prop, stayID, actions.TimelineEditInput{
 		UnitID:        form.UnitID,
 		ArrivalDate:   form.ArrivalDate,

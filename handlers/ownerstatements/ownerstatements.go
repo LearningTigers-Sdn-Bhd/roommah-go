@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -23,7 +23,7 @@ type IssueStatementForm struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[StatementsQuery]()
 
 	page, err := actions.ListStaffOwnerStatements(r, prop, q.Month)
@@ -36,13 +36,13 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Finance/OwnerStatements", inertia.Props{
 		"page":      page,
-		"canManage": appmiddleware.HasPermission(r, models.PermOwnerStatementsManage),
+		"canManage": guards.HasPermission(r, models.PermOwnerStatementsManage),
 		"baseUrl":   "/p/" + prop.Code + "/finance/owner-statements",
 	})
 }
 
 func Show(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	ownerID, err := r.PathInt("owner")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -63,14 +63,14 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Finance/OwnerStatementShow", inertia.Props{
 		"detail":        detail,
 		"methodOptions": models.OwnerPayoutMethodOptions(),
-		"canManage":     appmiddleware.HasPermission(r, models.PermOwnerStatementsManage),
+		"canManage":     guards.HasPermission(r, models.PermOwnerStatementsManage),
 		"baseUrl":       "/p/" + prop.Code + "/finance/owner-statements",
 		"statementBase": "/p/" + prop.Code + "/finance/statements",
 	})
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	ownerID, err := r.PathInt("owner")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

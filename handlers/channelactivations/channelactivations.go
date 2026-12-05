@@ -1,6 +1,7 @@
 package channelactivations
 
 import (
+	"app/integrations/channex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,9 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
@@ -24,7 +24,7 @@ func Destroy(r *web.Request) *web.Response {
 }
 
 func toggle(r *web.Request, activate bool) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	connID, err := r.PathInt("connection")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -34,7 +34,7 @@ func toggle(r *web.Request, activate bool) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, services.ErrChannexNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelMappingRequired) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) || errors.Is(err, actions.ErrChannelMappingRequired) {
 			return web.Invalid("connection", err.Error())
 		}
 		return web.Fail(err)

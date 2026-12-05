@@ -1,6 +1,7 @@
 package staypasscodesyncs
 
 import (
+	"app/integrations/ttlock"
 	"fmt"
 	"net/http"
 
@@ -10,14 +11,14 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/jobs"
-	appmiddleware "app/middleware"
 	"app/models"
 	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	stayID, err := r.PathInt("stay")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -29,7 +30,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if !services.From(r).TTLockConfigured() {
-		return web.Invalid("ttlock", services.ErrTTLockNotConfigured.Error())
+		return web.Invalid("ttlock", ttlock.ErrNotConfigured.Error())
 	}
 	if _, err := queue.Dispatch(r, jobs.SyncStayPasscodes{PropertyID: prop.ID, StayID: stayID}); err != nil {
 		return web.Fail(err)

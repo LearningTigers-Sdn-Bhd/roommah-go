@@ -1,22 +1,23 @@
 package doorlocksyncs
 
 import (
+	"app/integrations/ttlock"
 	"fmt"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/jobs"
-	appmiddleware "app/middleware"
 	"app/models"
 	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if !services.From(r).TTLockConfigured() {
-		return web.Invalid("ttlock", services.ErrTTLockNotConfigured.Error())
+		return web.Invalid("ttlock", ttlock.ErrNotConfigured.Error())
 	}
 	var actorID *int64
 	if user := models.CurrentUser(r); user != nil {

@@ -11,12 +11,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
 func StaffImage(r *web.Request) *web.Response {
-	return imageResponse(r, appmiddleware.CurrentProperty(r).ID, false)
+	return imageResponse(r, guards.CurrentProperty(r).ID, false)
 }
 
 func PublicImage(r *web.Request) *web.Response {

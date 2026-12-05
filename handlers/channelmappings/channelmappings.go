@@ -1,6 +1,7 @@
 package channelmappings
 
 import (
+	"app/integrations/channex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,9 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 type MappingItem struct {
@@ -28,7 +28,7 @@ type UpdateMappings struct {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	connID, err := r.PathInt("connection")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)
@@ -51,7 +51,7 @@ func Update(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, services.ErrChannexNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) {
+		if errors.Is(err, channex.ErrNotConfigured) || errors.Is(err, actions.ErrChannelNotSynced) {
 			return web.Invalid("mappings", err.Error())
 		}
 		return web.Fail(err)

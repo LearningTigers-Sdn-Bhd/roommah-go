@@ -5,11 +5,11 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 )
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	logs, err := actions.ListPropertyMailLogs(r, prop)
 	if err != nil {
 		return web.Fail(err)

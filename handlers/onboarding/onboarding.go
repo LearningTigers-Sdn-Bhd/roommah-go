@@ -12,7 +12,7 @@ import (
 
 	"app/actions"
 	"app/features"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -29,7 +29,7 @@ func (f *StepConfirmation) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if !prop.Status.IsSetup() {
 		return web.Redirect("/p/" + prop.Code + "/stays")
 	}
@@ -41,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	key := models.OnboardingStep(r.PathValue("step"))
 	if key == models.OnboardingReview && prop.Status == models.PropertyLive {
 		return inertia.Render("Onboarding/Live", inertia.Props{
@@ -102,7 +102,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	key := models.OnboardingStep(r.PathValue("step"))
 	err = actions.SaveOnboardingStep(r, prop, models.CurrentUser(r), key, form.Intent == "skip", form.Channels)
 	switch {

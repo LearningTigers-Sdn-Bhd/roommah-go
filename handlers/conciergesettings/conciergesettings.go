@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -33,7 +33,7 @@ func (f *SettingsForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	settings, err := actions.LoadConciergeSettings(r, prop)
 	if err != nil {
 		return web.Fail(err)
@@ -74,7 +74,7 @@ func Edit(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[SettingsForm]()
 	if err != nil {
 		return web.Fail(err)

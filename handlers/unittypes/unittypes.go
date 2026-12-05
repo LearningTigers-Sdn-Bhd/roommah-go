@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -36,7 +36,7 @@ func (f *UnitTypeForm) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	types, err := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -44,7 +44,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Units/Types", inertia.Props{
 		"unitTypes": types,
-		"canManage": appmiddleware.HasPermission(r, models.PermUnitsManage),
+		"canManage": guards.HasPermission(r, models.PermUnitsManage),
 	})
 }
 
@@ -53,7 +53,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.CreateUnitType(r, prop, models.CurrentUser(r), toInput(form))
 	if err != nil {
 		return handleErr(err)
@@ -71,7 +71,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	_, err = actions.UpdateUnitType(r, prop, models.CurrentUser(r), id, toInput(form))
 	if err != nil {
 		return handleErr(err)

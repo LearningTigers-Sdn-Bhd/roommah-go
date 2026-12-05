@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/guards"
 	"app/handlers/availability"
 	"app/handlers/bookingsources"
 	"app/handlers/calendar"
@@ -77,18 +78,17 @@ import (
 	"app/handlers/units"
 	"app/handlers/unittypearchives"
 	"app/handlers/unittypes"
-	appmiddleware "app/middleware"
 	"app/models"
 )
 
-func can(p models.Permission) appmiddleware.RequirePermission {
-	return appmiddleware.RequirePermission{Permission: p}
+func can(p models.Permission) guards.RequirePermission {
+	return guards.RequirePermission{Permission: p}
 }
 
 func registerPropertyRoutes(route *routing.Router) {
-	route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
+	route.Prefix("/p/{code}").Middleware(guards.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
 		route.Get("", func(r *web.Request) *web.Response {
-			prop := appmiddleware.CurrentProperty(r)
+			prop := guards.CurrentProperty(r)
 			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))
 		}).Name("property.home")
 
@@ -199,31 +199,31 @@ func registerOperationsRoutes(route *routing.Router) {
 		route.Get("/calendar", calendar.Index).Name("calendar.index")
 		route.Get("/operations", operations.Index).Name("operations.index")
 	})
-	route.Middleware(can(models.PermNightAuditRun), appmiddleware.EnsurePropertyIsLive{}).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
-	route.Middleware(can(models.PermNightAuditRun), appmiddleware.EnsurePropertyIsLive{}).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
+	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
+	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Get("/stays/create", stays.Create).Name("stays.create")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Post("/stays", stays.Store).Name("stays.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Get("/stays/create", stays.Create).Name("stays.create")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays", stays.Store).Name("stays.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}", stays.Show).Name("stays.show")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/summary", staysummaries.Show).Name("stays.summary")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/guests", stayguests.Update).Name("stays.guests.update")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/remarks", stayremarks.Update).Name("stays.remarks.update")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
-	route.Middleware(can(models.PermReservationsManage), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")
-	route.Middleware(can(models.PermRegistrationCardView), appmiddleware.EnsurePropertyIsLive{}).Get("/stays/{stay}/registration-card", stayregistrationcards.Show).Name("stays.registration-card.show")
-	route.Middleware(can(models.PermRegistrationCardSendLink), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/pre-check-in-link", stayprecheckinlinks.Store).Name("stays.pre-check-in-link.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")
+	route.Middleware(can(models.PermRegistrationCardView), guards.EnsurePropertyIsLive{}).Get("/stays/{stay}/registration-card", stayregistrationcards.Show).Name("stays.registration-card.show")
+	route.Middleware(can(models.PermRegistrationCardSendLink), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/pre-check-in-link", stayprecheckinlinks.Store).Name("stays.pre-check-in-link.store")
 	route.Middleware(can(models.PermRegistrationCardVoid)).Post("/stays/{stay}/registration-cards/{card}/void", registrationcardvoids.Store).Name("stays.registration-cards.void")
 	route.Middleware(can(models.PermReservationsChangePrice)).Post("/stays/{stay}/night-prices", nightprices.Store).Name("stays.night-prices.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/folio", folios.Show).Name("stays.folio")
 	route.Middleware(can(models.PermFolioPrintVoucher)).Get("/stays/{stay}/invoice", folioinvoices.Show).Name("stays.invoice")
 	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/charges", foliocharges.Store).Name("stays.charges.store")
 	route.Middleware(can(models.PermFolioPostCharge)).Post("/stays/{stay}/night-charges", nightcharges.Store).Name("stays.night-charges.store")
-	route.Middleware(can(models.PermPaymentRecord), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
-	route.Middleware(can(models.PermPaymentRecord), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/curlec-orders", curlecorders.Store).Name("stays.curlec-orders.store")
-	route.Middleware(can(models.PermPaymentRefund), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments/{payment}/refunds", paymentrefunds.Store).Name("stays.payments.refunds.store")
-	route.Middleware(can(models.PermPaymentRefund), appmiddleware.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments/{payment}/voids", paymentvoids.Store).Name("stays.payments.voids.store")
+	route.Middleware(can(models.PermPaymentRecord), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments", payments.Store).Name("stays.payments.store")
+	route.Middleware(can(models.PermPaymentRecord), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/curlec-orders", curlecorders.Store).Name("stays.curlec-orders.store")
+	route.Middleware(can(models.PermPaymentRefund), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments/{payment}/refunds", paymentrefunds.Store).Name("stays.payments.refunds.store")
+	route.Middleware(can(models.PermPaymentRefund), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/payments/{payment}/voids", paymentvoids.Store).Name("stays.payments.voids.store")
 	route.Middleware(can(models.PermFolioReverse)).Post("/stays/{stay}/folio-lines/{line}/reversals", linereversals.Store).Name("stays.folio-lines.reversals.store")
 	route.Middleware(can(models.PermFolioClose)).Post("/stays/{stay}/folio-closures", folioclosures.Store).Name("stays.folio-closures.store")
 	route.Middleware(can(models.PermFolioReopen)).Delete("/stays/{stay}/folio-closures", folioclosures.Destroy).Name("stays.folio-closures.destroy")

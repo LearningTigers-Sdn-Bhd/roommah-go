@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/channex"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -186,7 +187,7 @@ func recordChannelAlertOnce(ctx context.Context, propID, cpID int64, ev models.C
 func PullChannelRevisions(ctx context.Context, channelPropertyID int64) (int, error) {
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return 0, services.ErrChannexNotConfigured
+		return 0, channex.ErrNotConfigured
 	}
 	cp, err := model.Find[models.ChannelProperty](ctx, channelPropertyID)
 	if err != nil || cp.ExternalPropertyID == nil || *cp.ExternalPropertyID == "" {

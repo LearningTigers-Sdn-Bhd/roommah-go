@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/db"
 
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,7 +19,7 @@ func ensureActorHolds(ctx context.Context, actorIsOwner bool, perms []models.Per
 		return nil
 	}
 	for _, p := range perms {
-		if !appmiddleware.HasPermission(ctx, p) {
+		if !guards.HasPermission(ctx, p) {
 			return ErrRoleExceedsActor
 		}
 	}

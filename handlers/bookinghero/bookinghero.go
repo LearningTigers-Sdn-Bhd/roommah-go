@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -49,7 +49,7 @@ func Store(r *web.Request) *web.Response {
 	if mime != "image/jpeg" && mime != "image/png" && mime != "image/webp" {
 		return web.Fail(errors.New("unexpected validated image MIME type"))
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	err = actions.SaveBookingHero(r, prop, models.CurrentUser(r), data, mime)
 	if err != nil {
 		return web.Fail(err)

@@ -1,6 +1,7 @@
 package doorpasscodes
 
 import (
+	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,9 +15,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 type StorePasscode struct {
@@ -36,7 +36,7 @@ func (f *StorePasscode) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[StorePasscode]()
 	if err != nil {
 		return web.Fail(err)
@@ -64,7 +64,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, services.ErrTTLockNotConfigured) ||
+		if errors.Is(err, ttlock.ErrNotConfigured) ||
 			errors.Is(err, actions.ErrDoorLockGatewayNeeded) ||
 			errors.Is(err, actions.ErrPasscodeWeak) ||
 			errors.Is(err, actions.ErrPasscodeLengthInvalid) ||

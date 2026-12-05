@@ -5,11 +5,11 @@ import (
 	"go.laravel.com/numeric"
 	"go.laravel.com/web"
 
-	appmiddleware "app/middleware"
+	"app/guards"
 )
 
 func Show(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	nightly := numeric.MustParse("320.00")
 	nights := 2
 	accommodation := nightly.Mul(numeric.FromInt(int64(nights)))

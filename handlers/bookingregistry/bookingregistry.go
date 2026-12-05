@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -41,7 +41,7 @@ func (f *Proposal) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	entries, err := actions.BookingRegistryPicks(r, prop.ID, nil)
 	if err != nil {
 		return web.Fail(err)
@@ -72,7 +72,7 @@ func saveSelection(r *web.Request, unitTypeID *int64) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.SaveBookingRegistryLink(r, appmiddleware.CurrentProperty(r), models.CurrentUser(r), models.BookingRegistryLink{
+	err = actions.SaveBookingRegistryLink(r, guards.CurrentProperty(r), models.CurrentUser(r), models.BookingRegistryLink{
 		UnitTypeID: unitTypeID, EntryID: entryID, Active: form.Active, DisplayName: form.DisplayName, Description: form.Description, Position: form.Position,
 	})
 	if db.IsNotFound(err) || errors.Is(err, actions.ErrBookingRegistryUnavailable) {
@@ -89,7 +89,7 @@ func StoreNearby(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.ProposeNearbyBookingPlace(r, appmiddleware.CurrentProperty(r), models.CurrentUser(r), form.Name, form.URL)
+	err = actions.ProposeNearbyBookingPlace(r, guards.CurrentProperty(r), models.CurrentUser(r), form.Name, form.URL)
 	if errors.Is(err, actions.ErrBookingRegistryChoice) {
 		return web.Invalid("url", "Enter a valid HTTPS link for this place.")
 	}

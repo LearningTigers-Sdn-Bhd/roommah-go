@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/channex"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,7 +29,7 @@ type FlushARIResult struct {
 func FlushChannelARI(ctx context.Context, channelPropertyID int64) (FlushARIResult, error) {
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return FlushARIResult{}, services.ErrChannexNotConfigured
+		return FlushARIResult{}, channex.ErrNotConfigured
 	}
 	cp, err := model.Find[models.ChannelProperty](ctx, channelPropertyID)
 	if err != nil || cp.ExternalPropertyID == nil || *cp.ExternalPropertyID == "" {
@@ -80,13 +81,13 @@ func FlushChannelARI(ctx context.Context, channelPropertyID int64) (FlushARIResu
 	return res, finalizeChannelPropertyFlush(ctx, &cp, pending)
 }
 
-func flushAvailabilityBatch(ctx context.Context, cp *models.ChannelProperty, rows []models.ChannelARIChange, gw services.ChannexGateway) (int, string, error) {
+func flushAvailabilityBatch(ctx context.Context, cp *models.ChannelProperty, rows []models.ChannelARIChange, gw channex.Gateway) (int, string, error) {
 	utMap, err := loadUnitTypeExtMap(ctx, cp.ID)
 	if err != nil {
 		return 0, "", err
 	}
 	byType := mergeRangesByUnitType(rows)
-	var values []services.ChannexAvailabilityValue
+	var values []channex.AvailabilityValue
 
 	for utID, ranges := range byType {
 		extRT, ok := utMap[utID]
@@ -109,18 +110,18 @@ func flushAvailabilityBatch(ctx context.Context, cp *models.ChannelProperty, row
 		return 0, "", err
 	}
 	if len(pushRes.Warnings) > 0 {
-		return 0, "", &services.ChannexHTTPError{StatusCode: 422, Message: strings.Join(pushRes.Warnings, "; ")}
+		return 0, "", &channex.HTTPError{StatusCode: 422, Message: strings.Join(pushRes.Warnings, "; ")}
 	}
 	return len(values), pushRes.TaskID, markARIRowsSent(ctx, rows, pushRes.TaskID)
 }
 
-func flushRestrictionsBatch(ctx context.Context, cp *models.ChannelProperty, rows []models.ChannelARIChange, gw services.ChannexGateway) (int, string, error) {
+func flushRestrictionsBatch(ctx context.Context, cp *models.ChannelProperty, rows []models.ChannelARIChange, gw channex.Gateway) (int, string, error) {
 	rpMap, err := loadRatePlanExtMap(ctx, cp.ID)
 	if err != nil {
 		return 0, "", err
 	}
 	byPair := mergeRangesByPair(rows)
-	var values []services.ChannexRestrictionValue
+	var values []channex.RestrictionValue
 
 	for pair, ranges := range byPair {
 		rpm, ok := rpMap[pair]
@@ -151,7 +152,7 @@ func flushRestrictionsBatch(ctx context.Context, cp *models.ChannelProperty, row
 		return 0, "", err
 	}
 	if len(pushRes.Warnings) > 0 {
-		return 0, "", &services.ChannexHTTPError{StatusCode: 422, Message: strings.Join(pushRes.Warnings, "; ")}
+		return 0, "", &channex.HTTPError{StatusCode: 422, Message: strings.Join(pushRes.Warnings, "; ")}
 	}
 	return len(values), pushRes.TaskID, markARIRowsSent(ctx, rows, pushRes.TaskID)
 }
@@ -172,7 +173,7 @@ func markARIRowsSent(ctx context.Context, rows []models.ChannelARIChange, taskID
 
 func handleARIPushFailure(ctx context.Context, cp *models.ChannelProperty, rows []models.ChannelARIChange, pushErr error) error {
 	now := date.Now(ctx)
-	var httpErr *services.ChannexHTTPError
+	var httpErr *channex.HTTPError
 	if errors.As(pushErr, &httpErr) && httpErr.IsRetryable() {
 		maxAttempts := 0
 		for _, r := range rows {

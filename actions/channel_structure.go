@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/channex"
 	"context"
 	"errors"
 	"fmt"
@@ -42,7 +43,7 @@ func GetOrCreateChannelProperty(ctx context.Context, prop *models.Property) (mod
 func SyncChannelStructure(ctx context.Context, prop *models.Property, actor *models.User) (models.ChannelProperty, error) {
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return models.ChannelProperty{}, services.ErrChannexNotConfigured
+		return models.ChannelProperty{}, channex.ErrNotConfigured
 	}
 	cp, err := GetOrCreateChannelProperty(ctx, prop)
 	if err != nil {
@@ -107,7 +108,7 @@ func syncChannexPropertyRecord(ctx context.Context, prop *models.Property, cp *m
 	if prop.PropertyType != nil && *prop.PropertyType == models.PropertyServicedApartment {
 		pType = "apart_hotel"
 	}
-	input := services.ChannexPropertyInput{
+	input := channex.PropertyInput{
 		Title: prop.Name, Currency: prop.Currency, TimeZone: tz, PropertyType: pType,
 		Country: prop.CountryCode, City: derefString(prop.City), Address: derefString(prop.AddressLine1),
 		ZipCode: derefString(prop.PostalCode), Email: derefString(prop.ContactEmail),
@@ -119,7 +120,7 @@ func syncChannexPropertyRecord(ctx context.Context, prop *models.Property, cp *m
 	return svc.Channex.CreateProperty(ctx, input)
 }
 
-func syncChannexUnitTypes(ctx context.Context, propID, cpID int64, extPropID string, types []models.UnitType, gw services.ChannexGateway) (map[int64]string, error) {
+func syncChannexUnitTypes(ctx context.Context, propID, cpID int64, extPropID string, types []models.UnitType, gw channex.Gateway) (map[int64]string, error) {
 	counts, err := countActiveUnitsByType(ctx, propID)
 	if err != nil {
 		return nil, err
@@ -127,7 +128,7 @@ func syncChannexUnitTypes(ctx context.Context, propID, cpID int64, extPropID str
 	out := make(map[int64]string, len(types))
 	for _, ut := range types {
 		count := max(1, counts[ut.ID])
-		in := services.ChannexRoomTypeInput{
+		in := channex.RoomTypeInput{
 			PropertyID: extPropID, Title: ut.Name, CountOfRooms: count,
 			OccAdults: max(1, ut.MaxAdults), OccChildren: max(0, ut.MaxChildren),
 			OccInfants: 0, DefaultOccupancy: min(max(1, ut.BaseOccupancy), max(1, ut.MaxAdults)),
@@ -165,7 +166,7 @@ func syncChannexRatePlans(
 	types []models.UnitType,
 	plans []models.RatePlan,
 	utExtIDs map[int64]string,
-	gw services.ChannexGateway,
+	gw channex.Gateway,
 ) error {
 	for _, ut := range types {
 		extRT, ok := utExtIDs[ut.ID]
@@ -192,11 +193,11 @@ func syncSingleChannexRatePlan(
 	extPropID, extRT string,
 	ut models.UnitType,
 	plan models.RatePlan,
-	gw services.ChannexGateway,
+	gw channex.Gateway,
 ) error {
 	sellMode := determineSellMode(plan, ut)
 	options := buildRatePlanOptions(sellMode, max(1, ut.MaxAdults))
-	in := services.ChannexRatePlanInput{
+	in := channex.RatePlanInput{
 		PropertyID: extPropID, RoomTypeID: extRT,
 		Title: fmt.Sprintf("%s · %s", plan.Name, ut.Name), Currency: prop.Currency,
 		SellMode: string(sellMode), RateMode: "manual",
@@ -232,13 +233,13 @@ func determineSellMode(plan models.RatePlan, ut models.UnitType) models.ChannelS
 	return models.SellModePerRoom
 }
 
-func buildRatePlanOptions(mode models.ChannelSellMode, maxAdults int) []services.ChannexRatePlanOption {
+func buildRatePlanOptions(mode models.ChannelSellMode, maxAdults int) []channex.RatePlanOption {
 	if mode == models.SellModePerRoom {
-		return []services.ChannexRatePlanOption{{Occupancy: maxAdults, IsPrimary: true, Rate: "0.00"}}
+		return []channex.RatePlanOption{{Occupancy: maxAdults, IsPrimary: true, Rate: "0.00"}}
 	}
-	opts := make([]services.ChannexRatePlanOption, 0, maxAdults)
+	opts := make([]channex.RatePlanOption, 0, maxAdults)
 	for occ := 1; occ <= maxAdults; occ++ {
-		opts = append(opts, services.ChannexRatePlanOption{
+		opts = append(opts, channex.RatePlanOption{
 			Occupancy: occ, IsPrimary: occ == maxAdults, Rate: "0.00",
 		})
 	}

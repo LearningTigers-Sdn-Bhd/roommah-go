@@ -8,13 +8,13 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 	"app/services"
 )
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	conn, connErr := model.Query[models.DoorLockConnection]().WhereEq("property_id", prop.ID).First(r)
 	if connErr != nil && !db.IsNotFound(connErr) {
 		return web.Fail(connErr)
@@ -49,7 +49,7 @@ func Index(r *web.Request) *web.Response {
 	base := fmt.Sprintf("/p/%s/settings/door-locks", prop.Code)
 	return inertia.Render("Settings/DoorLocks", inertia.Props{
 		"ttlockConfigured": services.From(r).TTLockConfigured(),
-		"canManage":        appmiddleware.HasPermission(r, models.PermLocksManage),
+		"canManage":        guards.HasPermission(r, models.PermLocksManage),
 		"connection":       connProp,
 		"locks":            formatLockRows(base, locks),
 		"units":            formatUnitOpts(units),

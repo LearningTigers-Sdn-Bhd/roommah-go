@@ -13,7 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -42,7 +42,7 @@ func (f *SettingsForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	settings, err := actions.LoadBookingWebsite(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
@@ -62,12 +62,12 @@ func Edit(r *web.Request) *web.Response {
 	return inertia.Render("Settings/BookingWebsite", inertia.Props{
 		"settings": settings, "unitTypes": unitTypes,
 		"content": content, "contentOptions": models.BookingContentOptions(), "plans": plans,
-		"canManageAPI":      appmiddleware.HasPermission(r, models.PermBookingWebsiteAPI),
+		"canManageAPI":      guards.HasPermission(r, models.PermBookingWebsiteAPI),
 		"templates":         models.BookingTemplateOptions(),
 		"base":              "/p/" + prop.Code + "/settings/booking-website",
 		"site":              "/book/" + prop.Code,
-		"canPublish":        appmiddleware.HasPermission(r, models.PermBookingWebsitePublish),
-		"canSwitchPayments": appmiddleware.HasPermission(r, models.PermBookingWebsitePaymentMode),
+		"canPublish":        guards.HasPermission(r, models.PermBookingWebsitePublish),
+		"canSwitchPayments": guards.HasPermission(r, models.PermBookingWebsitePaymentMode),
 	}).WithHeader("Cache-Control", "no-store")
 }
 
@@ -87,7 +87,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Invalid("cancellation_percent", err.Error())
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	err = actions.UpdateBookingWebsite(r, prop, models.CurrentUser(r), "booking-website.settings-updated", func(_ context.Context, s *models.BookingWebsiteSetting) error {
 		s.Title, s.Description, s.Template = f.Title, f.Description, f.Template
 		s.HeroURL, s.SEOTitle, s.SEODescription = f.HeroURL, f.SEOTitle, f.SEODescription

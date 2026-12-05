@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -16,7 +16,7 @@ type Query struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	q, _ := r.Query[Query]()
 
 	target := prop.BusinessDate
@@ -33,7 +33,7 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Operations/Index", inertia.Props{
 		"operations": data,
-		"canManage":  appmiddleware.HasPermission(r, models.PermReservationsManage),
+		"canManage":  guards.HasPermission(r, models.PermReservationsManage),
 		"baseUrl":    "/p/" + prop.Code,
 	})
 }

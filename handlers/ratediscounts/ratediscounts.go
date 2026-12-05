@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -49,7 +49,7 @@ func Update(r *web.Request) *web.Response {
 		}
 	}
 
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if _, err := actions.SaveStayDiscounts(r, prop, models.CurrentUser(r), planID, inputs); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)

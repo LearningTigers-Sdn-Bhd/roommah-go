@@ -5,7 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -24,9 +24,9 @@ func Index(r *web.Request) *web.Response {
 }
 
 func Show(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentOwnerProperty(r)
-	owner := appmiddleware.CurrentUnitOwner(r)
-	link := appmiddleware.CurrentOwnerLink(r)
+	prop := guards.CurrentOwnerProperty(r)
+	owner := guards.CurrentUnitOwner(r)
+	link := guards.CurrentOwnerLink(r)
 	scope := actions.OwnerPortalScope{
 		PropertyID: prop.ID, OwnerID: owner.ID, UserID: link.UserID, LinkID: link.ID,
 	}

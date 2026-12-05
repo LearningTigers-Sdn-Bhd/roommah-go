@@ -5,12 +5,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	if err := actions.MarkAllNotificationsRead(r, prop, models.CurrentUser(r)); err != nil {
 		return web.Fail(err)
 	}

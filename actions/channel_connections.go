@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/channex"
 	"context"
 	"fmt"
 	"strings"
@@ -30,7 +31,7 @@ type OTAMappingInput struct {
 func ConnectChannel(ctx context.Context, prop *models.Property, actor *models.User, input ConnectChannelInput) (models.ChannelConnection, error) {
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return models.ChannelConnection{}, services.ErrChannexNotConfigured
+		return models.ChannelConnection{}, channex.ErrNotConfigured
 	}
 	ota, ok := models.LookupChannelOTA(strings.TrimSpace(input.OTACode))
 	if !ok {
@@ -48,7 +49,7 @@ func ConnectChannel(ctx context.Context, prop *models.Property, actor *models.Us
 	if err := svc.Channex.TestConnection(ctx, ota.ChannexCode, settings); err != nil {
 		return models.ChannelConnection{}, err
 	}
-	extChanID, err := svc.Channex.CreateChannel(ctx, services.ChannexChannelInput{
+	extChanID, err := svc.Channex.CreateChannel(ctx, channex.ChannelInput{
 		Channel:    ota.ChannexCode,
 		GroupID:    svc.ChannexGroupID,
 		Title:      fmt.Sprintf("%s · %s", prop.Name, ota.Name),
@@ -77,7 +78,7 @@ func SaveChannelMappings(ctx context.Context, prop *models.Property, actor *mode
 	}
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return models.ChannelConnection{}, services.ErrChannexNotConfigured
+		return models.ChannelConnection{}, channex.ErrNotConfigured
 	}
 	cp, err := model.Find[models.ChannelProperty](ctx, conn.ChannelPropertyID)
 	if err != nil || cp.ExternalPropertyID == nil || conn.ExternalChannelID == nil {
@@ -89,7 +90,7 @@ func SaveChannelMappings(ctx context.Context, prop *models.Property, actor *mode
 		return models.ChannelConnection{}, err
 	}
 	settings := buildChannelAdapterSettings(models.ChannelOTAOption{Code: conn.OTACode, ChannexCode: conn.ChannexCode}, conn.ExternalHotelID, conn.AirbnbListingID)
-	if err := svc.Channex.UpdateChannel(ctx, *conn.ExternalChannelID, services.ChannexChannelInput{
+	if err := svc.Channex.UpdateChannel(ctx, *conn.ExternalChannelID, channex.ChannelInput{
 		Channel:    conn.ChannexCode,
 		GroupID:    svc.ChannexGroupID,
 		Title:      fmt.Sprintf("%s · %s", prop.Name, conn.OTAName),
@@ -111,7 +112,7 @@ func SetChannelConnectionActive(ctx context.Context, prop *models.Property, acto
 	}
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
-		return models.ChannelConnection{}, services.ErrChannexNotConfigured
+		return models.ChannelConnection{}, channex.ErrNotConfigured
 	}
 	if conn.ExternalChannelID == nil {
 		return models.ChannelConnection{}, ErrChannelNotSynced
@@ -200,8 +201,8 @@ func upsertChannelConnection(ctx context.Context, propID, cpID int64, ota models
 	return conn, model.Create(ctx, &conn)
 }
 
-func resolveOTAMappings(ctx context.Context, propID, cpID int64, inputs []OTAMappingInput) ([]services.ChannexChannelRatePlan, []OTAMappingInput, error) {
-	channexPlans := make([]services.ChannexChannelRatePlan, 0, len(inputs))
+func resolveOTAMappings(ctx context.Context, propID, cpID int64, inputs []OTAMappingInput) ([]channex.ChannelRatePlan, []OTAMappingInput, error) {
+	channexPlans := make([]channex.ChannelRatePlan, 0, len(inputs))
 	validated := make([]OTAMappingInput, 0, len(inputs))
 	for _, in := range inputs {
 		roomCode := strings.TrimSpace(in.OTARoomCode)
@@ -215,7 +216,7 @@ func resolveOTAMappings(ctx context.Context, propID, cpID int64, inputs []OTAMap
 			return nil, nil, err
 		}
 		occ := max(1, in.Occupancy)
-		channexPlans = append(channexPlans, services.ChannexChannelRatePlan{
+		channexPlans = append(channexPlans, channex.ChannelRatePlan{
 			RatePlanID: rpm.ExternalRatePlanID,
 			Settings: map[string]any{
 				"room_type_code": roomCode, "rate_plan_code": rateCode,

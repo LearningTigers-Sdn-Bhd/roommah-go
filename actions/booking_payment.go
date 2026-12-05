@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"app/integrations/curlec"
 	"context"
 	"encoding/json"
 	"errors"
@@ -96,7 +97,7 @@ func openBookingOrder(ctx context.Context, prop *models.Property, hold models.Bo
 	if err != nil {
 		return CurlecOrderResult{}, err
 	}
-	order, err := gateway.CreateOrder(ctx, services.CurlecCreateOrderInput{
+	order, err := gateway.CreateOrder(ctx, curlec.CreateOrderInput{
 		AmountSen: amountSen, Currency: prop.Currency, Receipt: fmt.Sprintf("hold-%d", hold.ID),
 		Notes: map[string]string{"app": "roommah", "booking_hold_id": fmt.Sprint(hold.ID)},
 	})

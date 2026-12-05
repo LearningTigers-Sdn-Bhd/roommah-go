@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -46,7 +46,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func save(r *web.Request, id int64) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[ContentForm]()
 	if err != nil {
 		return web.Fail(err)

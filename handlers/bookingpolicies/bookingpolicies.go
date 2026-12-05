@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -24,7 +24,7 @@ type PolicyStep struct {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	policy, err := actions.CurrentBookingPolicy(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
@@ -74,7 +74,7 @@ func Update(r *web.Request) *web.Response {
 		}
 		policy.Steps = append(policy.Steps, models.BookingCancellationStep{DaysBefore: input.DaysBefore, Value: amount})
 	}
-	if err := actions.SaveBookingPolicy(r, appmiddleware.CurrentProperty(r), models.CurrentUser(r), policy); err != nil {
+	if err := actions.SaveBookingPolicy(r, guards.CurrentProperty(r), models.CurrentUser(r), policy); err != nil {
 		if errors.Is(err, actions.ErrBookingPolicy) || errors.Is(err, actions.ErrBookingPolicyAmount) {
 			return web.Invalid("steps", err.Error())
 		}

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -30,8 +30,8 @@ func (f *OwnerBankForm) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentOwnerProperty(r)
-	owner := appmiddleware.CurrentUnitOwner(r)
+	prop := guards.CurrentOwnerProperty(r)
+	owner := guards.CurrentUnitOwner(r)
 	bank, err := actions.GetOwnerBankForSelf(r, prop.ID, owner.ID)
 	if err != nil {
 		return web.Fail(err)
@@ -48,8 +48,8 @@ func Edit(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentOwnerProperty(r)
-	owner := appmiddleware.CurrentUnitOwner(r)
+	prop := guards.CurrentOwnerProperty(r)
+	owner := guards.CurrentUnitOwner(r)
 	form, err := r.Validate[OwnerBankForm]()
 	if err != nil {
 		return web.Fail(err)

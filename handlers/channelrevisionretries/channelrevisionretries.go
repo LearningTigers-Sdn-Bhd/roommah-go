@@ -10,13 +10,13 @@ import (
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/jobs"
-	appmiddleware "app/middleware"
 	"app/models"
 )
 
 func Store(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	revID, err := r.PathInt("revision")
 	if err != nil {
 		return web.Abort(http.StatusNotFound)

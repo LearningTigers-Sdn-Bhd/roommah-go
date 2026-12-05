@@ -1,4 +1,4 @@
-package middleware
+package guards
 
 import (
 	"go.laravel.com/auth"

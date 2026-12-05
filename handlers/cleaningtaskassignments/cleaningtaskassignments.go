@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
 )
 
@@ -34,7 +34,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Invalid("assigned_to", "Select a valid cleaner.")
 	}
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 
 	if _, err := actions.UpdateCleaningTaskAssignment(r, prop, models.CurrentUser(r), taskID, assignedID, form.IsPriority, form.ClearMaintenance); err != nil {
 		if db.IsNotFound(err) {

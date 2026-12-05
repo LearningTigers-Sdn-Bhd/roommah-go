@@ -1,6 +1,7 @@
 package doorlockconnections
 
 import (
+	"app/integrations/ttlock"
 	"errors"
 	"fmt"
 
@@ -10,9 +11,8 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
-	appmiddleware "app/middleware"
+	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 type UpdateConnection struct {
@@ -34,7 +34,7 @@ func (f *UpdateConnection) Rules() validation.Rules {
 }
 
 func Update(r *web.Request) *web.Response {
-	prop := appmiddleware.CurrentProperty(r)
+	prop := guards.CurrentProperty(r)
 	form, err := r.Validate[UpdateConnection]()
 	if err != nil {
 		return web.Fail(err)
@@ -48,10 +48,10 @@ func Update(r *web.Request) *web.Response {
 		IssueTiming:    models.PasscodeIssueTiming(form.IssueTiming),
 	})
 	if err != nil {
-		if errors.Is(err, services.ErrTTLockNotConfigured) || errors.Is(err, actions.ErrDoorLockPasswordNeeded) {
+		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, actions.ErrDoorLockPasswordNeeded) {
 			return web.Invalid("username", err.Error())
 		}
-		var ttErr *services.TTLockError
+		var ttErr *ttlock.Error
 		if errors.As(err, &ttErr) {
 			return web.Invalid("username", ttErr.Error())
 		}
