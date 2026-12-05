@@ -96,7 +96,8 @@ func TestNewDeviceGetsEmailOTPAndTrustsBrowserFor90Days(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantExpiry := date.Now(client.Context()).Add(90 * 24 * time.Hour)
+	// Postgres keeps microseconds; Linux clocks have nanoseconds.
+	wantExpiry := date.Now(client.Context()).Add(90 * 24 * time.Hour).Truncate(time.Microsecond)
 	if !trusted.ExpiresAt.Equal(wantExpiry) {
 		t.Fatalf("expected 90-day expiry %v, got %v", wantExpiry, trusted.ExpiresAt)
 	}
@@ -126,7 +127,7 @@ func TestTrustedBrowserSkipsEmailOTPSharedBrowserAndExpiredTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !trusted.ExpiresAt.Equal(date.Now(client.Context()).Add(90 * 24 * time.Hour)) {
+	if !trusted.ExpiresAt.Equal(date.Now(client.Context()).Add(90 * 24 * time.Hour).Truncate(time.Microsecond)) {
 		t.Fatalf("expected trust expiry to slide forward 90 days, got %v", trusted.ExpiresAt)
 	}
 
