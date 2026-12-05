@@ -9,6 +9,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -137,7 +138,7 @@ func StoreBookingUnitPhoto(ctx context.Context, prop *models.Property, actor *mo
 		if err != nil {
 			return err
 		}
-		return LogActivity(ctx, &prop.ID, actor, "booking.unit_photo_uploaded", "booking_unit_photo", id, map[string]any{"unit_type_id": photo.UnitTypeID})
+		return core.LogActivity(ctx, &prop.ID, actor, "booking.unit_photo_uploaded", "booking_unit_photo", id, map[string]any{"unit_type_id": photo.UnitTypeID})
 	})
 }
 
@@ -158,7 +159,7 @@ func UpdateBookingUnitPhoto(ctx context.Context, prop *models.Property, actor *m
 		if err != nil {
 			return err
 		}
-		return LogActivity(ctx, &prop.ID, actor, "booking.unit_photo_updated", "booking_unit_photo", id,
+		return core.LogActivity(ctx, &prop.ID, actor, "booking.unit_photo_updated", "booking_unit_photo", id,
 			map[string]any{"unit_type_id": photo.UnitTypeID, "active": photo.Active, "position": photo.Position, "alt_text": photo.AltText})
 	})
 }

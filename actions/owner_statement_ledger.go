@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -103,8 +104,8 @@ func aggregateUnitRevenue(rows []ledgerNightRevenueRow, base models.OwnerRevenue
 		}
 	}
 
-	grossCents := DecimalToCents(grossSum.Round(2))
-	revCents := DecimalToCents(netSum.Round(2))
+	grossCents := core.DecimalToCents(grossSum.Round(2))
+	revCents := core.DecimalToCents(netSum.Round(2))
 	otaCommCents := grossCents - revCents
 	return nightsCount, grossCents, otaCommCents, revCents
 }
@@ -120,11 +121,11 @@ func summarizeOwnerCalculation(
 ) (OwnerStatementCalculation, error) {
 	var revCents, otaCents, costCents, ownerCents, feeCents int64
 	for _, l := range lines {
-		revCents += DecimalToCents(l.Revenue)
-		otaCents += DecimalToCents(l.OTACommission)
-		costCents += DecimalToCents(l.CostsTotal)
-		ownerCents += DecimalToCents(l.OwnerAmount)
-		feeCents += DecimalToCents(l.ManagementFeeAmount)
+		revCents += core.DecimalToCents(l.Revenue)
+		otaCents += core.DecimalToCents(l.OTACommission)
+		costCents += core.DecimalToCents(l.CostsTotal)
+		ownerCents += core.DecimalToCents(l.OwnerAmount)
+		feeCents += core.DecimalToCents(l.ManagementFeeAmount)
 	}
 	netCents := revCents - costCents
 
@@ -142,12 +143,12 @@ func summarizeOwnerCalculation(
 		Month:               firstDay,
 		RevenueBase:         base,
 		Lines:               lines,
-		TotalRevenue:        CentsToDecimal(revCents),
-		OTACommissionTotal:  CentsToDecimal(otaCents),
-		TotalCosts:          CentsToDecimal(costCents),
-		TotalNet:            CentsToDecimal(netCents),
-		OwnerAmount:         CentsToDecimal(ownerCents),
-		ManagementFeeAmount: CentsToDecimal(feeCents),
+		TotalRevenue:        core.CentsToDecimal(revCents),
+		OTACommissionTotal:  core.CentsToDecimal(otaCents),
+		TotalCosts:          core.CentsToDecimal(costCents),
+		TotalNet:            core.CentsToDecimal(netCents),
+		OwnerAmount:         core.CentsToDecimal(ownerCents),
+		ManagementFeeAmount: core.CentsToDecimal(feeCents),
 		LedgerPaymentsTotal: payDec.Round(2),
 		LedgerRefundsTotal:  refDec.Round(2),
 	}, nil
@@ -190,11 +191,4 @@ func loadOwnerLedgerCashSummary(ctx context.Context, propertyID int64, periods [
 		}
 	}
 	return pay, ref, nil
-}
-
-func maxDate(a, b date.Date) date.Date {
-	if a.After(b) {
-		return a
-	}
-	return b
 }

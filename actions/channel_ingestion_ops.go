@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -150,7 +151,7 @@ func applyChannexModifyTx(
 	if err := postOTACollectedPaymentTx(ctx, prop, stay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}
-	_ = LogActivity(ctx, new(prop.ID), nil, "channel.booking_modified", "stay", stay.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_modified", "stay", stay.ID, map[string]any{
 		"revision_id": rev.RevisionID, "arrival": stay.ArrivalDate.String(), "departure": stay.DepartureDate.String(),
 	})
 
@@ -189,7 +190,7 @@ func applyChannexCancelTx(
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), nil, "channel.booking_cancelled", "stay", stay.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_cancelled", "stay", stay.ID, map[string]any{
 		"from": prev, "revision_id": rev.RevisionID,
 	})
 	_ = NotifyChannelBookingCancelled(ctx, prop, stay, parsed.OTAName)
@@ -233,7 +234,7 @@ func syncModifiedChannelNightsTx(ctx context.Context, prop *models.Property, sta
 			}
 			if !n.Amount.Equal(price) {
 				if _, changed, _, err := applyNightPriceChange(ctx, prop, nil, stay, n, price, reason); err == nil && changed {
-					_ = LogActivity(ctx, new(prop.ID), nil, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
+					_ = core.LogActivity(ctx, new(prop.ID), nil, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
 						"date": d.String(), "old_amount": n.Amount.String(), "new_amount": price.String(), "reason": reason,
 					})
 				}
@@ -309,7 +310,7 @@ func createChannelStayRow(
 			return models.Stay{}, err
 		}
 	}
-	err = LogActivity(ctx, new(prop.ID), nil, "channel.booking_ingested", "stay", stay.ID, map[string]any{
+	err = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_ingested", "stay", stay.ID, map[string]any{
 		"reference": stay.Reference, "ota": parsed.OTAName, "overbooked": overbooked,
 	})
 	return stay, err

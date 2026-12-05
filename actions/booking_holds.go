@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -254,14 +255,14 @@ func checkBookingHoldLimits(ctx context.Context, propertyID int64, ipDigest stri
 }
 
 func logBookingHold(ctx context.Context, hold models.BookingHold, event string) error {
-	return LogActivity(ctx, &hold.PropertyID, nil, event, "booking_hold", hold.ID, map[string]any{
+	return core.LogActivity(ctx, &hold.PropertyID, nil, event, "booking_hold", hold.ID, map[string]any{
 		"actor": bookingHoldActor(hold), "status": hold.Status, "total": hold.Total.String(),
 	})
 }
 
 func BookingHoldToken(ctx context.Context, scope string) string {
 	if scope == "" {
-		return randomHexToken(32)
+		return core.RandomHexToken(32)
 	}
 	return bookingSecretDigest(ctx, "hold:"+scope)
 }

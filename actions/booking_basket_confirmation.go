@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -119,7 +120,7 @@ func settleBookingBasketPayment(ctx context.Context, prop *models.Property, gp *
 		return nil, errors.New("booking payment allocations do not match the verified Curlec amount")
 	}
 	gp.StayID = &units[0].Stay.ID
-	gp.Status, gp.GatewayPaymentID, gp.GatewayPayload = models.GatewayPaymentPaid, trimOptional(&ref), &raw
+	gp.Status, gp.GatewayPaymentID, gp.GatewayPayload = models.GatewayPaymentPaid, core.TrimOptional(&ref), &raw
 	return payments, model.Save(ctx, gp)
 }
 
@@ -133,6 +134,6 @@ func postCurlecStayPayment(ctx context.Context, prop *models.Property, stay mode
 	}
 	quote := PaymentQuoteResult{BillAmount: amount, TotalToCollect: amount}
 	return writePaymentLedger(ctx, prop, nil, folio, stay.ID, nil, models.PaymentOnline, "Online (Curlec)", quote, RecordPaymentInput{
-		Purpose: models.PurposeAdvance, Amount: amount, Reference: trimOptional(&ref), IdempotencyKey: orderID,
+		Purpose: models.PurposeAdvance, Amount: amount, Reference: core.TrimOptional(&ref), IdempotencyKey: orderID,
 	}, prop.BusinessDate, key)
 }

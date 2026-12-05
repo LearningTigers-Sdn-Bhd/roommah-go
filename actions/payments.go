@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -167,7 +168,7 @@ func resolvePaymentMethod(ctx context.Context, propertyID int64, input RecordPay
 	if cfg.Type == models.MethodDirectBill {
 		return nil, "", "", ErrMethodNotAvailable
 	}
-	if cfg.RequiresReference && trimOptional(input.Reference) == nil {
+	if cfg.RequiresReference && core.TrimOptional(input.Reference) == nil {
 		return nil, "", "", ErrReferenceRequired
 	}
 	return &cfg, models.PaymentMethod(cfg.Type), cfg.Name, nil
@@ -224,7 +225,7 @@ func writePaymentLedger(
 	receivedOn date.Date,
 	lineKey string,
 ) (PaymentResult, error) {
-	next, err := nextPropertySequence(ctx, "payments", prop.ID)
+	next, err := core.NextPropertySequence(ctx, "payments", prop.ID)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -257,7 +258,7 @@ func writePaymentLedger(
 	payment := models.Payment{
 		PropertyID: prop.ID, FolioID: folio.ID, PaymentMethodID: methodID,
 		Method: methodKind, Purpose: input.Purpose, Status: models.PaymentCompleted,
-		Amount: collected, Reference: trimOptional(input.Reference), Notes: trimOptional(input.Notes),
+		Amount: collected, Reference: core.TrimOptional(input.Reference), Notes: core.TrimOptional(input.Notes),
 		ReceivedOn: receivedOn, ReceiptNumber: &receiptNo, FolioLineID: line.ID,
 		SurchargeLineID: surchargeLineID, ReceivedBy: userID, ReceivedAt: date.Now(ctx),
 	}
@@ -265,7 +266,7 @@ func writePaymentLedger(
 		return PaymentResult{}, err
 	}
 
-	err = LogActivity(ctx, new(prop.ID), actor, "payment.recorded", "payment", payment.ID, map[string]any{
+	err = core.LogActivity(ctx, new(prop.ID), actor, "payment.recorded", "payment", payment.ID, map[string]any{
 		"receipt_number": receiptNo, "method": string(methodKind), "amount": collected.String(),
 	})
 	return PaymentResult{Folio: folio, Payment: payment, Line: line}, err
@@ -314,15 +315,4 @@ func writeSurchargeLines(
 		}
 	}
 	return new(charge.ID), nil
-}
-
-func trimOptional(s *string) *string {
-	if s == nil {
-		return nil
-	}
-	trimmed := strings.TrimSpace(*s)
-	if trimmed == "" {
-		return nil
-	}
-	return &trimmed
 }

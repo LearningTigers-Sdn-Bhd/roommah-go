@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -66,7 +67,7 @@ func CreateCustomRole(ctx context.Context, prop *models.Property, actor *models.
 			return models.Role{}, err
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "role.created", "role", role.ID, map[string]any{"name": role.Name})
+		err := core.LogActivity(ctx, new(prop.ID), actor, "role.created", "role", role.ID, map[string]any{"name": role.Name})
 		return role, err
 	})
 }
@@ -95,7 +96,7 @@ func UpdateRolePermissions(ctx context.Context, prop *models.Property, actor *mo
 			return models.Role{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "role.updated", "role", role.ID, map[string]any{"name": role.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "role.updated", "role", role.ID, map[string]any{"name": role.Name})
 		return role, err
 	})
 }

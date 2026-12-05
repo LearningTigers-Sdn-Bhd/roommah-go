@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -116,7 +117,7 @@ func CreateUnitOwnershipPeriod(ctx context.Context, prop *models.Property, actor
 		}
 		period.Shares = shares
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_ownership.created", "unit_ownership_period", period.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_ownership.created", "unit_ownership_period", period.ID, map[string]any{
 			"unit_id": unit.ID, "starts_on": period.StartsOn.String(), "management_fee_percent": period.ManagementFeePercent.String(), "owners_count": len(shares),
 		})
 		return period, err
@@ -162,7 +163,7 @@ func UpdateUnitOwnershipPeriod(ctx context.Context, prop *models.Property, actor
 		}
 		period.Shares = savedShares
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_ownership.updated", "unit_ownership_period", period.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_ownership.updated", "unit_ownership_period", period.ID, map[string]any{
 			"unit_id": period.UnitID, "management_fee_percent": period.ManagementFeePercent.String(), "owners_count": len(savedShares),
 		})
 		return period, err
@@ -185,7 +186,7 @@ func EndUnitOwnershipPeriod(ctx context.Context, prop *models.Property, actor *m
 		if err := model.Save(ctx, &period); err != nil {
 			return models.UnitOwnershipPeriod{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_ownership.ended", "unit_ownership_period", period.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_ownership.ended", "unit_ownership_period", period.ID, map[string]any{
 			"unit_id": period.UnitID, "ends_on": endsOn.String(),
 		})
 		return period, err

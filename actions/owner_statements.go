@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -56,7 +57,7 @@ func IssueOwnerStatement(
 	month date.Date,
 	expectedRevision *int,
 ) (models.OwnerStatement, error) {
-	firstDay := monthStart(month)
+	firstDay := core.MonthStart(month)
 	if !monthEnd(firstDay).Before(prop.BusinessDate) {
 		return models.OwnerStatement{}, ErrStatementMonthNotCompleted
 	}
@@ -96,7 +97,7 @@ func IssueOwnerStatement(
 		if st.Revision > 1 {
 			ev = "owner_statement.reissued"
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, ev, "owner_statement", st.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, ev, "owner_statement", st.ID, map[string]any{
 			"number": st.Number, "unit_owner_id": owner.ID, "month": firstDay.Format("2006-01"),
 			"revision": st.Revision, "total_revenue": st.TotalRevenue.String(),
 			"total_costs": st.TotalCosts.String(), "total_net": st.TotalNet.String(),
@@ -107,7 +108,7 @@ func IssueOwnerStatement(
 }
 
 func IssueAllOwnerStatements(ctx context.Context, prop *models.Property, actor *models.User, month date.Date) (int, int, error) {
-	firstDay := monthStart(month)
+	firstDay := core.MonthStart(month)
 	if !monthEnd(firstDay).Before(prop.BusinessDate) {
 		return 0, 0, ErrStatementMonthNotCompleted
 	}
@@ -116,7 +117,7 @@ func IssueAllOwnerStatements(ctx context.Context, prop *models.Property, actor *
 	if err != nil {
 		return 0, 0, err
 	}
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -153,7 +154,7 @@ func IssueAllOwnerStatements(ctx context.Context, prop *models.Property, actor *
 	}
 
 	if issuedCount > 0 {
-		_ = LogActivity(ctx, new(prop.ID), actor, "owner_statement.issued_all", "property", prop.ID, map[string]any{
+		_ = core.LogActivity(ctx, new(prop.ID), actor, "owner_statement.issued_all", "property", prop.ID, map[string]any{
 			"month": firstDay.Format("2006-01"), "issued_count": issuedCount, "skipped_count": skippedCount,
 		})
 	}
@@ -194,7 +195,7 @@ func ArchiveOwnerStatement(ctx context.Context, prop *models.Property, actor *mo
 			return models.OwnerStatement{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "owner_statement.archived", "owner_statement", st.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "owner_statement.archived", "owner_statement", st.ID, map[string]any{
 			"number": st.Number, "month": st.Month.Format("2006-01"), "revision": st.Revision,
 		})
 		return st, err
@@ -221,7 +222,7 @@ func persistIssuedStatementTx(
 		}
 	}
 
-	seq, err := nextPropertySequence(ctx, "owner_statements", prop.ID)
+	seq, err := core.NextPropertySequence(ctx, "owner_statements", prop.ID)
 	if err != nil {
 		return models.OwnerStatement{}, err
 	}

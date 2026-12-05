@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -121,5 +122,5 @@ func sendDirectBookingConfirmation(ctx context.Context, prop *models.Property, h
 	}); err != nil {
 		return err
 	}
-	return NotifyBookingCreated(ctx, prop, nil, stay)
+	return core.NotifyBookingCreated(ctx, prop, nil, stay)
 }

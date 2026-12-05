@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -170,7 +171,7 @@ func resolveRefundMethod(
 	if !input.AllowOtherMethod {
 		return nil, "", nil, ErrOtherMethodNotAllowed
 	}
-	reason := trimOptional(input.Reason)
+	reason := core.TrimOptional(input.Reason)
 	if reason == nil {
 		return nil, "", nil, ErrRefundReasonRequired
 	}
@@ -192,7 +193,7 @@ func writeRefundLedger(
 	input RefundPaymentInput,
 	lineKey string,
 ) (PaymentResult, error) {
-	next, err := nextPropertySequence(ctx, "refunds", prop.ID)
+	next, err := core.NextPropertySequence(ctx, "refunds", prop.ID)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -224,7 +225,7 @@ func writeRefundLedger(
 	refund := models.Payment{
 		PropertyID: prop.ID, FolioID: folio.ID, PaymentMethodID: methodID,
 		Method: methodKind, Purpose: orig.Purpose, Status: models.PaymentCompleted,
-		Amount: amt, Reference: trimOptional(input.Reference), Notes: trimOptional(input.Notes),
+		Amount: amt, Reference: core.TrimOptional(input.Reference), Notes: core.TrimOptional(input.Notes),
 		ReceivedOn: prop.BusinessDate, RefundOfID: new(orig.ID), RefundNumber: &refundNo,
 		RefundReason: reason, Voided: input.Void, FolioLineID: line.ID,
 		ReceivedBy: userID, ReceivedAt: date.Now(ctx),
@@ -233,7 +234,7 @@ func writeRefundLedger(
 		return PaymentResult{}, err
 	}
 
-	err = LogActivity(ctx, new(prop.ID), actor, event, "payment", refund.ID, map[string]any{
+	err = core.LogActivity(ctx, new(prop.ID), actor, event, "payment", refund.ID, map[string]any{
 		"refund_number": refundNo, "refund_of_id": orig.ID,
 		"method": string(methodKind), "amount": amt.String(), "reason": reason,
 	})

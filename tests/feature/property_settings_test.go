@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -17,15 +18,15 @@ func TestPropertyCodeCounterIssuesSequentialCodesPerPrefix(t *testing.T) {
 	client := tests.New(t)
 	ctx := client.Context()
 
-	first, err := actions.IssuePropertyCode(ctx, "RM")
+	first, err := core.IssuePropertyCode(ctx, "RM")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := actions.IssuePropertyCode(ctx, "RM")
+	second, err := core.IssuePropertyCode(ctx, "RM")
 	if err != nil {
 		t.Fatal(err)
 	}
-	partner, err := actions.IssuePropertyCode(ctx, "AS")
+	partner, err := core.IssuePropertyCode(ctx, "AS")
 	if err != nil {
 		t.Fatal(err)
 	}

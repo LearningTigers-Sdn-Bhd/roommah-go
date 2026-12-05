@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/curlec"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +12,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
+	"app/integrations/curlec"
 	"app/models"
 	"app/services"
 )
@@ -146,7 +147,7 @@ func createPendingGatewayRefundTx(
 		PropertyID: propertyID, FolioID: folioID, PaymentID: orig.ID,
 		GatewayPaymentID: gp.ID, IdempotencyKey: key, Amount: amt,
 		Status: models.GatewayRefundPending, Attempts: 1,
-		Reason: trimOptional(input.Notes), RequestedBy: reqBy,
+		Reason: core.TrimOptional(input.Notes), RequestedBy: reqBy,
 	}
 	return gr, gp, model.Create(ctx, &gr)
 }
@@ -187,7 +188,7 @@ func finalizeSubmittedGatewayRefundTx(
 		if err := model.Save(ctx, &gr); err != nil {
 			return PaymentResult{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "payment.online_refund_requested", "gateway_refund", gr.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "payment.online_refund_requested", "gateway_refund", gr.ID, map[string]any{
 			"payment_id": gr.PaymentID, "gateway_refund_id": gr.GatewayRefundID, "amount": gr.Amount.String(),
 		})
 		return PaymentResult{Folio: folio, PendingGatewayRefund: &gr}, err
@@ -209,7 +210,7 @@ func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelop
 		return err
 	}
 	if paid := env.Payload.Refund.Entity.Amount; paid != nil && !numeric.New(*paid, 2).Equal(gr.Amount) {
-		return LogActivity(ctx, &prop.ID, nil, "curlec.refund_amount_mismatch", "gateway_refund", gr.ID,
+		return core.LogActivity(ctx, &prop.ID, nil, "curlec.refund_amount_mismatch", "gateway_refund", gr.ID,
 			map[string]any{"expected": gr.Amount.String(), "reported_sen": *paid})
 	}
 	if err := settleRefundAllocations(ctx, &prop, gr, env.Payload.Refund.Entity.ID); err != nil {
@@ -246,7 +247,7 @@ func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, e
 	if err := model.Save(ctx, &gr); err != nil {
 		return err
 	}
-	return LogActivity(ctx, new(gr.PropertyID), nil, "curlec.refund_failed", "gateway_refund", gr.ID, map[string]any{
+	return core.LogActivity(ctx, new(gr.PropertyID), nil, "curlec.refund_failed", "gateway_refund", gr.ID, map[string]any{
 		"payment_id": gr.PaymentID, "gateway_refund_id": gr.GatewayRefundID, "amount": gr.Amount.String(),
 	})
 }
@@ -319,7 +320,7 @@ func recordGatewayRefundError(
 		status, msg, gr.ID, prop.ID); err != nil {
 		return errors.Join(userErr, err)
 	}
-	if err := LogActivity(ctx, new(prop.ID), actor, event, "gateway_refund", gr.ID, map[string]any{
+	if err := core.LogActivity(ctx, new(prop.ID), actor, event, "gateway_refund", gr.ID, map[string]any{
 		"payment_id": paymentID, "amount": gr.Amount.String(), "error": msg,
 	}); err != nil {
 		return errors.Join(userErr, err)

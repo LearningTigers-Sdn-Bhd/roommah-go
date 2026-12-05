@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -71,7 +72,7 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			PropertyID:       prop.ID,
 			UnitTypeID:       input.UnitTypeIDs[0],
 			Name:             strings.TrimSpace(input.Name),
-			Description:      trimOptional(input.Description),
+			Description:      core.TrimOptional(input.Description),
 			PricingBasis:     basis,
 			NightlyRate:      input.NightlyRate.Round(2),
 			ExtraAdultAmount: input.ExtraAdultAmount.Round(2),
@@ -88,7 +89,7 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.RatePlan{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "rate_plan.created", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.created", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
 }
@@ -118,7 +119,7 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 
 		plan.Name = strings.TrimSpace(input.Name)
-		plan.Description = trimOptional(input.Description)
+		plan.Description = core.TrimOptional(input.Description)
 		if input.PricingBasis != "" {
 			plan.PricingBasis = input.PricingBasis
 		}
@@ -132,11 +133,11 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.RatePlan{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "rate_plan.updated", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.updated", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
 	if err == nil {
-		today := propertyToday(ctx, prop.ID)
+		today := core.PropertyToday(ctx, prop.ID)
 		_ = event.Dispatch(ctx, events.ChannelARIDirty{
 			PropertyID: prop.ID, RatePlanID: new(plan.ID), Kind: models.ARIKindRates,
 			From: today, To: today.AddDays(ChannelARIHorizonDays),
@@ -186,7 +187,7 @@ func ArchiveRatePlan(ctx context.Context, prop *models.Property, actor *models.U
 		plan.Active = false
 		plan.ArchivedAt = &now
 
-		err = LogActivity(ctx, new(prop.ID), actor, "rate_plan.archived", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.archived", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
 }
@@ -234,7 +235,7 @@ func SaveStayDiscounts(ctx context.Context, prop *models.Property, actor *models
 			saved = append(saved, row)
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "rate_plan.stay_discounts_updated", "rate_plan", plan.ID, map[string]any{"count": len(saved)})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.stay_discounts_updated", "rate_plan", plan.ID, map[string]any{"count": len(saved)})
 		return saved, err
 	})
 }

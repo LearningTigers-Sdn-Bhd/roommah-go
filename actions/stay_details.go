@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -72,7 +73,7 @@ func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.
 			saved = append(saved, sg)
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "reservation.guests_updated", "stay", stay.ID, map[string]any{"primary_guest_id": primaryGuestID, "count": len(saved)})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.guests_updated", "stay", stay.ID, map[string]any{"primary_guest_id": primaryGuestID, "count": len(saved)})
 		return saved, err
 	})
 }
@@ -120,7 +121,7 @@ func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.U
 		if len(changedKinds) > 0 {
 			sort.Strings(changedKinds)
 			// Log changed remark kinds only, never the text (dietary remarks can contain health info).
-			if err := LogActivity(ctx, new(prop.ID), actor, "reservation.remarks_updated", "stay", stay.ID, map[string]any{"kinds": changedKinds}); err != nil {
+			if err := core.LogActivity(ctx, new(prop.ID), actor, "reservation.remarks_updated", "stay", stay.ID, map[string]any{"kinds": changedKinds}); err != nil {
 				return nil, err
 			}
 		}
@@ -172,7 +173,7 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 			}
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, map[string]any{
 			"from": prev, "to": next,
 		})
 		return stay, err

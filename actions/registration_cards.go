@@ -15,13 +15,11 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
-	"go.laravel.com/urls"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
-
-const GuestLinkLifetime = 7 * 24 * time.Hour
 
 var (
 	ErrCardAlreadySigned   = errors.New("this registration card is already signed and cannot be changed")
@@ -52,10 +50,6 @@ type SignRegistrationCardInput struct {
 	SignaturePNG     []byte
 }
 
-func BuildGuestPreCheckInURL(ctx context.Context, prop *models.Property, stayID int64) (string, error) {
-	return urls.TemporarySignedRoute(ctx, "guest.pre-check-in.show", GuestLinkLifetime, "code", prop.Code, "stay", stayID)
-}
-
 func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay) (models.RegistrationCard, error) {
 	existing, err := model.Query[models.RegistrationCard]().
 		WhereEq("property_id", prop.ID).WhereEq("stay_id", stay.ID).WhereEq("guest_id", stay.GuestID).
@@ -73,7 +67,7 @@ func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay mo
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
-		seq, err := nextPropertySequence(ctx, "registration_cards", prop.ID)
+		seq, err := core.NextPropertySequence(ctx, "registration_cards", prop.ID)
 		if err != nil {
 			return models.RegistrationCard{}, err
 		}
@@ -108,29 +102,29 @@ func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay mode
 			key := normalizeNameKey(name)
 			guest.NameKey = &key
 		}
-		if email := trimOptional(input.Email); email != nil {
+		if email := core.TrimOptional(input.Email); email != nil {
 			lower := strings.ToLower(*email)
 			guest.Email = &lower
 		}
-		guest.Phone = trimOptional(input.Phone)
+		guest.Phone = core.TrimOptional(input.Phone)
 		guest.NationalityCode = normalizeCountryOpt(input.NationalityCode)
 		guest.DateOfBirth = input.DateOfBirth
-		guest.AddressLine1 = trimOptional(input.AddressLine1)
-		guest.City = trimOptional(input.City)
+		guest.AddressLine1 = core.TrimOptional(input.AddressLine1)
+		guest.City = core.TrimOptional(input.City)
 		guest.CountryCode = normalizeCountryOpt(input.CountryCode)
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.RegistrationCard{}, err
 		}
 
-		card.VehiclePlate = trimOptional(input.VehiclePlate)
-		card.ExpectedArrivalTime = trimOptional(input.ExpectedArrivalTime)
-		card.Remarks = trimOptional(input.Remarks)
+		card.VehiclePlate = core.TrimOptional(input.VehiclePlate)
+		card.ExpectedArrivalTime = core.TrimOptional(input.ExpectedArrivalTime)
+		card.Remarks = core.TrimOptional(input.Remarks)
 		if err := model.Save(ctx, &card); err != nil {
 			return models.RegistrationCard{}, err
 		}
 
 		// Never log guest personal data.
-		err = LogActivity(ctx, new(prop.ID), nil, "registration_card.pre_check_in_saved", "stay", stay.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), nil, "registration_card.pre_check_in_saved", "stay", stay.ID, map[string]any{
 			"card_id": card.ID,
 		})
 		return card, err
@@ -210,7 +204,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 			return models.RegistrationCard{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), nil, "registration_card.signed", "stay", stay.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), nil, "registration_card.signed", "stay", stay.ID, map[string]any{
 			"card_id": card.ID, "card_number": card.Number,
 		})
 		return card, err
@@ -219,7 +213,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 		return models.RegistrationCard{}, err
 	}
 
-	_ = NotifyPreCheckInCompleted(ctx, prop, stay)
+	_ = core.NotifyPreCheckInCompleted(ctx, prop, stay)
 	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
 	return signed, nil
 }
@@ -250,7 +244,7 @@ func VoidRegistrationCard(ctx context.Context, prop *models.Property, actor *mod
 		if err := model.Save(ctx, &card); err != nil {
 			return models.RegistrationCard{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "registration_card.voided", "stay", stayID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "registration_card.voided", "stay", stayID, map[string]any{
 			"card_id": card.ID, "card_number": card.Number, "reason": cleanReason,
 		})
 		return card, err
@@ -332,14 +326,14 @@ func buildFrozenCardSnapshot(
 		ArrivalDate:         stay.ArrivalDate.String(),
 		DepartureDate:       stay.DepartureDate.String(),
 		GuestName:           guest.Name,
-		GuestEmail:          derefString(guest.Email),
-		GuestPhone:          derefString(guest.Phone),
-		NationalityCode:     derefString(guest.NationalityCode),
+		GuestEmail:          core.DerefString(guest.Email),
+		GuestPhone:          core.DerefString(guest.Phone),
+		NationalityCode:     core.DerefString(guest.NationalityCode),
 		MaskedID:            maskedID,
 		IDDocType:           docType,
-		VehiclePlate:        derefString(card.VehiclePlate),
-		ExpectedArrivalTime: derefString(card.ExpectedArrivalTime),
-		Remarks:             derefString(card.Remarks),
+		VehiclePlate:        core.DerefString(card.VehiclePlate),
+		ExpectedArrivalTime: core.DerefString(card.ExpectedArrivalTime),
+		Remarks:             core.DerefString(card.Remarks),
 		TermsTitle:          terms.Terms.Title,
 		TermsBody:           terms.Terms.Body,
 		TickedItems:         tickedLabels,

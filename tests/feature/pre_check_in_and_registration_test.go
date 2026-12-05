@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -50,7 +51,7 @@ func TestGuestPreCheckInSignedLinkIsolationAndSpecificErrors(t *testing.T) {
 	owner := client.Create(factories.OwnerOf(prop))
 	stay := guestTestStay(t, client, prop, owner)
 
-	signedURL, err := actions.BuildGuestPreCheckInURL(client.Context(), &prop, stay.ID)
+	signedURL, err := core.BuildGuestPreCheckInURL(client.Context(), &prop, stay.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,8 +90,8 @@ func TestGuestPreCheckInInactiveStayErrors(t *testing.T) {
 	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedIn)
 	_, _ = actions.TransitionStayStatus(client.Context(), &prop, &owner, checkedOutStay.ID, models.StayCheckedOut)
 
-	cancelLink, _ := actions.BuildGuestPreCheckInURL(client.Context(), &prop, cancelledStay.ID)
-	outLink, _ := actions.BuildGuestPreCheckInURL(client.Context(), &prop, checkedOutStay.ID)
+	cancelLink, _ := core.BuildGuestPreCheckInURL(client.Context(), &prop, cancelledStay.ID)
+	outLink, _ := core.BuildGuestPreCheckInURL(client.Context(), &prop, checkedOutStay.ID)
 
 	client.Get(cancelLink).AssertStatus(410).AssertInertia("Guest/Error").
 		AssertProp("heading", "Booking inactive")
@@ -104,7 +105,7 @@ func TestGuestPreCheckInDetailsAndEncryptedIDUpload(t *testing.T) {
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
 	stay := guestTestStay(t, client, prop, owner)
-	exp := time.Now().Add(actions.GuestLinkLifetime)
+	exp := time.Now().Add(core.GuestLinkLifetime)
 
 	postDetails, err := urls.TemporarySignedRouteUntil(client.Context(), "guest.pre-check-in.store", exp, "code", prop.Code, "stay", stay.ID)
 	if err != nil {
@@ -160,7 +161,7 @@ func TestGuestRegistrationCardSigningFreezesSnapshotAndNotifiesStaff(t *testing.
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
 	stay := guestTestStay(t, client, prop, owner)
-	exp := time.Now().Add(actions.GuestLinkLifetime)
+	exp := time.Now().Add(core.GuestLinkLifetime)
 
 	cardURL, _ := urls.TemporarySignedRouteUntil(client.Context(), "guest.registration-card.show", exp, "code", prop.Code, "stay", stay.ID)
 	signURL, _ := urls.TemporarySignedRouteUntil(client.Context(), "guest.registration-card.sign", exp, "code", prop.Code, "stay", stay.ID)
@@ -214,7 +215,7 @@ func TestGuestPreCheckInRateLimiting(t *testing.T) {
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
 	stay := guestTestStay(t, client, prop, owner)
-	link, _ := actions.BuildGuestPreCheckInURL(client.Context(), &prop, stay.ID)
+	link, _ := core.BuildGuestPreCheckInURL(client.Context(), &prop, stay.ID)
 
 	for i := 0; i < 30; i++ {
 		client.Get(link).AssertOK()

@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -94,7 +95,7 @@ func StreamSanitizedCSV(w io.Writer, headers []string, rows [][]string) error {
 
 func LoadPropertyLocation(ctx context.Context, propertyID int64) (*time.Location, string) {
 	tz := "Asia/Kuala_Lumpur"
-	if setting, err := EnsurePropertySettings(ctx, propertyID); err == nil && strings.TrimSpace(setting.TimeZone) != "" {
+	if setting, err := core.EnsurePropertySettings(ctx, propertyID); err == nil && strings.TrimSpace(setting.TimeZone) != "" {
 		tz = strings.TrimSpace(setting.TimeZone)
 	}
 	loc, err := time.LoadLocation(tz)
@@ -190,7 +191,7 @@ func LogReportExport(
 	for k, v := range extra {
 		props[k] = v
 	}
-	return LogActivity(ctx, new(prop.ID), actor, "report.exported", "property", prop.ID, props)
+	return core.LogActivity(ctx, new(prop.ID), actor, "report.exported", "property", prop.ID, props)
 }
 
 func QueryTourismTaxByStay(ctx context.Context, propertyID int64, from, to date.Date) (map[int64]numeric.Decimal, error) {

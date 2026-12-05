@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -97,7 +98,7 @@ func CreateManualCleaningTask(ctx context.Context, prop *models.Property, actor 
 		task := models.CleaningTask{
 			PropertyID: prop.ID, UnitID: unit.ID, ScheduledDate: prop.BusinessDate,
 			TriggerSource: models.TriggerManual, Status: models.CleaningPending,
-			IsPriority: input.IsPriority, AssignedTo: input.AssignedTo, Remark: trimOptional(input.Remark),
+			IsPriority: input.IsPriority, AssignedTo: input.AssignedTo, Remark: core.TrimOptional(input.Remark),
 		}
 		if err := model.Create(ctx, &task); err != nil {
 			return models.CleaningTask{}, err
@@ -106,7 +107,7 @@ func CreateManualCleaningTask(ctx context.Context, prop *models.Property, actor 
 			return models.CleaningTask{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "cleaning_task.created", "cleaning_task", task.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.created", "cleaning_task", task.ID, map[string]any{
 			"unit_id": unit.ID, "trigger": task.TriggerSource,
 		})
 		return task, err
@@ -142,7 +143,7 @@ func StartCleaningTask(ctx context.Context, prop *models.Property, actor *models
 			return models.CleaningTask{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "cleaning_task.started", "cleaning_task", task.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.started", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID,
 		})
 		return task, err
@@ -179,7 +180,7 @@ func UpdateCleaningTaskStatus(ctx context.Context, prop *models.Property, actor 
 			return models.CleaningTask{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "cleaning_task.status_changed", "cleaning_task", task.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.status_changed", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "from": prev, "to": next,
 		})
 		return task, err
@@ -237,7 +238,7 @@ func UpdateCleaningTaskAssignment(ctx context.Context, prop *models.Property, ac
 			return models.CleaningTask{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "cleaning_task.assigned", "cleaning_task", task.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.assigned", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "assigned_to": assignedTo, "is_priority": isPriority,
 		})
 		return task, err
@@ -246,7 +247,7 @@ func UpdateCleaningTaskAssignment(ctx context.Context, prop *models.Property, ac
 		return models.CleaningTask{}, err
 	}
 	if task.AssignedTo != nil {
-		_ = NotifyCleaningAssigned(ctx, prop, actor, task)
+		_ = core.NotifyCleaningAssigned(ctx, prop, actor, task)
 	}
 	return task, nil
 }
@@ -258,7 +259,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 			return models.CleaningTask{}, err
 		}
 
-		cleanRemark := strings.TrimSpace(derefString(remark))
+		cleanRemark := strings.TrimSpace(core.DerefString(remark))
 		if cleanRemark == "" {
 			task.Remark = nil
 		} else {
@@ -271,7 +272,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 			return models.CleaningTask{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "cleaning_task.notes_updated", "cleaning_task", task.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.notes_updated", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "needs_maintenance": task.NeedsMaintenance,
 		})
 		return task, err
@@ -280,7 +281,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 		return models.CleaningTask{}, err
 	}
 	if raiseMaintenance {
-		_ = NotifyUnitNeedsMaintenance(ctx, prop, actor, task)
+		_ = core.NotifyUnitNeedsMaintenance(ctx, prop, actor, task)
 	}
 	return task, nil
 }

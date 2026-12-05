@@ -1,4 +1,4 @@
-package actions
+package core
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 // nextPropertySequence returns the next sequential document number for a property and kind.
 // It must run inside a transaction: the advisory lock serialises concurrent writers until commit,
 // and document_sequences keeps numbers monotonic even when rows are voided or filtered.
-func nextPropertySequence(ctx context.Context, kind string, propertyID int64) (int64, error) {
+func NextPropertySequence(ctx context.Context, kind string, propertyID int64) (int64, error) {
 	if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtext(?), (?::bigint % 2147483647)::int)", kind, propertyID); err != nil {
 		return 0, fmt.Errorf("lock %s numbering: %w", kind, err)
 	}

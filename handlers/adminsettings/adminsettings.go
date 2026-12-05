@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/models"
 )
 
@@ -26,7 +26,7 @@ func (f *UpdateSettings) Rules() validation.Rules {
 }
 
 func Edit(r *web.Request) *web.Response {
-	settings, err := actions.GetPlatformSettings(r)
+	settings, err := core.GetPlatformSettings(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -44,7 +44,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	input := actions.UpdatePlatformSettingsInput{}
+	input := core.UpdatePlatformSettingsInput{}
 	if v, ok := form.RequireGoLiveApproval.Get(); ok {
 		input.RequireGoLiveApproval = &v
 	}
@@ -59,9 +59,9 @@ func Update(r *web.Request) *web.Response {
 		input.AIStaffHelperEnabled = &v
 	}
 
-	_, changed, err := actions.UpdatePlatformSettings(r, models.CurrentUser(r), input)
+	_, changed, err := core.UpdatePlatformSettings(r, models.CurrentUser(r), input)
 	if err != nil {
-		if errors.Is(err, actions.ErrInvalidMediaDisk) {
+		if errors.Is(err, core.ErrInvalidMediaDisk) {
 			return web.Invalid("media_disk", err.Error())
 		}
 		return web.Fail(err)

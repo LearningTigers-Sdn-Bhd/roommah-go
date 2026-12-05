@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -26,7 +27,7 @@ import (
 func seedUnitOwnerWorld(t *testing.T, client *laraveltest.Client) (models.Property, models.User, models.Unit, models.Unit) {
 	t.Helper()
 	prop := client.Create(factories.Property)
-	if _, err := actions.EnsurePropertySettings(client.Context(), prop.ID); err != nil {
+	if _, err := core.EnsurePropertySettings(client.Context(), prop.ID); err != nil {
 		t.Fatal(err)
 	}
 	manager := createStaffWithRole(t, client, prop, models.RoleManager)

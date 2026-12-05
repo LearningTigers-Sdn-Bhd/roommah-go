@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/mails"
 	"app/models"
@@ -72,7 +72,7 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 			doorCode, doorWindow = view.Code, view.Window
 		}
 		if opts.ActionURL == "" {
-			if link, lErr := BuildGuestConciergeURL(ctx, prop, stay.ID); lErr == nil {
+			if link, lErr := core.BuildGuestConciergeURL(ctx, prop, stay.ID); lErr == nil {
 				opts.ActionURL = link
 				opts.ActionLabel = "Open your stay page"
 			}
@@ -86,14 +86,14 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 	// The mail log row is written first and the mail queued in the same transaction (database queue), so the
 	// unique idempotency key stops a second send and a failed log insert never leaves a queued mail behind.
 	err = db.Transaction(ctx, func(ctx context.Context) error {
-		if err := recordMailLog(ctx, prop.ID, new(stay.ID), models.RecipientGuest, nil, string(kind), opts.IdempotencyKey, actor); err != nil {
+		if err := core.RecordMailLog(ctx, prop.ID, new(stay.ID), models.RecipientGuest, nil, string(kind), opts.IdempotencyKey, actor); err != nil {
 			return err
 		}
 		if err := mail.To(recipient).Queue(ctx, mailable); err != nil {
 			return err
 		}
 		// Never log guest email, guest name, phone, or document number.
-		return LogActivity(ctx, new(prop.ID), actor, "guest_email.queued", "stay", stay.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "guest_email.queued", "stay", stay.ID, map[string]any{
 			"email_type": string(kind), "recipient_kind": string(models.RecipientGuest),
 		})
 	})
@@ -135,7 +135,7 @@ func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, 
 	for _, s := range stays {
 		_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: s.ID})
 		key := fmt.Sprintf("pre_arrival:%d", s.ID)
-		actionURL, err := BuildGuestPreCheckInURL(ctx, prop, s.ID)
+		actionURL, err := core.BuildGuestPreCheckInURL(ctx, prop, s.ID)
 		if err != nil {
 			return count, err
 		}
@@ -212,33 +212,4 @@ func mailableForKind(kind models.GuestEmailKind, payload mails.GuestEmailPayload
 	default:
 		return mails.Receipt{GuestEmailPayload: payload}
 	}
-}
-
-func recordMailLog(
-	ctx context.Context,
-	propertyID int64,
-	stayID *int64,
-	recipientKind models.MailRecipientKind,
-	recipientUserID *int64,
-	emailType string,
-	idempotencyKey *string,
-	actor *models.User,
-) error {
-	var triggeredBy *int64
-	if actor != nil {
-		triggeredBy = new(actor.ID)
-	}
-	now := date.Now(ctx)
-	entry := models.MailLog{
-		PropertyID:      propertyID,
-		StayID:          stayID,
-		RecipientKind:   recipientKind,
-		RecipientUserID: recipientUserID,
-		EmailType:       emailType,
-		Status:          models.MailLogQueued,
-		IdempotencyKey:  idempotencyKey,
-		TriggeredBy:     triggeredBy,
-		QueuedAt:        now,
-	}
-	return model.Create(ctx, &entry)
 }

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -119,7 +120,7 @@ func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDa
 		if err := model.Save(ctx, &stay); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(propertyID), nil, "reservation.no_show", "stay", stay.ID, map[string]any{
+		return core.LogActivity(ctx, new(propertyID), nil, "reservation.no_show", "stay", stay.ID, map[string]any{
 			"reference": stay.Reference, "business_date": bizDate.String(),
 		})
 	})
@@ -235,7 +236,7 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err := model.Save(ctx, &locked); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), nil, "reservation.extended_by_audit", "stay", locked.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), nil, "reservation.extended_by_audit", "stay", locked.ID, map[string]any{
 			"reference": locked.Reference, "new_departure_date": nextDep.String(),
 		})
 	})

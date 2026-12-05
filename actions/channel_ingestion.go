@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 	"app/services"
@@ -136,7 +137,7 @@ func markRevisionSupersededTx(ctx context.Context, prop *models.Property, rev *m
 	if err := model.Save(ctx, rev); err != nil {
 		return revisionProcessOutcome{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), nil, "channel.revision_superseded", "channel_booking_revision", rev.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.revision_superseded", "channel_booking_revision", rev.ID, map[string]any{
 		"external_booking_id": rev.ExternalBookingID, "revision_id": rev.RevisionID,
 	})
 	return revisionProcessOutcome{revIDToAck: rev.RevisionID, needAck: true}, nil
@@ -197,7 +198,7 @@ func recordRevisionFailure(ctx context.Context, revisionRowID int64, cause error
 			return err
 		}
 		created, err := recordChannelAlertOnce(ctx, rev.PropertyID, rev.ChannelPropertyID, models.AlertSyncError,
-			trimOptional(&rev.ExternalBookingID), trimOptional(&rev.RevisionID), rev.Payload)
+			core.TrimOptional(&rev.ExternalBookingID), core.TrimOptional(&rev.RevisionID), rev.Payload)
 		if err != nil || !created {
 			return err
 		}

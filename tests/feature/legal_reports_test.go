@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -84,7 +85,7 @@ func TestPoliceReportMaskingDecryptionTZAndCSVFormulaGuard(t *testing.T) {
 	prop.CountryCode = "MY"
 	prop.BusinessDate = date.Date{Year: 2027, Month: 5, Day: 12}
 	_ = model.Save(ctx, &prop)
-	setting, _ := actions.EnsurePropertySettings(ctx, prop.ID)
+	setting, _ := core.EnsurePropertySettings(ctx, prop.ID)
 	setting.TimeZone = "Asia/Kuala_Lumpur"
 	_ = model.Save(ctx, &setting)
 	finance := createStaffWithRole(t, client, prop, models.RoleFinance)

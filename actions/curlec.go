@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/curlec"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -18,6 +17,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
+	"app/integrations/curlec"
 	"app/models"
 	"app/services"
 )
@@ -97,7 +98,7 @@ func CreateCurlecTestOrder(ctx context.Context, prop *models.Property, actor *mo
 	gwOrder, err := svc.Curlec.CreateOrder(ctx, curlec.CreateOrderInput{
 		AmountSen: amountSen,
 		Currency:  prop.Currency,
-		Receipt:   fmt.Sprintf("stay-%d-%s", stay.ID, randomHexToken(4)),
+		Receipt:   fmt.Sprintf("stay-%d-%s", stay.ID, core.RandomHexToken(4)),
 		Notes:     map[string]string{"app": "roommah", "stay_reference": stay.Reference},
 	})
 	if err != nil {
@@ -134,7 +135,7 @@ func saveCreatedCurlecOrder(
 		if err := model.Create(ctx, &gp); err != nil {
 			return CurlecOrderResult{}, err
 		}
-		err := LogActivity(ctx, new(prop.ID), actor, "curlec.order_created", "gateway_payment", gp.ID, map[string]any{
+		err := core.LogActivity(ctx, new(prop.ID), actor, "curlec.order_created", "gateway_payment", gp.ID, map[string]any{
 			"order_id": orderID, "amount": due.Round(2).String(), "mode": "test",
 		})
 		return CurlecOrderResult{
@@ -203,7 +204,7 @@ func StoreCurlecWebhookForMode(ctx context.Context, mode models.GatewayMode, eve
 	}
 	cleanEventID := strings.TrimSpace(eventID)
 	if cleanEventID == "" {
-		cleanEventID = "evt_" + randomHexToken(10)
+		cleanEventID = "evt_" + core.RandomHexToken(10)
 	}
 	svc := services.From(ctx)
 	account := "primary"
@@ -315,7 +316,7 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 		if err := model.Save(ctx, &gp); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(gp.PropertyID), nil, "curlec.amount_mismatch", "gateway_payment", gp.ID, map[string]any{
+		return core.LogActivity(ctx, new(gp.PropertyID), nil, "curlec.amount_mismatch", "gateway_payment", gp.ID, map[string]any{
 			"order_id": gp.OrderID, "expected": gp.Amount.String(),
 		})
 	}
@@ -344,7 +345,7 @@ func settleCurlecOrderPaidTx(ctx context.Context, gp *models.GatewayPayment, gat
 	}
 	gp.FolioID = new(res.Folio.ID)
 	gp.Status = models.GatewayPaymentPaid
-	gp.GatewayPaymentID = trimOptional(&gatewayPaymentID)
+	gp.GatewayPaymentID = core.TrimOptional(&gatewayPaymentID)
 	gp.GatewayPayload = &rawPayload
 	return model.Save(ctx, gp)
 }

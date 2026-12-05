@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/ttlock"
 	"context"
 	"crypto/md5"
 	"encoding/hex"
@@ -15,6 +14,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
+	"app/integrations/ttlock"
 	"app/models"
 	"app/services"
 )
@@ -77,7 +78,7 @@ func SaveDoorLockConnection(ctx context.Context, prop *models.Property, actor *m
 		return models.DoorLockConnection{}, err
 	}
 	// Never log password or tokens.
-	_ = LogActivity(ctx, new(prop.ID), actor, "door_lock.connection_saved", "door_lock_connection", conn.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "door_lock.connection_saved", "door_lock_connection", conn.ID, map[string]any{
 		"enabled": conn.Enabled, "mode": conn.PasscodeMode, "timing": conn.IssueTiming,
 	})
 	return conn, nil
@@ -229,7 +230,7 @@ func SyncDoorLocks(ctx context.Context, prop *models.Property, actor *models.Use
 	conn.LastTestedAt = &now
 	conn.LastError = nil
 	_ = model.Save(ctx, &conn)
-	_ = LogActivity(ctx, new(prop.ID), actor, "door_lock.synced", "door_lock_connection", conn.ID, map[string]any{"count": len(devices)})
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "door_lock.synced", "door_lock_connection", conn.ID, map[string]any{"count": len(devices)})
 	return len(devices), nil
 }
 
@@ -259,7 +260,7 @@ func LinkDoorLockUnit(ctx context.Context, prop *models.Property, actor *models.
 	if err := model.Save(ctx, &lock); err != nil {
 		return models.DoorLock{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "door_lock.unit_linked", "door_lock", lock.ID, map[string]any{"unit_id": lock.UnitID})
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "door_lock.unit_linked", "door_lock", lock.ID, map[string]any{"unit_id": lock.UnitID})
 	return lock, nil
 }
 
@@ -285,5 +286,5 @@ func UnlockDoorLock(ctx context.Context, prop *models.Property, actor *models.Us
 	if err := services.From(ctx).TTLock.Unlock(ctx, token, lock.TTLockLockID); err != nil {
 		return err
 	}
-	return LogActivity(ctx, new(prop.ID), actor, "door_lock.unlocked", "door_lock", lock.ID, map[string]any{"lock_name": lock.Name})
+	return core.LogActivity(ctx, new(prop.ID), actor, "door_lock.unlocked", "door_lock", lock.ID, map[string]any{"lock_name": lock.Name})
 }

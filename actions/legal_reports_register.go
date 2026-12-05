@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -291,7 +292,7 @@ func pickPrimaryGuestPerStay(records []reportStayGuestRecord) []reportStayGuestR
 }
 
 func countStayNightsInRange(arrival, departure, from, to date.Date) int {
-	start := maxDate(arrival, from)
+	start := core.MaxDate(arrival, from)
 	lastNight := departure.AddDays(-1)
 	end := to
 	if lastNight.Before(end) {

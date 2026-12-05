@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -49,7 +50,7 @@ func CreateUnitGroup(ctx context.Context, prop *models.Property, actor *models.U
 		if err := model.Create(ctx, &group); err != nil {
 			return models.UnitGroup{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_group.created", "unit_group", group.ID, map[string]any{"name": group.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_group.created", "unit_group", group.ID, map[string]any{"name": group.Name})
 		return group, err
 	})
 }
@@ -73,7 +74,7 @@ func UpdateUnitGroup(ctx context.Context, prop *models.Property, actor *models.U
 		if err := model.Save(ctx, &group); err != nil {
 			return models.UnitGroup{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_group.updated", "unit_group", group.ID, map[string]any{"name": group.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_group.updated", "unit_group", group.ID, map[string]any{"name": group.Name})
 		return group, err
 	})
 }
@@ -99,7 +100,7 @@ func DeleteUnitGroup(ctx context.Context, prop *models.Property, actor *models.U
 			return err
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "unit_group.deleted", "unit_group", group.ID, map[string]any{"name": group.Name})
+		return core.LogActivity(ctx, new(prop.ID), actor, "unit_group.deleted", "unit_group", group.ID, map[string]any{"name": group.Name})
 	})
 }
 
@@ -136,7 +137,7 @@ func CreateUnit(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err := model.Create(ctx, &unit); err != nil {
 			return models.Unit{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit.created", "unit", unit.ID, map[string]any{"name": unit.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit.created", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
 	if err == nil {
@@ -178,7 +179,7 @@ func UpdateUnit(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err := model.Save(ctx, &unit); err != nil {
 			return models.Unit{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit.updated", "unit", unit.ID, map[string]any{"name": unit.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit.updated", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
 	if err == nil && oldTypeID != unit.UnitTypeID {
@@ -214,7 +215,7 @@ func ArchiveUnit(ctx context.Context, prop *models.Property, actor *models.User,
 			return models.Unit{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit.archived", "unit", unit.ID, map[string]any{"name": unit.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit.archived", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
 	if err == nil {
@@ -245,7 +246,7 @@ func RestoreUnit(ctx context.Context, prop *models.Property, actor *models.User,
 			return models.Unit{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit.restored", "unit", unit.ID, map[string]any{"name": unit.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit.restored", "unit", unit.ID, map[string]any{"name": unit.Name})
 		return unit, err
 	})
 	if err == nil {
@@ -255,7 +256,7 @@ func RestoreUnit(ctx context.Context, prop *models.Property, actor *models.User,
 }
 
 func dispatchFullUnitTypeAvailability(ctx context.Context, propertyID, unitTypeID int64) {
-	today := propertyToday(ctx, propertyID)
+	today := core.PropertyToday(ctx, propertyID)
 	_ = event.Dispatch(ctx, events.ChannelARIDirty{
 		PropertyID: propertyID, UnitTypeID: unitTypeID, Kind: models.ARIKindAvailability,
 		From: today, To: today.AddDays(ChannelARIHorizonDays),

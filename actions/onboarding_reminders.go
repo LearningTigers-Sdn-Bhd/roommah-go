@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/core"
 	"app/mails"
 	"app/models"
 )
@@ -65,7 +66,7 @@ func sendOnboardingReminder(ctx context.Context, propertyID int64) (bool, error)
 			return false, err
 		}
 		owner := owners[0]
-		mailOn, inAppOn, err := loadUserNotificationPreference(ctx, prop.ID, owner.ID, models.NotifOnboardingReminder)
+		mailOn, inAppOn, err := core.LoadUserNotificationPreference(ctx, prop.ID, owner.ID, models.NotifOnboardingReminder)
 		if err != nil || (!mailOn && !inAppOn) {
 			return false, err
 		}

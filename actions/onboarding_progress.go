@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -139,7 +140,7 @@ func SaveOnboardingStep(ctx context.Context, prop *models.Property, actor *model
 		if skip {
 			event = "onboarding.step_skipped"
 		}
-		return LogActivity(ctx, new(locked.ID), actor, event, "property", locked.ID, map[string]any{"step": key})
+		return core.LogActivity(ctx, new(locked.ID), actor, event, "property", locked.ID, map[string]any{"step": key})
 	})
 }
 

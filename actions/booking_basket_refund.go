@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 	"app/services"
 )
@@ -78,7 +79,7 @@ func queueBookingBasketRefund(ctx context.Context, prop *models.Property, gatewa
 			return refund, err
 		}
 	}
-	return refund, LogActivity(ctx, &prop.ID, nil, "booking.refund_queued", "gateway_refund", refund.ID,
+	return refund, core.LogActivity(ctx, &prop.ID, nil, "booking.refund_queued", "gateway_refund", refund.ID,
 		map[string]any{"amount": refund.Amount.String(), "reason": reason})
 }
 

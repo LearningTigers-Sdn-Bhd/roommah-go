@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -104,8 +105,8 @@ func RecordOwnerPayout(
 		if err != nil {
 			return RecordPayoutResult{}, err
 		}
-		remainingCents := DecimalToCents(st.OwnerAmount) - paidCents
-		if remainingCents <= 0 || DecimalToCents(input.Amount) > remainingCents {
+		remainingCents := core.DecimalToCents(st.OwnerAmount) - paidCents
+		if remainingCents <= 0 || core.DecimalToCents(input.Amount) > remainingCents {
 			return RecordPayoutResult{}, ErrPayoutExceedsOwed
 		}
 
@@ -114,7 +115,7 @@ func RecordOwnerPayout(
 			return RecordPayoutResult{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "owner_payout.recorded", "owner_payout", payout.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "owner_payout.recorded", "owner_payout", payout.ID, map[string]any{
 			"number": payout.Number, "statement_id": st.ID, "statement_number": st.Number,
 			"unit_owner_id": st.UnitOwnerID, "month": st.Month.Format("2006-01"),
 			"amount": payout.Amount.String(), "method": payout.Method, "paid_on": payout.PaidOn.String(),
@@ -145,7 +146,7 @@ func insertOwnerPayoutTx(
 	input OwnerPayoutInput,
 	idemKey string,
 ) (models.OwnerPayout, error) {
-	seq, err := nextPropertySequence(ctx, "owner_payouts", prop.ID)
+	seq, err := core.NextPropertySequence(ctx, "owner_payouts", prop.ID)
 	if err != nil {
 		return models.OwnerPayout{}, err
 	}
@@ -168,7 +169,7 @@ func insertOwnerPayoutTx(
 		PropertyID: prop.ID, UnitOwnerID: st.UnitOwnerID, OwnerStatementID: st.ID,
 		Month: st.Month, Number: fmt.Sprintf("OP-%s-%05d", prop.Code, seq),
 		Amount: input.Amount.Round(2), PaidOn: input.PaidOn, Method: input.Method,
-		Reference: trimOptional(input.Reference), Notes: trimOptional(input.Notes),
+		Reference: core.TrimOptional(input.Reference), Notes: core.TrimOptional(input.Notes),
 		BankSnapshot: db.NewJSON(bankSnap), IdempotencyKey: idemKey, RecordedBy: actorID,
 	}
 	if err := model.Create(ctx, &payout); err != nil {
@@ -186,7 +187,7 @@ func loadOwnerMonthPaidCents(ctx context.Context, propertyID, ownerID int64, fir
 	if err != nil {
 		return 0, err
 	}
-	return DecimalToCents(total), nil
+	return core.DecimalToCents(total), nil
 }
 
 func loadOwnerPayoutViews(ctx context.Context, propertyID, ownerID int64, monthFilter *date.Date) ([]OwnerPayoutView, error) {

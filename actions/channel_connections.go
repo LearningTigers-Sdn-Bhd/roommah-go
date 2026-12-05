@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/channex"
 	"context"
 	"fmt"
 	"strings"
@@ -10,6 +9,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
+	"app/integrations/channex"
 	"app/models"
 	"app/services"
 )
@@ -64,7 +65,7 @@ func ConnectChannel(ctx context.Context, prop *models.Property, actor *models.Us
 	if err != nil {
 		return models.ChannelConnection{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "channel.connected", "channel_connection", conn.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "channel.connected", "channel_connection", conn.ID, map[string]any{
 		"ota_code": ota.Code,
 	})
 	return conn, nil
@@ -147,7 +148,7 @@ func SetChannelConnectionActive(ctx context.Context, prop *models.Property, acto
 	if activate {
 		action = "channel.activated"
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, action, "channel_connection", conn.ID, map[string]any{"ota_code": conn.OTACode})
+	_ = core.LogActivity(ctx, new(prop.ID), actor, action, "channel_connection", conn.ID, map[string]any{"ota_code": conn.OTACode})
 	return conn, nil
 }
 
@@ -162,18 +163,18 @@ func ResolveChannelAlert(ctx context.Context, prop *models.Property, actor *mode
 	if err := model.Save(ctx, &alert); err != nil {
 		return err
 	}
-	return LogActivity(ctx, new(prop.ID), actor, "channel.alert_resolved", "channel_alert", alert.ID, map[string]any{
+	return core.LogActivity(ctx, new(prop.ID), actor, "channel.alert_resolved", "channel_alert", alert.ID, map[string]any{
 		"event": alert.Event,
 	})
 }
 
 func buildChannelAdapterSettings(ota models.ChannelOTAOption, hotelID, airbnbListingID *string) map[string]any {
 	settings := map[string]any{}
-	if h := trimOptional(hotelID); h != nil {
+	if h := core.TrimOptional(hotelID); h != nil {
 		settings["hotel_id"] = *h
 	}
 	if ota.Code == "airbnb" {
-		if l := trimOptional(airbnbListingID); l != nil {
+		if l := core.TrimOptional(airbnbListingID); l != nil {
 			settings["listing_id"] = *l
 		}
 	}
@@ -185,8 +186,8 @@ func upsertChannelConnection(ctx context.Context, propID, cpID int64, ota models
 		WhereEq("channel_property_id", cpID).WhereEq("ota_code", ota.Code).First(ctx)
 	if err == nil {
 		existing.ExternalChannelID = &extChanID
-		existing.ExternalHotelID = trimOptional(input.ExternalHotelID)
-		existing.AirbnbListingID = trimOptional(input.AirbnbListingID)
+		existing.ExternalHotelID = core.TrimOptional(input.ExternalHotelID)
+		existing.AirbnbListingID = core.TrimOptional(input.AirbnbListingID)
 		existing.LastError = nil
 		return existing, model.Save(ctx, &existing)
 	}
@@ -194,8 +195,8 @@ func upsertChannelConnection(ctx context.Context, propID, cpID int64, ota models
 		PropertyID: propID, ChannelPropertyID: cpID,
 		OTACode: ota.Code, OTAName: ota.Name, ChannexCode: ota.ChannexCode,
 		ExternalChannelID: &extChanID,
-		ExternalHotelID:   trimOptional(input.ExternalHotelID),
-		AirbnbListingID:   trimOptional(input.AirbnbListingID),
+		ExternalHotelID:   core.TrimOptional(input.ExternalHotelID),
+		AirbnbListingID:   core.TrimOptional(input.AirbnbListingID),
 		Status:            models.ChannelConnDraft,
 	}
 	return conn, model.Create(ctx, &conn)
@@ -254,7 +255,7 @@ func persistOTAMappings(ctx context.Context, propID int64, actor *models.User, c
 		if err := model.Save(ctx, &conn); err != nil {
 			return models.ChannelConnection{}, err
 		}
-		err := LogActivity(ctx, new(propID), actor, "channel.mappings_saved", "channel_connection", conn.ID, map[string]any{
+		err := core.LogActivity(ctx, new(propID), actor, "channel.mappings_saved", "channel_connection", conn.ID, map[string]any{
 			"ota_code": conn.OTACode, "count": len(validated),
 		})
 		return conn, err

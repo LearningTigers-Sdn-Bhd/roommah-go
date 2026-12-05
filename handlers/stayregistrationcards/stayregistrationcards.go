@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
@@ -34,7 +35,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	preLink, err := actions.BuildGuestPreCheckInURL(r, prop, stay.ID)
+	preLink, err := core.BuildGuestPreCheckInURL(r, prop, stay.ID)
 	if err != nil {
 		return web.Fail(err)
 	}

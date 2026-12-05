@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
@@ -17,7 +17,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.MarkNotificationRead(r, prop, models.CurrentUser(r), notifID); err != nil {
+	if err := core.MarkNotificationRead(r, prop, models.CurrentUser(r), notifID); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

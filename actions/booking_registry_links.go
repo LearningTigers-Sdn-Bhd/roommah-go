@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -90,7 +91,7 @@ func saveBookingRegistryLinkTx(ctx context.Context, prop *models.Property, actor
 	if err != nil {
 		return err
 	}
-	return LogActivity(ctx, &prop.ID, actor, "booking.registry_selection_updated", "booking_registry_link", input.ID,
+	return core.LogActivity(ctx, &prop.ID, actor, "booking.registry_selection_updated", "booking_registry_link", input.ID,
 		map[string]any{"entry_id": entry.ID, "active": input.Active, "unit_type_id": input.UnitTypeID, "display_name": input.DisplayName})
 }
 

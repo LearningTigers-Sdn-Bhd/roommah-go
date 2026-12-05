@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -50,7 +51,7 @@ func DeactivateStaff(ctx context.Context, prop *models.Property, actor *models.U
 			}
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "staff.deactivated", "user", targetUserID, nil)
+		return core.LogActivity(ctx, new(prop.ID), actor, "staff.deactivated", "user", targetUserID, nil)
 	})
 }
 
@@ -80,7 +81,7 @@ func ReactivateStaff(ctx context.Context, prop *models.Property, actor *models.U
 			return err
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "staff.reactivated", "user", targetUserID, nil)
+		return core.LogActivity(ctx, new(prop.ID), actor, "staff.reactivated", "user", targetUserID, nil)
 	})
 }
 

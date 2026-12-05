@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/channex"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -20,8 +19,10 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/features"
+	"app/integrations/channex"
 	"app/models"
 	"app/services"
 )
@@ -138,11 +139,11 @@ func handleChannexAlertWebhook(ctx context.Context, prop *models.Property, cp mo
 		RevisionID        string `json:"revision_id"`
 	}
 	_ = json.Unmarshal(payload, &meta)
-	revID := trimOptional(&meta.BookingRevisionID)
+	revID := core.TrimOptional(&meta.BookingRevisionID)
 	if revID == nil {
-		revID = trimOptional(&meta.RevisionID)
+		revID = core.TrimOptional(&meta.RevisionID)
 	}
-	created, err := recordChannelAlertOnce(ctx, prop.ID, cp.ID, ev, trimOptional(&meta.BookingID), revID, string(payload))
+	created, err := recordChannelAlertOnce(ctx, prop.ID, cp.ID, ev, core.TrimOptional(&meta.BookingID), revID, string(payload))
 	if err != nil {
 		return err
 	}

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -41,7 +42,7 @@ type UpdatePropertyInput struct {
 
 func CreateProperty(ctx context.Context, actor *models.User, input CreatePropertyInput) (models.Property, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Property, error) {
-		code, err := IssuePropertyCode(ctx, input.Prefix)
+		code, err := core.IssuePropertyCode(ctx, input.Prefix)
 		if err != nil {
 			return models.Property{}, err
 		}
@@ -73,7 +74,7 @@ func CreateProperty(ctx context.Context, actor *models.User, input CreatePropert
 			return models.Property{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "property.created", "property", prop.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "property.created", "property", prop.ID, map[string]any{
 			"code": prop.Code,
 			"name": prop.Name,
 		})
@@ -100,7 +101,7 @@ func SuspendProperty(ctx context.Context, actor *models.User, prop *models.Prope
 			return models.Property{}, err
 		}
 
-		err = LogActivity(ctx, new(locked.ID), actor, "property.suspended", "property", locked.ID, map[string]any{
+		err = core.LogActivity(ctx, new(locked.ID), actor, "property.suspended", "property", locked.ID, map[string]any{
 			"from": prev,
 			"to":   locked.Status,
 		})
@@ -129,7 +130,7 @@ func ReactivateProperty(ctx context.Context, actor *models.User, prop *models.Pr
 			return models.Property{}, err
 		}
 
-		err = LogActivity(ctx, new(locked.ID), actor, "property.reactivated", "property", locked.ID, map[string]any{
+		err = core.LogActivity(ctx, new(locked.ID), actor, "property.reactivated", "property", locked.ID, map[string]any{
 			"from": models.PropertySuspended,
 			"to":   target,
 		})
@@ -139,7 +140,7 @@ func ReactivateProperty(ctx context.Context, actor *models.User, prop *models.Pr
 
 func UpdatePropertyAndSettings(ctx context.Context, actor *models.User, prop *models.Property, input UpdatePropertyInput) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if err := seedPropertySettings(ctx, prop); err != nil {
+		if err := core.SeedPropertySettings(ctx, prop); err != nil {
 			return err
 		}
 
@@ -157,14 +158,14 @@ func UpdatePropertyAndSettings(ctx context.Context, actor *models.User, prop *mo
 			locked.PropertyType = input.PropertyType
 		}
 		if input.AddressLine1 != nil {
-			locked.AddressLine1 = trimOptional(input.AddressLine1)
+			locked.AddressLine1 = core.TrimOptional(input.AddressLine1)
 		}
 		if input.TimeZone != nil && locked.Status.IsSetup() {
 			setting.TimeZone = *input.TimeZone
 		}
-		locked.City = trimOptional(input.City)
-		locked.ContactEmail = trimOptional(input.ContactEmail)
-		locked.ContactPhone = trimOptional(input.ContactPhone)
+		locked.City = core.TrimOptional(input.City)
+		locked.ContactEmail = core.TrimOptional(input.ContactEmail)
+		locked.ContactPhone = core.TrimOptional(input.ContactPhone)
 		if err := model.Save(ctx, &locked); err != nil {
 			return err
 		}
@@ -177,7 +178,7 @@ func UpdatePropertyAndSettings(ctx context.Context, actor *models.User, prop *mo
 			return err
 		}
 
-		return LogActivity(ctx, new(locked.ID), actor, "property.updated", "property", locked.ID, map[string]any{
+		return core.LogActivity(ctx, new(locked.ID), actor, "property.updated", "property", locked.ID, map[string]any{
 			"name": locked.Name,
 		})
 	})

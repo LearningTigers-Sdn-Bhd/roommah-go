@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -79,7 +80,7 @@ func ChangeNightPrice(
 		}
 
 		if res.Changed > 0 {
-			err = LogActivity(ctx, new(prop.ID), actor, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
+			err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
 				"reason": cleanReason, "nights": logNights,
 			})
 			if err != nil {

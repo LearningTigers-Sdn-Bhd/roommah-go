@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -57,7 +58,7 @@ func CreateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 			PropertyID:        prop.ID,
 			TransactionCodeID: tc.ID,
 			Name:              strings.TrimSpace(input.Name),
-			Description:       trimOptional(input.Description),
+			Description:       core.TrimOptional(input.Description),
 			DefaultAmount:     input.DefaultAmount,
 			ChargingUnit:      input.ChargingUnit,
 			AllowOverride:     allowOverride,
@@ -68,7 +69,7 @@ func CreateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 			return models.ChargeItem{}, err
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "charge_item.created", "charge_item", item.ID, map[string]any{"code": tc.Code, "name": item.Name})
+		err := core.LogActivity(ctx, new(prop.ID), actor, "charge_item.created", "charge_item", item.ID, map[string]any{"code": tc.Code, "name": item.Name})
 		return item, err
 	})
 }
@@ -95,7 +96,7 @@ func UpdateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 		}
 
 		item.Name = newName
-		item.Description = trimOptional(input.Description)
+		item.Description = core.TrimOptional(input.Description)
 		item.DefaultAmount = input.DefaultAmount
 		item.ChargingUnit = input.ChargingUnit
 		item.AllowOverride = input.AllowOverride || input.DefaultAmount == nil
@@ -105,7 +106,7 @@ func UpdateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 			return models.ChargeItem{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "charge_item.updated", "charge_item", item.ID, map[string]any{"code": tc.Code, "active": item.Active})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "charge_item.updated", "charge_item", item.ID, map[string]any{"code": tc.Code, "active": item.Active})
 		return item, err
 	})
 }

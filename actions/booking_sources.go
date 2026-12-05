@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -113,14 +114,14 @@ func CreateBookingSource(ctx context.Context, prop *models.Property, actor *mode
 			Name:         name,
 			Type:         input.Type,
 			IsActive:     true,
-			BadgeIcon:    trimOptional(input.BadgeIcon),
-			BadgeLetters: trimOptional(input.BadgeLetters),
+			BadgeIcon:    core.TrimOptional(input.BadgeIcon),
+			BadgeLetters: core.TrimOptional(input.BadgeLetters),
 			BadgeColor:   color,
 		}
 		if err := model.Create(ctx, &src); err != nil {
 			return models.BookingSource{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "booking_source.created", "booking_source", src.ID, map[string]any{"name": src.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "booking_source.created", "booking_source", src.ID, map[string]any{"name": src.Name})
 		return src, err
 	})
 }
@@ -151,7 +152,7 @@ func UpdateBookingSource(ctx context.Context, prop *models.Property, actor *mode
 			update booking_sources
 			set name = ?, is_active = ?, badge_icon = ?, badge_letters = ?, badge_color = ?, updated_at = ?
 			where id = ?
-		`, name, input.IsActive, trimOptional(input.BadgeIcon), trimOptional(input.BadgeLetters), color, date.Now(ctx), src.ID)
+		`, name, input.IsActive, core.TrimOptional(input.BadgeIcon), core.TrimOptional(input.BadgeLetters), color, date.Now(ctx), src.ID)
 		if err != nil {
 			return models.BookingSource{}, err
 		}
@@ -160,7 +161,7 @@ func UpdateBookingSource(ctx context.Context, prop *models.Property, actor *mode
 		if err != nil {
 			return models.BookingSource{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "booking_source.updated", "booking_source", src.ID, map[string]any{"name": updated.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "booking_source.updated", "booking_source", src.ID, map[string]any{"name": updated.Name})
 		return updated, err
 	})
 }
@@ -189,7 +190,7 @@ func DeleteBookingSource(ctx context.Context, prop *models.Property, actor *mode
 		if _, err := db.Exec(ctx, "update booking_sources set deleted_at = ?, updated_at = ? where id = ?", now, now, src.ID); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), actor, "booking_source.deleted", "booking_source", src.ID, map[string]any{"name": src.Name})
+		return core.LogActivity(ctx, new(prop.ID), actor, "booking_source.deleted", "booking_source", src.ID, map[string]any{"name": src.Name})
 	})
 }
 

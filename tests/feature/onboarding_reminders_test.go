@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/mailtest"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/mails"
 	"app/models"
@@ -54,7 +55,7 @@ func TestOnboardingRemindersSkipIneligiblePropertiesAndRespectPreferences(t *tes
 	}
 	stalledProperty(t, client, models.PropertyOnboarding, 23*time.Hour)
 	optedOut, owner := stalledProperty(t, client, models.PropertyOnboarding, 80*time.Hour)
-	if err := actions.SaveNotificationPreferences(client.Context(), &optedOut, &owner, []actions.PreferenceInput{{
+	if err := core.SaveNotificationPreferences(client.Context(), &optedOut, &owner, []core.PreferenceInput{{
 		Type: models.NotifOnboardingReminder, MailEnabled: false, InAppEnabled: false,
 	}}); err != nil {
 		t.Fatal(err)

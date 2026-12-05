@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/features"
 	"app/models"
@@ -63,7 +64,7 @@ func QueueChannelFullSync(ctx context.Context, prop *models.Property, actor *mod
 		return 0, ErrChannelFullSyncCooldown
 	}
 
-	today := propertyToday(ctx, prop.ID)
+	today := core.PropertyToday(ctx, prop.ID)
 	horizon := today.AddDays(ChannelARIHorizonDays)
 
 	utMappings, err := model.Query[models.ChannelUnitTypeMapping]().WhereEq("channel_property_id", cp.ID).Get(ctx)
@@ -101,7 +102,7 @@ func QueueChannelFullSync(ctx context.Context, prop *models.Property, actor *mod
 		count++
 	}
 	if count > 0 {
-		_ = LogActivity(ctx, new(prop.ID), actor, "channel.full_sync_queued", "channel_property", cp.ID, map[string]any{
+		_ = core.LogActivity(ctx, new(prop.ID), actor, "channel.full_sync_queued", "channel_property", cp.ID, map[string]any{
 			"rows": count, "from": today.String(), "to": horizon.String(),
 		})
 		_ = event.Dispatch(ctx, events.ChannelARIFlushNeeded{ChannelPropertyID: cp.ID, DelaySeconds: 0})
@@ -203,7 +204,7 @@ func mappedUnitTypeIDsForARI(ctx context.Context, cpID, unitTypeID int64) ([]int
 }
 
 func clipToARIWindow(ctx context.Context, propertyID int64, from, to date.Date) (date.Date, date.Date, bool) {
-	today := propertyToday(ctx, propertyID)
+	today := core.PropertyToday(ctx, propertyID)
 	horizon := today.AddDays(ChannelARIHorizonDays)
 	if to.Before(today) || from.After(horizon) {
 		return date.Date{}, date.Date{}, false
@@ -218,21 +219,4 @@ func clipToARIWindow(ctx context.Context, propertyID int64, from, to date.Date) 
 		return date.Date{}, date.Date{}, false
 	}
 	return from, to, true
-}
-
-func propertyToday(ctx context.Context, propertyID int64) date.Date {
-	if prop, err := model.Find[models.Property](ctx, propertyID); err == nil && !prop.BusinessDate.IsZero() {
-		return prop.BusinessDate
-	}
-	now := date.Now(ctx)
-	tz := "Asia/Kuala_Lumpur"
-	if setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx); err == nil && setting.TimeZone != "" {
-		tz = setting.TimeZone
-	}
-	loc, err := time.LoadLocation(tz)
-	if err != nil {
-		loc = time.UTC
-	}
-	local := now.In(loc)
-	return date.Date{Year: local.Year(), Month: local.Month(), Day: local.Day()}
 }

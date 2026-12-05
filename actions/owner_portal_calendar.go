@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/date"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -35,7 +36,7 @@ func LoadOwnerCalendar(ctx context.Context, prop *models.Property, scope OwnerPo
 	if err != nil {
 		return OwnerCalendarView{}, err
 	}
-	firstDay := monthStart(monthDate)
+	firstDay := core.MonthStart(monthDate)
 	lastDay := monthEnd(monthDate)
 
 	slices, err := LoadOwnerPeriodSlices(ctx, scope)
@@ -135,7 +136,7 @@ func buildOwnerCalendarRows(
 }
 
 func parsePortalMonth(today date.Date, raw string) (date.Date, error) {
-	cur := monthStart(today)
+	cur := core.MonthStart(today)
 	if strings.TrimSpace(raw) == "" {
 		return cur, nil
 	}

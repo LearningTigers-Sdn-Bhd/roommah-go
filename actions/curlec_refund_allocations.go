@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -31,7 +32,7 @@ func settleRefundAllocations(ctx context.Context, prop *models.Property, refund 
 			actor = &user
 		}
 	}
-	ref := trimOptional(new(strings.TrimSpace(gatewayRef)))
+	ref := core.TrimOptional(new(strings.TrimSpace(gatewayRef)))
 	if ref == nil {
 		ref = refund.GatewayRefundID
 	}

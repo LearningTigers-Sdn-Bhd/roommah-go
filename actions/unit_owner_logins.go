@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/mails"
 	"app/models"
 )
@@ -144,7 +145,7 @@ func attachExistingOwnerUserTx(
 		UnitOwnerName: owner.Name,
 		PortalURL:     portalURL,
 	})
-	err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_set", "unit_owner", owner.ID, map[string]any{
+	err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_set", "unit_owner", owner.ID, map[string]any{
 		"outcome": OwnerLoginInvited, "user_id": existingUser.ID,
 	})
 	return UnitOwnerLoginResult{Outcome: OwnerLoginInvited, Link: &link}, err
@@ -203,7 +204,7 @@ func createNewOwnerUserTx(
 		PropertyName: prop.Name, UnitOwnerName: owner.Name, LoginURL: loginURL,
 	})
 	// Never log tempPass.
-	err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_set", "unit_owner", owner.ID, map[string]any{
+	err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_set", "unit_owner", owner.ID, map[string]any{
 		"outcome": OwnerLoginCreated, "user_id": user.ID,
 	})
 	return UnitOwnerLoginResult{Outcome: OwnerLoginCreated, Link: &link, TempPassword: tempPass}, err
@@ -236,7 +237,7 @@ func ResendUnitOwnerInvitation(ctx context.Context, prop *models.Property, actor
 			UnitOwnerName: owner.Name,
 			PortalURL:     portalURL,
 		})
-		return LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_resent", "unit_owner", owner.ID, map[string]any{"user_id": link.UserID})
+		return core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.login_resent", "unit_owner", owner.ID, map[string]any{"user_id": link.UserID})
 	})
 }
 
@@ -273,7 +274,7 @@ func ResetUnitOwnerPassword(ctx context.Context, prop *models.Property, actor *m
 			return "", err
 		}
 		// Never log tempPass.
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.password_reset", "unit_owner", owner.ID, map[string]any{"user_id": link.UserID})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.password_reset", "unit_owner", owner.ID, map[string]any{"user_id": link.UserID})
 		return tempPass, err
 	})
 }
@@ -292,7 +293,7 @@ func AcceptUnitOwnerLink(ctx context.Context, user *models.User, linkID int64) (
 		if err := model.Save(ctx, &link); err != nil {
 			return models.UnitOwnerUser{}, err
 		}
-		err = LogActivity(ctx, new(link.PropertyID), user, "unit_owner.link_accepted", "unit_owner", link.UnitOwnerID, map[string]any{"link_id": link.ID})
+		err = core.LogActivity(ctx, new(link.PropertyID), user, "unit_owner.link_accepted", "unit_owner", link.UnitOwnerID, map[string]any{"link_id": link.ID})
 		return link, err
 	})
 }
@@ -311,7 +312,7 @@ func DeclineUnitOwnerLink(ctx context.Context, user *models.User, linkID int64) 
 		if err := model.Save(ctx, &link); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(link.PropertyID), user, "unit_owner.link_declined", "unit_owner", link.UnitOwnerID, map[string]any{"link_id": link.ID})
+		return core.LogActivity(ctx, new(link.PropertyID), user, "unit_owner.link_declined", "unit_owner", link.UnitOwnerID, map[string]any{"link_id": link.ID})
 	})
 }
 
@@ -346,7 +347,7 @@ func revokeOwnerLinkTx(ctx context.Context, propertyID int64, actor *models.User
 	if _, err := db.Exec(ctx, "update unit_owner_users set status = 'revoked', revoked_at = ?, updated_at = ? where id = ?", now, now, linkID); err != nil {
 		return err
 	}
-	return LogActivity(ctx, new(propertyID), actor, "unit_owner.login_removed", "unit_owner", ownerID, map[string]any{"link_id": linkID})
+	return core.LogActivity(ctx, new(propertyID), actor, "unit_owner.login_removed", "unit_owner", ownerID, map[string]any{"link_id": linkID})
 }
 
 func generateOwnerTempPassword(ctx context.Context) (string, string, error) {

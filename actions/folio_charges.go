@@ -2,8 +2,6 @@ package actions
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -13,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -59,7 +58,7 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 
 	key := strings.TrimSpace(input.IdempotencyKey)
 	if key == "" {
-		key = "manual:" + randomHexToken(12)
+		key = "manual:" + core.RandomHexToken(12)
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (ManualChargeResult, error) {
@@ -103,7 +102,7 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 			return ManualChargeResult{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "folio.charge_posted", "folio", folio.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.charge_posted", "folio", folio.ID, map[string]any{
 			"description": desc, "quantity": input.Quantity, "unit_amount": unitAmt.String(),
 		})
 		return ManualChargeResult{Folio: folio, Lines: lines}, err
@@ -218,10 +217,4 @@ func writeFolioChargeLines(
 		lines = append(lines, taxLine)
 	}
 	return lines, nil
-}
-
-func randomHexToken(numBytes int) string {
-	buf := make([]byte, numBytes)
-	_, _ = rand.Read(buf)
-	return hex.EncodeToString(buf)
 }

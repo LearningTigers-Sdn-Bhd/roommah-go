@@ -4,14 +4,14 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
 
 func Store(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	if err := actions.MarkAllNotificationsRead(r, prop, models.CurrentUser(r)); err != nil {
+	if err := core.MarkAllNotificationsRead(r, prop, models.CurrentUser(r)); err != nil {
 		return web.Fail(err)
 	}
 

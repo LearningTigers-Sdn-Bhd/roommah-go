@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -99,7 +100,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 	_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailBookingConfirmation, GuestEmailOptions{
 		IdempotencyKey: &confirmKey, SkipIfNoEmail: true,
 	})
-	_ = NotifyBookingCreated(ctx, prop, actor, stay)
+	_ = core.NotifyBookingCreated(ctx, prop, actor, stay)
 	_ = event.Dispatch(ctx, events.ChannelARIDirty{
 		PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
 		From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
@@ -152,7 +153,7 @@ func validateBookingSource(ctx context.Context, propertyID int64, sourceID *int6
 	if err != nil {
 		return err
 	}
-	if src.Type.RequiresExternalReference() && trimOptional(externalRef) == nil {
+	if src.Type.RequiresExternalReference() && core.TrimOptional(externalRef) == nil {
 		return ErrExternalReferenceRequired
 	}
 	return nil
@@ -163,7 +164,7 @@ func checkStayRestrictions(ctx context.Context, planID, unitTypeID int64, input 
 	if err != nil || len(violations) == 0 {
 		return err
 	}
-	if input.AllowRestrictionOverride && trimOptional(input.RestrictionOverrideReason) != nil {
+	if input.AllowRestrictionOverride && core.TrimOptional(input.RestrictionOverrideReason) != nil {
 		return nil
 	}
 	return ErrRestrictionBlocked
@@ -217,7 +218,7 @@ func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email
 
 	key := normalizeNameKey(name)
 	guest := models.Guest{
-		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: trimOptional(phone), NationalityCode: nationality,
+		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: core.TrimOptional(phone), NationalityCode: nationality,
 	}
 	if err := model.Create(ctx, &guest); err != nil {
 		return models.Guest{}, err
@@ -253,11 +254,11 @@ func insertStayAndNights(
 	stay := models.Stay{
 		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode,
 		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, RatePlanID: plan.ID, Overbooked: unitID == nil, TestBooking: input.TestBooking,
-		BookingSourceID: input.BookingSourceID, ExternalReference: trimOptional(input.ExternalReference),
+		BookingSourceID: input.BookingSourceID, ExternalReference: core.TrimOptional(input.ExternalReference),
 		ArrivalDate: input.ArrivalDate, DepartureDate: input.DepartureDate,
 		Adults: input.Adults, Children: max(0, input.Children),
-		Status: models.StayConfirmed, Notes: trimOptional(input.Notes),
-		RestrictionOverrideReason: trimOptional(input.RestrictionOverrideReason), CreatedBy: createdBy,
+		Status: models.StayConfirmed, Notes: core.TrimOptional(input.Notes),
+		RestrictionOverrideReason: core.TrimOptional(input.RestrictionOverrideReason), CreatedBy: createdBy,
 	}
 	if err := model.Create(ctx, &stay); err != nil {
 		return models.Stay{}, err
@@ -266,7 +267,7 @@ func insertStayAndNights(
 	if err := writeStayChildren(ctx, prop, stay, unitID, plan.ID, guest.ID, quote, input.Remarks); err != nil {
 		return models.Stay{}, err
 	}
-	err = LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference})
+	err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference})
 	return stay, err
 }
 
@@ -307,7 +308,7 @@ func writeStayChildren(
 }
 
 func nextStayReference(ctx context.Context, propertyID int64, code string) (string, error) {
-	next, err := nextPropertySequence(ctx, "stays", propertyID)
+	next, err := core.NextPropertySequence(ctx, "stays", propertyID)
 	if err != nil {
 		return "", err
 	}

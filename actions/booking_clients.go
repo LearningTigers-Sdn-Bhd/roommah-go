@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/features"
 	"app/models"
 )
@@ -34,7 +35,7 @@ func CreateBookingClient(ctx context.Context, prop *models.Property, actor *mode
 	if err != nil {
 		return "", err
 	}
-	token := "rm_book_" + randomHexToken(32)
+	token := "rm_book_" + core.RandomHexToken(32)
 	return db.TransactionValue(ctx, func(ctx context.Context) (string, error) {
 		if _, err := db.SelectOne[int64](ctx, "select id from properties where id = ? for update", prop.ID); err != nil {
 			return "", err
@@ -58,7 +59,7 @@ func CreateBookingClient(ctx context.Context, prop *models.Property, actor *mode
 				return "", err
 			}
 		}
-		return token, LogActivity(ctx, &prop.ID, actor, "booking-website.client-created", "booking_client", client.ID, map[string]any{"origins": origins})
+		return token, core.LogActivity(ctx, &prop.ID, actor, "booking-website.client-created", "booking_client", client.ID, map[string]any{"origins": origins})
 	})
 }
 
@@ -78,7 +79,7 @@ func RevokeBookingClient(ctx context.Context, prop *models.Property, actor *mode
 		if err := model.Save(ctx, &client); err != nil {
 			return err
 		}
-		return LogActivity(ctx, &prop.ID, actor, "booking-website.client-revoked", "booking_client", client.ID, nil)
+		return core.LogActivity(ctx, &prop.ID, actor, "booking-website.client-revoked", "booking_client", client.ID, nil)
 	})
 }
 

@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/urls"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -29,10 +29,6 @@ type WifiNetworkInput struct {
 	IsActive      bool
 }
 
-func BuildGuestConciergeURL(ctx context.Context, prop *models.Property, stayID int64) (string, error) {
-	return urls.TemporarySignedRoute(ctx, "guest.concierge.show", GuestLinkLifetime, "code", prop.Code, "stay", stayID)
-}
-
 func LoadConciergeSettings(ctx context.Context, prop *models.Property) (models.PropertyConciergeSetting, error) {
 	row, err := model.Query[models.PropertyConciergeSetting]().WhereEq("property_id", prop.ID).First(ctx)
 	if db.IsNotFound(err) {
@@ -50,11 +46,11 @@ func SaveConciergeSettings(ctx context.Context, prop *models.Property, actor *mo
 	if isNew {
 		row = models.PropertyConciergeSetting{PropertyID: prop.ID}
 	}
-	row.WelcomeMessage = trimOptional(input.WelcomeMessage)
-	row.ArrivalInstructions = trimOptional(input.ArrivalInstructions)
-	row.DepartureInstructions = trimOptional(input.DepartureInstructions)
-	row.HouseRules = trimOptional(input.HouseRules)
-	row.EmergencyContact = trimOptional(input.EmergencyContact)
+	row.WelcomeMessage = core.TrimOptional(input.WelcomeMessage)
+	row.ArrivalInstructions = core.TrimOptional(input.ArrivalInstructions)
+	row.DepartureInstructions = core.TrimOptional(input.DepartureInstructions)
+	row.HouseRules = core.TrimOptional(input.HouseRules)
+	row.EmergencyContact = core.TrimOptional(input.EmergencyContact)
 
 	if isNew {
 		err = model.Create(ctx, &row)
@@ -64,7 +60,7 @@ func SaveConciergeSettings(ctx context.Context, prop *models.Property, actor *mo
 	if err != nil {
 		return models.PropertyConciergeSetting{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "concierge.settings_updated", "property_concierge_setting", row.ID, nil)
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "concierge.settings_updated", "property_concierge_setting", row.ID, nil)
 	return row, nil
 }
 
@@ -85,14 +81,14 @@ func CreateWifiNetwork(ctx context.Context, prop *models.Property, actor *models
 		}
 		row := models.PropertyWifiNetwork{
 			PropertyID: prop.ID, SSID: strings.TrimSpace(input.SSID),
-			PasswordEncrypted: passEnc, Note: trimOptional(input.Note),
+			PasswordEncrypted: passEnc, Note: core.TrimOptional(input.Note),
 			IsMain: input.IsMain, IsActive: input.IsActive,
 		}
 		if err := model.Create(ctx, &row); err != nil {
 			return models.PropertyWifiNetwork{}, err
 		}
 		// Never log Wi-Fi password.
-		_ = LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_created", "property_wifi_network", row.ID, map[string]any{
+		_ = core.LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_created", "property_wifi_network", row.ID, map[string]any{
 			"ssid": row.SSID, "is_main": row.IsMain, "is_active": row.IsActive,
 		})
 		return row, nil
@@ -111,7 +107,7 @@ func UpdateWifiNetwork(ctx context.Context, prop *models.Property, actor *models
 			}
 		}
 		row.SSID = strings.TrimSpace(input.SSID)
-		row.Note = trimOptional(input.Note)
+		row.Note = core.TrimOptional(input.Note)
 		row.IsMain = input.IsMain
 		row.IsActive = input.IsActive
 		if input.ClearPassword {
@@ -127,7 +123,7 @@ func UpdateWifiNetwork(ctx context.Context, prop *models.Property, actor *models
 			return models.PropertyWifiNetwork{}, err
 		}
 		// Never log Wi-Fi password.
-		_ = LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_updated", "property_wifi_network", row.ID, map[string]any{
+		_ = core.LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_updated", "property_wifi_network", row.ID, map[string]any{
 			"ssid": row.SSID, "is_main": row.IsMain, "is_active": row.IsActive,
 		})
 		return row, nil
@@ -142,6 +138,6 @@ func DeleteWifiNetwork(ctx context.Context, prop *models.Property, actor *models
 	if _, err := db.Exec(ctx, "delete from property_wifi_networks where id = ? and property_id = ?", row.ID, prop.ID); err != nil {
 		return err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_deleted", "property_wifi_network", row.ID, map[string]any{"ssid": row.SSID})
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "concierge.wifi_deleted", "property_wifi_network", row.ID, map[string]any{"ssid": row.SSID})
 	return nil
 }

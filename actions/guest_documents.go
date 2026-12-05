@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -118,7 +119,7 @@ func AddIdentityDocument(ctx context.Context, prop *models.Property, actor *mode
 			return models.GuestIdentityDocument{}, err
 		}
 		// Never log the document number.
-		err := LogActivity(ctx, new(prop.ID), actor, "guest.document_added", "guest", guest.ID, map[string]any{
+		err := core.LogActivity(ctx, new(prop.ID), actor, "guest.document_added", "guest", guest.ID, map[string]any{
 			"document_id": doc.ID, "doc_type": doc.DocType,
 		})
 		return doc, err
@@ -138,7 +139,7 @@ func RevealIdentityDocument(ctx context.Context, prop *models.Property, actor *m
 	}
 
 	// Audit log access without ever recording the document number.
-	if err := LogActivity(ctx, new(prop.ID), actor, "guest.document_number_viewed", "guest", guestID, map[string]any{
+	if err := core.LogActivity(ctx, new(prop.ID), actor, "guest.document_number_viewed", "guest", guestID, map[string]any{
 		"document_id": doc.ID, "doc_type": doc.DocType,
 	}); err != nil {
 		return "", err
@@ -177,7 +178,7 @@ func ReadIdentityDocumentScan(ctx context.Context, prop *models.Property, actor 
 		mime = *mimePtr
 	}
 
-	if err := LogActivity(ctx, new(prop.ID), actor, "guest.document_scan_viewed", "guest", guestID, map[string]any{
+	if err := core.LogActivity(ctx, new(prop.ID), actor, "guest.document_scan_viewed", "guest", guestID, map[string]any{
 		"document_id": doc.ID, "side": side,
 	}); err != nil {
 		return nil, "", err
@@ -197,7 +198,7 @@ func DeleteIdentityDocument(ctx context.Context, prop *models.Property, actor *m
 		if _, err := db.Exec(ctx, "delete from guest_identity_documents where id = ? and property_id = ?", doc.ID, prop.ID); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), actor, "guest.document_removed", "guest", guestID, map[string]any{"document_id": doc.ID})
+		return core.LogActivity(ctx, new(prop.ID), actor, "guest.document_removed", "guest", guestID, map[string]any{"document_id": doc.ID})
 	})
 	if err != nil {
 		return err

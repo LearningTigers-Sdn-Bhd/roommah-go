@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -217,7 +218,7 @@ func (s OwnerPeriodSlice) Covers(d date.Date) bool {
 }
 
 func LoadOwnerDashboard(ctx context.Context, prop *models.Property, owner *models.UnitOwner, scope OwnerPortalScope) (OwnerDashboardView, error) {
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return OwnerDashboardView{}, err
 	}
@@ -261,7 +262,7 @@ func LoadOwnerUnitDetail(ctx context.Context, prop *models.Property, scope Owner
 	if len(matching) == 0 {
 		return OwnerUnitDetailView{}, ErrOwnerScopeNotFound
 	}
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return OwnerUnitDetailView{}, err
 	}
@@ -309,7 +310,7 @@ func buildOwnerUnitCards(slices []OwnerPeriodSlice, today date.Date) []OwnerUnit
 }
 
 func computeOwnerDashboardStats(ctx context.Context, prop *models.Property, scope OwnerPortalScope, slices []OwnerPeriodSlice, showAmounts bool) (OwnerDashboardStats, error) {
-	firstDay := monthStart(prop.BusinessDate)
+	firstDay := core.MonthStart(prop.BusinessDate)
 	lastDay := monthEnd(prop.BusinessDate)
 	nights, err := queryOwnerNightsInRange(ctx, scope, firstDay, lastDay, nil)
 	if err != nil {
@@ -345,7 +346,7 @@ func computeOwnerDashboardStats(ctx context.Context, prop *models.Property, scop
 		ArrivalsNext7Days:         arrivals,
 	}
 	if showAmounts {
-		s := CentsToDecimal(totalCents).String()
+		s := core.CentsToDecimal(totalCents).String()
 		stats.AmountThisMonth = &s
 	}
 	return stats, nil
@@ -375,10 +376,6 @@ func countOwnedAndBlockedDays(slices []OwnerPeriodSlice, blocks []models.UnitBlo
 	return len(owned), len(blocked)
 }
 
-func monthStart(d date.Date) date.Date {
-	return date.Date{Year: d.Year, Month: d.Month, Day: 1}
-}
-
 func monthEnd(d date.Date) date.Date {
-	return monthStart(d).AddMonths(1).AddDays(-1)
+	return core.MonthStart(d).AddMonths(1).AddDays(-1)
 }

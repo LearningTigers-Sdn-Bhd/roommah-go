@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -39,7 +40,7 @@ func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.
 		return models.Folio{}, err
 	}
 
-	next, err := nextPropertySequence(ctx, "folios", prop.ID)
+	next, err := core.NextPropertySequence(ctx, "folios", prop.ID)
 	if err != nil {
 		return models.Folio{}, err
 	}
@@ -89,7 +90,7 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		}
 
 		if folio.InvoiceNumber == nil {
-			next, err := nextPropertySequence(ctx, "invoices", prop.ID)
+			next, err := core.NextPropertySequence(ctx, "invoices", prop.ID)
 			if err != nil {
 				return models.Folio{}, err
 			}
@@ -107,7 +108,7 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Folio{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{
 			"number":         folio.Number,
 			"invoice_number": folio.InvoiceNumber,
 		})
@@ -170,7 +171,7 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 			return models.Folio{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "folio.voided", "folio", folio.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.voided", "folio", folio.ID, map[string]any{
 			"number": folio.Number,
 			"reason": cleanReason,
 		})
@@ -198,7 +199,7 @@ func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User,
 			return models.Folio{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "folio.reopened", "folio", folio.ID, map[string]any{"number": folio.Number})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.reopened", "folio", folio.ID, map[string]any{"number": folio.Number})
 		return folio, err
 	})
 }

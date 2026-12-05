@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -119,7 +120,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		if err != nil {
 			return models.Stay{}, err
 		}
-		if len(tp.restrictions) > 0 && (!input.AllowRestrictionOverride || trimOptional(input.RestrictionOverrideReason) == nil) {
+		if len(tp.restrictions) > 0 && (!input.AllowRestrictionOverride || core.TrimOptional(input.RestrictionOverrideReason) == nil) {
 			return models.Stay{}, ErrRestrictionBlocked
 		}
 
@@ -134,19 +135,19 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		stay.UnitTypeID = targetUnit.UnitTypeID
 		stay.ArrivalDate = input.ArrivalDate
 		stay.DepartureDate = input.DepartureDate
-		if len(tp.restrictions) > 0 && trimOptional(input.RestrictionOverrideReason) != nil {
-			stay.RestrictionOverrideReason = trimOptional(input.RestrictionOverrideReason)
+		if len(tp.restrictions) > 0 && core.TrimOptional(input.RestrictionOverrideReason) != nil {
+			stay.RestrictionOverrideReason = core.TrimOptional(input.RestrictionOverrideReason)
 		}
 		if err := model.Save(ctx, &stay); err != nil {
 			return models.Stay{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "reservation.timeline_updated", "stay", stay.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.timeline_updated", "stay", stay.ID, map[string]any{
 			"old_unit_id": oldUnitID, "new_unit_id": targetUnit.ID,
 			"old_arrival": oldArr.String(), "new_arrival": stay.ArrivalDate.String(),
 			"old_departure": oldDep.String(), "new_departure": stay.DepartureDate.String(),
 			"added_nights": len(tp.added), "removed_nights": len(tp.removed),
-			"reason": strings.TrimSpace(derefString(input.Reason)),
+			"reason": strings.TrimSpace(core.DerefString(input.Reason)),
 		})
 		return stay, err
 	})
@@ -373,11 +374,4 @@ func applyTimelineNightChanges(ctx context.Context, tp timelinePlan) error {
 		}
 	}
 	return nil
-}
-
-func derefString(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
 }

@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -71,7 +72,7 @@ func CreateUnitOwner(ctx context.Context, prop *models.Property, actor *models.U
 			return UnitOwnerSaveResult{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.created", "unit_owner", owner.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.created", "unit_owner", owner.ID, map[string]any{
 			"name": owner.Name, "kind": owner.Kind,
 		})
 		return UnitOwnerSaveResult{
@@ -114,7 +115,7 @@ func UpdateUnitOwner(ctx context.Context, prop *models.Property, actor *models.U
 			return UnitOwnerSaveResult{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.updated", "unit_owner", existing.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.updated", "unit_owner", existing.ID, map[string]any{
 			"name": existing.Name, "kind": existing.Kind,
 		})
 		return UnitOwnerSaveResult{
@@ -164,7 +165,7 @@ func ArchiveUnitOwner(ctx context.Context, prop *models.Property, actor *models.
 			return err
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "unit_owner.archived", "unit_owner", owner.ID, map[string]any{"name": owner.Name})
+		return core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.archived", "unit_owner", owner.ID, map[string]any{"name": owner.Name})
 	})
 }
 
@@ -184,7 +185,7 @@ func UpdateUnitOwnerConfig(ctx context.Context, prop *models.Property, actor *mo
 	fee := input.DefaultManagementFeePct.Round(2)
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.PropertySetting, error) {
-		setting, err := EnsurePropertySettings(ctx, prop.ID)
+		setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 		if err != nil {
 			return models.PropertySetting{}, err
 		}
@@ -200,7 +201,7 @@ func UpdateUnitOwnerConfig(ctx context.Context, prop *models.Property, actor *mo
 		if err != nil {
 			return models.PropertySetting{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_owner.config_updated", "property", prop.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.config_updated", "property", prop.ID, map[string]any{
 			"show_amounts": input.ShowAmounts, "revenue_base": input.RevenueBase, "default_management_fee_percent": fee.String(),
 		})
 		return updated, err
@@ -230,7 +231,7 @@ func UpdateOTACommission(ctx context.Context, prop *models.Property, actor *mode
 		if err != nil {
 			return models.BookingSource{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "owner_statement.ota_commission_set", "booking_source", src.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "owner_statement.ota_commission_set", "booking_source", src.ID, map[string]any{
 			"name": src.Name, "ota_commission_percent": rounded.String(),
 		})
 		return updated, err
@@ -249,21 +250,21 @@ func buildValidatedUnitOwner(propertyID int64, input UnitOwnerInput) (models.Uni
 		PropertyID: propertyID,
 		Kind:       input.Kind,
 		Name:       name,
-		Phone:      trimOptional(input.Phone),
-		Email:      trimOptional(input.Email),
-		Address:    trimOptional(input.Address),
-		Notes:      trimOptional(input.Notes),
+		Phone:      core.TrimOptional(input.Phone),
+		Email:      core.TrimOptional(input.Email),
+		Address:    core.TrimOptional(input.Address),
+		Notes:      core.TrimOptional(input.Notes),
 	}
 	if input.Kind == models.OwnerKindIndividual {
-		owner.IdentityNumber = trimOptional(input.IdentityNumber)
+		owner.IdentityNumber = core.TrimOptional(input.IdentityNumber)
 		owner.Gender = normalizeGenderOpt(input.Gender)
 	} else {
-		owner.RegistrationNumber = trimOptional(input.RegistrationNumber)
-		owner.PICName = trimOptional(input.PICName)
-		owner.PICIdentityNumber = trimOptional(input.PICIdentityNumber)
+		owner.RegistrationNumber = core.TrimOptional(input.RegistrationNumber)
+		owner.PICName = core.TrimOptional(input.PICName)
+		owner.PICIdentityNumber = core.TrimOptional(input.PICIdentityNumber)
 		owner.PICGender = normalizeGenderOpt(input.PICGender)
-		owner.PICPhone = trimOptional(input.PICPhone)
-		owner.PICEmail = trimOptional(input.PICEmail)
+		owner.PICPhone = core.TrimOptional(input.PICPhone)
+		owner.PICEmail = core.TrimOptional(input.PICEmail)
 	}
 	return owner, nil
 }

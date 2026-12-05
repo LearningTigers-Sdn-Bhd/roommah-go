@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 	"app/notifications"
 )
@@ -98,7 +99,7 @@ func cancelBookingUnit(ctx context.Context, prop *models.Property, hold models.B
 	if _, err := TransitionStayStatus(ctx, prop, nil, line.stay.ID, models.StayCancelled); err != nil {
 		return err
 	}
-	return LogActivity(ctx, &prop.ID, nil, "booking.cancelled", "stay", line.stay.ID, map[string]any{
+	return core.LogActivity(ctx, &prop.ID, nil, "booking.cancelled", "stay", line.stay.ID, map[string]any{
 		"actor": bookingHoldActor(hold), "fee": line.Fee.String(), "refund": line.Refund.String(), "hold_id": hold.ID,
 	})
 }
@@ -110,7 +111,7 @@ func sendBookingCancellation(ctx context.Context, prop *models.Property, stay mo
 	if err != nil {
 		return err
 	}
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -119,7 +120,7 @@ func sendBookingCancellation(ctx context.Context, prop *models.Property, stay mo
 		Body:        fmt.Sprintf("Booking %s was cancelled. Expected refund %s %s.", stay.Reference, prop.Currency, refund.Round(2).String()),
 		ActionLabel: "View stay", ActionURL: fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, &stay.ID, models.NotifChannelBookingCancelled, recipients, payload, notifications.ChannelEvent{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, &stay.ID, models.NotifChannelBookingCancelled, recipients, payload, notifications.ChannelEvent{
 		StayID: &stay.ID, StaffEventPayload: payload,
 	})
 }

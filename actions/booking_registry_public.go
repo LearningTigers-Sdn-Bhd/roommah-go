@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -41,7 +42,7 @@ func removeRejectedPlaceLinks(ctx context.Context, entry models.BookingRegistryE
 		if link.DisplayName != "" {
 			name = link.DisplayName
 		}
-		if err := LogActivity(ctx, &link.PropertyID, actor, "booking.nearby_place_removed", "booking_registry_link", link.ID,
+		if err := core.LogActivity(ctx, &link.PropertyID, actor, "booking.nearby_place_removed", "booking_registry_link", link.ID,
 			map[string]any{"name": name, "entry_id": entry.ID}); err != nil {
 			return err
 		}

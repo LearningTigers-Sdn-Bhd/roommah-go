@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -90,7 +91,7 @@ func LoadOwnerStays(ctx context.Context, prop *models.Property, scope OwnerPorta
 	if unitFilterID != nil && !hasUnitOption(ownedUnits, *unitFilterID) {
 		return OwnerStaysPage{}, ErrOwnerScopeNotFound
 	}
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return OwnerStaysPage{}, err
 	}
@@ -149,7 +150,7 @@ func LoadOwnerStayDetail(ctx context.Context, prop *models.Property, scope Owner
 		return OwnerStayDetailView{}, ErrOwnerScopeNotFound
 	}
 
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return OwnerStayDetailView{}, err
 	}
@@ -161,7 +162,7 @@ func LoadOwnerStayDetail(ctx context.Context, prop *models.Property, scope Owner
 		totalCents += cents
 		var amt *string
 		if setting.UnitOwnerShowAmounts {
-			v := CentsToDecimal(cents).String()
+			v := core.CentsToDecimal(cents).String()
 			amt = &v
 		}
 		nightViews = append(nightViews, OwnerStayNightView{
@@ -175,7 +176,7 @@ func LoadOwnerStayDetail(ctx context.Context, prop *models.Property, scope Owner
 	first, last := nights[0], nights[len(nights)-1]
 	var totalStr *string
 	if setting.UnitOwnerShowAmounts {
-		v := CentsToDecimal(totalCents).String()
+		v := core.CentsToDecimal(totalCents).String()
 		totalStr = &v
 	}
 
@@ -287,7 +288,7 @@ func groupOwnerStayRows(nights []ownerNightQueryRow, showAmounts, newestFirst bo
 	for _, k := range keys {
 		entry := byKey[k]
 		if showAmounts {
-			s := CentsToDecimal(entry.totalCents).String()
+			s := core.CentsToDecimal(entry.totalCents).String()
 			entry.row.Amount = &s
 		}
 		rows = append(rows, entry.row)
@@ -305,7 +306,7 @@ func groupOwnerStayRows(nights []ownerNightQueryRow, showAmounts, newestFirst bo
 }
 
 func ownerShareOfNightCents(n ownerNightQueryRow) int64 {
-	return DecimalToCents(n.Amount.Mul(n.SharePercent).Div(numeric.FromInt(100), 2))
+	return core.DecimalToCents(n.Amount.Mul(n.SharePercent).Div(numeric.FromInt(100), 2))
 }
 
 func formatOwnerGuestCounts(adults, children int) string {

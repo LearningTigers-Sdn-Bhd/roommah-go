@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -85,7 +86,7 @@ func CreatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 			return models.PropertyCost{}, err
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "property_cost.created", "property_cost", clean.ID, map[string]any{
+		err := core.LogActivity(ctx, new(prop.ID), actor, "property_cost.created", "property_cost", clean.ID, map[string]any{
 			"name": clean.Name, "amount": clean.Amount.String(), "recurrence": clean.Recurrence, "scope": clean.Scope, "allocation": clean.Allocation,
 		})
 		return clean, err
@@ -122,7 +123,7 @@ func UpdatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 			return models.PropertyCost{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "property_cost.updated", "property_cost", cost.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "property_cost.updated", "property_cost", cost.ID, map[string]any{
 			"name": cost.Name, "amount": cost.Amount.String(), "recurrence": cost.Recurrence,
 		})
 		return cost, err
@@ -155,7 +156,7 @@ func StopPropertyCost(ctx context.Context, prop *models.Property, actor *models.
 		if err := model.Save(ctx, &cost); err != nil {
 			return models.PropertyCost{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "property_cost.stopped", "property_cost", cost.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "property_cost.stopped", "property_cost", cost.ID, map[string]any{
 			"name": cost.Name, "ends_on": stopEnd.String(),
 		})
 		return cost, err
@@ -176,7 +177,7 @@ func ArchivePropertyCost(ctx context.Context, prop *models.Property, actor *mode
 		if err := model.Save(ctx, &cost); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), actor, "property_cost.archived", "property_cost", cost.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "property_cost.archived", "property_cost", cost.ID, map[string]any{
 			"name": cost.Name,
 		})
 	})
@@ -289,7 +290,7 @@ func validatePropertyCostInput(input PropertyCostInput) (models.PropertyCost, []
 	return models.PropertyCost{
 		Name: name, Category: input.Category, Amount: input.Amount.Round(2),
 		Recurrence: input.Recurrence, StartsOn: input.StartsOn, EndsOn: input.EndsOn,
-		Scope: input.Scope, Allocation: input.Allocation, Notes: trimOptional(input.Notes),
+		Scope: input.Scope, Allocation: input.Allocation, Notes: core.TrimOptional(input.Notes),
 	}, unitIDs, nil
 }
 

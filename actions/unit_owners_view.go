@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -68,7 +69,7 @@ type UnitOwnersDirectory struct {
 }
 
 func LoadUnitOwnersDirectory(ctx context.Context, prop *models.Property) (UnitOwnersDirectory, error) {
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return UnitOwnersDirectory{}, err
 	}
@@ -271,7 +272,7 @@ type UnitOwnerConfigurationView struct {
 }
 
 func LoadUnitOwnerConfiguration(ctx context.Context, prop *models.Property) (UnitOwnerConfigurationView, error) {
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return UnitOwnerConfigurationView{}, err
 	}

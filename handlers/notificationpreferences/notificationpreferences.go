@@ -4,18 +4,18 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
 
 type UpdatePreferencesForm struct {
-	Preferences []actions.PreferenceInput `json:"preferences"`
+	Preferences []core.PreferenceInput `json:"preferences"`
 }
 
 func Edit(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
-	prefs, err := actions.ListNotificationPreferences(r, prop, models.CurrentUser(r))
+	prefs, err := core.ListNotificationPreferences(r, prop, models.CurrentUser(r))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -32,7 +32,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if err := actions.SaveNotificationPreferences(r, prop, models.CurrentUser(r), form.Preferences); err != nil {
+	if err := core.SaveNotificationPreferences(r, prop, models.CurrentUser(r), form.Preferences); err != nil {
 		return web.Fail(err)
 	}
 

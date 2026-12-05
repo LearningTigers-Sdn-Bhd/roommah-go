@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -153,7 +154,7 @@ func persistBankAccountTx(
 	}
 
 	// Never write plaintext account number into activity_logs; changes holds masked values only.
-	err = LogActivity(ctx, new(propertyID), actor, "unit_owner.bank_account_changed", "unit_owner", ownerID, map[string]any{
+	err = core.LogActivity(ctx, new(propertyID), actor, "unit_owner.bank_account_changed", "unit_owner", ownerID, map[string]any{
 		"by": by, "changes": changes,
 	})
 	return true, err
@@ -170,7 +171,7 @@ func RevealUnitOwnerBankAccount(ctx context.Context, prop *models.Property, acto
 		return "", err
 	}
 	// Audit every reveal without ever writing the account number into logs.
-	if err := LogActivity(ctx, new(prop.ID), actor, "unit_owner.bank_account_revealed", "unit_owner", ownerID, map[string]any{
+	if err := core.LogActivity(ctx, new(prop.ID), actor, "unit_owner.bank_account_revealed", "unit_owner", ownerID, map[string]any{
 		"bank_account_id": acct.ID, "last4": acct.AccountNumberLast4,
 	}); err != nil {
 		return "", err

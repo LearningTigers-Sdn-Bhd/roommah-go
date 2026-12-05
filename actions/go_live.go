@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -158,7 +159,7 @@ func changeGoLiveStatus(ctx context.Context, prop *models.Property, actor *model
 	if err := recordOnboardingActivity(ctx, prop.ID); err != nil {
 		return err
 	}
-	return LogActivity(ctx, new(prop.ID), actor, event, "go_live_review", review.ID, map[string]any{
+	return core.LogActivity(ctx, new(prop.ID), actor, event, "go_live_review", review.ID, map[string]any{
 		"from": previous, "to": target, "opening_date": review.OpeningDate,
 	})
 }

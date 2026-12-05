@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/features"
 	"app/models"
 )
@@ -74,7 +75,7 @@ func UpdateBookingWebsite(
 		if err != nil {
 			return err
 		}
-		return LogActivity(ctx, &prop.ID, actor, event, "booking_website_setting", settings.ID, map[string]any{
+		return core.LogActivity(ctx, &prop.ID, actor, event, "booking_website_setting", settings.ID, map[string]any{
 			"mode": settings.Mode, "published": settings.Published, "payment_mode": settings.PaymentMode,
 			"deposit_percent":   settings.DepositPercent.String(),
 			"cancellation_days": settings.CancellationDays, "cancellation_percent": settings.CancellationPercent.String(),

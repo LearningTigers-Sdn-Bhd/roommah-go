@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -84,7 +85,7 @@ type StaffOwnerStatementDetail struct {
 }
 
 func DefaultStatementMonth(prop *models.Property) date.Date {
-	return monthStart(prop.BusinessDate).AddMonths(-1)
+	return core.MonthStart(prop.BusinessDate).AddMonths(-1)
 }
 
 func ListStaffOwnerStatements(ctx context.Context, prop *models.Property, monthParam string) (StaffOwnerStatementsPage, error) {
@@ -97,7 +98,7 @@ func ListStaffOwnerStatements(ctx context.Context, prop *models.Property, monthP
 		firstDay = parsed
 	}
 
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return StaffOwnerStatementsPage{}, err
 	}
@@ -122,9 +123,9 @@ func ListStaffOwnerStatements(ctx context.Context, prop *models.Property, monthP
 	return StaffOwnerStatementsPage{
 		Month: firstDay.Format("2006-01"), MonthLabel: firstDay.Format("January 2006"),
 		CanIssueMonth: monthEnd(firstDay).Before(prop.BusinessDate), Currency: prop.Currency,
-		Rows: rows, TotalRevenue: CentsToDecimal(totals[0]).String(), TotalCosts: CentsToDecimal(totals[1]).String(),
-		TotalOwnerAmount: CentsToDecimal(totals[2]).String(), TotalManagement: CentsToDecimal(totals[3]).String(),
-		TotalPaid: CentsToDecimal(totals[4]).String(), PendingIssueCount: pending,
+		Rows: rows, TotalRevenue: core.CentsToDecimal(totals[0]).String(), TotalCosts: core.CentsToDecimal(totals[1]).String(),
+		TotalOwnerAmount: core.CentsToDecimal(totals[2]).String(), TotalManagement: core.CentsToDecimal(totals[3]).String(),
+		TotalPaid: core.CentsToDecimal(totals[4]).String(), PendingIssueCount: pending,
 	}, nil
 }
 
@@ -157,10 +158,10 @@ func buildStaffStatementRows(
 		if row.Status == "not_issued" || row.OutOfDate {
 			pending++
 		}
-		totals[0] += DecimalToCents(numeric.MustParse(row.TotalRevenue))
-		totals[1] += DecimalToCents(numeric.MustParse(row.TotalCosts))
-		totals[2] += DecimalToCents(numeric.MustParse(row.OwnerAmount))
-		totals[3] += DecimalToCents(numeric.MustParse(row.ManagementFeeAmount))
+		totals[0] += core.DecimalToCents(numeric.MustParse(row.TotalRevenue))
+		totals[1] += core.DecimalToCents(numeric.MustParse(row.TotalCosts))
+		totals[2] += core.DecimalToCents(numeric.MustParse(row.OwnerAmount))
+		totals[3] += core.DecimalToCents(numeric.MustParse(row.ManagementFeeAmount))
 		totals[4] += paidCents
 		rows = append(rows, row)
 	}
@@ -195,14 +196,14 @@ func assembleStaffStatementRow(oid int64, name string, calc OwnerStatementCalcul
 		}
 	}
 
-	remCents := maxInt64(0, DecimalToCents(ownerAmt)-paidCents)
+	remCents := maxInt64(0, core.DecimalToCents(ownerAmt)-paidCents)
 	return StaffOwnerStatementRow{
 		OwnerID: oid, OwnerName: name, UnitCount: len(calc.Lines), Status: status, StatusBadge: badge,
 		StatementID: stmtID, Number: number, Revision: revNum, RevisionLabel: revLabel, OutOfDate: outOfDate,
 		TotalRevenue: rev.Round(2).String(), TotalCosts: costs.Round(2).String(), TotalNet: net.Round(2).String(),
 		ManagementFeeAmount: fee.Round(2).String(), OwnerAmount: ownerAmt.Round(2).String(),
-		OwnerAmountNegative: ownerAmt.Sign() < 0, PaidAmount: CentsToDecimal(paidCents).String(),
-		RemainingAmount: CentsToDecimal(remCents).String(),
+		OwnerAmountNegative: ownerAmt.Sign() < 0, PaidAmount: core.CentsToDecimal(paidCents).String(),
+		RemainingAmount: core.CentsToDecimal(remCents).String(),
 	}
 }
 
@@ -257,13 +258,13 @@ func LoadStaffOwnerStatementDetail(ctx context.Context, prop *models.Property, o
 		}
 	}
 
-	remCents := maxInt64(0, DecimalToCents(activeOwnerAmt)-paidCents)
+	remCents := maxInt64(0, core.DecimalToCents(activeOwnerAmt)-paidCents)
 	return StaffOwnerStatementDetail{
 		OwnerID: owner.ID, OwnerName: owner.Name, Month: firstDay.Format("2006-01"), MonthLabel: firstDay.Format("January 2006"),
 		CanIssueMonth: monthEnd(firstDay).Before(prop.BusinessDate), Currency: prop.Currency, Today: prop.BusinessDate.String(),
 		Bank: bankView, Live: buildStatementSnapshot(prop, owner, firstDay, calc), Current: curRow, CurrentSnapshot: curSnap,
-		OutOfDate: outOfDate, OwnerAmountNegative: activeOwnerAmt.Sign() < 0, PaidAmount: CentsToDecimal(paidCents).String(),
-		RemainingAmount: CentsToDecimal(remCents).String(), CanRecordPayout: curRow != nil && remCents > 0,
+		OutOfDate: outOfDate, OwnerAmountNegative: activeOwnerAmt.Sign() < 0, PaidAmount: core.CentsToDecimal(paidCents).String(),
+		RemainingAmount: core.CentsToDecimal(remCents).String(), CanRecordPayout: curRow != nil && remCents > 0,
 		Revisions: revRows, Payouts: payouts,
 	}, nil
 }

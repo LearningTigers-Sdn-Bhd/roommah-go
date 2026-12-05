@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 	"app/services"
 )
@@ -147,7 +148,7 @@ func RevokeDoorPasscode(ctx context.Context, prop *models.Property, actor *model
 	if err := model.Save(ctx, &row); err != nil {
 		return models.DoorPasscode{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "door_passcode.revoked", "door_passcode", row.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "door_passcode.revoked", "door_passcode", row.ID, map[string]any{
 		"lock_id": row.DoorLockID, "stay_id": row.StayID,
 	})
 	return row, nil
@@ -186,7 +187,7 @@ func RevealDoorPasscode(ctx context.Context, prop *models.Property, actor *model
 		return "", err
 	}
 	// Audit every staff view without ever logging the passcode value.
-	if err := LogActivity(ctx, new(prop.ID), actor, "door_passcode.viewed", "door_passcode", row.ID, map[string]any{
+	if err := core.LogActivity(ctx, new(prop.ID), actor, "door_passcode.viewed", "door_passcode", row.ID, map[string]any{
 		"stay_id": row.StayID, "lock_id": row.DoorLockID,
 	}); err != nil {
 		return "", err
@@ -274,7 +275,7 @@ func executeTTLockPasscodeIssue(
 		return models.DoorPasscode{}, err
 	}
 	// Never log plainCode.
-	_ = LogActivity(ctx, new(prop.ID), actor, "door_passcode.issued", "door_passcode", row.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "door_passcode.issued", "door_passcode", row.ID, map[string]any{
 		"lock_id": lock.ID, "stay_id": row.StayID, "kind": row.Kind,
 	})
 	return row, nil

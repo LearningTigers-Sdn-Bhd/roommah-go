@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
@@ -73,7 +74,7 @@ func save(r *web.Request, id int64) *web.Response {
 		if err != nil {
 			return err
 		}
-		return actions.LogActivity(ctx, &prop.ID, models.CurrentUser(r), "booking-website.content-updated", "booking_content", content.ID, map[string]any{
+		return core.LogActivity(ctx, &prop.ID, models.CurrentUser(r), "booking-website.content-updated", "booking_content", content.ID, map[string]any{
 			"kind": content.Kind, "name": content.Name, "active": content.Active,
 		})
 	})

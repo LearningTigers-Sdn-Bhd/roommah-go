@@ -10,7 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/models"
 )
 
@@ -33,8 +33,8 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	changed, err := actions.SetPropertyFeature(r, models.CurrentUser(r), &prop, r.PathValue("feature"), form.Active)
-	if errors.Is(err, actions.ErrFeatureNotFound) {
+	changed, err := core.SetPropertyFeature(r, models.CurrentUser(r), &prop, r.PathValue("feature"), form.Active)
+	if errors.Is(err, core.ErrFeatureNotFound) {
 		return web.Abort(http.StatusNotFound)
 	}
 	if err != nil {

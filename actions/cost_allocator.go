@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -36,7 +37,7 @@ type AllocatedCostLine struct {
 }
 
 func PrepareCostMonthContext(ctx context.Context, propertyID int64, month date.Date, base models.OwnerRevenueBase, forecastMode bool) (CostMonthContext, error) {
-	firstDay := monthStart(month)
+	firstDay := core.MonthStart(month)
 	lastDay := monthEnd(firstDay)
 	daysInMonth := firstDay.DaysUntil(lastDay) + 1
 
@@ -124,7 +125,7 @@ func AllocateCostsToPeriods(mctx CostMonthContext, periodsByUnit map[int64][]Per
 		}
 
 		unitBuckets := buildCostUnitWeights(cost.Allocation, pool, mctx.NightsByUnit)
-		unitCents := AllocateCentsLargestRemainder(DecimalToCents(cost.Amount), unitBuckets)
+		unitCents := core.AllocateCentsLargestRemainder(core.DecimalToCents(cost.Amount), unitBuckets)
 
 		for _, unitID := range pool {
 			uCents := unitCents[unitID]
@@ -147,8 +148,8 @@ func AllocateCostsToPeriods(mctx CostMonthContext, periodsByUnit map[int64][]Per
 	return allocated
 }
 
-func buildCostUnitWeights(alloc models.CostAllocation, pool []int64, nightsByUnit map[int64]int64) []WeightBucket {
-	buckets := make([]WeightBucket, 0, len(pool))
+func buildCostUnitWeights(alloc models.CostAllocation, pool []int64, nightsByUnit map[int64]int64) []core.WeightBucket {
+	buckets := make([]core.WeightBucket, 0, len(pool))
 	var poolNights int64
 	if alloc == models.CostAllocByNights {
 		for _, uid := range pool {
@@ -160,23 +161,23 @@ func buildCostUnitWeights(alloc models.CostAllocation, pool []int64, nightsByUni
 		if alloc == models.CostAllocByNights && poolNights > 0 {
 			w = nightsByUnit[uid]
 		}
-		buckets = append(buckets, WeightBucket{ID: uid, Weight: w})
+		buckets = append(buckets, core.WeightBucket{ID: uid, Weight: w})
 	}
 	return buckets
 }
 
 func allocateUnitCostAcrossPeriods(unitCents, daysInMonth int64, windows []PeriodDayWindow) map[int64]int64 {
 	var heldTotal int64
-	buckets := make([]WeightBucket, 0, len(windows)+1)
+	buckets := make([]core.WeightBucket, 0, len(windows)+1)
 	for _, w := range windows {
 		heldTotal += w.HeldDays
-		buckets = append(buckets, WeightBucket{ID: w.PeriodID, Weight: w.HeldDays})
+		buckets = append(buckets, core.WeightBucket{ID: w.PeriodID, Weight: w.HeldDays})
 	}
 	if unowned := daysInMonth - heldTotal; unowned > 0 {
 		// Negative bucket ID represents unowned operator days so operator's share never spills onto owners.
-		buckets = append(buckets, WeightBucket{ID: -1, Weight: unowned})
+		buckets = append(buckets, core.WeightBucket{ID: -1, Weight: unowned})
 	}
-	return AllocateCentsLargestRemainder(unitCents, buckets)
+	return core.AllocateCentsLargestRemainder(unitCents, buckets)
 }
 
 func loadPoolNightsByUnit(ctx context.Context, propertyID int64, firstDay, lastDay date.Date, forecastMode bool) (map[int64]int64, error) {

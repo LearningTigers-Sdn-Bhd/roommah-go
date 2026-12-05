@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/features"
 	"app/models"
 	"app/notifications"
@@ -229,7 +230,7 @@ func DecryptStayActivePasscode(ctx context.Context, prop *models.Property, stay 
 }
 
 func NotifyDoorLockFailed(ctx context.Context, prop *models.Property, stayID *int64, lockName, reason string) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermLocksView, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermLocksView, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -244,7 +245,7 @@ func NotifyDoorLockFailed(ctx context.Context, prop *models.Property, stayID *in
 		ActionLabel:  "Retry door code",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, stayID, models.NotifDoorLockFailed, recipients, payload, notifications.DoorLockFailed{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, stayID, models.NotifDoorLockFailed, recipients, payload, notifications.DoorLockFailed{
 		StayID: stayID, StaffEventPayload: payload,
 	})
 }

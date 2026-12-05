@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -47,7 +48,7 @@ func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		ut := models.UnitType{
 			PropertyID:     prop.ID,
 			Name:           name,
-			Description:    trimOptional(input.Description),
+			Description:    core.TrimOptional(input.Description),
 			MaxAdults:      max(1, input.MaxAdults),
 			MaxChildren:    max(0, input.MaxChildren),
 			BaseOccupancy:  max(1, input.BaseOccupancy),
@@ -59,7 +60,7 @@ func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := model.Create(ctx, &ut); err != nil {
 			return models.UnitType{}, err
 		}
-		if err := LogActivity(ctx, new(prop.ID), actor, "unit_type.created", "unit_type", ut.ID, map[string]any{"name": ut.Name}); err != nil {
+		if err := core.LogActivity(ctx, new(prop.ID), actor, "unit_type.created", "unit_type", ut.ID, map[string]any{"name": ut.Name}); err != nil {
 			return models.UnitType{}, err
 		}
 
@@ -85,7 +86,7 @@ func UpdateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 
 		ut.Name = name
-		ut.Description = trimOptional(input.Description)
+		ut.Description = core.TrimOptional(input.Description)
 		ut.MaxAdults = max(1, input.MaxAdults)
 		ut.MaxChildren = max(0, input.MaxChildren)
 		ut.BaseOccupancy = max(1, input.BaseOccupancy)
@@ -96,7 +97,7 @@ func UpdateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := model.Save(ctx, &ut); err != nil {
 			return models.UnitType{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_type.updated", "unit_type", ut.ID, map[string]any{"name": ut.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_type.updated", "unit_type", ut.ID, map[string]any{"name": ut.Name})
 		return ut, err
 	})
 }
@@ -131,7 +132,7 @@ func ArchiveUnitType(ctx context.Context, prop *models.Property, actor *models.U
 		if err := model.Save(ctx, &ut); err != nil {
 			return models.UnitType{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_type.archived", "unit_type", ut.ID, map[string]any{"name": ut.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_type.archived", "unit_type", ut.ID, map[string]any{"name": ut.Name})
 		return ut, err
 	})
 }
@@ -156,7 +157,7 @@ func RestoreUnitType(ctx context.Context, prop *models.Property, actor *models.U
 		if err := model.Save(ctx, &ut); err != nil {
 			return models.UnitType{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_type.restored", "unit_type", ut.ID, map[string]any{"name": ut.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_type.restored", "unit_type", ut.ID, map[string]any{"name": ut.Name})
 		return ut, err
 	})
 }
@@ -172,7 +173,7 @@ func unitTypeNameTaken(ctx context.Context, propertyID int64, name string, ignor
 }
 
 func normalizePrintLabel(raw *string) *string {
-	trimmed := trimOptional(raw)
+	trimmed := core.TrimOptional(raw)
 	if trimmed == nil {
 		return nil
 	}

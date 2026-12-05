@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -111,7 +112,7 @@ func SaveRegistrationTerms(ctx context.Context, prop *models.Property, actor *mo
 			items = append(items, item)
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "registration_terms.updated", "property", prop.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "registration_terms.updated", "property", prop.ID, map[string]any{
 			"version": terms.Version, "item_count": len(items),
 		})
 		return ActiveTermsView{Terms: terms, Items: items}, err

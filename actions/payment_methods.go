@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -68,7 +69,7 @@ func CreatePaymentMethod(ctx context.Context, prop *models.Property, actor *mode
 			return models.PaymentMethodConfig{}, err
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "payment_method.created", "payment_method", pm.ID, map[string]any{"code": tc.Code, "name": pm.Name})
+		err := core.LogActivity(ctx, new(prop.ID), actor, "payment_method.created", "payment_method", pm.ID, map[string]any{"code": tc.Code, "name": pm.Name})
 		return pm, err
 	})
 }
@@ -102,7 +103,7 @@ func UpdatePaymentMethod(ctx context.Context, prop *models.Property, actor *mode
 			return models.PaymentMethodConfig{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "payment_method.updated", "payment_method", pm.ID, map[string]any{"code": tc.Code, "active": pm.Active})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "payment_method.updated", "payment_method", pm.ID, map[string]any{"code": tc.Code, "active": pm.Active})
 		return pm, err
 	})
 }

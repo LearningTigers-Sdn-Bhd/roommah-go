@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/channex"
 	"context"
 	"errors"
 	"fmt"
@@ -10,6 +9,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
+	"app/integrations/channex"
 	"app/models"
 	"app/services"
 )
@@ -79,7 +80,7 @@ func SyncChannelStructure(ctx context.Context, prop *models.Property, actor *mod
 	if err := model.Save(ctx, &cp); err != nil {
 		return models.ChannelProperty{}, err
 	}
-	_ = LogActivity(ctx, new(prop.ID), actor, "channel.structure_synced", "channel_property", cp.ID, map[string]any{
+	_ = core.LogActivity(ctx, new(prop.ID), actor, "channel.structure_synced", "channel_property", cp.ID, map[string]any{
 		"unit_types": len(unitTypes), "rate_plans": len(plans),
 	})
 	if firstSync {
@@ -110,9 +111,9 @@ func syncChannexPropertyRecord(ctx context.Context, prop *models.Property, cp *m
 	}
 	input := channex.PropertyInput{
 		Title: prop.Name, Currency: prop.Currency, TimeZone: tz, PropertyType: pType,
-		Country: prop.CountryCode, City: derefString(prop.City), Address: derefString(prop.AddressLine1),
-		ZipCode: derefString(prop.PostalCode), Email: derefString(prop.ContactEmail),
-		Phone: derefString(prop.ContactPhone), GroupID: svc.ChannexGroupID,
+		Country: prop.CountryCode, City: core.DerefString(prop.City), Address: core.DerefString(prop.AddressLine1),
+		ZipCode: core.DerefString(prop.PostalCode), Email: core.DerefString(prop.ContactEmail),
+		Phone: core.DerefString(prop.ContactPhone), GroupID: svc.ChannexGroupID,
 	}
 	if cp.ExternalPropertyID != nil && *cp.ExternalPropertyID != "" {
 		return *cp.ExternalPropertyID, svc.Channex.UpdateProperty(ctx, *cp.ExternalPropertyID, input)

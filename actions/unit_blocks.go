@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -69,14 +70,14 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 			Reason:     input.Reason,
 			StartsOn:   input.StartsOn,
 			EndsOn:     input.EndsOn,
-			Notes:      trimOptional(input.Notes),
+			Notes:      core.TrimOptional(input.Notes),
 			CreatedBy:  createdBy,
 		}
 		if err := model.Create(ctx, &block); err != nil {
 			return models.UnitBlock{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_block.created", "unit_block", block.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_block.created", "unit_block", block.ID, map[string]any{
 			"unit_id": unit.ID, "starts_on": block.StartsOn.String(), "ends_on": block.EndsOn.String(), "reason": block.Reason,
 		})
 		return block, err
@@ -126,12 +127,12 @@ func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		block.Reason = input.Reason
 		block.StartsOn = input.StartsOn
 		block.EndsOn = input.EndsOn
-		block.Notes = trimOptional(input.Notes)
+		block.Notes = core.TrimOptional(input.Notes)
 		if err := model.Save(ctx, &block); err != nil {
 			return models.UnitBlock{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_block.updated", "unit_block", block.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_block.updated", "unit_block", block.ID, map[string]any{
 			"starts_on": block.StartsOn.String(), "ends_on": block.EndsOn.String(), "reason": block.Reason,
 		})
 		return block, err
@@ -171,7 +172,7 @@ func EndUnitBlock(ctx context.Context, prop *models.Property, actor *models.User
 			return models.UnitBlock{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "unit_block.ended", "unit_block", block.ID, map[string]any{"housekeeping_status": status})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_block.ended", "unit_block", block.ID, map[string]any{"housekeeping_status": status})
 		return block, err
 	})
 	if err == nil && unitTypeID > 0 {
@@ -200,7 +201,7 @@ func CancelUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 			return err
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "unit_block.cancelled", "unit_block", block.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "unit_block.cancelled", "unit_block", block.ID, map[string]any{
 			"unit_id": block.UnitID, "starts_on": block.StartsOn.String(), "ends_on": block.EndsOn.String(),
 		})
 	})
@@ -220,7 +221,7 @@ func validateBlockFields(prop *models.Property, reason models.UnitBlockReason, s
 	if endsOn.Before(startsOn) || startsOn.DaysUntil(endsOn) >= 365 {
 		return ErrBlockInvalidRange
 	}
-	if reason == models.BlockOther && trimOptional(notes) == nil {
+	if reason == models.BlockOther && core.TrimOptional(notes) == nil {
 		return ErrBlockNotesRequired
 	}
 

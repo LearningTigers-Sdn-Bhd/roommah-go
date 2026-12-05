@@ -1,4 +1,4 @@
-package actions
+package core
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 )
 
 func NotifyBookingCreated(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, actor)
+	recipients, err := ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, actor)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -26,7 +26,7 @@ func NotifyBookingCreated(ctx context.Context, prop *models.Property, actor *mod
 		ActionLabel:  "View booking",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, actor, new(stay.ID), models.NotifBookingCreated, recipients, payload, notifications.BookingCreated{
+	return DispatchStaffNotification(ctx, prop.ID, actor, new(stay.ID), models.NotifBookingCreated, recipients, payload, notifications.BookingCreated{
 		StayID: stay.ID, StaffEventPayload: payload,
 	})
 }
@@ -51,13 +51,13 @@ func NotifyCleaningAssigned(ctx context.Context, prop *models.Property, actor *m
 		ActionLabel:  "Open my tasks",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, actor, task.StayID, models.NotifCleaningAssigned, []models.User{assignee}, payload, notifications.CleaningAssigned{
+	return DispatchStaffNotification(ctx, prop.ID, actor, task.StayID, models.NotifCleaningAssigned, []models.User{assignee}, payload, notifications.CleaningAssigned{
 		TaskID: task.ID, StaffEventPayload: payload,
 	})
 }
 
 func NotifyUnitNeedsMaintenance(ctx context.Context, prop *models.Property, actor *models.User, task models.CleaningTask) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermUnitsBlock, actor)
+	recipients, err := ActiveStaffWithPermission(ctx, prop.ID, models.PermUnitsBlock, actor)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -73,13 +73,13 @@ func NotifyUnitNeedsMaintenance(ctx context.Context, prop *models.Property, acto
 		ActionLabel:  "View cleaning board",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, actor, task.StayID, models.NotifUnitNeedsMaintenance, recipients, payload, notifications.UnitNeedsMaintenance{
+	return DispatchStaffNotification(ctx, prop.ID, actor, task.StayID, models.NotifUnitNeedsMaintenance, recipients, payload, notifications.UnitNeedsMaintenance{
 		TaskID: task.ID, StaffEventPayload: payload,
 	})
 }
 
 func NotifyPreCheckInCompleted(ctx context.Context, prop *models.Property, stay models.Stay) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsView, nil)
+	recipients, err := ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsView, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -91,13 +91,13 @@ func NotifyPreCheckInCompleted(ctx context.Context, prop *models.Property, stay 
 		ActionLabel:  "View registration card",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifPreCheckInCompleted, recipients, payload, notifications.PreCheckInCompleted{
+	return DispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifPreCheckInCompleted, recipients, payload, notifications.PreCheckInCompleted{
 		StayID: stay.ID, StaffEventPayload: payload,
 	})
 }
 
 func NotifyNightAuditCompleted(ctx context.Context, prop *models.Property, actor *models.User, audit models.NightAudit, closedDate date.Date, posted, exceptions int) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermNightAuditRun, nil)
+	recipients, err := ActiveStaffWithPermission(ctx, prop.ID, models.PermNightAuditRun, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -109,12 +109,12 @@ func NotifyNightAuditCompleted(ctx context.Context, prop *models.Property, actor
 		ActionLabel:  "View night audit",
 		ActionURL:    actionURL,
 	}
-	return dispatchStaffNotification(ctx, prop.ID, actor, nil, models.NotifNightAuditCompleted, recipients, payload, notifications.NightAuditCompleted{
+	return DispatchStaffNotification(ctx, prop.ID, actor, nil, models.NotifNightAuditCompleted, recipients, payload, notifications.NightAuditCompleted{
 		AuditID: audit.ID, StaffEventPayload: payload,
 	})
 }
 
-func dispatchStaffNotification[N notification.Notification[*models.User]](
+func DispatchStaffNotification[N notification.Notification[*models.User]](
 	ctx context.Context,
 	propertyID int64,
 	actor *models.User,
@@ -126,7 +126,7 @@ func dispatchStaffNotification[N notification.Notification[*models.User]](
 ) error {
 	for i := range recipients {
 		u := recipients[i]
-		mailOn, inAppOn, err := loadUserNotificationPreference(ctx, propertyID, u.ID, notifType)
+		mailOn, inAppOn, err := LoadUserNotificationPreference(ctx, propertyID, u.ID, notifType)
 		if err != nil {
 			return err
 		}
@@ -147,7 +147,7 @@ func dispatchStaffNotification[N notification.Notification[*models.User]](
 			if err := notification.Queue(ctx, notif, &u); err != nil {
 				return err
 			}
-			if err := recordMailLog(ctx, propertyID, stayID, models.RecipientStaff, new(u.ID), string(notifType), nil, actor); err != nil {
+			if err := RecordMailLog(ctx, propertyID, stayID, models.RecipientStaff, new(u.ID), string(notifType), nil, actor); err != nil {
 				return err
 			}
 		}
@@ -155,7 +155,7 @@ func dispatchStaffNotification[N notification.Notification[*models.User]](
 	return nil
 }
 
-func activeStaffWithPermission(ctx context.Context, propertyID int64, perm models.Permission, exclude *models.User) ([]models.User, error) {
+func ActiveStaffWithPermission(ctx context.Context, propertyID int64, perm models.Permission, exclude *models.User) ([]models.User, error) {
 	var excludeID int64
 	if exclude != nil {
 		excludeID = exclude.ID
@@ -175,7 +175,7 @@ func activeStaffWithPermission(ctx context.Context, propertyID int64, perm model
 	`, string(perm), propertyID, excludeID)
 }
 
-func loadUserNotificationPreference(ctx context.Context, propertyID, userID int64, notifType models.NotificationType) (bool, bool, error) {
+func LoadUserNotificationPreference(ctx context.Context, propertyID, userID int64, notifType models.NotificationType) (bool, bool, error) {
 	pref, err := model.Query[models.NotificationPreference]().
 		WhereEq("property_id", propertyID).
 		WhereEq("user_id", userID).

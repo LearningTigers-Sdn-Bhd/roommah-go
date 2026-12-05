@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -56,7 +57,7 @@ func InviteStaff(ctx context.Context, prop *models.Property, actor *models.User,
 			return InviteResult{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "staff.invited", "staff_invitation", inv.ID, map[string]any{"email": normalized, "role": role.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "staff.invited", "staff_invitation", inv.ID, map[string]any{"email": normalized, "role": role.Name})
 		return InviteResult{Invitation: inv, PlainToken: plain}, err
 	})
 }
@@ -87,7 +88,7 @@ func AcceptStaffInvitation(ctx context.Context, plainToken, name, password strin
 			return models.User{}, err
 		}
 
-		err = LogActivity(ctx, new(inv.PropertyID), &user, "staff.invitation-accepted", "user", user.ID, map[string]any{"email": user.Email})
+		err = core.LogActivity(ctx, new(inv.PropertyID), &user, "staff.invitation-accepted", "user", user.ID, map[string]any{"email": user.Email})
 		return user, err
 	})
 }
@@ -112,7 +113,7 @@ func RevokeStaffInvitation(ctx context.Context, prop *models.Property, actor *mo
 			return err
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "staff.invitation-revoked", "staff_invitation", inv.ID, map[string]any{"email": inv.Email})
+		return core.LogActivity(ctx, new(prop.ID), actor, "staff.invitation-revoked", "staff_invitation", inv.ID, map[string]any{"email": inv.Email})
 	})
 }
 

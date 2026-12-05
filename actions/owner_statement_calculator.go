@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -67,11 +68,11 @@ func CalculateOwnerStatement(ctx context.Context, prop *models.Property, ownerID
 }
 
 func CalculateOwnerForecast(ctx context.Context, prop *models.Property, ownerID int64, fromMonth date.Date, months int) ([]ForecastMonthView, error) {
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return nil, err
 	}
-	first := monthStart(fromMonth)
+	first := core.MonthStart(fromMonth)
 	out := make([]ForecastMonthView, 0, months)
 	for offset := 0; offset < months; offset++ {
 		m := first.AddMonths(offset)
@@ -108,10 +109,10 @@ func calculateOwnerMonth(
 	mctx *CostMonthContext,
 	forecastMode bool,
 ) (OwnerStatementCalculation, error) {
-	firstDay := monthStart(month)
+	firstDay := core.MonthStart(month)
 	lastDay := monthEnd(firstDay)
 	if mctx == nil {
-		setting, err := EnsurePropertySettings(ctx, prop.ID)
+		setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 		if err != nil {
 			return OwnerStatementCalculation{}, err
 		}
@@ -146,7 +147,7 @@ func splitPeriodsForMonth(
 	periodsByUnit := map[int64][]PeriodDayWindow{}
 	ownerPeriods := make([]models.UnitOwnershipPeriod, 0)
 	for _, p := range allPeriods {
-		from := maxDate(firstDay, p.StartsOn)
+		from := core.MaxDate(firstDay, p.StartsOn)
 		to := lastDay
 		if p.EndsOn != nil && p.EndsOn.Before(to) {
 			to = *p.EndsOn
@@ -222,7 +223,7 @@ func buildOwnerStatementLines(
 ) ([]StatementLineFigures, error) {
 	lines := make([]StatementLineFigures, 0, len(ownerPeriods))
 	for _, p := range ownerPeriods {
-		from := maxDate(firstDay, p.StartsOn)
+		from := core.MaxDate(firstDay, p.StartsOn)
 		to := lastDay
 		if p.EndsOn != nil && p.EndsOn.Before(to) {
 			to = *p.EndsOn
@@ -253,10 +254,10 @@ func assembleOwnerPeriodLine(
 	meta unitMetaInfo,
 	periodCosts []AllocatedCostLine,
 ) StatementLineFigures {
-	weights := make([]WeightBucket, 0, len(periodShares))
+	weights := make([]core.WeightBucket, 0, len(periodShares))
 	var ownerSharePct numeric.Decimal
 	for _, sh := range periodShares {
-		weights = append(weights, WeightBucket{ID: sh.UnitOwnerID, Weight: PercentToBasisPoints(sh.SharePercent)})
+		weights = append(weights, core.WeightBucket{ID: sh.UnitOwnerID, Weight: core.PercentToBasisPoints(sh.SharePercent)})
 		if sh.UnitOwnerID == ownerID {
 			ownerSharePct = sh.SharePercent.Round(2)
 		}
@@ -266,38 +267,38 @@ func assembleOwnerPeriodLine(
 	ownerCosts := make([]StatementCostSnapshotItem, 0, len(periodCosts))
 	for _, c := range periodCosts {
 		unitCostsTotal += c.Cents
-		part := AllocateCentsLargestRemainder(c.Cents, weights)[ownerID]
+		part := core.AllocateCentsLargestRemainder(c.Cents, weights)[ownerID]
 		ownerCostsTotal += part
 		ownerCosts = append(ownerCosts, StatementCostSnapshotItem{
 			Name:     c.Name,
 			Category: string(c.Category),
-			Amount:   CentsToDecimal(part).String(),
+			Amount:   core.CentsToDecimal(part).String(),
 		})
 	}
 
 	unitNetCents := unitRevCents - unitCostsTotal
 	ownerRatioPct := p.OwnerPayoutRatioPercent()
-	unitOwnersPoolCents := DecimalToCents(CentsToDecimal(unitNetCents).Mul(ownerRatioPct).Div(numeric.FromInt(100), 2))
+	unitOwnersPoolCents := core.DecimalToCents(core.CentsToDecimal(unitNetCents).Mul(ownerRatioPct).Div(numeric.FromInt(100), 2))
 
-	ownerGrossCents := AllocateCentsLargestRemainder(unitGrossCents, weights)[ownerID]
-	ownerOTACommCents := AllocateCentsLargestRemainder(unitOTACommCents, weights)[ownerID]
-	ownerRevCents := AllocateCentsLargestRemainder(unitRevCents, weights)[ownerID]
+	ownerGrossCents := core.AllocateCentsLargestRemainder(unitGrossCents, weights)[ownerID]
+	ownerOTACommCents := core.AllocateCentsLargestRemainder(unitOTACommCents, weights)[ownerID]
+	ownerRevCents := core.AllocateCentsLargestRemainder(unitRevCents, weights)[ownerID]
 	ownerNetCents := ownerRevCents - ownerCostsTotal
-	ownerAmountCents := AllocateCentsLargestRemainder(unitOwnersPoolCents, weights)[ownerID]
+	ownerAmountCents := core.AllocateCentsLargestRemainder(unitOwnersPoolCents, weights)[ownerID]
 	ownerFeeCents := ownerNetCents - ownerAmountCents
 
 	return StatementLineFigures{
 		PeriodID: p.ID, UnitID: p.UnitID, UnitName: meta.Name, UnitTypeName: meta.UnitTypeName,
 		OwnedFrom: from.String(), OwnedTo: to.String(), Nights: nightsCount,
-		GrossRevenue:         CentsToDecimal(ownerGrossCents),
-		OTACommission:        CentsToDecimal(ownerOTACommCents),
-		Revenue:              CentsToDecimal(ownerRevCents),
+		GrossRevenue:         core.CentsToDecimal(ownerGrossCents),
+		OTACommission:        core.CentsToDecimal(ownerOTACommCents),
+		Revenue:              core.CentsToDecimal(ownerRevCents),
 		Costs:                ownerCosts,
-		CostsTotal:           CentsToDecimal(ownerCostsTotal),
-		Net:                  CentsToDecimal(ownerNetCents),
+		CostsTotal:           core.CentsToDecimal(ownerCostsTotal),
+		Net:                  core.CentsToDecimal(ownerNetCents),
 		ManagementFeePercent: p.ManagementFeePercent.Round(2),
 		OwnershipSharePct:    ownerSharePct,
-		OwnerAmount:          CentsToDecimal(ownerAmountCents),
-		ManagementFeeAmount:  CentsToDecimal(ownerFeeCents),
+		OwnerAmount:          core.CentsToDecimal(ownerAmountCents),
+		ManagementFeeAmount:  core.CentsToDecimal(ownerFeeCents),
 	}
 }

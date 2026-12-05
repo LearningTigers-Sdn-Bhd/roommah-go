@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -47,12 +48,12 @@ func CreateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 		Name:            name,
 		NameKey:         &key,
 		Email:           normalizeEmailOpt(input.Email),
-		Phone:           trimOptional(input.Phone),
+		Phone:           core.TrimOptional(input.Phone),
 		NationalityCode: normalizeCountryOpt(input.NationalityCode),
 		DateOfBirth:     input.DateOfBirth,
 		Gender:          input.Gender,
-		AddressLine1:    trimOptional(input.AddressLine1),
-		City:            trimOptional(input.City),
+		AddressLine1:    core.TrimOptional(input.AddressLine1),
+		City:            core.TrimOptional(input.City),
 		CountryCode:     normalizeCountryOpt(input.CountryCode),
 	}
 
@@ -60,7 +61,7 @@ func CreateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 		if err := model.Create(ctx, &guest); err != nil {
 			return models.Guest{}, err
 		}
-		err := LogActivity(ctx, new(prop.ID), actor, "guest.created", "guest", guest.ID, nil)
+		err := core.LogActivity(ctx, new(prop.ID), actor, "guest.created", "guest", guest.ID, nil)
 		return guest, err
 	})
 }
@@ -84,18 +85,18 @@ func UpdateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 		guest.Name = name
 		guest.NameKey = &key
 		guest.Email = normalizeEmailOpt(input.Email)
-		guest.Phone = trimOptional(input.Phone)
+		guest.Phone = core.TrimOptional(input.Phone)
 		guest.NationalityCode = normalizeCountryOpt(input.NationalityCode)
 		guest.DateOfBirth = input.DateOfBirth
 		guest.Gender = input.Gender
-		guest.AddressLine1 = trimOptional(input.AddressLine1)
-		guest.City = trimOptional(input.City)
+		guest.AddressLine1 = core.TrimOptional(input.AddressLine1)
+		guest.City = core.TrimOptional(input.City)
 		guest.CountryCode = normalizeCountryOpt(input.CountryCode)
 
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.Guest{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "guest.updated", "guest", guest.ID, nil)
+		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.updated", "guest", guest.ID, nil)
 		return guest, err
 	})
 }
@@ -115,7 +116,7 @@ func SetGuestVIP(ctx context.Context, prop *models.Property, actor *models.User,
 			return models.Guest{}, err
 		}
 		guest.IsVIP = vip
-		err = LogActivity(ctx, new(prop.ID), actor, "guest.vip_updated", "guest", guest.ID, map[string]any{"is_vip": vip})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.vip_updated", "guest", guest.ID, map[string]any{"is_vip": vip})
 		return guest, err
 	})
 }
@@ -144,7 +145,7 @@ func BlacklistGuest(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.Guest{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "guest.blacklisted", "guest", guest.ID, map[string]any{"reason": clean})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.blacklisted", "guest", guest.ID, map[string]any{"reason": clean})
 		return guest, err
 	})
 }
@@ -167,7 +168,7 @@ func UnblacklistGuest(ctx context.Context, prop *models.Property, actor *models.
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.Guest{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "guest.unblacklisted", "guest", guest.ID, nil)
+		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.unblacklisted", "guest", guest.ID, nil)
 		return guest, err
 	})
 }
@@ -256,7 +257,7 @@ func AnonymizeGuest(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := scrubGuestProfileAndLogs(ctx, prop.ID, g.ID); err != nil {
 			return models.Guest{}, err
 		}
-		err = LogActivity(ctx, new(prop.ID), actor, "guest.anonymized", "guest", g.ID, map[string]any{
+		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.anonymized", "guest", g.ID, map[string]any{
 			"notes_removed": noteCount, "documents_removed": docCount,
 		})
 		if err != nil {
@@ -342,7 +343,7 @@ func normalizeNameKey(name string) string {
 }
 
 func normalizeEmailOpt(raw *string) *string {
-	t := trimOptional(raw)
+	t := core.TrimOptional(raw)
 	if t == nil {
 		return nil
 	}
@@ -351,7 +352,7 @@ func normalizeEmailOpt(raw *string) *string {
 }
 
 func normalizeCountryOpt(raw *string) *string {
-	t := trimOptional(raw)
+	t := core.TrimOptional(raw)
 	if t == nil {
 		return nil
 	}

@@ -9,7 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions"
+	"app/actions/core"
 	"app/guards"
 	"app/models"
 )
@@ -36,7 +36,7 @@ func Update(r *web.Request) *web.Response {
 		if _, err := db.Exec(ctx, "update rate_plans set bookable_online = ?, updated_at = now() where property_id = ? and id = ?", form.Bookable, prop.ID, id); err != nil {
 			return err
 		}
-		return actions.LogActivity(ctx, &prop.ID, models.CurrentUser(r), "booking-website.online-rate-updated", "rate_plan", plan.ID, map[string]any{"bookable_online": form.Bookable})
+		return core.LogActivity(ctx, &prop.ID, models.CurrentUser(r), "booking-website.online-rate-updated", "rate_plan", plan.ID, map[string]any{"bookable_online": form.Bookable})
 	})
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -86,7 +87,7 @@ func SaveGuestEmailTemplate(ctx context.Context, prop *models.Property, actor *m
 		if err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), actor, "guest_email.template_updated", "property", prop.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "guest_email.template_updated", "property", prop.ID, map[string]any{
 			"email_type": string(kind),
 		})
 	})
@@ -100,7 +101,7 @@ func ResetGuestEmailTemplate(ctx context.Context, prop *models.Property, actor *
 		if _, err := db.Exec(ctx, "delete from property_guest_emails where property_id = ? and kind = ?", prop.ID, string(kind)); err != nil {
 			return err
 		}
-		return LogActivity(ctx, new(prop.ID), actor, "guest_email.template_reset", "property", prop.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "guest_email.template_reset", "property", prop.ID, map[string]any{
 			"email_type": string(kind),
 		})
 	})

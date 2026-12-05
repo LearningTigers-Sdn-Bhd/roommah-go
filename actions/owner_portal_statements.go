@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/db"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -73,7 +74,7 @@ type OwnerPortalStatementDetail struct {
 }
 
 func LoadOwnerPortalStatements(ctx context.Context, prop *models.Property, scope OwnerPortalScope) (OwnerPortalStatementsPage, error) {
-	setting, err := EnsurePropertySettings(ctx, prop.ID)
+	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
 	if err != nil {
 		return OwnerPortalStatementsPage{}, err
 	}
@@ -92,20 +93,20 @@ func LoadOwnerPortalStatements(ctx context.Context, prop *models.Property, scope
 		if err != nil {
 			return OwnerPortalStatementsPage{}, err
 		}
-		remCents := maxInt64(0, DecimalToCents(s.OwnerAmount)-paidCents)
+		remCents := maxInt64(0, core.DecimalToCents(s.OwnerAmount)-paidCents)
 		rows = append(rows, OwnerPortalStatementRow{
 			ID: s.ID, Number: s.Number, Month: s.Month.Format("2006-01"), MonthLabel: s.Month.Format("January 2006"),
 			Revision: s.Revision, RevisionLabel: s.RevisionLabel(), IsRevised: s.IsRevised(),
 			TotalRevenue: s.TotalRevenue.Round(2).String(), TotalCosts: s.TotalCosts.Round(2).String(),
 			TotalNet: s.TotalNet.Round(2).String(), OwnerAmount: s.OwnerAmount.Round(2).String(),
-			OwnerAmountNegative: s.OwnerAmount.Sign() < 0, PaidAmount: CentsToDecimal(paidCents).String(),
-			RemainingAmount: CentsToDecimal(remCents).String(), IssuedAt: s.IssuedAt.Format("2006-01-02"),
+			OwnerAmountNegative: s.OwnerAmount.Sign() < 0, PaidAmount: core.CentsToDecimal(paidCents).String(),
+			RemainingAmount: core.CentsToDecimal(remCents).String(), IssuedAt: s.IssuedAt.Format("2006-01-02"),
 		})
 	}
 
 	var forecast []ForecastMonthView
 	if setting.UnitOwnerShowAmounts {
-		forecast, err = CalculateOwnerForecast(ctx, prop, scope.OwnerID, monthStart(prop.BusinessDate), 12)
+		forecast, err = CalculateOwnerForecast(ctx, prop, scope.OwnerID, core.MonthStart(prop.BusinessDate), 12)
 		if err != nil {
 			return OwnerPortalStatementsPage{}, err
 		}
@@ -151,15 +152,15 @@ func LoadOwnerPortalStatementDetail(ctx context.Context, prop *models.Property, 
 		})
 	}
 
-	remCents := maxInt64(0, DecimalToCents(st.OwnerAmount)-paidCents)
+	remCents := maxInt64(0, core.DecimalToCents(st.OwnerAmount)-paidCents)
 	return OwnerPortalStatementDetail{
 		ID: st.ID, Number: st.Number, Month: st.Month.Format("2006-01"), MonthLabel: st.Month.Format("January 2006"),
 		Revision: st.Revision, RevisionLabel: st.RevisionLabel(), IsRevised: st.IsRevised(),
 		Currency: prop.Currency, PropertyName: snap.PropertyName, OwnerName: snap.OwnerName,
 		TotalRevenue: st.TotalRevenue.Round(2).String(), TotalCosts: st.TotalCosts.Round(2).String(),
 		TotalNet: st.TotalNet.Round(2).String(), OwnerAmount: st.OwnerAmount.Round(2).String(),
-		OwnerAmountNegative: st.OwnerAmount.Sign() < 0, PaidAmount: CentsToDecimal(paidCents).String(),
-		RemainingAmount: CentsToDecimal(remCents).String(), IssuedAt: st.IssuedAt.Format("2006-01-02"),
+		OwnerAmountNegative: st.OwnerAmount.Sign() < 0, PaidAmount: core.CentsToDecimal(paidCents).String(),
+		RemainingAmount: core.CentsToDecimal(remCents).String(), IssuedAt: st.IssuedAt.Format("2006-01-02"),
 		Lines: lines, Payouts: payouts,
 	}, nil
 }

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -23,7 +24,7 @@ func CreatePropertyGroup(ctx context.Context, actor *models.User, name string) (
 			return models.PropertyGroup{}, err
 		}
 
-		err := LogActivity(ctx, nil, actor, "property_group.created", "property_group", group.ID, map[string]any{"name": group.Name})
+		err := core.LogActivity(ctx, nil, actor, "property_group.created", "property_group", group.ID, map[string]any{"name": group.Name})
 		return group, err
 	})
 }
@@ -43,7 +44,7 @@ func AddPropertyToGroup(ctx context.Context, actor *models.User, prop *models.Pr
 			return err
 		}
 
-		return LogActivity(ctx, new(locked.ID), actor, "property.group_assigned", "property", locked.ID, map[string]any{"property_group_id": groupID})
+		return core.LogActivity(ctx, new(locked.ID), actor, "property.group_assigned", "property", locked.ID, map[string]any{"property_group_id": groupID})
 	})
 }
 
@@ -95,7 +96,7 @@ func GrantPropertyAccess(ctx context.Context, prop *models.Property, actor *mode
 			return models.PropertyMembership{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "staff.access-granted", "user", target.ID, map[string]any{"role": role.Name})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "staff.access-granted", "user", target.ID, map[string]any{"role": role.Name})
 		return membership, err
 	})
 }

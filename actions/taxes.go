@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -68,7 +69,7 @@ func CreateTax(ctx context.Context, prop *models.Property, actor *models.User, i
 			tax.Enabled = false
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "tax.created", "tax", tax.ID, map[string]any{"code": tax.Code, "name": tax.Name})
+		err := core.LogActivity(ctx, new(prop.ID), actor, "tax.created", "tax", tax.ID, map[string]any{"code": tax.Code, "name": tax.Name})
 		return tax, err
 	})
 }
@@ -85,7 +86,7 @@ func SetTaxEnabled(ctx context.Context, prop *models.Property, actor *models.Use
 			return models.Tax{}, err
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "tax.updated", "tax", tax.ID, map[string]any{"enabled": enabled})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "tax.updated", "tax", tax.ID, map[string]any{"enabled": enabled})
 		return tax, err
 	})
 }

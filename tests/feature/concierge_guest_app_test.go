@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/urls"
 
 	"app/actions"
+	"app/actions/core"
 	"app/database/factories"
 	"app/features"
 	"app/mails"
@@ -130,7 +131,7 @@ func seedCheckedInConciergeStay(t *testing.T, client *laraveltest.Client) (model
 	}); err != nil {
 		t.Fatal(err)
 	}
-	signedURL, err := actions.BuildGuestConciergeURL(ctx, &prop, stay.ID)
+	signedURL, err := core.BuildGuestConciergeURL(ctx, &prop, stay.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +196,7 @@ func TestConciergeGuestStayPageShowsRealDataAndHidesSecretsAfterCheckout(t *test
 	if strings.Contains(checkedOutRes.Body, "654912") || strings.Contains(checkedOutRes.Body, "WifiPass7788") {
 		t.Fatalf("checked-out concierge page must not leak door code or Wi-Fi password")
 	}
-	preURL, _ := actions.BuildGuestPreCheckInURL(ctx, &prop, stay.ID)
+	preURL, _ := core.BuildGuestPreCheckInURL(ctx, &prop, stay.ID)
 	client.Get(preURL).AssertStatus(410)
 }
 
@@ -228,7 +229,7 @@ func TestConciergeCancelledStayErrorAndDoorCodeFailureCopyAndRateLimit(t *testin
 	}
 	_ = model.Create(client.Context(), &failedPC)
 
-	link, err := actions.BuildGuestConciergeURL(client.Context(), &prop, stay.ID)
+	link, err := core.BuildGuestConciergeURL(client.Context(), &prop, stay.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

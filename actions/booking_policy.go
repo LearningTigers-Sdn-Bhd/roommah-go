@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -65,7 +66,7 @@ func SaveBookingPolicy(ctx context.Context, prop *models.Property, actor *models
 				return err
 			}
 		}
-		return LogActivity(ctx, &prop.ID, actor, "booking-website.cancellation-policy-updated", "booking_cancellation_policy", row.ID,
+		return core.LogActivity(ctx, &prop.ID, actor, "booking-website.cancellation-policy-updated", "booking_cancellation_policy", row.ID,
 			map[string]any{"mode": policy.Mode, "basis": policy.Basis, "steps": policy.Steps})
 	})
 }

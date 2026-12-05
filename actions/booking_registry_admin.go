@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -42,7 +43,7 @@ func SaveBookingAmenityCategory(ctx context.Context, actor *models.User, input m
 				return err
 			}
 		}
-		return LogActivity(ctx, nil, actor, "booking.amenity_category_saved", "booking_amenity_category", input.ID,
+		return core.LogActivity(ctx, nil, actor, "booking.amenity_category_saved", "booking_amenity_category", input.ID,
 			map[string]any{"kind": input.Kind, "name": input.Name, "position": input.Position})
 	})
 }
@@ -74,7 +75,7 @@ func SaveBookingRegistryEntry(ctx context.Context, actor *models.User, input mod
 				}
 			}
 		}
-		return LogActivity(ctx, nil, actor, "booking.registry_entry_saved", "booking_registry_entry", input.ID,
+		return core.LogActivity(ctx, nil, actor, "booking.registry_entry_saved", "booking_registry_entry", input.ID,
 			map[string]any{"kind": input.Kind, "name": input.Name, "status": input.Status, "position": input.Position})
 	})
 }

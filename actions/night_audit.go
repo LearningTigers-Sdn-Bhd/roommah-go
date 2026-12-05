@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -134,7 +135,7 @@ func RunNightAudit(
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
-	_ = NotifyNightAuditCompleted(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
+	_ = core.NotifyNightAuditCompleted(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
 	return NightAuditResult{
 		Audit: finishedAudit, ClosedDate: bd.Date, NextDate: nextDate,
 		PostedCount: posted, ExceptionCount: totalExceptions, DirtyUnits: dirtyUnits,
@@ -303,7 +304,7 @@ func runCloseAndOpenNextStep(
 			return models.NightAudit{}, err
 		}
 
-		err := LogActivity(ctx, new(prop.ID), actor, "night_audit.completed", "night_audit", audit.ID, map[string]any{
+		err := core.LogActivity(ctx, new(prop.ID), actor, "night_audit.completed", "night_audit", audit.ID, map[string]any{
 			"closed_date": bd.Date.String(), "next_date": nextDate.String(),
 			"posted": posted, "exceptions": exceptions, "dirty_units": dirty, "forced": audit.Forced,
 		})

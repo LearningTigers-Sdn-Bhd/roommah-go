@@ -1,7 +1,6 @@
 package actions
 
 import (
-	"app/integrations/curlec"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +14,8 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/core"
+	"app/integrations/curlec"
 	"app/models"
 	"app/services"
 )
@@ -118,7 +119,7 @@ func openBookingOrder(ctx context.Context, prop *models.Property, hold models.Bo
 	if err := model.Create(ctx, &gp); err != nil {
 		return CurlecOrderResult{}, err
 	}
-	if err := LogActivity(ctx, &prop.ID, nil, "booking.payment_started", "gateway_payment", gp.ID, map[string]any{
+	if err := core.LogActivity(ctx, &prop.ID, nil, "booking.payment_started", "gateway_payment", gp.ID, map[string]any{
 		"actor": bookingHoldActor(hold), "mode": mode, "order_id": order.ID, "amount": gp.Amount.String(),
 	}); err != nil {
 		return CurlecOrderResult{}, err

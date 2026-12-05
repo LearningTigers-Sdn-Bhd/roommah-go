@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"app/actions/core"
 	"app/models"
 	"app/notifications"
 )
 
 func NotifyChannelBookingReceived(ctx context.Context, prop *models.Property, stay models.Stay, otaName string) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -20,13 +21,13 @@ func NotifyChannelBookingReceived(ctx context.Context, prop *models.Property, st
 		ActionLabel:  "View stay",
 		ActionURL:    fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelBookingReceived, recipients, payload, notifications.ChannelEvent{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelBookingReceived, recipients, payload, notifications.ChannelEvent{
 		StayID: new(stay.ID), StaffEventPayload: payload,
 	})
 }
 
 func NotifyChannelBookingCancelled(ctx context.Context, prop *models.Property, stay models.Stay, otaName string) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -37,13 +38,13 @@ func NotifyChannelBookingCancelled(ctx context.Context, prop *models.Property, s
 		ActionLabel:  "View stay",
 		ActionURL:    fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelBookingCancelled, recipients, payload, notifications.ChannelEvent{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelBookingCancelled, recipients, payload, notifications.ChannelEvent{
 		StayID: new(stay.ID), StaffEventPayload: payload,
 	})
 }
 
 func NotifyChannelOverbooking(ctx context.Context, prop *models.Property, stay models.Stay, otaName string) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -54,13 +55,13 @@ func NotifyChannelOverbooking(ctx context.Context, prop *models.Property, stay m
 		ActionLabel:  "Assign unit",
 		ActionURL:    fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelOverbooking, recipients, payload, notifications.ChannelEvent{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, new(stay.ID), models.NotifChannelOverbooking, recipients, payload, notifications.ChannelEvent{
 		StayID: new(stay.ID), StaffEventPayload: payload,
 	})
 }
 
 func NotifyChannelAlert(ctx context.Context, prop *models.Property, ev models.ChannelAlertEvent, externalBookingID string) error {
-	recipients, err := activeStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
+	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
 	if err != nil || len(recipients) == 0 {
 		return err
 	}
@@ -71,7 +72,7 @@ func NotifyChannelAlert(ctx context.Context, prop *models.Property, ev models.Ch
 		ActionLabel:  "Open channel settings",
 		ActionURL:    fmt.Sprintf("/p/%s/settings/channels", prop.Code),
 	}
-	return dispatchStaffNotification(ctx, prop.ID, nil, nil, models.NotifChannelAlert, recipients, payload, notifications.ChannelEvent{
+	return core.DispatchStaffNotification(ctx, prop.ID, nil, nil, models.NotifChannelAlert, recipients, payload, notifications.ChannelEvent{
 		StaffEventPayload: payload,
 	})
 }

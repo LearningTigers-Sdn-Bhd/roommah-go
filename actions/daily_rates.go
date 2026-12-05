@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/events"
 	"app/models"
 )
@@ -59,7 +60,7 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 			}
 		}
 
-		return LogActivity(ctx, new(prop.ID), actor, "rates.updated", "rate_plan", plan.ID, map[string]any{
+		return core.LogActivity(ctx, new(prop.ID), actor, "rates.updated", "rate_plan", plan.ID, map[string]any{
 			"unit_type_id": unitTypeID, "dates": len(entries),
 		})
 	})
@@ -109,11 +110,11 @@ func ExtendDailyRates(ctx context.Context, prop *models.Property, actor *models.
 			return 0, ErrRateNothingToExtend
 		}
 
-		err = LogActivity(ctx, new(prop.ID), actor, "rates.extended", "rate_plan", plan.ID, map[string]any{"days_written": written})
+		err = core.LogActivity(ctx, new(prop.ID), actor, "rates.extended", "rate_plan", plan.ID, map[string]any{"days_written": written})
 		return written, err
 	})
 	if err == nil && written > 0 {
-		today := propertyToday(ctx, prop.ID)
+		today := core.PropertyToday(ctx, prop.ID)
 		_ = event.Dispatch(ctx, events.ChannelARIDirty{
 			PropertyID: prop.ID, RatePlanID: new(planID), Kind: models.ARIKindRates,
 			From: today, To: today.AddDays(ChannelARIHorizonDays),
