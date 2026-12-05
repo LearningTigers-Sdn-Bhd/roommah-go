@@ -20,6 +20,7 @@ type FolioLine struct {
 	ID             int64           `json:"id"`
 	FolioID        int64           `json:"folio_id"`
 	ChargeItemID   *int64          `json:"charge_item_id"`
+	TaxID          *int64          `json:"tax_id"`
 	Kind           TransactionKind `json:"kind"`
 	Description    string          `json:"description"`
 	Quantity       int             `json:"quantity" db:",default"`

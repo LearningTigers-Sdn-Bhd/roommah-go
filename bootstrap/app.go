@@ -225,6 +225,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			navItemProp{Label: "Statements", Href: base + "/finance/owner-statements"},
 		)
 	}
+	if appmiddleware.HasPermission(r, models.PermReportsView) {
+		items = append(items, navItemProp{Label: "Reports", Href: base + "/reports/police"})
+	}
 	if appmiddleware.HasPermission(r, models.PermSettingsManage) {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
 	}

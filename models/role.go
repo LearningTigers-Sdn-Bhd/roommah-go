@@ -51,6 +51,8 @@ const (
 	PermUnitOwnersManage         Permission = "unit-owners.manage"
 	PermOwnerStatementsView      Permission = "owner-statements.view"
 	PermOwnerStatementsManage    Permission = "owner-statements.manage"
+	PermReportsView              Permission = "reports.view"
+	PermReportsViewDocuments     Permission = "reports.view-documents"
 )
 
 func AllPermissions() []Permission {
@@ -71,6 +73,7 @@ func AllPermissions() []Permission {
 		PermConciergeManage,
 		PermUnitOwnersView, PermUnitOwnersManage,
 		PermOwnerStatementsView, PermOwnerStatementsManage,
+		PermReportsView, PermReportsViewDocuments,
 	}
 }
 
@@ -136,6 +139,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermConciergeManage,
 			PermUnitOwnersView, PermUnitOwnersManage,
 			PermOwnerStatementsView, PermOwnerStatementsManage,
+			PermReportsView, PermReportsViewDocuments,
 		}
 	case RoleOperations:
 		return []Permission{
@@ -159,6 +163,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermNotificationsView,
 			PermUnitOwnersView,
 			PermOwnerStatementsView, PermOwnerStatementsManage,
+			PermReportsView,
 		}
 	default:
 		return nil

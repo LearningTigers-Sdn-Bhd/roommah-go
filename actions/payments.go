@@ -304,7 +304,7 @@ func writeSurchargeLines(
 
 	for _, comp := range quote.TaxResult.Taxes {
 		taxLine := models.FolioLine{
-			FolioID: folioID, Kind: models.TransactionTax, Description: comp.Name,
+			FolioID: folioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
 			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
 			PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
 			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", surchargeKey, comp.TaxID), UserID: userID,

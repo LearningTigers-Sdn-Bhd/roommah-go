@@ -48,6 +48,8 @@ func PropertyLandingPath(ctx context.Context, prop *models.Property, user *model
 		return base + "/finance/owner-statements"
 	case perms[models.PermUnitOwnersView]:
 		return base + "/settings/unit-owners"
+	case perms[models.PermReportsView]:
+		return base + "/reports/police"
 	default:
 		return "/account/security"
 	}

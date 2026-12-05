@@ -100,6 +100,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerIntegrationRoutes(route)
 		registerUnitOwnerRoutes(route)
 		registerFinanceRoutes(route)
+		registerReportRoutes(route)
 	})
 }
 

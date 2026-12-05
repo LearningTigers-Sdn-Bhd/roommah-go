@@ -202,7 +202,7 @@ func writeFolioChargeLines(
 	lines := []models.FolioLine{charge}
 	for _, comp := range taxRes.Taxes {
 		taxLine := models.FolioLine{
-			FolioID: folioID, Kind: models.TransactionTax, Description: comp.Name,
+			FolioID: folioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
 			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
 			PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
 			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", key, comp.TaxID), UserID: userID,

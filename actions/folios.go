@@ -297,6 +297,7 @@ func writeLineReversals(ctx context.Context, prop *models.Property, actor *model
 	for _, child := range children {
 		childRev := models.FolioLine{
 			FolioID:        folioID,
+			TaxID:          child.TaxID,
 			Kind:           child.Kind,
 			Description:    "Reversal: " + child.Description,
 			Quantity:       child.Quantity,

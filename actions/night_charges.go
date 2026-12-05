@@ -186,6 +186,7 @@ func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *mo
 	for _, comp := range taxRes.Taxes {
 		taxLine := models.FolioLine{
 			FolioID:        folioID,
+			TaxID:          new(comp.TaxID),
 			Kind:           models.TransactionTax,
 			Description:    comp.Name,
 			Quantity:       1,
