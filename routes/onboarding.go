@@ -8,6 +8,7 @@ import (
 
 	"app/handlers/goliverequests"
 	"app/handlers/onboarding"
+	"app/handlers/testdrive"
 	appmiddleware "app/middleware"
 	"app/models"
 )
@@ -24,6 +25,7 @@ func (requirePropertyOwner) Handle(r *web.Request, next web.Next) *web.Response 
 func registerOnboardingRoutes(route *routing.Router) {
 	route.Prefix("/onboarding").Middleware(can(models.PermOnboardingManage), requirePropertyOwner{}).Group(func(route *routing.Router) {
 		route.Get("", onboarding.Index).Name("onboarding.index")
+		route.Get("/test-drive", testdrive.Show).Name("onboarding.test-drive.show")
 		route.Get("/{step}", onboarding.Show).Name("onboarding.step.show")
 		route.Post("/{step}", onboarding.Store).Name("onboarding.step.store")
 		route.Post("/go-live", goliverequests.Store).Name("onboarding.go-live.store")

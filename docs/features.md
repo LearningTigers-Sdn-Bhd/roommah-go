@@ -215,7 +215,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Admin approval opens the first business date. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 | Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Stage board and 24-hour and 72-hour reminders. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 | Partners | `docs/17-onboarding/05-partners.md` | Port | |
-| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated sample walkthrough |
+| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated booking, folio and arrival walkthrough. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 | Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Out | Roommah customers start fresh |
 | Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 

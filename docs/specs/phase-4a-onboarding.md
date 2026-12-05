@@ -2,7 +2,7 @@
 
 **Scope:** Core, Port, and Adapt ([features](../features.md))
 
-**Status:** Building
+**Status:** Done
 
 ## Source
 
@@ -20,13 +20,13 @@ Paths are relative to `../estatell/estatell/`.
 
 Guide the owner through property details, unit types, units, nightly rates, taxes, payment methods, check-in times, and house rules. Door locks and channels are optional. The wizard links to existing settings screens and resumes at the first unfinished step. Owners confirm settings on return. Country and currency follow property creation defaults, and owners can configure the time zone during setup. Channel connections open after go-live. Approval is required for each launch. Owners can edit pending properties, so approval rechecks readiness.
 
-The test drive is an isolated sample walkthrough. Partners, shared demo properties, and migration from an old system are outside Phase 4a.
+The test drive is a three-step sample walkthrough with a booking, folio and guest arrival preview. Partners, shared demo properties, and migration from an old system are outside Phase 4a.
 
 ## Behaviour
 
 1. Sign-up creates a property, an account, and the first Owner membership in one transaction. A valid submission gives the same confirmation for a new or existing email. New owners sign in through the existing authentication flow and verify their email before accessing the property.
 2. A platform admin can email a seven-day invitation to an ownerless property. The invitation grants its Owner role through the existing staff invitation flow. Acceptance proves control of the address.
-3. The wizard opens at the first unfinished required step. The owner saves configuration through settings and confirms each step in order. Review checks current data and shows incomplete steps, including changes since confirmation. Optional steps can be skipped.
+3. The wizard opens at the first unfinished unlocked step. The owner saves configuration through settings and confirms each step. Review checks current data and shows incomplete steps, including changes since confirmation. Optional steps can be skipped.
 4. An owner requests go-live when ready. A platform admin reviewing the application can approve it or send it back with a required reason. The property remains editable throughout setup, and rejected owners can correct and resubmit. The owner can withdraw a pending application.
 5. The admin board shows the stage, progress and last activity. After 24 and 72 hours without progress, the first active, verified owner gets a reminder according to their notification preferences pointing to the next step. An owner idle for over 72 hours receives only the later reminder.
 6. The test drive walks through a sample stay, folio and guest arrival. It uses sample data without property writes, integrations, guest communications or a reset job.
@@ -69,7 +69,7 @@ Staff paths below are relative to `/p/{code}`. A valid property membership is re
 
 ### Live gate
 
-The staff fence checks the current property status for these paths relative to `/p/{code}`.
+The staff fence checks the current property status for these paths relative to `/p/{code}`. Property membership and each route’s existing permission and feature checks still apply.
 
 | Method | Path |
 | --- | --- |
@@ -99,7 +99,17 @@ The staff fence checks the current property status for these paths relative to `
 | POST | /stays/{stay}/passcodes/sync |
 | POST | /stays/{stay}/passcodes/{passcode}/reveal |
 
-Issued guest URLs recheck status at request time. Channel and payment callbacks and background jobs check the resolved property's status before performing live operations. Curlec may settle existing orders and refunds while a previously live property is suspended. Lock revocation and channel deactivation remain available for safety.
+Signed guest routes recheck status at request time. Paths in this table are relative to `/guest/{code}/stays/{stay}`.
+
+| Method | Path |
+| --- | --- |
+| GET | Base stay link |
+| GET, POST | /pre-check-in |
+| POST | /pre-check-in/documents |
+| GET | /registration-card |
+| POST | /registration-card/sign |
+
+Callbacks at `POST /api/webhooks/channex` and `POST /api/webhooks/curlec/test` resolve the property before processing. Scheduled night audits, pre-arrival emails, channel work and passcode issuance also check status. Curlec may settle existing orders and refunds while a previously live property is suspended. During setup, lock revocation and channel deactivation remain available for safety.
 
 ## Tests
 
@@ -108,7 +118,7 @@ Reference test paths are relative to `tests/Feature/Onboarding/` unless otherwis
 | Roommah case | Reference test |
 | --- | --- |
 | Guest signup, duplicate submission, verification, access to settings | `RegisterPropertyOwnerTest.php`, `OnboardingFenceTest.php` |
-| First-owner invitation and expiry | `CompleteOwnerSetupTest.php`, `SendOwnerSetupLinkTest.php` |
+| First-owner invitation and shared staff invitation expiry | `CompleteOwnerSetupTest.php`, `SendOwnerSetupLinkTest.php` |
 | Resume, step prerequisites, cross-property access, settings validation | `OnboardingStepRequestTest.php`, `OnboardingProgressTest.php`, `SaveBasicRateTest.php` |
 | Live fence and launch date | `GoLiveTest.php`, `../NightAudit/NightBeforeGoLiveTest.php` |
 | Submit, withdraw, approve and reject with audit trail | `GoLiveApprovalTest.php` |

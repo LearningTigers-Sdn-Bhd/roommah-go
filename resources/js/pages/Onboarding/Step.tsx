@@ -21,7 +21,17 @@ type Props = {
 export default function Step({ propertyName, status, progress, step, isReview, baseUrl, review }: Props) {
     const propertyUrl = baseUrl.slice(0, -'/onboarding'.length);
     return (
-        <AppLayout title="Property setup" actions={<StatusBadge badge={status} />}>
+        <AppLayout
+            title="Property setup"
+            actions={
+                <>
+                    <StatusBadge badge={status} />
+                    <Link href={`${baseUrl}/test-drive`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                        Test drive
+                    </Link>
+                </>
+            }
+        >
             <Head title={isReview ? 'Review property setup' : step.title} />
             <div className="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
                 <StepProgress progress={progress} baseUrl={baseUrl} current={isReview ? 'review' : step.key} />
