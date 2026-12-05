@@ -28,7 +28,7 @@ The test drive is an isolated sample walkthrough. Partners, shared demo properti
 2. A platform admin can email a seven-day invitation to an ownerless property. The invitation grants its Owner role through the existing staff invitation flow. Acceptance proves control of the address.
 3. The wizard opens at the first unfinished required step. The owner saves configuration through settings and confirms each step in order. Review checks current data and shows incomplete steps, including changes since confirmation. Optional steps can be skipped.
 4. An owner requests go-live when ready. A platform admin reviewing the application can approve it or send it back with a required reason. The property remains editable throughout setup, and rejected owners can correct and resubmit. The owner can withdraw a pending application.
-5. The admin board shows the stage, progress and last activity. After 24 and 72 hours without progress, an active, verified owner gets a reminder pointing to the next step. An owner idle for over 72 hours receives only the later reminder.
+5. The admin board shows the stage, progress and last activity. After 24 and 72 hours without progress, the first active, verified owner gets a reminder according to their notification preferences pointing to the next step. An owner idle for over 72 hours receives only the later reminder.
 6. The test drive walks through a sample stay, folio and guest arrival. It uses sample data without property writes, integrations, guest communications or a reset job.
 
 ## Rules

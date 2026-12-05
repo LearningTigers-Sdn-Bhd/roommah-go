@@ -121,7 +121,13 @@ func share(r *web.Request) (inertia.Props, error) {
 		return props, nil
 	}
 
-	if prop := appmiddleware.CurrentProperty(r); prop != nil {
+	if user.IsAdmin && strings.HasPrefix(r.URL.Path, "/admin") {
+		authData["nav"] = []navItemProp{
+			{Label: "Platform settings", Href: "/admin/settings"},
+			{Label: "Properties", Href: "/admin/properties"},
+			{Label: "Onboarding", Href: "/admin/onboarding"},
+		}
+	} else if prop := appmiddleware.CurrentProperty(r); prop != nil {
 		authData["property"] = propToShared(prop)
 		authData["nav"] = buildPropertyNav(r, prop.Code)
 	} else if user.PropertyID != nil {

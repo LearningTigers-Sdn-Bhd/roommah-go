@@ -47,4 +47,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000014_add_onboarding_start", Run: addOnboardingStart},
 	{Name: "2026_12_05_000015_create_onboarding_progress", Run: createOnboardingProgress},
 	{Name: "2026_12_05_000016_create_go_live_reviews", Run: createGoLiveReviews},
+	{Name: "2026_12_05_000017_create_onboarding_reminder_claims", Run: createOnboardingReminderClaims},
 }

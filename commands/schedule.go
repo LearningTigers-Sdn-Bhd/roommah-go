@@ -14,4 +14,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("channels:full-sync").DailyAt("03:00")
 	s.Command("channels:pull-revisions").EveryFiveMinutes()
 	s.Command("door-locks:expire").EveryFiveMinutes()
+	s.Command("onboarding:send-reminders").Hourly().OnOneRunner().WithoutOverlapping()
 }

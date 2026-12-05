@@ -37,6 +37,15 @@ func (p OnboardingProgressView) Step(key models.OnboardingStep) (OnboardingStepV
 	return OnboardingStepView{}, false
 }
 
+func (p OnboardingProgressView) FirstRequiredStep() (models.OnboardingStep, string) {
+	for _, step := range p.Steps {
+		if step.Required && !step.Complete {
+			return step.Key, step.Title
+		}
+	}
+	return models.OnboardingReview, "Review"
+}
+
 func OnboardingProgress(ctx context.Context, prop *models.Property) (OnboardingProgressView, error) {
 	checks, err := loadOnboardingReadiness(ctx, prop.ID)
 	if err != nil {

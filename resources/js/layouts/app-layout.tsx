@@ -36,8 +36,11 @@ export function AppLayout({ title, actions, children }: { title: string; actions
                                 </span>
                             )}
                         </Link>
-                        {prop && navItems.length > 0 && (
-                            <nav aria-label="Property navigation" className="flex items-center gap-1 overflow-x-auto">
+                        {navItems.length > 0 && (
+                            <nav
+                                aria-label={prop ? 'Property navigation' : 'Platform navigation'}
+                                className="flex items-center gap-1 overflow-x-auto"
+                            >
                                 {navItems.map((item) => {
                                     const active = currentPath === item.href || currentPath.startsWith(item.href + '/');
                                     return (

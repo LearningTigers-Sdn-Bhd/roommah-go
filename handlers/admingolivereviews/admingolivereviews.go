@@ -33,7 +33,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	openingDate, err := actions.GoLiveOpeningDate(r, prop.ID)
+	openingDate, err := actions.CurrentPropertyLocalDate(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}

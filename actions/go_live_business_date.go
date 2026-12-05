@@ -16,7 +16,7 @@ func approveGoLive(ctx context.Context, prop *models.Property, review *models.Go
 	if err := ensureGoLiveReadiness(ctx, prop); err != nil {
 		return err
 	}
-	today, err := GoLiveOpeningDate(ctx, prop.ID)
+	today, err := CurrentPropertyLocalDate(ctx, prop.ID)
 	if err != nil {
 		return err
 	}
@@ -29,7 +29,7 @@ func approveGoLive(ctx context.Context, prop *models.Property, review *models.Go
 	return nil
 }
 
-func GoLiveOpeningDate(ctx context.Context, propertyID int64) (date.Date, error) {
+func CurrentPropertyLocalDate(ctx context.Context, propertyID int64) (date.Date, error) {
 	setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx)
 	if err != nil {
 		return date.Date{}, err
