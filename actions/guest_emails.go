@@ -24,6 +24,7 @@ var (
 )
 
 type GuestEmailOptions struct {
+	BookingCode    *string
 	Amount         string
 	ActionLabel    string
 	ActionURL      string
@@ -185,6 +186,7 @@ func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl,
 		Subject:        replacer.Replace(subjectTpl),
 		Body:           replacer.Replace(bodyTpl),
 		Reference:      stay.Reference,
+		BookingCode:    opts.BookingCode,
 		UnitName:       unitName,
 		ArrivalDate:    stay.ArrivalDate.String(),
 		DepartureDate:  stay.DepartureDate.String(),
@@ -199,6 +201,8 @@ func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl,
 
 func mailableForKind(kind models.GuestEmailKind, payload mails.GuestEmailPayload) mail.Mailable {
 	switch kind {
+	case models.EmailBookingCancellation:
+		return mails.BookingCancellation{GuestEmailPayload: payload}
 	case models.EmailBookingConfirmation:
 		return mails.BookingConfirmation{GuestEmailPayload: payload}
 	case models.EmailPreArrival:

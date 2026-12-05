@@ -9,27 +9,32 @@ import (
 
 	"app/actions"
 	"app/jobs"
+	"app/models"
 	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
+	return store(r, models.GatewayTest)
+}
+
+func StoreLive(r *web.Request) *web.Response {
+	return store(r, models.GatewayLive)
+}
+
+func store(r *web.Request, mode models.GatewayMode) *web.Response {
 	rawBody, err := io.ReadAll(io.LimitReader(r.Request.Body, 1<<20))
 	if err != nil {
 		return web.Abort(http.StatusBadRequest)
 	}
 
-	svc := services.From(r)
-	secret := ""
-	if svc != nil {
-		secret = svc.CurlecTestWebhookSecret
-	}
+	_, _, secret := services.From(r).CurlecFor(mode)
 	sig := r.Request.Header.Get("X-Razorpay-Signature")
 	if !actions.VerifyCurlecSignature(rawBody, sig, secret) {
 		return web.JSON(map[string]string{"error": actions.ErrCurlecBadSignature.Error()}).WithStatus(http.StatusBadRequest)
 	}
 
 	eventID := r.Request.Header.Get("X-Razorpay-Event-Id")
-	stored, err := actions.StoreCurlecWebhookEvent(r, eventID, rawBody)
+	stored, err := actions.StoreCurlecWebhookForMode(r, mode, eventID, rawBody)
 	if err != nil {
 		return web.Fail(err)
 	}

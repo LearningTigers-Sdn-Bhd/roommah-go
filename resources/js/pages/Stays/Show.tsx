@@ -19,6 +19,7 @@ interface StaySummaryProps {
             departure_date: string;
             status: string;
             overbooked?: boolean;
+            test_booking?: boolean;
         };
         remarks: { kind: string; body: string }[];
         nights: { id: number; date: string; amount: string }[];
@@ -56,6 +57,7 @@ export default function StayShow({
                             <CardDescription className="tabular-nums">
                                 {stay.arrival_date} – {stay.departure_date} · {stay.status}
                                 {stay.overbooked ? ' · Overbooked (unassigned)' : ''}
+                                {stay.test_booking ? ' · Test booking' : ''}
                             </CardDescription>
                         </div>
                         <div className="flex flex-wrap gap-2">

@@ -13,6 +13,8 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("stays:send-pre-arrival").DailyAt("09:00")
 	s.Command("channels:full-sync").DailyAt("03:00")
 	s.Command("channels:pull-revisions").EveryFiveMinutes()
+	s.Command("booking:expire-holds").EveryMinute().OnOneRunner().WithoutOverlapping()
+	s.Command("booking:submit-refunds").EveryMinute().OnOneRunner().WithoutOverlapping()
 	s.Command("door-locks:expire").EveryFiveMinutes()
 	s.Command("onboarding:send-reminders").Hourly().OnOneRunner().WithoutOverlapping()
 }

@@ -52,6 +52,7 @@ type RatePlan struct {
 	SingleSupplement numeric.Decimal `json:"single_supplement" db:",default"`
 	IsComplimentary  bool            `json:"is_complimentary" db:",default"`
 	Position         int             `json:"position" db:",default"`
+	BookableOnline   bool            `json:"bookable_online" db:",default"`
 	Active           bool            `json:"active" db:",default"`
 	ArchivedAt       *time.Time      `json:"archived_at"`
 	CreatedAt        time.Time       `json:"created_at"`

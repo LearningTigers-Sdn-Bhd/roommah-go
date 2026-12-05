@@ -17,7 +17,8 @@ const (
 type GatewayPayment struct {
 	ID               int64                `json:"id"`
 	PropertyID       int64                `json:"property_id"`
-	StayID           int64                `json:"stay_id"`
+	BookingHoldID    *int64               `json:"-"`
+	StayID           *int64               `json:"stay_id"`
 	FolioID          *int64               `json:"folio_id"`
 	GatewayAccount   string               `json:"gateway_account"`
 	Mode             string               `json:"mode"`

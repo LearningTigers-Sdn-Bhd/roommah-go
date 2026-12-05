@@ -49,4 +49,10 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000016_create_go_live_reviews", Run: createGoLiveReviews},
 	{Name: "2026_12_05_000017_create_onboarding_reminder_claims", Run: createOnboardingReminderClaims},
 	{Name: "2026_12_05_000018_create_onboarding_channel_plans", Run: createOnboardingChannelPlans},
+	{Name: "2026_12_05_000019_create_booking_website_settings", Run: createBookingWebsiteSettings},
+	{Name: "2026_12_05_000020_add_online_rates", Run: addOnlineRates},
+	{Name: "2026_12_05_000021_create_booking_holds", Run: createBookingHolds},
+	{Name: "2026_12_05_000022_enable_booking_curlec", Run: enableBookingCurlec},
+	{Name: "2026_12_05_000023_create_booking_content", Run: createBookingContent},
+	{Name: "2026_12_05_000024_create_booking_clients", Run: createBookingClients},
 }

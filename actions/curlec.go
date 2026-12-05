@@ -31,11 +31,13 @@ var (
 )
 
 type CurlecOrderResult struct {
-	OrderID  string `json:"order_id"`
-	KeyID    string `json:"key_id"`
-	Amount   string `json:"amount"`
-	Currency string `json:"currency"`
-	Mode     string `json:"mode"`
+	AmountSen   int64  `json:"amount_sen,omitempty"`
+	CallbackURL string `json:"callback_url,omitempty"`
+	OrderID     string `json:"order_id"`
+	KeyID       string `json:"key_id"`
+	Amount      string `json:"amount"`
+	Currency    string `json:"currency"`
+	Mode        string `json:"mode"`
 }
 
 type CurlecWebhookStoreResult struct {
@@ -124,7 +126,7 @@ func saveCreatedCurlecOrder(
 			account = "primary"
 		}
 		gp := models.GatewayPayment{
-			PropertyID: prop.ID, StayID: stayID, FolioID: folioID,
+			PropertyID: prop.ID, StayID: &stayID, FolioID: folioID,
 			GatewayAccount: account, Mode: "test", OrderID: orderID,
 			Amount: due.Round(2), Status: models.GatewayPaymentCreated, CreatedBy: createdBy,
 		}
@@ -170,9 +172,10 @@ type curlecWebhookEnvelope struct {
 		} `json:"order"`
 		Payment struct {
 			Entity struct {
-				ID      string `json:"id"`
-				OrderID string `json:"order_id"`
-				Amount  *int64 `json:"amount"`
+				Currency string `json:"currency"`
+				ID       string `json:"id"`
+				OrderID  string `json:"order_id"`
+				Amount   *int64 `json:"amount"`
 			} `json:"entity"`
 		} `json:"payment"`
 		Refund struct {
@@ -189,6 +192,10 @@ type curlecWebhookEnvelope struct {
 
 // StoreCurlecWebhookEvent persists the raw signed webhook payload idempotently so a queued job can process it.
 func StoreCurlecWebhookEvent(ctx context.Context, eventID string, rawBody []byte) (CurlecWebhookStoreResult, error) {
+	return StoreCurlecWebhookForMode(ctx, models.GatewayTest, eventID, rawBody)
+}
+
+func StoreCurlecWebhookForMode(ctx context.Context, mode models.GatewayMode, eventID string, rawBody []byte) (CurlecWebhookStoreResult, error) {
 	var env curlecWebhookEnvelope
 	if err := json.Unmarshal(rawBody, &env); err != nil {
 		return CurlecWebhookStoreResult{}, fmt.Errorf("parse curlec webhook: %w", err)
@@ -204,7 +211,7 @@ func StoreCurlecWebhookEvent(ctx context.Context, eventID string, rawBody []byte
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (CurlecWebhookStoreResult, error) {
-		existing, err := model.Query[models.GatewayEvent]().WhereEq("event_id", cleanEventID).First(ctx)
+		existing, err := model.Query[models.GatewayEvent]().WhereEq("gateway_account", account).WhereEq("mode", mode).WhereEq("event_id", cleanEventID).First(ctx)
 		if err == nil {
 			return CurlecWebhookStoreResult{
 				EventRowID: existing.ID, EventID: existing.EventID, Replayed: existing.ProcessedAt != nil,
@@ -215,7 +222,7 @@ func StoreCurlecWebhookEvent(ctx context.Context, eventID string, rawBody []byte
 		}
 
 		ev := models.GatewayEvent{
-			GatewayAccount: account, Mode: "test", EventID: cleanEventID,
+			GatewayAccount: account, Mode: string(mode), EventID: cleanEventID,
 			EventType: env.Event, Payload: string(rawBody),
 		}
 		if err := model.Create(ctx, &ev); err != nil {
@@ -241,7 +248,7 @@ func ProcessCurlecEvent(ctx context.Context, eventRowID int64) error {
 			return fmt.Errorf("parse stored curlec event %d: %w", ev.ID, err)
 		}
 
-		if err := dispatchCurlecEventTx(ctx, env, ev.Payload); err != nil {
+		if err := dispatchCurlecEventTx(ctx, env, ev); err != nil {
 			return err
 		}
 
@@ -251,20 +258,21 @@ func ProcessCurlecEvent(ctx context.Context, eventRowID int64) error {
 	})
 }
 
-func dispatchCurlecEventTx(ctx context.Context, env curlecWebhookEnvelope, rawPayload string) error {
+func dispatchCurlecEventTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
 	switch env.Event {
 	case "order.paid", "payment.failed":
-		return processCurlecPaymentEventTx(ctx, env, rawPayload)
+		return processCurlecPaymentEventTx(ctx, env, ev)
 	case "refund.processed":
-		return completeOnlineRefundWebhookTx(ctx, env, rawPayload)
+		return completeOnlineRefundWebhookTx(ctx, env, ev)
 	case "refund.failed":
-		return failOnlineRefundWebhookTx(ctx, env, rawPayload)
+		return failOnlineRefundWebhookTx(ctx, env, ev)
 	default:
 		return nil
 	}
 }
 
-func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope, rawPayload string) error {
+func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
+	rawPayload := ev.Payload
 	orderID := strings.TrimSpace(env.Payload.Order.Entity.ID)
 	if orderID == "" {
 		orderID = strings.TrimSpace(env.Payload.Payment.Entity.OrderID)
@@ -274,7 +282,7 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 	}
 
 	gp, err := db.SelectOne[models.GatewayPayment](
-		ctx, "select * from gateway_payments where order_id = ? and mode = 'test' for update", orderID,
+		ctx, "select * from gateway_payments where order_id = ? and mode = ? and gateway_account = ? for update", orderID, ev.Mode, ev.GatewayAccount,
 	)
 	if db.IsNotFound(err) {
 		return nil
@@ -289,7 +297,7 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 	}
 
 	if env.Event == "payment.failed" {
-		if gp.Status == models.GatewayPaymentCreated {
+		if gp.BookingHoldID == nil && gp.Status == models.GatewayPaymentCreated {
 			gp.Status = models.GatewayPaymentFailed
 			gp.GatewayPayload = &rawPayload
 			return model.Save(ctx, &gp)
@@ -298,7 +306,9 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 	}
 
 	paid := env.Payload.Payment.Entity.Amount
-	if paid == nil || !numeric.New(*paid, 2).Equal(gp.Amount) {
+	if paid == nil || !numeric.New(*paid, 2).Equal(gp.Amount) ||
+		(gp.BookingHoldID != nil && (env.Payload.Payment.Entity.Currency != prop.Currency ||
+			env.Payload.Payment.Entity.OrderID != gp.OrderID || strings.TrimSpace(env.Payload.Payment.Entity.ID) == "")) {
 		// Never post an amount the gateway did not confirm; leave the order for staff to check.
 		gp.GatewayPayload = &rawPayload
 		if err := model.Save(ctx, &gp); err != nil {
@@ -307,6 +317,9 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 		return LogActivity(ctx, new(gp.PropertyID), nil, "curlec.amount_mismatch", "gateway_payment", gp.ID, map[string]any{
 			"order_id": gp.OrderID, "expected": gp.Amount.String(),
 		})
+	}
+	if gp.BookingHoldID != nil {
+		return settleBookingPaymentTx(ctx, &prop, &gp, env.Payload.Payment.Entity.ID, rawPayload)
 	}
 	return settleCurlecOrderPaidTx(ctx, &gp, env.Payload.Payment.Entity.ID, rawPayload)
 }
@@ -320,7 +333,7 @@ func settleCurlecOrderPaidTx(ctx context.Context, gp *models.GatewayPayment, gat
 	if err != nil {
 		return err
 	}
-	stay, err := lockStay(ctx, prop.ID, gp.StayID)
+	stay, err := lockStay(ctx, prop.ID, *gp.StayID)
 	if err != nil {
 		return err
 	}

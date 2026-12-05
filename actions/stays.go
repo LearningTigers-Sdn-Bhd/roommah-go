@@ -31,6 +31,7 @@ var (
 const shortCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 type CreateStayInput struct {
+	TestBooking               bool
 	UnitTypeID                int64
 	UnitID                    *int64
 	RatePlanID                int64
@@ -83,12 +84,12 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return models.Stay{}, err
 		}
-		guest, err := findOrCreateGuest(ctx, prop.ID, input.GuestName, input.GuestEmail, input.GuestPhone)
+		guest, err := findOrCreateGuest(ctx, prop.ID, input.GuestName, input.GuestEmail, input.GuestPhone, nil)
 		if err != nil {
 			return models.Stay{}, err
 		}
 
-		return insertStayAndNights(ctx, prop, actor, unitType, unit, plan, guest, quote, input)
+		return insertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
 	})
 	if err != nil {
 		return models.Stay{}, err
@@ -200,7 +201,7 @@ func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requeste
 	return freeUnits[0], nil
 }
 
-func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email, phone *string) (models.Guest, error) {
+func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email, phone, nationality *string) (models.Guest, error) {
 	if email != nil && strings.TrimSpace(*email) != "" {
 		normalized := strings.ToLower(strings.TrimSpace(*email))
 		existing, err := model.Query[models.Guest]().
@@ -216,7 +217,7 @@ func findOrCreateGuest(ctx context.Context, propertyID int64, name string, email
 
 	key := normalizeNameKey(name)
 	guest := models.Guest{
-		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: trimOptional(phone),
+		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: trimOptional(phone), NationalityCode: nationality,
 	}
 	if err := model.Create(ctx, &guest); err != nil {
 		return models.Guest{}, err
@@ -229,7 +230,7 @@ func insertStayAndNights(
 	prop *models.Property,
 	actor *models.User,
 	unitType models.UnitType,
-	unit models.Unit,
+	unitID *int64,
 	plan models.RatePlan,
 	guest models.Guest,
 	quote StayQuote,
@@ -251,7 +252,7 @@ func insertStayAndNights(
 
 	stay := models.Stay{
 		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode,
-		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: new(unit.ID), RatePlanID: plan.ID,
+		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, RatePlanID: plan.ID, Overbooked: unitID == nil, TestBooking: input.TestBooking,
 		BookingSourceID: input.BookingSourceID, ExternalReference: trimOptional(input.ExternalReference),
 		ArrivalDate: input.ArrivalDate, DepartureDate: input.DepartureDate,
 		Adults: input.Adults, Children: max(0, input.Children),
@@ -262,7 +263,7 @@ func insertStayAndNights(
 		return models.Stay{}, err
 	}
 
-	if err := writeStayChildren(ctx, prop, stay, new(unit.ID), plan.ID, guest.ID, quote, input.Remarks); err != nil {
+	if err := writeStayChildren(ctx, prop, stay, unitID, plan.ID, guest.ID, quote, input.Remarks); err != nil {
 		return models.Stay{}, err
 	}
 	err = LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference})

@@ -6,6 +6,7 @@ type GuestEmailKind string
 
 const (
 	EmailBookingConfirmation GuestEmailKind = "booking_confirmation"
+	EmailBookingCancellation GuestEmailKind = "booking_cancellation"
 	EmailPreArrival          GuestEmailKind = "pre_arrival"
 	EmailCheckInDetails      GuestEmailKind = "check_in_details"
 	EmailReceipt             GuestEmailKind = "receipt"
@@ -14,6 +15,7 @@ const (
 func AllGuestEmailKinds() []GuestEmailKind {
 	return []GuestEmailKind{
 		EmailBookingConfirmation,
+		EmailBookingCancellation,
 		EmailPreArrival,
 		EmailCheckInDetails,
 		EmailReceipt,
@@ -31,6 +33,8 @@ func IsValidGuestEmailKind(k GuestEmailKind) bool {
 
 func (k GuestEmailKind) Label() string {
 	switch k {
+	case EmailBookingCancellation:
+		return "Booking cancellation"
 	case EmailBookingConfirmation:
 		return "Booking confirmation"
 	case EmailPreArrival:
@@ -46,6 +50,8 @@ func (k GuestEmailKind) Label() string {
 
 func (k GuestEmailKind) SentWhen() string {
 	switch k {
+	case EmailBookingCancellation:
+		return "Queued when a guest cancels an online booking."
 	case EmailBookingConfirmation:
 		return "Queued when a booking is created or resent by staff."
 	case EmailPreArrival:
@@ -61,6 +67,8 @@ func (k GuestEmailKind) SentWhen() string {
 
 func (k GuestEmailKind) DefaultSubject() string {
 	switch k {
+	case EmailBookingCancellation:
+		return "Booking cancelled: {reference} at {property_name}"
 	case EmailBookingConfirmation:
 		return "Booking confirmed: {reference} at {property_name}"
 	case EmailPreArrival:
@@ -76,6 +84,8 @@ func (k GuestEmailKind) DefaultSubject() string {
 
 func (k GuestEmailKind) DefaultBody() string {
 	switch k {
+	case EmailBookingCancellation:
+		return "Hello {guest_name},\n\nYour booking {reference} at {property_name} is cancelled. Your expected refund is {amount}."
 	case EmailBookingConfirmation:
 		return "Hello {guest_name},\n\nYour booking {reference} at {property_name} is confirmed for {arrival_date} to {departure_date}.\n\nWe look forward to hosting you."
 	case EmailPreArrival:

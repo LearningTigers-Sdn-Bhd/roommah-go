@@ -55,6 +55,10 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 49 | 2026-12-05 | Phase 4a test drive is a read-only walkthrough with sample data | The source removed practice mode. An isolated walkthrough gives owners a preview before approval without creating property data or contacting guests and providers |
 | 50 | 2026-12-05 | Confirm each onboarding step from the wizard after using the existing settings screens | Reuses the settings forms and settings actions. Owners confirm the starter defaults and can return to their first unfinished step |
 | 51 | 2026-12-05 | Require platform review for every launch and open on today’s property-local date | Keeps the owner and reviewer independent. Historical booking import is outside this phase |
+| 52 | 2026-12-05 | Host the booking website in Roommah at `/book/{code}` and use the shared booking API for the guest flow | One deployment serves both modes. A property’s client can only access its own published API and the holds it created |
+| 53 | 2026-12-05 | Lock one concrete unit for each online hold. Use the same unit-type lock as stay creation and send hold, release and expiry changes through the channel availability outbox | The current stay, folio and gateway ledger link one booking payment to one stay. Booking multiple units uses separate bookings |
+| 54 | 2026-12-05 | Reprice when the guest holds inventory and immediately before payment. Freeze accepted nightly prices after opening the order. Refund a late payment in full when no unit can be assigned | Curlec’s signed webhook settles the amount the guest authorised. The cancelled unassigned stay keeps the payment and refund visible to staff |
+| 55 | 2026-12-05 | Keep one active booking API token per property. CORS matches its saved HTTPS origins exactly. Mode changes take the site offline until republished | Replacing a token or leaving API-only mode immediately stops the previous integration |
 
 ## Open
 

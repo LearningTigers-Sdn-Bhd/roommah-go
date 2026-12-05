@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -37,6 +38,7 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Replace(middleware.HandleCORS{Paths: []string{"api/version", "api/webhooks/*"}})
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(appmiddleware.LogoutDeactivatedUsers{})
 
@@ -90,7 +92,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"supportTwoFactor": nil,
 		"auth":             map[string]any{"user": nil, "property": nil, "nav": []navItemProp{}},
 	}
-	if strings.HasPrefix(r.URL.Path, "/guest/") {
+	if strings.HasPrefix(r.URL.Path, "/guest/") || strings.HasPrefix(r.URL.Path, "/book/") {
 		return props, nil
 	}
 
@@ -224,6 +226,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			}
 		}
 	}
+	if item := bookingNavItem(r, base); item != nil {
+		items = append(items, *item)
+	}
 	if appmiddleware.HasPermission(r, models.PermConciergeManage) {
 		items = append(items, navItemProp{Label: "Concierge", Href: base + "/settings/concierge"})
 	}
@@ -243,6 +248,16 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
 	}
 	return items
+}
+
+func bookingNavItem(r *web.Request, base string) *navItemProp {
+	if appmiddleware.HasPermission(r, models.PermBookingWebsiteManage) {
+		return &navItemProp{Label: "Booking website", Href: base + "/settings/booking-website"}
+	}
+	if appmiddleware.HasPermission(r, models.PermBookingWebsiteAPI) {
+		return &navItemProp{Label: "Booking API", Href: base + "/settings/booking-website/client"}
+	}
+	return nil
 }
 
 func propToShared(prop *models.Property) authPropertyProp {

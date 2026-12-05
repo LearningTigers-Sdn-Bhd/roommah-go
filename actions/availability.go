@@ -3,8 +3,8 @@ package actions
 import (
 	"context"
 	"fmt"
-
 	"go.laravel.com/date"
+
 	"go.laravel.com/db"
 
 	"app/models"
@@ -15,10 +15,15 @@ type NightAvailability struct {
 	Total     int       `json:"total"`
 	Blocked   int       `json:"blocked"`
 	Booked    int       `json:"booked"`
+	Held      int       `json:"held"`
 	Available int       `json:"available"`
 }
 
 func FreeUnits(ctx context.Context, propertyID, unitTypeID int64, arrival, departure date.Date) ([]models.Unit, error) {
+	return freeUnitsExcludingHold(ctx, propertyID, unitTypeID, arrival, departure, 0)
+}
+
+func freeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, arrival, departure date.Date, holdID int64) ([]models.Unit, error) {
 	if !departure.After(arrival) {
 		return []models.Unit{}, nil
 	}
@@ -49,8 +54,14 @@ func FreeUnits(ctx context.Context, propertyID, unitTypeID int64, arrival, depar
 					and ub.starts_on <= ?
 					and ub.ends_on >= ?
 			)
+			and not exists (
+				select 1 from booking_holds bh
+				where bh.property_id = u.property_id and bh.unit_id = u.id and bh.id <> ?
+					and bh.status = 'held' and bh.expires_at > ?
+					and bh.arrival_date < ? and bh.departure_date > ?
+			)
 		order by u.position asc, u.name asc, u.id asc
-	`, propertyID, unitTypeID, arrival, departure, lastNight, arrival)
+	`, propertyID, unitTypeID, arrival, departure, lastNight, arrival, holdID, date.Now(ctx), departure, arrival)
 	if err != nil {
 		return nil, fmt.Errorf("query free units: %w", err)
 	}
@@ -99,7 +110,15 @@ func IsUnitFreeExcludingStay(ctx context.Context, propertyID, unitID, excludeSta
 		return false, fmt.Errorf("check unit blocks: %w", err)
 	}
 
-	return blocked == 0, nil
+	if blocked > 0 {
+		return false, nil
+	}
+	held, err := db.SelectOne[bool](ctx, `
+		select exists(select 1 from booking_holds
+			where property_id = ? and unit_id = ? and status = 'held' and expires_at > ?
+				and arrival_date < ? and departure_date > ?)
+	`, propertyID, unitID, date.Now(ctx), departure, arrival)
+	return !held, err
 }
 
 func UnitTypeAvailability(ctx context.Context, propertyID int64, unitTypeIDs []int64, arrival, departure date.Date) (map[int64][]NightAvailability, error) {
@@ -121,6 +140,11 @@ func UnitTypeAvailability(ctx context.Context, propertyID int64, unitTypeIDs []i
 		return nil, err
 	}
 
+	held, err := loadHeldUnitCounts(ctx, propertyID, arrival, departure)
+	if err != nil {
+		return nil, err
+	}
+
 	for _, typeID := range unitTypeIDs {
 		total := totals[typeID]
 		var nights []NightAvailability
@@ -128,12 +152,13 @@ func UnitTypeAvailability(ctx context.Context, propertyID int64, unitTypeIDs []i
 			key := typeDateKey{typeID: typeID, day: d}
 			blk := blocked[key]
 			bkd := booked[key]
-			avail := max(0, total-blk-bkd)
+			avail := max(0, total-blk-bkd-held[key])
 			nights = append(nights, NightAvailability{
 				Date:      d,
 				Total:     total,
 				Blocked:   blk,
 				Booked:    bkd,
+				Held:      held[key],
 				Available: avail,
 			})
 		}

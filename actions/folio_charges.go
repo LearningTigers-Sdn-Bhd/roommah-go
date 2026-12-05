@@ -26,6 +26,7 @@ var (
 )
 
 type ManualChargeInput struct {
+	taxes          []models.Tax
 	ChargeItemID   *int64
 	Description    string
 	Quantity       int
@@ -90,7 +91,14 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 			return ManualChargeResult{}, ErrFolioNotOpen
 		}
 
-		lines, err := writeFolioChargeLines(ctx, prop, actor, folio.ID, stay.ID, item, desc, input.Quantity, unitAmt, serviceDate, key)
+		taxes := input.taxes
+		if taxes == nil {
+			taxes, err = loadEnabledTaxes(ctx, prop.ID)
+			if err != nil {
+				return ManualChargeResult{}, err
+			}
+		}
+		lines, err := writeFolioChargeLines(ctx, prop, actor, folio.ID, stay.ID, item, desc, input.Quantity, unitAmt, serviceDate, key, taxes)
 		if err != nil {
 			return ManualChargeResult{}, err
 		}
@@ -169,11 +177,8 @@ func writeFolioChargeLines(
 	unitAmt numeric.Decimal,
 	serviceDate date.Date,
 	key string,
+	taxes []models.Tax,
 ) ([]models.FolioLine, error) {
-	taxes, err := model.Query[models.Tax]().WhereEq("property_id", prop.ID).WhereEq("enabled", true).OrderBy("id").Get(ctx)
-	if err != nil {
-		return nil, err
-	}
 	gross := unitAmt.Mul(numeric.FromInt(int64(qty))).Round(2)
 	taxRes, err := CalculateTaxes(gross, qty, taxes)
 	if err != nil {

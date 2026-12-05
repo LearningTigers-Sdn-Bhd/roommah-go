@@ -341,7 +341,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | API tokens | `docs/28-api-access/01-api-tokens.md` | Port | |
 | Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | |
 | Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | |
-| Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | |
+| Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
 | Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Port | |
 | Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | |
 
@@ -349,16 +349,16 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | |
-| API | `docs/29-booking-engine/02-api.md` | Port | |
-| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | |
-| Payment | `docs/29-booking-engine/04-payment.md` | Port | |
-| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | |
-| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | |
-| Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | |
-| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | |
-| API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | |
-| Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | |
+| Overview (Flag `BookingEngine`) | `docs/29-booking-engine/01-overview.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| API | `docs/29-booking-engine/02-api.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Checkout and hold | `docs/29-booking-engine/03-checkout-and-hold.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Payment | `docs/29-booking-engine/04-payment.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Cancel and refund | `docs/29-booking-engine/05-cancel-and-refund.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Content registries (amenities, nearby places) | `docs/29-booking-engine/06-content-registries.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Settings and permissions | `docs/29-booking-engine/07-settings-and-permissions.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Microsite (templates, design, SEO, publish) | `docs/29-booking-engine/08-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| API-only mode | `docs/29-booking-engine/09-api-only-mode.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
+| Local dev microsite | `docs/29-booking-engine/10-local-dev-microsite.md` | Port | [Phase 4b](specs/phase-4b-booking-engine.md) |
 
 ## 30 Commission fees
 

@@ -9,5 +9,7 @@ var All = []laravel.Command{
 	&ChannelsFullSync{},
 	&ChannelsPullRevisions{},
 	&DoorLocksExpire{},
+	&BookingHoldsExpire{},
+	&BookingRefundsSubmit{},
 	&OnboardingReminders{},
 }

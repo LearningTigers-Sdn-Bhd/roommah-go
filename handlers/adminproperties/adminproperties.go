@@ -31,14 +31,15 @@ func (f *StoreProperty) Rules() validation.Rules {
 }
 
 type propertyRow struct {
-	ID              int64           `json:"id"`
-	Code            string          `json:"code"`
-	Name            string          `json:"name"`
-	Currency        string          `json:"currency"`
-	Status          models.Badge    `json:"status"`
-	Features        map[string]bool `json:"features"`
-	GoLiveReviewURL string          `json:"go_live_review_url,omitempty"`
-	CanInviteOwner  bool            `json:"can_invite_owner"`
+	BookingMode     models.BookingWebsiteMode `json:"booking_mode,omitempty"`
+	ID              int64                     `json:"id"`
+	Code            string                    `json:"code"`
+	Name            string                    `json:"name"`
+	Currency        string                    `json:"currency"`
+	Status          models.Badge              `json:"status"`
+	Features        map[string]bool           `json:"features"`
+	GoLiveReviewURL string                    `json:"go_live_review_url,omitempty"`
+	CanInviteOwner  bool                      `json:"can_invite_owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -67,7 +68,16 @@ func Index(r *web.Request) *web.Response {
 		if p.Status == models.PropertyPendingApproval {
 			reviewURL = "/admin/properties/" + p.Code + "/go-live"
 		}
+		var bookingMode models.BookingWebsiteMode
+		if flags["booking-engine"] {
+			settings, err := actions.LoadBookingWebsite(r, p.ID)
+			if err != nil {
+				return web.Fail(err)
+			}
+			bookingMode = settings.Mode
+		}
 		rows = append(rows, propertyRow{
+			BookingMode:     bookingMode,
 			ID:              p.ID,
 			Code:            p.Code,
 			Name:            p.Name,

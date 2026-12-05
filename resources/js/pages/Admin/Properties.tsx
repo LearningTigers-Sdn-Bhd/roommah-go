@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { AdminBookingControls } from '@/components/pms/booking/admin-booking-controls';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +18,8 @@ type PropertyRow = {
     status: BadgeData;
     can_invite_owner: boolean;
     go_live_review_url?: string;
+    features: Record<string, boolean>;
+    booking_mode?: 'api' | 'microsite';
 };
 
 type Props = {
@@ -68,6 +71,7 @@ export default function Properties({ properties, storeUrl }: Props) {
                                 <TableHead>Name</TableHead>
                                 <TableHead>Currency</TableHead>
                                 <TableHead>Status</TableHead>
+                                <TableHead>Online booking</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -79,6 +83,13 @@ export default function Properties({ properties, storeUrl }: Props) {
                                     <TableCell>{p.currency}</TableCell>
                                     <TableCell>
                                         <StatusBadge badge={p.status} />
+                                    </TableCell>
+                                    <TableCell>
+                                        <AdminBookingControls
+                                            code={p.code}
+                                            enabled={p.features['booking-engine']}
+                                            mode={p.booking_mode}
+                                        />
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">

@@ -72,7 +72,7 @@ func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *model
 		return FolioStatement{}, err
 	}
 
-	nights, taxes, err := loadStayNightsAndTaxes(ctx, prop.ID, stay.ID)
+	nights, taxes, err := loadStayNightsAndTaxes(ctx, prop, *stay)
 	if err != nil {
 		return FolioStatement{}, err
 	}
@@ -126,9 +126,9 @@ func loadActiveFolio(ctx context.Context, propertyID, stayID int64) (models.Foli
 	return folio, err == nil, err
 }
 
-func loadStayNightsAndTaxes(ctx context.Context, propertyID, stayID int64) ([]models.StayNight, []models.Tax, error) {
+func loadStayNightsAndTaxes(ctx context.Context, prop *models.Property, stay models.Stay) ([]models.StayNight, []models.Tax, error) {
 	nights, err := model.Query[models.StayNight]().
-		WhereEq("stay_id", stayID).
+		WhereEq("stay_id", stay.ID).
 		With("rate_plan").
 		OrderBy("date").
 		Get(ctx)
@@ -136,12 +136,7 @@ func loadStayNightsAndTaxes(ctx context.Context, propertyID, stayID int64) ([]mo
 		return nil, nil, err
 	}
 
-	taxes, err := model.Query[models.Tax]().
-		WhereEq("property_id", propertyID).
-		WhereEq("enabled", true).
-		OrderBy("id").
-		Get(ctx)
-
+	taxes, err := taxesForStay(ctx, prop, stay)
 	return nights, taxes, err
 }
 

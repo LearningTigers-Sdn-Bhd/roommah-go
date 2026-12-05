@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 
+	"app/models"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 )
@@ -24,6 +26,10 @@ type Services struct {
 	CurlecTestKeySecret     string
 	CurlecTestWebhookSecret string
 	Curlec                  CurlecGateway
+	CurlecLiveKeyID         string
+	CurlecLiveKeySecret     string
+	CurlecLiveWebhookSecret string
+	CurlecLive              CurlecGateway
 
 	ChannexBaseURL       string
 	ChannexAPIKey        string
@@ -42,6 +48,8 @@ func New(env *config.Env, app *laravel.App) Services {
 	keyID := strings.TrimSpace(env.String("CURLEC_TEST_KEY_ID", ""))
 	keySecret := strings.TrimSpace(env.String("CURLEC_TEST_KEY_SECRET", ""))
 	webhookSecret := strings.TrimSpace(env.String("CURLEC_TEST_WEBHOOK_SECRET", ""))
+	liveKey := strings.TrimSpace(env.String("CURLEC_LIVE_KEY_ID", ""))
+	liveSecret := strings.TrimSpace(env.String("CURLEC_LIVE_KEY_SECRET", ""))
 
 	chBaseURL := env.String("CHANNEX_BASE_URL", "https://staging.channex.io/api/v1")
 	chAPIKey := strings.TrimSpace(env.String("CHANNEX_API_KEY", ""))
@@ -60,6 +68,9 @@ func New(env *config.Env, app *laravel.App) Services {
 		CurlecTestKeySecret:     keySecret,
 		CurlecTestWebhookSecret: webhookSecret,
 		Curlec:                  NewHTTPCurlecGateway(baseURL, keyID, keySecret),
+		CurlecLiveKeyID:         liveKey, CurlecLiveKeySecret: liveSecret,
+		CurlecLiveWebhookSecret: strings.TrimSpace(env.String("CURLEC_LIVE_WEBHOOK_SECRET", "")),
+		CurlecLive:              NewHTTPCurlecGateway(baseURL, liveKey, liveSecret),
 
 		ChannexBaseURL:       chBaseURL,
 		ChannexAPIKey:        chAPIKey,
@@ -117,4 +128,21 @@ func (s *Services) TTLockConfigured() bool {
 
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
+}
+
+func (s *Services) CurlecFor(mode models.GatewayMode) (CurlecGateway, string, string) {
+	if s == nil {
+		return nil, "", ""
+	}
+	switch mode {
+	case models.GatewayLive:
+		if s.CurlecLiveKeyID != "" && s.CurlecLiveKeySecret != "" && s.CurlecLiveWebhookSecret != "" {
+			return s.CurlecLive, s.CurlecLiveKeyID, s.CurlecLiveWebhookSecret
+		}
+	case models.GatewayTest:
+		if s.CurlecConfigured() {
+			return s.Curlec, s.CurlecTestKeyID, s.CurlecTestWebhookSecret
+		}
+	}
+	return nil, "", ""
 }

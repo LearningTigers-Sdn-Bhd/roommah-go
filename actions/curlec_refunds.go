@@ -24,11 +24,6 @@ func requestOnlineRefund(
 	paymentID int64,
 	input RefundPaymentInput,
 ) (PaymentResult, error) {
-	svc := services.From(ctx)
-	if !svc.CurlecConfigured() {
-		return PaymentResult{}, ErrCurlecNotConfigured
-	}
-
 	key := strings.TrimSpace(input.IdempotencyKey)
 	gr, gp, folio, replayed, err := reserveGatewayRefundTx(ctx, prop, actor, stayID, paymentID, key, input)
 	if err != nil {
@@ -38,18 +33,26 @@ func requestOnlineRefund(
 		return PaymentResult{Folio: folio, PendingGatewayRefund: &gr, Replayed: true}, nil
 	}
 
+	return submitOnlineRefund(ctx, prop, actor, gr, gp, folio)
+}
+
+func submitOnlineRefund(ctx context.Context, prop *models.Property, actor *models.User, gr models.GatewayRefund, gp models.GatewayPayment, folio models.Folio) (PaymentResult, error) {
 	amountSen, err := decimalToSen(gr.Amount)
 	if err != nil {
 		return PaymentResult{}, err
 	}
-	gwRes, gwErr := svc.Curlec.Refund(ctx, services.CurlecCreateRefundInput{
+	gateway, _, _ := services.From(ctx).CurlecFor(models.GatewayMode(gp.Mode))
+	if gateway == nil {
+		return PaymentResult{}, ErrCurlecNotConfigured
+	}
+	gwRes, gwErr := gateway.Refund(ctx, services.CurlecCreateRefundInput{
 		PaymentID: *gp.GatewayPaymentID,
 		AmountSen: amountSen,
 		Receipt:   fmt.Sprintf("refund-%d-%d", gr.ID, gr.Attempts),
 		Notes:     map[string]string{"app": "roommah", "gateway_refund_id": strconv.FormatInt(gr.ID, 10)},
 	})
 	if gwErr != nil {
-		return PaymentResult{}, recordGatewayRefundError(ctx, prop, actor, paymentID, gr, gwErr)
+		return PaymentResult{}, recordGatewayRefundError(ctx, prop, actor, gr.PaymentID, gr, gwErr)
 	}
 
 	return finalizeSubmittedGatewayRefundTx(ctx, prop, actor, folio, gr.ID, gwRes)
@@ -100,7 +103,13 @@ func reserveGatewayRefundTx(
 		}
 
 		gr, gp, err := createPendingGatewayRefundTx(ctx, prop.ID, actor, folio.ID, orig, key, input)
-		return reserved{gr: gr, gp: gp, folio: folio}, err
+		if err != nil {
+			return reserved{}, err
+		}
+		if gateway, _, _ := services.From(ctx).CurlecFor(models.GatewayMode(gp.Mode)); gateway == nil {
+			return reserved{}, ErrCurlecNotConfigured
+		}
+		return reserved{gr: gr, gp: gp, folio: folio}, nil
 	})
 	return res.gr, res.gp, res.folio, res.replayed, err
 }
@@ -184,8 +193,9 @@ func finalizeSubmittedGatewayRefundTx(
 	})
 }
 
-func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, rawPayload string) error {
-	gr, found, err := locateGatewayRefundTx(ctx, env)
+func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
+	rawPayload := ev.Payload
+	gr, found, err := locateGatewayRefundTx(ctx, env, ev)
 	if err != nil || !found {
 		return err
 	}
@@ -237,8 +247,9 @@ func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelop
 	return model.Save(ctx, &gr)
 }
 
-func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, rawPayload string) error {
-	gr, found, err := locateGatewayRefundTx(ctx, env)
+func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) error {
+	rawPayload := ev.Payload
+	gr, found, err := locateGatewayRefundTx(ctx, env, ev)
 	if err != nil || !found {
 		return err
 	}
@@ -263,9 +274,9 @@ func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, r
 	})
 }
 
-func locateGatewayRefundTx(ctx context.Context, env curlecWebhookEnvelope) (models.GatewayRefund, bool, error) {
+func locateGatewayRefundTx(ctx context.Context, env curlecWebhookEnvelope, ev models.GatewayEvent) (models.GatewayRefund, bool, error) {
 	if gwID := strings.TrimSpace(env.Payload.Refund.Entity.ID); gwID != "" {
-		gr, err := db.SelectOne[models.GatewayRefund](ctx, "select * from gateway_refunds where gateway_refund_id = ? for update", gwID)
+		gr, err := db.SelectOne[models.GatewayRefund](ctx, "select gr.* from gateway_refunds gr join gateway_payments gp on gp.id = gr.gateway_payment_id where gr.gateway_refund_id = ? and gp.mode = ? and gp.gateway_account = ? for update of gr", gwID, ev.Mode, ev.GatewayAccount)
 		if err == nil {
 			return gr, true, nil
 		}
@@ -275,7 +286,7 @@ func locateGatewayRefundTx(ctx context.Context, env curlecWebhookEnvelope) (mode
 	}
 	if rawID := strings.TrimSpace(env.Payload.Refund.Entity.Notes["gateway_refund_id"]); rawID != "" {
 		if id, err := strconv.ParseInt(rawID, 10, 64); err == nil {
-			gr, err := db.SelectOne[models.GatewayRefund](ctx, "select * from gateway_refunds where id = ? for update", id)
+			gr, err := db.SelectOne[models.GatewayRefund](ctx, "select gr.* from gateway_refunds gr join gateway_payments gp on gp.id = gr.gateway_payment_id where gr.id = ? and gp.mode = ? and gp.gateway_account = ? for update of gr", id, ev.Mode, ev.GatewayAccount)
 			if err == nil {
 				return gr, true, nil
 			}
@@ -327,8 +338,8 @@ func recordGatewayRefundError(
 	if refused {
 		status, event, userErr = models.GatewayRefundFailed, "curlec.refund_failed", ErrCurlecRefundFailed
 	}
-	if _, err := db.Exec(ctx, "update gateway_refunds set status = ?, failure_reason = ?, updated_at = now() where id = ?",
-		status, msg, gr.ID); err != nil {
+	if _, err := db.Exec(ctx, "update gateway_refunds set status = ?, failure_reason = ?, updated_at = now() where id = ? and property_id = ? and status = 'pending'",
+		status, msg, gr.ID, prop.ID); err != nil {
 		return errors.Join(userErr, err)
 	}
 	if err := LogActivity(ctx, new(prop.ID), actor, event, "gateway_refund", gr.ID, map[string]any{

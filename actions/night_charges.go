@@ -142,7 +142,7 @@ func findPostedNight(ctx context.Context, propertyID, stayID, nightID int64) (Ni
 }
 
 func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, stay models.Stay, night models.StayNight) ([]models.FolioLine, error) {
-	taxes, err := model.Query[models.Tax]().WhereEq("property_id", prop.ID).WhereEq("enabled", true).OrderBy("id").Get(ctx)
+	taxes, err := taxesForStay(ctx, prop, stay)
 	if err != nil {
 		return nil, err
 	}

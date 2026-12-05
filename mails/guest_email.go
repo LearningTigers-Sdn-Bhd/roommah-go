@@ -11,6 +11,7 @@ type GuestEmailPayload struct {
 	Subject        string
 	Body           string
 	Reference      string
+	BookingCode    *string
 	UnitName       string
 	ArrivalDate    string
 	DepartureDate  string
@@ -68,3 +69,9 @@ type Receipt struct {
 }
 
 func (m Receipt) Build() mail.Message { return m.buildMessage() }
+
+type BookingCancellation struct {
+	GuestEmailPayload
+}
+
+func (m BookingCancellation) Build() mail.Message { return m.buildMessage() }

@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/accountpasswords"
 	"app/handlers/accountsecurity"
+	"app/handlers/adminbookingmode"
 	"app/handlers/adminfeatures"
 	"app/handlers/adminproperties"
 	"app/handlers/adminpropertygroups"
@@ -40,6 +41,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	registerGuestRoutes(route)
 	registerGuestPortalRoutes(route)
+	registerBookingWeb(route)
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
@@ -121,6 +123,7 @@ func registerAdminRoutes(route *routing.Router) {
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")
 			route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")
 			route.Delete("/properties/{code}/suspensions", adminpropertysuspensions.Destroy).Name("admin.properties.suspensions.destroy")
+			route.Put("/properties/{code}/booking-engine-mode", adminbookingmode.Update).Name("admin.properties.booking-engine-mode.update")
 			route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
 			route.Post("/property-groups", adminpropertygroups.Store).Name("admin.property-groups.store")
 		})

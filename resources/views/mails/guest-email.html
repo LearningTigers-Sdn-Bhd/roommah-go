@@ -16,6 +16,7 @@
 
 {{define "details"}}
 <strong>Reference:</strong> {{.Reference}}<br>
+{{if .BookingCode}}<strong>Booking code:</strong> {{.BookingCode}}<br>{{end}}
 {{if .UnitName}}<strong>Unit:</strong> {{.UnitName}}<br>{{end}}
 {{if .ArrivalDate}}<strong>Check-in:</strong> {{.ArrivalDate}}<br>{{end}}
 {{if .DepartureDate}}<strong>Check-out:</strong> {{.DepartureDate}}<br>{{end}}

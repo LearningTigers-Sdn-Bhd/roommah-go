@@ -70,6 +70,7 @@ func (s StayStatus) CanTransitionTo(next StayStatus) bool {
 }
 
 type Stay struct {
+	TestBooking               bool       `json:"test_booking" db:",default"`
 	ID                        int64      `json:"id"`
 	PropertyID                int64      `json:"property_id"`
 	Reference                 string     `json:"reference"`

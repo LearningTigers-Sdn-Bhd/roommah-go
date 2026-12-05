@@ -1,0 +1,106 @@
+package bookingapi
+
+import (
+	"fmt"
+	"net/http"
+	"strings"
+
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/models"
+)
+
+type HoldInput struct {
+	QuoteInput
+	Guest   actions.BookingGuest `json:"guest"`
+	Version string               `json:"quote_version"`
+}
+
+func (f *HoldInput) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Guest.Name, rule.Required, rule.Max(150)),
+		rule.Field(&f.Guest.Email, rule.Required, rule.Email, rule.Max(254)),
+		rule.Field(&f.Guest.Phone, rule.Required, rule.Max(40)),
+		rule.Field(&f.Guest.Nationality, rule.Required),
+		rule.Field(&f.Guest.Requests, rule.Max(1000)),
+		rule.Field(&f.Version, rule.Required, rule.Max(64)),
+	)
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[HoldInput]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	form.Guest.Nationality = strings.ToUpper(strings.TrimSpace(form.Guest.Nationality))
+	form.Nationality = form.Guest.Nationality
+	if !countryCode(form.Nationality) {
+		return apiError(http.StatusUnprocessableEntity, "invalid_fields", "Enter the lead guest's two-letter nationality code.")
+	}
+	search, err := form.search()
+	if err != nil {
+		return apiError(http.StatusUnprocessableEntity, "invalid_fields", err.Error())
+	}
+	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
+	if len(key) > 120 {
+		return apiError(http.StatusUnprocessableEntity, "invalid_fields", "Use an idempotency key of up to 120 characters.")
+	}
+	s := scope(r)
+	var keyScope string
+	if key != "" {
+		if s.ClientID == nil {
+			keyScope = fmt.Sprintf("%d:guest:%s:%s", s.Property.ID, r.IP(), key)
+		} else {
+			keyScope = fmt.Sprintf("%d:client:%d:%s", s.Property.ID, *s.ClientID, key)
+		}
+	}
+	token := actions.BookingHoldToken(r, keyScope)
+	hold, err := actions.CreateBookingHold(r, &s.Property, actions.CreateBookingHoldInput{
+		BookingSearch: search, Guest: form.Guest, UnitTypeID: form.UnitTypeID, RatePlanID: form.RatePlanID, Version: form.Version,
+		IP: r.IP(), Token: token, ClientID: s.ClientID, Replay: keyScope != "",
+	})
+	if err != nil {
+		return bookingError(err)
+	}
+	return web.JSON(map[string]any{"token": token, "hold": actions.ReadBookingHold(r, hold)}).WithStatus(http.StatusCreated).WithHeader("Cache-Control", "no-store")
+}
+
+func findHold(r *web.Request) (models.BookingHold, error) {
+	s := scope(r)
+	return actions.FindBookingHold(r, s.Property.ID, s.ClientID, r.PathValue("hold"))
+}
+
+func Show(r *web.Request) *web.Response {
+	hold, err := findHold(r)
+	if err != nil {
+		return bookingError(err)
+	}
+	return holdResponse(r, hold)
+}
+
+func Destroy(r *web.Request) *web.Response {
+	hold, err := findHold(r)
+	if err == nil {
+		err = actions.ReleaseBookingHold(r, hold)
+	}
+	if err != nil {
+		return bookingError(err)
+	}
+	return web.NoContent()
+}
+
+func holdResponse(r *web.Request, hold models.BookingHold) *web.Response {
+	out := map[string]any{"hold": actions.ReadBookingHold(r, hold)}
+	if hold.Status == models.BookingConfirmed {
+		s := scope(r)
+		link, err := actions.BookingManageURL(r, &s.Property, hold.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		out["manage_url"] = link
+	}
+	return web.JSON(out).WithHeader("Cache-Control", "no-store")
+}

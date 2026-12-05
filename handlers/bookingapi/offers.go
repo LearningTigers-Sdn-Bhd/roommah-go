@@ -1,0 +1,76 @@
+package bookingapi
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"go.laravel.com/date"
+	"go.laravel.com/web"
+
+	"app/actions"
+)
+
+type QuoteInput struct {
+	Arrival     string `json:"arrival"`
+	Departure   string `json:"departure"`
+	Adults      int    `json:"adults"`
+	Children    int    `json:"children"`
+	Nationality string `json:"nationality"`
+	UnitTypeID  int64  `json:"unit_type_id"`
+	RatePlanID  int64  `json:"rate_plan_id"`
+}
+
+func (f QuoteInput) search() (actions.BookingSearch, error) {
+	arrival, err := date.Parse(f.Arrival)
+	if err != nil {
+		return actions.BookingSearch{}, actions.ErrBookingDates
+	}
+	departure, err := date.Parse(f.Departure)
+	if err != nil {
+		return actions.BookingSearch{}, actions.ErrBookingDates
+	}
+	nationality := strings.ToUpper(strings.TrimSpace(f.Nationality))
+	if nationality != "" && !countryCode(nationality) {
+		return actions.BookingSearch{}, errors.New("Choose a two-letter nationality code.")
+	}
+	return actions.BookingSearch{Arrival: arrival, Departure: departure, Adults: f.Adults, Children: f.Children, Nationality: nationality}, nil
+}
+
+func countryCode(value string) bool {
+	return len(value) == 2 && value[0] >= 'A' && value[0] <= 'Z' && value[1] >= 'A' && value[1] <= 'Z'
+}
+
+func Index(r *web.Request) *web.Response {
+	form, err := r.Query[QuoteInput]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	search, err := form.search()
+	if err != nil {
+		return apiError(http.StatusUnprocessableEntity, "invalid_fields", err.Error())
+	}
+	s := scope(r)
+	offers, err := actions.SearchBookingOffers(r, &s.Property, s.Settings, search)
+	if err != nil {
+		return bookingError(err)
+	}
+	return web.JSON(map[string]any{"offers": offers, "currency": s.Property.Currency})
+}
+
+func Quote(r *web.Request) *web.Response {
+	form, err := r.Bind[QuoteInput]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	search, err := form.search()
+	if err != nil {
+		return apiError(http.StatusUnprocessableEntity, "invalid_fields", err.Error())
+	}
+	s := scope(r)
+	quote, err := actions.QuoteBooking(r, &s.Property, s.Settings, search, form.UnitTypeID, form.RatePlanID)
+	if err != nil {
+		return bookingError(err)
+	}
+	return web.JSON(quote)
+}

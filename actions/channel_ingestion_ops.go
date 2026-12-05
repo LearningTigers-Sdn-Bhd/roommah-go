@@ -67,7 +67,7 @@ func applyChannexNewTx(
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	guest, err := findOrCreateGuest(ctx, prop.ID, parsed.GuestName, parsed.GuestEmail, parsed.GuestPhone)
+	guest, err := findOrCreateGuest(ctx, prop.ID, parsed.GuestName, parsed.GuestEmail, parsed.GuestPhone, nil)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
