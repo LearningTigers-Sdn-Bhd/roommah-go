@@ -20,6 +20,11 @@ func applyChannexRevisionTx(
 	rev *models.ChannelBookingRevision,
 	parsed parsedChannexRevision,
 ) (models.Stay, int64, []dateSpan, error) {
+	// shortcut: one stay per booking. A multi-unit booking fails loudly (unacknowledged, alert, staff notified)
+	// instead of importing only its first unit. Add one stay per room if hosts take multi-unit OTA bookings.
+	if parsed.Kind != models.RevisionCancelled && len(parsed.Rooms) > 1 {
+		return models.Stay{}, 0, nil, fmt.Errorf("this booking has %d units; Roommah imports one unit per booking, so add the stays by hand", len(parsed.Rooms))
+	}
 	switch parsed.Kind {
 	case models.RevisionCancelled:
 		return applyChannexCancelTx(ctx, prop, rev, parsed)

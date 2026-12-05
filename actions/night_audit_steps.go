@@ -6,8 +6,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/models"
 )
 
@@ -102,7 +104,7 @@ func runResolveMissedArrivalsStep(ctx context.Context, prop *models.Property, au
 }
 
 func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDate date.Date) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		stay, err := lockStay(ctx, propertyID, stayID)
 		if err != nil {
 			return err
@@ -121,6 +123,11 @@ func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDa
 			"reference": stay.Reference, "business_date": bizDate.String(),
 		})
 	})
+	if err != nil {
+		return err
+	}
+	// A pre-arrival door code must stop working once the stay is a no-show and the unit can be resold.
+	return event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: propertyID, StayID: stayID})
 }
 
 func runResolveOverdueDeparturesStep(ctx context.Context, prop *models.Property, auditID int64, bizDate date.Date) (int, int, error) {
@@ -168,6 +175,14 @@ func runResolveOverdueDeparturesStep(ctx context.Context, prop *models.Property,
 }
 
 func extendOverdueStayOneNight(ctx context.Context, prop *models.Property, stay models.Stay, bizDate date.Date) error {
+	if err := extendOverdueStayOneNightTx(ctx, prop, stay, bizDate); err != nil {
+		return err
+	}
+	// The door code must cover the extra night, or the guest is locked out the next morning.
+	return event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
+}
+
+func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, stay models.Stay, bizDate date.Date) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := lockStay(ctx, prop.ID, stay.ID)
 		if err != nil {

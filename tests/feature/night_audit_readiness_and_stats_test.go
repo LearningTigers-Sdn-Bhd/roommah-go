@@ -9,8 +9,10 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/queuetest"
 
 	"app/actions"
+	"app/jobs"
 	"app/models"
 	"app/tests"
 )
@@ -65,6 +67,7 @@ func TestNightAuditReadinessBlockersAndAuditingPostingRefusals(t *testing.T) {
 
 func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testing.T) {
 	client := tests.New(t)
+	queued := queuetest.New(client)
 	ctx := client.Context()
 	prop, owner, stay1 := seedStayForFolioTests(t, client)
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
@@ -93,6 +96,7 @@ func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testi
 	}
 
 	auditDate := prop.BusinessDate
+	syncsBefore := len(queued.Pushed[jobs.SyncStayPasscodes]())
 	res, err := actions.RunNightAudit(ctx, &prop, &owner, models.AuditTriggerManual, false, "")
 	if err != nil {
 		t.Fatalf("run night audit: %v", err)
@@ -109,6 +113,14 @@ func TestNightAuditMissedArrivalsOverdueDeparturesAndStatisticsSnapshot(t *testi
 	s2, _ := model.Find[models.Stay](ctx, stay2.ID)
 	if s2.DepartureDate != auditDate.AddDays(1) {
 		t.Fatalf("expected stay2 extended to %s, got %s", auditDate.AddDays(1), s2.DepartureDate)
+	}
+	// Door codes follow: the no-show loses its code, the extended stay's code covers the extra night.
+	synced := map[int64]bool{}
+	for _, j := range queued.Pushed[jobs.SyncStayPasscodes]()[syncsBefore:] {
+		synced[j.Job.StayID] = true
+	}
+	if !synced[stay1.ID] || !synced[stay2.ID] {
+		t.Fatalf("expected the audit to queue door code syncs for both stays, got %v", synced)
 	}
 
 	assertDailyStatisticsSnapshot(t, client, prop, owner, auditDate)

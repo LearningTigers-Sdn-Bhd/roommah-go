@@ -55,10 +55,21 @@ type revisionProcessOutcome struct {
 	stayID     *int64
 }
 
+// revisionIngestError rolls the ingest transaction back, so a half-applied booking never commits;
+// the failure is then recorded in its own transaction.
+type revisionIngestError struct{ cause error }
+
+func (e *revisionIngestError) Error() string { return e.cause.Error() }
+func (e *revisionIngestError) Unwrap() error { return e.cause }
+
 func ProcessChannexBookingRevision(ctx context.Context, revisionRowID int64) error {
 	out, err := db.TransactionValue(ctx, func(ctx context.Context) (revisionProcessOutcome, error) {
 		return processChannexRevisionTx(ctx, revisionRowID)
 	})
+	var ingestErr *revisionIngestError
+	if errors.As(err, &ingestErr) {
+		return recordRevisionFailure(ctx, revisionRowID, ingestErr.cause)
+	}
 	if err != nil {
 		return err
 	}
@@ -85,6 +96,11 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 	if rev.ProcessedAt != nil {
 		return revisionProcessOutcome{revIDToAck: rev.RevisionID, needAck: rev.AcknowledgedAt == nil}, nil
 	}
+	// Revisions of one booking apply one at a time, so two cannot both create a stay or race a cancel.
+	if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtext(?))",
+		fmt.Sprintf("channex-booking:%d:%s", rev.ChannelPropertyID, rev.ExternalBookingID)); err != nil {
+		return revisionProcessOutcome{}, err
+	}
 
 	prop, err := model.Find[models.Property](ctx, rev.PropertyID)
 	if err != nil {
@@ -92,7 +108,7 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 	}
 	parsed, err := parseChannexRevisionPayload(ctx, []byte(rev.Payload))
 	if err != nil {
-		return revisionProcessOutcome{}, failChannelRevision(ctx, &rev, err)
+		return revisionProcessOutcome{}, &revisionIngestError{cause: err}
 	}
 	if superseded, priorStayID, err := isRevisionSuperseded(ctx, rev); err != nil {
 		return revisionProcessOutcome{}, err
@@ -102,7 +118,7 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 
 	stay, utID, spans, ingestErr := applyChannexRevisionTx(ctx, &prop, &rev, parsed)
 	if ingestErr != nil {
-		return revisionProcessOutcome{}, failChannelRevision(ctx, &rev, ingestErr)
+		return revisionProcessOutcome{}, &revisionIngestError{cause: ingestErr}
 	}
 	now := date.Now(ctx)
 	rev.ProcessedAt, rev.StayID, rev.Error = &now, new(stay.ID), nil
@@ -167,10 +183,30 @@ func isRevisionSuperseded(ctx context.Context, rev models.ChannelBookingRevision
 	return false, latest.StayID, nil
 }
 
-func failChannelRevision(ctx context.Context, rev *models.ChannelBookingRevision, cause error) error {
-	msg := cause.Error()
-	rev.Error = &msg
-	return model.Save(ctx, rev)
+// recordRevisionFailure keeps the revision unprocessed (and so unacknowledged at Channex), stores the reason,
+// and raises one channel alert with a staff notification, so a booking that did not import is never silent.
+func recordRevisionFailure(ctx context.Context, revisionRowID int64, cause error) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		rev, err := db.SelectOne[models.ChannelBookingRevision](ctx, "select * from channel_booking_revisions where id = ? for update", revisionRowID)
+		if err != nil {
+			return err
+		}
+		msg := cause.Error()
+		rev.Error = &msg
+		if err := model.Save(ctx, &rev); err != nil {
+			return err
+		}
+		created, err := recordChannelAlertOnce(ctx, rev.PropertyID, rev.ChannelPropertyID, models.AlertSyncError,
+			trimOptional(&rev.ExternalBookingID), trimOptional(&rev.RevisionID), rev.Payload)
+		if err != nil || !created {
+			return err
+		}
+		prop, err := model.Find[models.Property](ctx, rev.PropertyID)
+		if err != nil {
+			return err
+		}
+		return NotifyChannelAlert(ctx, &prop, models.AlertSyncError, rev.ExternalBookingID)
+	})
 }
 
 func parseChannexRevisionPayload(ctx context.Context, raw []byte) (parsedChannexRevision, error) {
