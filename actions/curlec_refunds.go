@@ -194,7 +194,7 @@ func completeOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelop
 	}
 
 	prop, err := model.Find[models.Property](ctx, gr.PropertyID)
-	if err != nil {
+	if err != nil || !prop.AllowsGatewaySettlement() {
 		return err
 	}
 	folio, err := db.SelectOne[models.Folio](ctx, "select * from folios where id = ? for update", gr.FolioID)
@@ -244,6 +244,11 @@ func failOnlineRefundWebhookTx(ctx context.Context, env curlecWebhookEnvelope, r
 	}
 	if gr.Status != models.GatewayRefundPending {
 		return nil
+	}
+
+	prop, err := model.Find[models.Property](ctx, gr.PropertyID)
+	if err != nil || !prop.AllowsGatewaySettlement() {
+		return err
 	}
 
 	reason := "Curlec reported refund failed"

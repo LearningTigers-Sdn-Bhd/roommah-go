@@ -77,6 +77,10 @@ func (v VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response
 		return web.Fail(err)
 	}
 
+	if prop.Status != models.PropertyLive {
+		return renderGuestError(http.StatusForbidden, "Guest access is unavailable",
+			"This property cannot accept guest check-ins right now. Contact your host for arrival instructions.")
+	}
 	switch stay.Status {
 	case models.StayCancelled, models.StayNoShow:
 		return renderGuestError(http.StatusGone, "Booking inactive",

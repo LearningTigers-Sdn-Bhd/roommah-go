@@ -45,6 +45,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		registerAccountRoutes(route)
 		registerAdminRoutes(route)
+		registerOnboardingAdminRoutes(route)
 		registerPropertyRoutes(route)
 		registerOwnerPortalRoutes(route)
 	})

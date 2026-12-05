@@ -1,0 +1,64 @@
+package adminownerinvitations
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/models"
+)
+
+type OwnerInvitation struct {
+	Email string `json:"email" transform:"lowercase"`
+}
+
+func (f *OwnerInvitation) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+}
+
+func Create(r *web.Request) *web.Response {
+	code := strings.ToUpper(r.PathValue("code"))
+	prop, err := model.Query[models.Property]().WhereEq("code", code).First(r)
+	if db.IsNotFound(err) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Admin/InviteOwner", inertia.Props{
+		"propertyName": prop.Name,
+		"storeUrl":     "/admin/properties/" + prop.Code + "/owner-invitations",
+	})
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[OwnerInvitation]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	err = actions.InviteFirstOwner(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.Email)
+	switch {
+	case db.IsNotFound(err):
+		return web.Abort(http.StatusNotFound)
+	case errors.Is(err, actions.ErrEmailAlreadyRegistered):
+		return web.Invalid("email", "This email already has a Roommah account. Enter an email that is available for the first owner.")
+	case errors.Is(err, actions.ErrPropertyHasOwner), errors.Is(err, actions.ErrOwnerInvitePending),
+		errors.Is(err, actions.ErrPropertyInviteSuspended), errors.Is(err, actions.ErrInvitationAlreadyOpen):
+		return web.Invalid("email", err.Error())
+	case err != nil:
+		return web.Fail(err)
+	}
+
+	inertia.Flash(r, "toast", "Owner invitation sent.")
+	return web.RedirectRoute("admin.properties.index")
+}

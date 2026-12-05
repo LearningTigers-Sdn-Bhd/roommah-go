@@ -34,6 +34,10 @@ func FlushChannelARI(ctx context.Context, channelPropertyID int64) (FlushARIResu
 	if err != nil || cp.ExternalPropertyID == nil || *cp.ExternalPropertyID == "" {
 		return FlushARIResult{}, err
 	}
+	prop, err := model.Find[models.Property](ctx, cp.PropertyID)
+	if err != nil || prop.Status != models.PropertyLive {
+		return FlushARIResult{}, err
+	}
 	now := date.Now(ctx)
 	if cp.PausedUntil != nil && cp.PausedUntil.After(now) {
 		return FlushARIResult{PausedUntil: cp.PausedUntil}, nil

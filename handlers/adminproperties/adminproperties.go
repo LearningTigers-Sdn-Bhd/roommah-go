@@ -3,6 +3,7 @@ package adminproperties
 import (
 	"fmt"
 
+	"go.laravel.com/db"
 	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -30,12 +31,13 @@ func (f *StoreProperty) Rules() validation.Rules {
 }
 
 type propertyRow struct {
-	ID       int64           `json:"id"`
-	Code     string          `json:"code"`
-	Name     string          `json:"name"`
-	Currency string          `json:"currency"`
-	Status   models.Badge    `json:"status"`
-	Features map[string]bool `json:"features"`
+	ID             int64           `json:"id"`
+	Code           string          `json:"code"`
+	Name           string          `json:"name"`
+	Currency       string          `json:"currency"`
+	Status         models.Badge    `json:"status"`
+	Features       map[string]bool `json:"features"`
+	CanInviteOwner bool            `json:"can_invite_owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -44,6 +46,10 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	owned, err := ownedProperties(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	catalog := features.Catalog()
 	rows := make([]propertyRow, 0, len(props))
 	for i := range props {
@@ -57,12 +63,13 @@ func Index(r *web.Request) *web.Response {
 			flags[info.Name] = active
 		}
 		rows = append(rows, propertyRow{
-			ID:       p.ID,
-			Code:     p.Code,
-			Name:     p.Name,
-			Currency: p.Currency,
-			Status:   p.Status.Badge(),
-			Features: flags,
+			ID:             p.ID,
+			Code:           p.Code,
+			Name:           p.Name,
+			Currency:       p.Currency,
+			Status:         p.Status.Badge(),
+			Features:       flags,
+			CanInviteOwner: !owned[p.ID] && p.Status != models.PropertySuspended,
 		})
 	}
 
@@ -70,6 +77,19 @@ func Index(r *web.Request) *web.Response {
 		"properties": rows,
 		"storeUrl":   "/admin/properties",
 	})
+}
+
+func ownedProperties(r *web.Request) (map[int64]bool, error) {
+	ids, err := db.Select[int64](r, `
+		select distinct m.property_id from property_memberships m
+		join roles r on r.id = m.role_id and r.property_id = m.property_id
+		where m.deactivated_at is null and r.default_role = ?
+	`, models.RoleOwner)
+	result := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		result[id] = true
+	}
+	return result, err
 }
 
 func Store(r *web.Request) *web.Response {

@@ -29,7 +29,7 @@ func RecordChannelARIChange(
 	from, to date.Date,
 ) error {
 	prop, err := model.Find[models.Property](ctx, propertyID)
-	if err != nil {
+	if err != nil || prop.Status != models.PropertyLive {
 		return nil
 	}
 	active, err := feature.For(&prop).Active(ctx, features.ChannelManager)

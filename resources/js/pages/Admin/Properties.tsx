@@ -1,7 +1,7 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 
 import { StatusBadge } from '@/components/pms/status-badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ type PropertyRow = {
     name: string;
     currency: string;
     status: BadgeData;
+    can_invite_owner: boolean;
 };
 
 type Props = {
@@ -79,33 +80,46 @@ export default function Properties({ properties, storeUrl }: Props) {
                                         <StatusBadge badge={p.status} />
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        {p.status.value === 'suspended' ? (
-                                            <Form action={`/admin/properties/${p.code}/suspensions`} method="delete">
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        loading={processing}
-                                                    >
-                                                        Reactivate
-                                                    </Button>
-                                                )}
-                                            </Form>
-                                        ) : (
-                                            <Form action={`/admin/properties/${p.code}/suspensions`} method="post">
-                                                {({ processing }) => (
-                                                    <Button
-                                                        type="submit"
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        loading={processing}
-                                                    >
-                                                        Suspend
-                                                    </Button>
-                                                )}
-                                            </Form>
-                                        )}
+                                        <div className="flex justify-end gap-2">
+                                            {p.can_invite_owner && (
+                                                <Link
+                                                    href={`/admin/properties/${p.code}/owner-invitations`}
+                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                                >
+                                                    Invite owner
+                                                </Link>
+                                            )}
+                                            {p.status.value === 'suspended' ? (
+                                                <Form
+                                                    action={`/admin/properties/${p.code}/suspensions`}
+                                                    method="delete"
+                                                >
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            loading={processing}
+                                                        >
+                                                            Reactivate
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                            ) : (
+                                                <Form action={`/admin/properties/${p.code}/suspensions`} method="post">
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            loading={processing}
+                                                        >
+                                                            Suspend
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                            )}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}

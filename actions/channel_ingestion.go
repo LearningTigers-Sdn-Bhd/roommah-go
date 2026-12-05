@@ -93,6 +93,10 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 	if err != nil {
 		return revisionProcessOutcome{}, err
 	}
+	prop, err := model.Find[models.Property](ctx, rev.PropertyID)
+	if err != nil || prop.Status != models.PropertyLive {
+		return revisionProcessOutcome{}, err
+	}
 	if rev.ProcessedAt != nil {
 		return revisionProcessOutcome{revIDToAck: rev.RevisionID, needAck: rev.AcknowledgedAt == nil}, nil
 	}
@@ -102,10 +106,6 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 		return revisionProcessOutcome{}, err
 	}
 
-	prop, err := model.Find[models.Property](ctx, rev.PropertyID)
-	if err != nil {
-		return revisionProcessOutcome{}, err
-	}
 	parsed, err := parseChannexRevisionPayload(ctx, []byte(rev.Payload))
 	if err != nil {
 		return revisionProcessOutcome{}, &revisionIngestError{cause: err}

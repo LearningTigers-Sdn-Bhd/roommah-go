@@ -283,6 +283,11 @@ func processCurlecPaymentEventTx(ctx context.Context, env curlecWebhookEnvelope,
 		return err
 	}
 
+	prop, err := model.Find[models.Property](ctx, gp.PropertyID)
+	if err != nil || !prop.AllowsGatewaySettlement() {
+		return err
+	}
+
 	if env.Event == "payment.failed" {
 		if gp.Status == models.GatewayPaymentCreated {
 			gp.Status = models.GatewayPaymentFailed

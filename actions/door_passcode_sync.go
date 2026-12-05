@@ -27,7 +27,7 @@ type GuestDoorCodeView struct {
 
 func SyncStayPasscodes(ctx context.Context, propertyID, stayID int64) error {
 	prop, err := model.Find[models.Property](ctx, propertyID)
-	if err != nil {
+	if err != nil || prop.Status != models.PropertyLive {
 		return nil
 	}
 	active, err := feature.For(&prop).Active(ctx, features.DoorLocks)

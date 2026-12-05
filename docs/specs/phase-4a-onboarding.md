@@ -1,6 +1,7 @@
 # Phase 4a onboarding and go-live
 
-**Scope:** Core, Port, and Adapt ([features](../features.md))  
+**Scope:** Core, Port, and Adapt ([features](../features.md))
+
 **Status:** Building
 
 ## Source
@@ -55,7 +56,7 @@ Staff paths below are relative to `/p/{code}`. A valid property membership is re
 | GET /email/verify | Signed-in account |
 | GET /email/verify/{id}/{hash} | Signed-in account, signed link, throttled |
 | POST /email/verification-notification | Signed-in account, throttled |
-| POST /admin/properties/{code}/owner-invitations | Platform admin, support two-factor policy |
+| GET, POST /admin/properties/{code}/owner-invitations | Platform admin, support two-factor policy |
 | GET /onboarding | Verified property owner, `onboarding.manage` |
 | GET /onboarding/{step} | Verified property owner, `onboarding.manage` |
 | POST /onboarding/{step} | Verified property owner, `onboarding.manage` |
@@ -77,7 +78,8 @@ The staff fence checks the current property status for these paths relative to `
 | GET | /stays/create |
 | POST | /stays |
 | POST | /stays/{stay}/status |
-| POST, PUT | /stays/{stay}/timeline-preview (POST), /stays/{stay}/timeline (PUT) |
+| POST | /stays/{stay}/timeline-preview |
+| PUT | /stays/{stay}/timeline |
 | POST | /stays/{stay}/emails |
 | GET | /stays/{stay}/registration-card |
 | POST | /stays/{stay}/pre-check-in-link |
@@ -88,6 +90,8 @@ The staff fence checks the current property status for these paths relative to `
 | POST | /stays/{stay}/payments/{payment}/voids |
 | POST | /settings/channels/structure-sync |
 | POST | /settings/channels/full-sync |
+| POST | /settings/channels/connections |
+| PUT | /settings/channels/connections/{connection}/mappings |
 | POST | /settings/channels/connections/{connection}/activation |
 | POST | /settings/channels/revisions/{revision}/retry |
 | POST | /settings/door-locks/locks/{lock}/unlock |
@@ -96,7 +100,7 @@ The staff fence checks the current property status for these paths relative to `
 | POST | /stays/{stay}/passcodes/sync |
 | POST | /stays/{stay}/passcodes/{passcode}/reveal |
 
-Issued guest URLs recheck status at request time. Channel and payment callbacks and background jobs check the resolved property's status before performing live operations. Lock revocation and channel deactivation remain available for safety.
+Issued guest URLs recheck status at request time. Channel and payment callbacks and background jobs check the resolved property's status before performing live operations. Curlec may settle existing orders and refunds while a previously live property is suspended. Lock revocation and channel deactivation remain available for safety.
 
 ## Tests
 

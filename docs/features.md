@@ -217,7 +217,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Partners | `docs/17-onboarding/05-partners.md` | Port | |
 | Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated sample walkthrough |
 | Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Out | Roommah customers start fresh |
-| Owner setup link (create property for owner) | `app/Actions/Onboarding/*Owner*` | Port | |
+| Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/phase-4a-onboarding.md) |
 
 ## 18 Front desk → Operations
 

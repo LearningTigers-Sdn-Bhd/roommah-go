@@ -8,11 +8,16 @@ import (
 	"app/models"
 )
 
-type EnsurePlatformAdmin struct{}
+type EnsurePlatformAdmin struct {
+	Forbidden bool
+}
 
-func (EnsurePlatformAdmin) Handle(r *web.Request, next web.Next) *web.Response {
+func (m EnsurePlatformAdmin) Handle(r *web.Request, next web.Next) *web.Response {
 	user := models.CurrentUser(r)
 	if user == nil || !user.IsAdmin || !user.IsActive() {
+		if m.Forbidden {
+			return web.Abort(http.StatusForbidden)
+		}
 		return web.Abort(http.StatusNotFound)
 	}
 

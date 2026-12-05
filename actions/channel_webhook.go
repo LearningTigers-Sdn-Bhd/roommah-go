@@ -87,7 +87,7 @@ func HandleChannexWebhook(ctx context.Context, rawBody []byte) error {
 		return err
 	}
 	prop, err := model.Find[models.Property](ctx, cp.PropertyID)
-	if err != nil {
+	if err != nil || prop.Status != models.PropertyLive {
 		return nil
 	}
 	active, err := feature.For(&prop).Active(ctx, features.ChannelManager)
@@ -190,6 +190,10 @@ func PullChannelRevisions(ctx context.Context, channelPropertyID int64) (int, er
 	}
 	cp, err := model.Find[models.ChannelProperty](ctx, channelPropertyID)
 	if err != nil || cp.ExternalPropertyID == nil || *cp.ExternalPropertyID == "" {
+		return 0, err
+	}
+	prop, err := model.Find[models.Property](ctx, cp.PropertyID)
+	if err != nil || prop.Status != models.PropertyLive {
 		return 0, err
 	}
 	feed, err := svc.Channex.FetchBookingRevisions(ctx, *cp.ExternalPropertyID)

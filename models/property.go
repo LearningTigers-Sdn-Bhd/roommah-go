@@ -24,6 +24,7 @@ type PropertyStatus string
 const (
 	PropertyOnboarding      PropertyStatus = "onboarding"
 	PropertyPendingApproval PropertyStatus = "pending_approval"
+	PropertyRejected        PropertyStatus = "rejected"
 	PropertyLive            PropertyStatus = "live"
 	PropertySuspended       PropertyStatus = "suspended"
 )
@@ -34,6 +35,8 @@ func (s PropertyStatus) Label() string {
 		return "Onboarding"
 	case PropertyPendingApproval:
 		return "Pending approval"
+	case PropertyRejected:
+		return "Sent back"
 	case PropertyLive:
 		return "Live"
 	case PropertySuspended:
@@ -49,7 +52,7 @@ func (s PropertyStatus) Tone() Tone {
 		return ToneSuccess
 	case PropertyPendingApproval:
 		return ToneWarning
-	case PropertySuspended:
+	case PropertyRejected, PropertySuspended:
 		return ToneDanger
 	default:
 		return ToneInfo
@@ -84,6 +87,11 @@ type Property struct {
 	SuspendedFromStatus *PropertyStatus `json:"suspended_from_status"`
 	CreatedAt           time.Time       `json:"created_at"`
 	UpdatedAt           time.Time       `json:"updated_at"`
+}
+
+func (p *Property) AllowsGatewaySettlement() bool {
+	return p.Status == PropertyLive ||
+		(p.Status == PropertySuspended && p.SuspendedFromStatus != nil && *p.SuspendedFromStatus == PropertyLive)
 }
 
 func (p *Property) FeatureScope() string {
