@@ -13,6 +13,7 @@ import (
 var (
 	curlecWarnOnce  sync.Once
 	channexWarnOnce sync.Once
+	ttlockWarnOnce  sync.Once
 )
 
 type Services struct {
@@ -29,6 +30,11 @@ type Services struct {
 	ChannexGroupID       string
 	ChannexWebhookSecret string
 	Channex              ChannexGateway
+
+	TTLockBaseURL      string
+	TTLockClientID     string
+	TTLockClientSecret string
+	TTLock             TTLockGateway
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -41,6 +47,10 @@ func New(env *config.Env, app *laravel.App) Services {
 	chAPIKey := strings.TrimSpace(env.String("CHANNEX_API_KEY", ""))
 	chGroupID := strings.TrimSpace(env.String("CHANNEX_GROUP_ID", ""))
 	chWebhookSecret := strings.TrimSpace(env.String("CHANNEX_WEBHOOK_SECRET", ""))
+
+	ttBaseURL := env.String("TTLOCK_BASE_URL", "https://euapi.ttlock.com")
+	ttClientID := strings.TrimSpace(env.String("TTLOCK_CLIENT_ID", ""))
+	ttClientSecret := strings.TrimSpace(env.String("TTLOCK_CLIENT_SECRET", ""))
 
 	svc := Services{
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
@@ -56,6 +66,11 @@ func New(env *config.Env, app *laravel.App) Services {
 		ChannexGroupID:       chGroupID,
 		ChannexWebhookSecret: chWebhookSecret,
 		Channex:              NewHTTPChannexGateway(chBaseURL, chAPIKey),
+
+		TTLockBaseURL:      ttBaseURL,
+		TTLockClientID:     ttClientID,
+		TTLockClientSecret: ttClientSecret,
+		TTLock:             NewHTTPTTLockGateway(ttBaseURL, ttClientID, ttClientSecret),
 	}
 	if env.String("APP_ENV", "local") != "testing" {
 		if !svc.CurlecConfigured() {
@@ -66,6 +81,11 @@ func New(env *config.Env, app *laravel.App) Services {
 		if !svc.ChannexConfigured() {
 			channexWarnOnce.Do(func() {
 				slog.Warn("Channel manager is off: Channex keys are not set.")
+			})
+		}
+		if !svc.TTLockConfigured() {
+			ttlockWarnOnce.Do(func() {
+				slog.Warn("Door locks are off: TTLock keys are not set.")
 			})
 		}
 	}
@@ -86,6 +106,13 @@ func (s *Services) ChannexConfigured() bool {
 		strings.TrimSpace(s.ChannexGroupID) != "" &&
 		strings.TrimSpace(s.ChannexWebhookSecret) != "" &&
 		s.Channex != nil
+}
+
+func (s *Services) TTLockConfigured() bool {
+	return s != nil &&
+		strings.TrimSpace(s.TTLockClientID) != "" &&
+		strings.TrimSpace(s.TTLockClientSecret) != "" &&
+		s.TTLock != nil
 }
 
 func From(ctx context.Context) *Services {

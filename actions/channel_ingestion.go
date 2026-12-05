@@ -9,9 +9,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/events"
 	"app/models"
 	"app/services"
 )
@@ -50,6 +52,7 @@ type revisionProcessOutcome struct {
 	ariDates   []dateSpan
 	ariUTID    int64
 	propID     int64
+	stayID     *int64
 }
 
 func ProcessChannexBookingRevision(ctx context.Context, revisionRowID int64) error {
@@ -61,6 +64,9 @@ func ProcessChannexBookingRevision(ctx context.Context, revisionRowID int64) err
 	}
 	for _, span := range out.ariDates {
 		_ = RecordChannelARIChange(ctx, out.propID, out.ariUTID, nil, models.ARIKindAvailability, span.from, span.to)
+	}
+	if out.stayID != nil && out.propID > 0 {
+		_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: out.propID, StayID: *out.stayID})
 	}
 	if out.needAck && out.revIDToAck != "" {
 		return acknowledgeChannexRevision(ctx, revisionRowID, out.revIDToAck)
@@ -104,7 +110,7 @@ func processChannexRevisionTx(ctx context.Context, revisionRowID int64) (revisio
 		return revisionProcessOutcome{}, err
 	}
 	return revisionProcessOutcome{
-		revIDToAck: rev.RevisionID, needAck: true, ariDates: spans, ariUTID: utID, propID: prop.ID,
+		revIDToAck: rev.RevisionID, needAck: true, ariDates: spans, ariUTID: utID, propID: prop.ID, stayID: new(stay.ID),
 	}, nil
 }
 

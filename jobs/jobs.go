@@ -6,4 +6,6 @@ var All = []any{
 	FlushChannelARI{},
 	PullChannelRevisions{},
 	ProcessChannexBookingRevision{},
+	SyncStayPasscodes{},
+	SyncDoorLocks{},
 }

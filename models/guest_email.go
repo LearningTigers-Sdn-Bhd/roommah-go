@@ -98,6 +98,7 @@ func GuestEmailPlaceholders() []string {
 		"{arrival_date}",
 		"{departure_date}",
 		"{amount}",
+		"{door_code}",
 	}
 }
 

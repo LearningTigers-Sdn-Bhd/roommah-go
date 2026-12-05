@@ -1,5 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 
+import {
+    StayDoorPasscodesCard,
+    type StayDoorPasscodesProps,
+} from '@/components/pms/door-locks/stay-door-passcodes-card';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,6 +26,7 @@ interface StaySummaryProps {
         folio_balance: string;
     };
     canViewRegistrationCard?: boolean;
+    doorPasscodes?: StayDoorPasscodesProps;
     folioUrl: string;
     registrationCardUrl: string;
 }
@@ -29,6 +34,7 @@ interface StaySummaryProps {
 export default function StayShow({
     summary,
     canViewRegistrationCard,
+    doorPasscodes,
     folioUrl,
     registrationCardUrl,
 }: StaySummaryProps) {
@@ -67,6 +73,7 @@ export default function StayShow({
                         <span>Folio balance: {summary.folio_balance}</span>
                     </CardContent>
                 </Card>
+                {doorPasscodes && <StayDoorPasscodesCard {...doorPasscodes} />}
                 <Card>
                     <CardHeader>
                         <CardTitle>Nights</CardTitle>

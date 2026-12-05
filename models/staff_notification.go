@@ -14,6 +14,7 @@ const (
 	NotifChannelBookingCancelled NotificationType = "channel_booking_cancelled"
 	NotifChannelOverbooking      NotificationType = "channel_overbooking"
 	NotifChannelAlert            NotificationType = "channel_alert"
+	NotifDoorLockFailed          NotificationType = "door_lock_failed"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -27,6 +28,7 @@ func AllNotificationTypes() []NotificationType {
 		NotifChannelBookingCancelled,
 		NotifChannelOverbooking,
 		NotifChannelAlert,
+		NotifDoorLockFailed,
 	}
 }
 
@@ -59,6 +61,8 @@ func (t NotificationType) Label() string {
 		return "Channel overbooking alert"
 	case NotifChannelAlert:
 		return "Channel sync alert"
+	case NotifDoorLockFailed:
+		return "Door lock passcode failed"
 	default:
 		return string(t)
 	}
@@ -84,6 +88,8 @@ func (t NotificationType) Description() string {
 		return "Sent to reservations staff when an OTA booking arrives with no free unit."
 	case NotifChannelAlert:
 		return "Sent to reservations staff when an OTA booking has an unmapped room or rate."
+	case NotifDoorLockFailed:
+		return "Sent to staff with lock access when issuing or revoking a TTLock passcode fails."
 	default:
 		return ""
 	}

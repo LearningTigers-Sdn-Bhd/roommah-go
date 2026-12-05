@@ -1,0 +1,27 @@
+package commands
+
+import (
+	"context"
+	"fmt"
+
+	"go.laravel.com/console"
+
+	"app/actions"
+)
+
+type DoorLocksExpire struct{}
+
+func (*DoorLocksExpire) Name() string { return "door-locks:expire" }
+
+func (*DoorLocksExpire) Description() string {
+	return "Expire past-end TTLock passcodes and clean them from gateway locks"
+}
+
+func (*DoorLocksExpire) Run(ctx context.Context, c *console.Console) error {
+	n, err := actions.ExpireDoorPasscodes(ctx)
+	if err != nil {
+		return err
+	}
+	c.Line(fmt.Sprintf("Expired %d door passcode(s).", n))
+	return nil
+}

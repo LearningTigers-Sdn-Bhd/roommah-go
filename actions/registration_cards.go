@@ -12,10 +12,12 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/urls"
 
+	"app/events"
 	"app/models"
 )
 
@@ -218,6 +220,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 	}
 
 	_ = NotifyPreCheckInCompleted(ctx, prop, stay)
+	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
 	return signed, nil
 }
 

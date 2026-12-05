@@ -7,17 +7,19 @@ import (
 )
 
 type GuestEmailPayload struct {
-	PropertyName  string
-	Subject       string
-	Body          string
-	Reference     string
-	UnitName      string
-	ArrivalDate   string
-	DepartureDate string
-	Amount        string
-	ActionLabel   string
-	ActionURL     string
-	ReplyToEmail  string
+	PropertyName   string
+	Subject        string
+	Body           string
+	Reference      string
+	UnitName       string
+	ArrivalDate    string
+	DepartureDate  string
+	Amount         string
+	DoorCode       string
+	DoorCodeWindow string
+	ActionLabel    string
+	ActionURL      string
+	ReplyToEmail   string
 }
 
 func (p GuestEmailPayload) Paragraphs() []string {

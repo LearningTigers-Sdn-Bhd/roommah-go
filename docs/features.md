@@ -330,7 +330,7 @@ Estatell paths below are relative to `../estatell/estatell/`. "Flag" is Estatell
 
 | Feature | Estatell ref | Scope | Note |
 | --- | --- | --- | --- |
-| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Self check-in depends on it |
+| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, graceful off when keys missing; IC cards deferred) — see [phase-3b-channels-locks-concierge.md](specs/phase-3b-channels-locks-concierge.md) |
 | Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Decide | Card locks are rare in rentals |
 | eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Decide | |
 

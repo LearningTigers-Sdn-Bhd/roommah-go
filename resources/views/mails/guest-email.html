@@ -19,6 +19,7 @@
 {{if .UnitName}}<strong>Unit:</strong> {{.UnitName}}<br>{{end}}
 {{if .ArrivalDate}}<strong>Check-in:</strong> {{.ArrivalDate}}<br>{{end}}
 {{if .DepartureDate}}<strong>Check-out:</strong> {{.DepartureDate}}<br>{{end}}
+{{if .DoorCode}}<strong>Door code:</strong> {{.DoorCode}}{{if .DoorCodeWindow}} ({{.DoorCodeWindow}}){{end}}<br>{{end}}
 {{if .Amount}}<strong>Amount:</strong> {{.Amount}}{{end}}
 {{end}}
 

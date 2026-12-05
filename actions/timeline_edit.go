@@ -161,6 +161,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		PropertyID: prop.ID, UnitTypeID: updated.UnitTypeID, Kind: models.ARIKindAvailability,
 		From: updated.ArrivalDate, To: updated.DepartureDate.AddDays(-1),
 	})
+	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: updated.ID})
 	return updated, nil
 }
 

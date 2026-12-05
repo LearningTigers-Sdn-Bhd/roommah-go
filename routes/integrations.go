@@ -13,12 +13,23 @@ import (
 	"app/handlers/channelrevisionretries"
 	"app/handlers/channels"
 	"app/handlers/channelstructuresyncs"
+	"app/handlers/doorlockconnections"
+	"app/handlers/doorlocks"
+	"app/handlers/doorlocksyncs"
+	"app/handlers/doorlockunits"
+	"app/handlers/doorlockunlocks"
+	"app/handlers/doorpasscoderetries"
+	"app/handlers/doorpasscodereveals"
+	"app/handlers/doorpasscoderevokes"
+	"app/handlers/doorpasscodes"
+	"app/handlers/staypasscodesyncs"
 	appmiddleware "app/middleware"
 	"app/models"
 )
 
 func registerIntegrationRoutes(route *routing.Router) {
 	registerChannelManagerRoutes(route)
+	registerDoorLockRoutes(route)
 }
 
 func registerChannelManagerRoutes(route *routing.Router) {
@@ -36,6 +47,25 @@ func registerChannelManagerRoutes(route *routing.Router) {
 			route.Delete("/settings/channels/connections/{connection}/activation", channelactivations.Destroy).Name("settings.channels.activation.destroy")
 			route.Post("/settings/channels/revisions/{revision}/retry", channelrevisionretries.Store).Name("settings.channels.revisions.retry")
 			route.Post("/settings/channels/alerts/{alert}/resolve", channelalertresolutions.Store).Name("settings.channels.alerts.resolve")
+		})
+	})
+}
+
+func registerDoorLockRoutes(route *routing.Router) {
+	route.Middleware(appmiddleware.RequireFeature{Flag: features.DoorLocks}).Group(func(route *routing.Router) {
+		route.Middleware(can(models.PermLocksView)).Group(func(route *routing.Router) {
+			route.Get("/settings/door-locks", doorlocks.Index).Name("settings.door-locks.index")
+			route.Post("/stays/{stay}/passcodes/{passcode}/reveal", doorpasscodereveals.Store).Name("stays.passcodes.reveal")
+		})
+		route.Middleware(can(models.PermLocksManage)).Group(func(route *routing.Router) {
+			route.Put("/settings/door-locks/connection", doorlockconnections.Update).Name("settings.door-locks.connection.update")
+			route.Post("/settings/door-locks/sync", doorlocksyncs.Store).Name("settings.door-locks.sync")
+			route.Put("/settings/door-locks/locks/{lock}/unit", doorlockunits.Update).Name("settings.door-locks.locks.unit")
+			route.Post("/settings/door-locks/locks/{lock}/unlock", doorlockunlocks.Store).Name("settings.door-locks.locks.unlock")
+			route.Post("/settings/door-locks/passcodes", doorpasscodes.Store).Name("settings.door-locks.passcodes.store")
+			route.Post("/settings/door-locks/passcodes/{passcode}/revoke", doorpasscoderevokes.Store).Name("settings.door-locks.passcodes.revoke")
+			route.Post("/settings/door-locks/passcodes/{passcode}/retry", doorpasscoderetries.Store).Name("settings.door-locks.passcodes.retry")
+			route.Post("/stays/{stay}/passcodes/sync", staypasscodesyncs.Store).Name("stays.passcodes.sync")
 		})
 	})
 }

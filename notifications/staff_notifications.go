@@ -80,3 +80,12 @@ type ChannelEvent struct {
 func (n ChannelEvent) Messages(_ *models.User) (notification.Messages, error) {
 	return n.mailMessage(), nil
 }
+
+type DoorLockFailed struct {
+	StayID *int64
+	StaffEventPayload
+}
+
+func (n DoorLockFailed) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}

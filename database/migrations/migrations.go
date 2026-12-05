@@ -34,4 +34,6 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000001_grant_channel_permissions", Run: grantChannelPermissions},
 	{Name: "2026_12_05_000002_allow_unassigned_overbooked_stays", Run: allowUnassignedOverbookedStays},
 	{Name: "2026_12_05_000003_create_channel_tables", Run: createChannelTables},
+	{Name: "2026_12_05_000004_grant_lock_permissions", Run: grantLockPermissions},
+	{Name: "2026_12_05_000005_create_door_lock_tables", Run: createDoorLockTables},
 }

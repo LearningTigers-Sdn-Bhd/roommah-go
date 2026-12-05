@@ -8,4 +8,5 @@ var All = []laravel.Listener{
 	laravel.Listen(HandleChannelARIFlushNeeded),
 	laravel.Listen(HandleChannelRevisionsPullNeeded),
 	laravel.Listen(HandleChannelRevisionIngestNeeded),
+	laravel.Listen(HandleStayPasscodeSyncNeeded),
 }

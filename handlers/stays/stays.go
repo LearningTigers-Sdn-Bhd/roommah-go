@@ -7,6 +7,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -14,8 +15,10 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/features"
 	appmiddleware "app/middleware"
 	"app/models"
+	"app/services"
 )
 
 type StoreStay struct {
@@ -194,14 +197,50 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Stays/Show", inertia.Props{
+	props := inertia.Props{
 		"summary":                 summary,
 		"canManage":               appmiddleware.HasPermission(r, models.PermReservationsManage),
 		"canChangePrice":          appmiddleware.HasPermission(r, models.PermReservationsChangePrice),
 		"canViewRegistrationCard": appmiddleware.HasPermission(r, models.PermRegistrationCardView),
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
-	})
+	}
+	if appmiddleware.HasPermission(r, models.PermLocksView) {
+		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {
+			props["doorPasscodes"] = loadStayPasscodeProps(r, prop.Code, prop.ID, stayID)
+		}
+	}
+	return inertia.Render("Stays/Show", props)
+}
+
+func loadStayPasscodeProps(r *web.Request, code string, propertyID, stayID int64) map[string]any {
+	rows, _ := model.Query[models.DoorPasscode]().
+		WhereEq("property_id", propertyID).WhereEq("stay_id", stayID).
+		With("door_lock").OrderByDesc("id").Get(r)
+	items := make([]map[string]any, len(rows))
+	for i, p := range rows {
+		lockName := ""
+		if p.DoorLock != nil {
+			lockName = p.DoorLock.Name
+		}
+		items[i] = map[string]any{
+			"id":        p.ID,
+			"lockName":  lockName,
+			"status":    p.Status.Badge(),
+			"startsAt":  p.StartsAt,
+			"endsAt":    p.EndsAt,
+			"error":     p.Error,
+			"hasCode":   p.CodeEncrypted != nil,
+			"revealUrl": fmt.Sprintf("/p/%s/stays/%d/passcodes/%d/reveal", code, stayID, p.ID),
+			"retryUrl":  fmt.Sprintf("/p/%s/settings/door-locks/passcodes/%d/retry", code, p.ID),
+		}
+	}
+	return map[string]any{
+		"items":            items,
+		"canManage":        appmiddleware.HasPermission(r, models.PermLocksManage),
+		"ttlockConfigured": services.From(r).TTLockConfigured(),
+		"syncUrl":          fmt.Sprintf("/p/%s/stays/%d/passcodes/sync", code, stayID),
+	}
 }
 
 func Store(r *web.Request) *web.Response {

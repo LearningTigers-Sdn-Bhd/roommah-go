@@ -8,9 +8,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
 
+	"app/events"
 	"app/mails"
 	"app/models"
 )
@@ -62,7 +64,15 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 		return false, err
 	}
 
-	payload := buildGuestEmailPayload(prop, stay, subject, body, opts)
+	var doorCode, doorWindow string
+	if kind == models.EmailCheckInDetails {
+		view := DecryptStayActivePasscode(ctx, prop, stay)
+		if view.Status == "active" {
+			doorCode, doorWindow = view.Code, view.Window
+		}
+	}
+
+	payload := buildGuestEmailPayload(prop, stay, subject, body, doorCode, doorWindow, opts)
 	mailable := mailableForKind(kind, payload)
 	recipient := mail.Addr(strings.TrimSpace(*stay.Guest.Email), stay.Guest.Name)
 
@@ -116,6 +126,7 @@ func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, 
 	}
 	count := 0
 	for _, s := range stays {
+		_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: s.ID})
 		key := fmt.Sprintf("pre_arrival:%d", s.ID)
 		actionURL, err := BuildGuestPreCheckInURL(ctx, prop, s.ID)
 		if err != nil {
@@ -137,7 +148,7 @@ func queuePropertyPreArrivals(ctx context.Context, prop *models.Property) (int, 
 	return count, nil
 }
 
-func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl, bodyTpl string, opts GuestEmailOptions) mails.GuestEmailPayload {
+func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl, bodyTpl, doorCode, doorWindow string, opts GuestEmailOptions) mails.GuestEmailPayload {
 	unitName := ""
 	if stay.Unit != nil {
 		unitName = stay.Unit.Name
@@ -155,6 +166,7 @@ func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl,
 		"{arrival_date}", stay.ArrivalDate.String(),
 		"{departure_date}", stay.DepartureDate.String(),
 		"{amount}", amount,
+		"{door_code}", doorCode,
 	)
 
 	replyTo := ""
@@ -163,17 +175,19 @@ func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl,
 	}
 
 	return mails.GuestEmailPayload{
-		PropertyName:  prop.Name,
-		Subject:       replacer.Replace(subjectTpl),
-		Body:          replacer.Replace(bodyTpl),
-		Reference:     stay.Reference,
-		UnitName:      unitName,
-		ArrivalDate:   stay.ArrivalDate.String(),
-		DepartureDate: stay.DepartureDate.String(),
-		Amount:        opts.Amount,
-		ActionLabel:   opts.ActionLabel,
-		ActionURL:     opts.ActionURL,
-		ReplyToEmail:  replyTo,
+		PropertyName:   prop.Name,
+		Subject:        replacer.Replace(subjectTpl),
+		Body:           replacer.Replace(bodyTpl),
+		Reference:      stay.Reference,
+		UnitName:       unitName,
+		ArrivalDate:    stay.ArrivalDate.String(),
+		DepartureDate:  stay.DepartureDate.String(),
+		Amount:         opts.Amount,
+		DoorCode:       doorCode,
+		DoorCodeWindow: doorWindow,
+		ActionLabel:    opts.ActionLabel,
+		ActionURL:      opts.ActionURL,
+		ReplyToEmail:   replyTo,
 	}
 }
 

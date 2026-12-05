@@ -44,6 +44,8 @@ const (
 	PermRegistrationCardVoid     Permission = "registration-card.void"
 	PermChannelsView             Permission = "channels.view"
 	PermChannelsManage           Permission = "channels.manage"
+	PermLocksView                Permission = "locks.view"
+	PermLocksManage              Permission = "locks.manage"
 )
 
 func AllPermissions() []Permission {
@@ -60,6 +62,7 @@ func AllPermissions() []Permission {
 		PermNotificationsView,
 		PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 		PermChannelsView, PermChannelsManage,
+		PermLocksView, PermLocksManage,
 	}
 }
 
@@ -121,6 +124,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermNotificationsView,
 			PermRegistrationCardView, PermRegistrationCardSendLink, PermRegistrationCardVoid,
 			PermChannelsView, PermChannelsManage,
+			PermLocksView, PermLocksManage,
 		}
 	case RoleOperations:
 		return []Permission{
@@ -132,6 +136,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
 			PermNotificationsView,
 			PermRegistrationCardView, PermRegistrationCardSendLink,
+			PermLocksView,
 		}
 	case RoleCleaning:
 		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView}

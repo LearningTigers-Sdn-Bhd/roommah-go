@@ -8,4 +8,5 @@ var All = []laravel.Command{
 	&PreArrivalEmails{},
 	&ChannelsFullSync{},
 	&ChannelsPullRevisions{},
+	&DoorLocksExpire{},
 }
