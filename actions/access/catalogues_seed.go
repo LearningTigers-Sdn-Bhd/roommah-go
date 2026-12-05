@@ -32,6 +32,7 @@ var malaysiaSystemCodes = []systemCodeDef{
 	{"sst_tax", "SST", "SST", models.TransactionTax, models.CatTax},
 	{"tourism_tax", "TOURISM_TAX", "Tourism tax", models.TransactionTax, models.CatTax},
 	{"cash_payment", "CASH", "Cash", models.TransactionPayment, models.CatCash},
+	{"online_payment", "RM-ONLINE", "Online payments", models.TransactionPayment, models.CatCard},
 	{"card_payment", "CARD", "Card", models.TransactionPayment, models.CatCard},
 	{"bank_transfer_payment", "BANK_TRANSFER", "Bank transfer", models.TransactionPayment, models.CatBankTransfer},
 	{"ewallet_payment", "E_WALLET", "E-wallet", models.TransactionPayment, models.CatEWallet},

@@ -2,7 +2,7 @@
 
 **Scope:** Port ([features](../features.md), sections 26, 30 and 31)
 
-**Status:** Building. Commission fees and e-invoicing implemented. Accounting pending.
+**Status:** Done. Live MyInvois and Bukku sandbox verification pending.
 
 ## Reference
 
@@ -50,7 +50,7 @@ Paths are relative to `../estatell/estatell/`.
 
 - Group immutable ledger postings for the closed date by transaction code. Credit net positive groups and debit net negative groups. The guest ledger balances the difference. Exclude opening balances, migrated lines and net-zero groups. The reference case credits RM100 accommodation and RM6 tax, debits RM50 payment and RM56 guest ledger, for RM106 per side.
 - Skip an empty date. A nonzero code without a GL mapping or an account missing in Bukku fails the date before sending. Test connection resolves the saved mappings against Bukku's accounts list.
-- Send one draft per property and closed business date using its currency, exchange rate 1, a stable journal reference and null unused debit or credit sides. Persist pending, pushed, failed and skipped states, attempts and the Bukku ID. On an ambiguous create response, look up the reference before retrying. Give a definitively rejected date a queued retry with backoff. Subsequent ledger corrections go to the business date on which they are posted.
+- Send one draft per property and closed business date using its currency, exchange rate 1, a stable journal reference and null unused debit or credit sides. Persist pending, pushed, failed and skipped states, attempts and the Bukku ID. On an ambiguous create response, retry the reference lookup against the same company and environment. Keep the sync available for another lookup when Bukku has yet to confirm it. Give a definitively rejected date a queued retry with backoff. Subsequent ledger corrections go to the business date on which they are posted.
 
 ## Data
 

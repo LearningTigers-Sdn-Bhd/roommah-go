@@ -5,6 +5,7 @@ import "time"
 type NotificationType string
 
 const (
+	NotifAccountingSyncFailed    NotificationType = "accounting_sync_failed"
 	NotifOnboardingReminder      NotificationType = "onboarding_reminder"
 	NotifBookingCreated          NotificationType = "booking_created"
 	NotifCleaningAssigned        NotificationType = "cleaning_assigned"
@@ -32,6 +33,7 @@ func AllNotificationTypes() []NotificationType {
 		NotifChannelAlert,
 		NotifDoorLockFailed,
 		NotifOnboardingReminder,
+		NotifAccountingSyncFailed,
 	}
 }
 
@@ -68,6 +70,8 @@ func (t NotificationType) Label() string {
 		return "Channel sync alert"
 	case NotifDoorLockFailed:
 		return "Door lock passcode failed"
+	case NotifAccountingSyncFailed:
+		return "Bukku journal could not be pushed"
 	case NotifOnboardingReminder:
 		return "Property setup reminder"
 	default:
@@ -97,6 +101,8 @@ func (t NotificationType) Description() string {
 		return "Sent to reservations staff when an OTA booking arrives with no free unit."
 	case NotifChannelAlert:
 		return "Sent to reservations staff when an OTA booking has an unmapped room or rate."
+	case NotifAccountingSyncFailed:
+		return "Sent to accounting managers when a daily journal needs attention."
 	case NotifOnboardingReminder:
 		return "Sent to property owners when setup has stalled."
 	case NotifDoorLockFailed:

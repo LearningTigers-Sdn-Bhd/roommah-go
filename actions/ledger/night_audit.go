@@ -9,9 +9,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/events"
 	"app/models"
 )
 
@@ -308,7 +310,10 @@ func runCloseAndOpenNextStep(
 			"closed_date": bd.Date.String(), "next_date": nextDate.String(),
 			"posted": posted, "exceptions": exceptions, "dirty_units": dirty, "forced": audit.Forced,
 		})
-		return audit, err
+		if err != nil {
+			return audit, err
+		}
+		return audit, event.Dispatch(ctx, events.BusinessDateClosed{PropertyID: prop.ID, BusinessDateID: bd.ID})
 	})
 	return nextDate, finishedAudit, err
 }

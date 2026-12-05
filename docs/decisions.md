@@ -68,6 +68,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 
 | 61 | 2026-12-05 | Freeze encrypted MyInvois documents before submission. Sign UBL JSON 1.1 with an X.509 certificate and matching RSA PEM key. Reconcile ambiguous sends by document number before allowing a new submission. Active individual and consolidated documents hold their folios closed | Keeps buyer data private, reproduces the exact signed bytes on retry and prevents a second filing when the response is lost |
 
+| 62 | 2026-12-05 | Send one Bukku draft per property and closed business date. Use a stable journal reference and bind an attempted push to its company and environment. Retry confirmed refusals and use reference lookup to resolve unconfirmed writes | A timeout can leave a draft in Bukku. Looking it up preserves one journal per date and avoids replaying that date into a different company |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.

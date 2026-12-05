@@ -16,4 +16,5 @@ var All = []laravel.Command{
 	&GeneratePayoutVouchers{},
 	&MonthlyEInvoices{},
 	&RecoverEInvoices{},
+	&RecoverAccountingJournals{},
 }

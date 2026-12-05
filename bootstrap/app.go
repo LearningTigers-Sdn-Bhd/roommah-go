@@ -250,6 +250,11 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 
 func financeNav(r *web.Request, base string) []navItemProp {
 	var items []navItemProp
+	if p := guards.CurrentProperty(r); p != nil && guards.HasPermission(r, models.PermAccountingManage) {
+		if active, err := feature.For(p).Active(r, features.AccountingIntegration); err == nil && active {
+			items = append(items, navItemProp{Label: "Accounting", Href: base + "/settings/accounting"})
+		}
+	}
 	if p := guards.CurrentProperty(r); p != nil && guards.HasPermission(r, models.PermEInvoiceView) {
 		if active, err := feature.For(p).Active(r, features.EInvoicing); err == nil && active {
 			items = append(items, navItemProp{Label: "E-invoices", Href: base + "/finance/e-invoices"})

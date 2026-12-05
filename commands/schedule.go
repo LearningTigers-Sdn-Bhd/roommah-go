@@ -21,4 +21,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("commissions:vouchers").DailyAt("22:00").OnOneRunner().WithoutOverlapping()
 	s.Command("einvoices:consolidate").LastDayOfMonth("20:00").OnOneRunner().WithoutOverlapping()
 	s.Command("einvoices:recover").EveryFiveMinutes().OnOneRunner().WithoutOverlapping()
+	s.Command("accounting:recover").Hourly().OnOneRunner().WithoutOverlapping()
 }

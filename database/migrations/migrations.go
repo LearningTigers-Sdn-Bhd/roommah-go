@@ -61,4 +61,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000028_create_booking_unit_photos", Run: createBookingUnitPhotos},
 	{Name: "2026_12_05_000029_create_commissions", Run: createCommissions},
 	{Name: "2026_12_05_000030_create_einvoicing", Run: createEInvoicing},
+	{Name: "2026_12_05_000031_create_accounting", Run: createAccounting},
 }

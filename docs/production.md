@@ -15,6 +15,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Set `GOMEMLIMIT`** to about 80–90% of the container's memory limit (for example `GOMEMLIMIT=900MiB` for a 1 GiB container). Without it, the Go garbage collector does not know the container limit and the process can be killed.
 - **Set `GOMAXPROCS`** to the container's CPU limit. Go 1.25+ reads cgroup CPU limits by default; check the running Go version does, or set it.
 - **Give every container a memory and CPU limit.** One runaway process must not take the host down.
+- **Limit Go's worker threads for local full checks.** On the 8-CPU development laptop, parallel Go linking with the dev server already running exceeded the repository's load limit. The full Redis-enabled suite passed with `GOMAXPROCS=2 REDIS_TESTS=1 go test -p 4 -count=1 ./...`.
 
 ## Web, queue and scheduler
 

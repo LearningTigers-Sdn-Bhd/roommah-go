@@ -1,6 +1,7 @@
 package services
 
 import (
+	"app/integrations/bukku"
 	"app/integrations/channex"
 	"app/integrations/curlec"
 	"app/integrations/myinvois"
@@ -23,6 +24,7 @@ var (
 )
 
 type Services struct {
+	Bukku                   bukku.Gateway
 	MyInvois                myinvois.Gateway
 	SupportRequireTwoFactor bool
 	CurlecAccount           string
@@ -66,6 +68,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	ttClientSecret := strings.TrimSpace(env.String("TTLOCK_CLIENT_SECRET", ""))
 
 	svc := Services{
+		Bukku:                   buildBukku(env),
 		MyInvois:                buildMyInvois(env),
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
 		CurlecAccount:           env.String("CURLEC_ACCOUNT", "primary"),
