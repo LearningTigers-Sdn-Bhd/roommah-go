@@ -8,9 +8,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/events"
 	"app/models"
 )
 
@@ -112,7 +114,10 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 			"number":         folio.Number,
 			"invoice_number": folio.InvoiceNumber,
 		})
-		return folio, err
+		if err != nil {
+			return folio, err
+		}
+		return folio, event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
 	})
 }
 
@@ -190,6 +195,14 @@ func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User,
 		}
 		if folio.Status != models.FolioClosed {
 			return models.Folio{}, ErrFolioNotClosed
+		}
+
+		held, err := FolioHasEInvoice(ctx, prop.ID, folio.ID)
+		if err != nil {
+			return models.Folio{}, err
+		}
+		if held {
+			return models.Folio{}, ErrFolioHasEInvoice
 		}
 
 		folio.Status = models.FolioOpen

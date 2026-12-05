@@ -1,6 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { CalendarPlus, FileText, Lock, LockOpen, Receipt } from 'lucide-react';
 
+import { FolioEInvoice, type FolioEInvoiceProps } from '@/components/pms/einvoice/folio-einvoice';
 import { FolioRowsTable } from '@/components/pms/folio/folio-rows-table';
 import { PayOnlineDialog } from '@/components/pms/folio/pay-online-dialog';
 import { PostChargeDialog } from '@/components/pms/folio/post-charge-dialog';
@@ -35,6 +36,7 @@ type StayDetail = {
 };
 
 type Props = {
+    einvoice?: FolioEInvoiceProps;
     stay: StayDetail;
     folio: FolioStatement;
     can: FolioPermissions;
@@ -58,6 +60,7 @@ type Props = {
 };
 
 export default function Folio({
+    einvoice,
     stay,
     folio,
     can,
@@ -116,6 +119,7 @@ export default function Folio({
                         </CardDescription>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                        {einvoice && <FolioEInvoice {...einvoice} />}
                         {can.postCharge && folio.canPostNext && folio.nextNightDate && (
                             <Form action={urls.postNight} method="post">
                                 {({ processing }) => (

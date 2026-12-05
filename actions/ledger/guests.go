@@ -317,9 +317,10 @@ func scrubGuestProfileAndLogs(ctx context.Context, propertyID, guestID int64) er
 		update guests
 		set name = ?, name_key = ?, email = null, phone = null, nationality_code = null,
 			date_of_birth = null, gender = null, address_line1 = null, city = null, country_code = null,
+            tax_number_encrypted = null, billing_state = null, billing_postcode = null,
 			is_vip = false, blacklisted_at = null, blacklist_reason = null, anonymized_at = ?, updated_at = ?
-		where id = ?
-	`, placeholder, key, now, now, guestID)
+		where id = ? and property_id = ?
+	`, placeholder, key, now, now, guestID, propertyID)
 	if err != nil {
 		return err
 	}

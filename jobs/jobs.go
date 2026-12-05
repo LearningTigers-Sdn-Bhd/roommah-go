@@ -8,4 +8,8 @@ var All = []any{
 	ProcessChannexBookingRevision{},
 	SyncStayPasscodes{},
 	SyncDoorLocks{},
+	ProcessEInvoice{},
+	CancelEInvoice{},
+	PrepareClosedFolioEInvoice{},
+	ConsolidateEInvoices{},
 }

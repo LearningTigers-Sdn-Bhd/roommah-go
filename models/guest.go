@@ -18,24 +18,27 @@ func IsValidGender(g Gender) bool {
 }
 
 type Guest struct {
-	ID              int64      `json:"id"`
-	PropertyID      int64      `json:"property_id"`
-	Name            string     `json:"name"`
-	NameKey         *string    `json:"name_key"`
-	Email           *string    `json:"email"`
-	Phone           *string    `json:"phone"`
-	NationalityCode *string    `json:"nationality_code"`
-	DateOfBirth     *date.Date `json:"date_of_birth"`
-	Gender          *Gender    `json:"gender"`
-	AddressLine1    *string    `json:"address_line1"`
-	City            *string    `json:"city"`
-	CountryCode     *string    `json:"country_code"`
-	IsVIP           bool       `json:"is_vip" db:",default"`
-	BlacklistedAt   *time.Time `json:"blacklisted_at"`
-	BlacklistReason *string    `json:"blacklist_reason"`
-	AnonymizedAt    *time.Time `json:"anonymized_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	TaxNumberEncrypted *string    `json:"-"`
+	BillingPostcode    *string    `json:"-"`
+	BillingState       *string    `json:"-"`
+	ID                 int64      `json:"id"`
+	PropertyID         int64      `json:"property_id"`
+	Name               string     `json:"name"`
+	NameKey            *string    `json:"name_key"`
+	Email              *string    `json:"email"`
+	Phone              *string    `json:"phone"`
+	NationalityCode    *string    `json:"nationality_code"`
+	DateOfBirth        *date.Date `json:"date_of_birth"`
+	Gender             *Gender    `json:"gender"`
+	AddressLine1       *string    `json:"address_line1"`
+	City               *string    `json:"city"`
+	CountryCode        *string    `json:"country_code"`
+	IsVIP              bool       `json:"is_vip" db:",default"`
+	BlacklistedAt      *time.Time `json:"blacklisted_at"`
+	BlacklistReason    *string    `json:"blacklist_reason"`
+	AnonymizedAt       *time.Time `json:"anonymized_at"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 
 	Property *Property `json:"property,omitzero" model:"belongs_to"`
 }

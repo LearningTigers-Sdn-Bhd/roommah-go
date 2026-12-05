@@ -54,6 +54,8 @@ const (
 	PermConciergeManage           Permission = "concierge.manage"
 	PermUnitOwnersView            Permission = "unit-owners.view"
 	PermUnitOwnersManage          Permission = "unit-owners.manage"
+	PermEInvoiceView              Permission = "einvoice.view"
+	PermEInvoiceManage            Permission = "einvoice.manage"
 	PermPayoutsView               Permission = "payouts.view"
 	PermOwnerStatementsView       Permission = "owner-statements.view"
 	PermOwnerStatementsManage     Permission = "owner-statements.manage"
@@ -79,6 +81,7 @@ func AllPermissions() []Permission {
 		PermBookingWebsiteManage, PermBookingWebsitePublish, PermBookingWebsiteAPI, PermBookingWebsitePaymentMode,
 		PermConciergeManage,
 		PermUnitOwnersView, PermUnitOwnersManage,
+		PermEInvoiceView, PermEInvoiceManage,
 		PermPayoutsView, PermOwnerStatementsView, PermOwnerStatementsManage,
 		PermReportsView, PermReportsViewDocuments,
 	}
@@ -130,6 +133,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 		return AllPermissions()
 	case RoleManager:
 		return []Permission{
+			PermEInvoiceView, PermEInvoiceManage,
 			PermSettingsManage, PermStaffView, PermStaffManage,
 			PermUnitsView, PermUnitsManage, PermUnitsBlock,
 			PermRatesView, PermRatesManage, PermRatesOverride,
@@ -164,6 +168,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView}
 	case RoleFinance:
 		return []Permission{
+			PermEInvoiceView, PermEInvoiceManage,
 			PermGuestsView, PermReservationsView, PermReservationsChangePrice,
 			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,

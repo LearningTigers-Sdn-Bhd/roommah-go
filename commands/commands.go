@@ -14,4 +14,6 @@ var All = []laravel.Command{
 	&OnboardingReminders{},
 	&RecordCommissions{},
 	&GeneratePayoutVouchers{},
+	&MonthlyEInvoices{},
+	&RecoverEInvoices{},
 }

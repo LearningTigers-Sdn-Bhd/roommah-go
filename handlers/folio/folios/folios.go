@@ -89,7 +89,12 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	invoice, err := einvoiceProps(r, prop, stay, &statement)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Stays/Folio", inertia.Props{
+		"einvoice":              invoice,
 		"stay":                  buildStayDetail(stay),
 		"folio":                 statement,
 		"can":                   perms,

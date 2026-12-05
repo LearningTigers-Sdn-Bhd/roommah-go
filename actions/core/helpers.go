@@ -41,7 +41,11 @@ func PropertyToday(ctx context.Context, propertyID int64) date.Date {
 	if prop, err := model.Find[models.Property](ctx, propertyID); err == nil && !prop.BusinessDate.IsZero() {
 		return prop.BusinessDate
 	}
-	now := date.Now(ctx)
+	local := date.Now(ctx).In(PropertyLocation(ctx, propertyID))
+	return date.Of(local)
+}
+
+func PropertyLocation(ctx context.Context, propertyID int64) *time.Location {
 	tz := "Asia/Kuala_Lumpur"
 	if setting, err := model.Query[models.PropertySetting]().WhereEq("property_id", propertyID).First(ctx); err == nil && setting.TimeZone != "" {
 		tz = setting.TimeZone
@@ -50,8 +54,7 @@ func PropertyToday(ctx context.Context, propertyID int64) date.Date {
 	if err != nil {
 		loc = time.UTC
 	}
-	local := now.In(loc)
-	return date.Date{Year: local.Year(), Month: local.Month(), Day: local.Day()}
+	return loc
 }
 
 func MonthStart(d date.Date) date.Date {

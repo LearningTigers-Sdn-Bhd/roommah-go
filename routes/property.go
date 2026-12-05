@@ -104,6 +104,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerUnitOwnerRoutes(route)
 		registerFinanceRoutes(route)
 		registerPropertyPayoutRoutes(route)
+		registerEInvoiceRoutes(route)
 		registerReportRoutes(route)
 	})
 }

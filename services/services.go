@@ -3,6 +3,7 @@ package services
 import (
 	"app/integrations/channex"
 	"app/integrations/curlec"
+	"app/integrations/myinvois"
 	"app/integrations/ttlock"
 	"context"
 	"log/slog"
@@ -22,6 +23,7 @@ var (
 )
 
 type Services struct {
+	MyInvois                myinvois.Gateway
 	SupportRequireTwoFactor bool
 	CurlecAccount           string
 	CurlecBaseURL           string
@@ -64,6 +66,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	ttClientSecret := strings.TrimSpace(env.String("TTLOCK_CLIENT_SECRET", ""))
 
 	svc := Services{
+		MyInvois:                buildMyInvois(env),
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
 		CurlecAccount:           env.String("CURLEC_ACCOUNT", "primary"),
 		CurlecBaseURL:           baseURL,

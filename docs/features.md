@@ -133,7 +133,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | |
 | Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | MyKad reader | `docs/11-guests/05-mykad-reader.md` | Port | Needs a desk |
-| Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | For e-invoice |
+| Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 12 Reservations
 
@@ -385,7 +385,7 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| LHDN MyInvois (Flag `EInvoicing`): submit, cancel, credit note, monthly consolidation, status refresh, email | `docs/31-einvoice/01-lhdn-myinvois.md` | Port | Malaysian legal requirement |
+| LHDN MyInvois (Flag `EInvoicing`): submit, cancel, credit note, monthly consolidation, status refresh, email | `docs/31-einvoice/01-lhdn-myinvois.md` | Port | Done. Sandbox verification pending. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 32 Webhooks
 

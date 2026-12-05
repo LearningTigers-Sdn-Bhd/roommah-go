@@ -2,7 +2,7 @@
 
 **Scope:** Port ([features](../features.md), sections 26, 30 and 31)
 
-**Status:** Building. Commission fees implemented. E-invoices and accounting pending.
+**Status:** Building. Commission fees and e-invoicing implemented. Accounting pending.
 
 ## Reference
 

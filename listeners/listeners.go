@@ -9,4 +9,5 @@ var All = []laravel.Listener{
 	laravel.Listen(HandleChannelRevisionsPullNeeded),
 	laravel.Listen(HandleChannelRevisionIngestNeeded),
 	laravel.Listen(HandleStayPasscodeSyncNeeded),
+	laravel.Listen(HandleFolioClosed),
 }

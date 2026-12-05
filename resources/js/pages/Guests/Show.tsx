@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { GuestTaxDetails, type GuestTaxProps } from '@/components/pms/einvoice/guest-tax-details';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppLayout } from '@/layouts/app-layout';
@@ -15,7 +16,7 @@ interface GuestDetail {
     anonymized_at: string | null;
 }
 
-export default function GuestShow({ guest }: { guest: GuestDetail }) {
+export default function GuestShow({ guest, taxDetails }: { guest: GuestDetail; taxDetails?: GuestTaxProps }) {
     return (
         <AppLayout title={guest.name}>
             <Head title={guest.name} />
@@ -38,6 +39,7 @@ export default function GuestShow({ guest }: { guest: GuestDetail }) {
                     )}
                 </CardContent>
             </Card>
+            {taxDetails && <GuestTaxDetails {...taxDetails} />}
         </AppLayout>
     );
 }

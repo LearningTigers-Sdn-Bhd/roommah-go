@@ -2,6 +2,7 @@ package guests
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -13,6 +14,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/einvoice"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -71,7 +73,23 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	var taxDetails any
+	if guards.HasPermission(r, models.PermEInvoiceManage) && !guest.IsAnonymized() {
+		active, err := einvoice.Enabled(r, prop)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if active {
+			taxDetails = inertia.Props{
+				"action": fmt.Sprintf("/p/%s/guests/%d/tax-details", prop.Code, guest.ID),
+				"hasTin": guest.TaxNumberEncrypted != nil, "street": guest.AddressLine1, "city": guest.City,
+				"country": guest.CountryCode, "state": guest.BillingState, "postcode": guest.BillingPostcode,
+				"canEditDocument": guards.HasPermission(r, models.PermGuestsViewDocuments),
+			}
+		}
+	}
 	return inertia.Render("Guests/Show", inertia.Props{
+		"taxDetails":       taxDetails,
 		"guest":            guest,
 		"notes":            notes,
 		"canManage":        guards.HasPermission(r, models.PermGuestsManage),

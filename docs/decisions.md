@@ -66,6 +66,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 
 | 60 | 2026-12-05 | Platform commission follows qualifying posted folio revenue. A settled refund adds separate refund and processor-fee entries keyed by the gateway refund ID. A change in qualifying revenue adds a reversal and, when due, a replacement. Corrections after payout go into a later voucher | The RM50 refund on RM200 of unchanged revenue leaves the RM20 commission. Keeping the commission and cash rules independent preserves paid vouchers and avoids charging or crediting a fee twice |
 
+| 61 | 2026-12-05 | Freeze encrypted MyInvois documents before submission. Sign UBL JSON 1.1 with an X.509 certificate and matching RSA PEM key. Reconcile ambiguous sends by document number before allowing a new submission. Active individual and consolidated documents hold their folios closed | Keeps buyer data private, reproduces the exact signed bytes on retry and prevents a second filing when the response is lost |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.
