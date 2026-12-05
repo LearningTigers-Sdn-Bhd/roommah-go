@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/goliverequests"
 	"app/handlers/onboarding"
 	appmiddleware "app/middleware"
 	"app/models"
@@ -25,5 +26,7 @@ func registerOnboardingRoutes(route *routing.Router) {
 		route.Get("", onboarding.Index).Name("onboarding.index")
 		route.Get("/{step}", onboarding.Show).Name("onboarding.step.show")
 		route.Post("/{step}", onboarding.Store).Name("onboarding.step.store")
+		route.Post("/go-live", goliverequests.Store).Name("onboarding.go-live.store")
+		route.Delete("/go-live", goliverequests.Destroy).Name("onboarding.go-live.destroy")
 	})
 }

@@ -99,6 +99,7 @@ type Property struct {
 	About                    *string         `json:"about"`
 	OnboardingLastActivityAt *time.Time      `json:"onboarding_last_activity_at"`
 	OnboardingReminderStage  int             `json:"-" db:",default"`
+	WentLiveAt               *time.Time      `json:"went_live_at"`
 	OnboardingStartedAt      *time.Time      `json:"onboarding_started_at"`
 	SuspendedAt              *time.Time      `json:"suspended_at"`
 	SuspendedFromStatus      *PropertyStatus `json:"suspended_from_status"`

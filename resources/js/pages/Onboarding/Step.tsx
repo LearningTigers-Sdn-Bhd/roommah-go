@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
 import { StepProgress, type SetupProgress, type SetupStep } from '@/components/pms/onboarding/progress';
+import { OwnerReview, type GoLiveReview } from '@/components/pms/onboarding/review';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,9 +15,10 @@ type Props = {
     step: SetupStep;
     isReview: boolean;
     baseUrl: string;
+    review: GoLiveReview | null;
 };
 
-export default function Step({ propertyName, status, progress, step, isReview, baseUrl }: Props) {
+export default function Step({ propertyName, status, progress, step, isReview, baseUrl, review }: Props) {
     const propertyUrl = baseUrl.slice(0, -'/onboarding'.length);
     return (
         <AppLayout title="Property setup" actions={<StatusBadge badge={status} />}>
@@ -30,16 +32,7 @@ export default function Step({ propertyName, status, progress, step, isReview, b
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
                         {isReview ? (
-                            progress.percent === 100 ? (
-                                <p>All required setup is complete.</p>
-                            ) : (
-                                <Link
-                                    href={baseUrl}
-                                    className={buttonVariants({ variant: 'outline', className: 'self-start' })}
-                                >
-                                    Continue setup
-                                </Link>
-                            )
+                            <OwnerReview baseUrl={baseUrl} ready={progress.percent === 100} review={review} />
                         ) : step.locked ? (
                             <p className="text-sm text-muted-foreground">
                                 Complete the earlier steps to unlock this step.

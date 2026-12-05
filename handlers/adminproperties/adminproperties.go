@@ -31,13 +31,14 @@ func (f *StoreProperty) Rules() validation.Rules {
 }
 
 type propertyRow struct {
-	ID             int64           `json:"id"`
-	Code           string          `json:"code"`
-	Name           string          `json:"name"`
-	Currency       string          `json:"currency"`
-	Status         models.Badge    `json:"status"`
-	Features       map[string]bool `json:"features"`
-	CanInviteOwner bool            `json:"can_invite_owner"`
+	ID              int64           `json:"id"`
+	Code            string          `json:"code"`
+	Name            string          `json:"name"`
+	Currency        string          `json:"currency"`
+	Status          models.Badge    `json:"status"`
+	Features        map[string]bool `json:"features"`
+	GoLiveReviewURL string          `json:"go_live_review_url,omitempty"`
+	CanInviteOwner  bool            `json:"can_invite_owner"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -62,14 +63,19 @@ func Index(r *web.Request) *web.Response {
 			}
 			flags[info.Name] = active
 		}
+		reviewURL := ""
+		if p.Status == models.PropertyPendingApproval {
+			reviewURL = "/admin/properties/" + p.Code + "/go-live"
+		}
 		rows = append(rows, propertyRow{
-			ID:             p.ID,
-			Code:           p.Code,
-			Name:           p.Name,
-			Currency:       p.Currency,
-			Status:         p.Status.Badge(),
-			Features:       flags,
-			CanInviteOwner: !owned[p.ID] && p.Status != models.PropertySuspended,
+			ID:              p.ID,
+			Code:            p.Code,
+			Name:            p.Name,
+			Currency:        p.Currency,
+			Status:          p.Status.Badge(),
+			Features:        flags,
+			GoLiveReviewURL: reviewURL,
+			CanInviteOwner:  !owned[p.ID] && p.Status != models.PropertySuspended,
 		})
 	}
 

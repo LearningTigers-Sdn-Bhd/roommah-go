@@ -38,6 +38,14 @@ func Index(r *web.Request) *web.Response {
 
 func Show(r *web.Request) *web.Response {
 	prop := appmiddleware.CurrentProperty(r)
+	key := models.OnboardingStep(r.PathValue("step"))
+	if key == models.OnboardingReview && prop.Status == models.PropertyLive {
+		return inertia.Render("Onboarding/Live", inertia.Props{
+			"propertyName": prop.Name,
+			"businessDate": prop.BusinessDate,
+			"staysUrl":     "/p/" + prop.Code + "/stays",
+		})
+	}
 	if !prop.Status.IsSetup() {
 		return web.Redirect("/p/" + prop.Code + "/stays")
 	}
@@ -46,7 +54,6 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	key := models.OnboardingStep(r.PathValue("step"))
 	step, found := progress.Step(key)
 	if !found && key != models.OnboardingReview {
 		return web.Abort(http.StatusNotFound)
@@ -62,9 +69,18 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
+	var review *models.GoLiveReview
+	if key == models.OnboardingReview {
+		review, err = actions.LatestGoLiveReview(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
+
 	return inertia.Render("Onboarding/Step", inertia.Props{
 		"propertyName": prop.Name, "status": prop.Status.Badge(), "progress": progress,
 		"step": step, "isReview": key == models.OnboardingReview, "baseUrl": stepURL(prop, ""),
+		"review": review,
 	})
 }
 

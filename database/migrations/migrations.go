@@ -46,4 +46,5 @@ var All = []db.Migration{
 	{Name: "2026_12_05_000013_allow_rejected_properties", Run: allowRejectedProperties},
 	{Name: "2026_12_05_000014_add_onboarding_start", Run: addOnboardingStart},
 	{Name: "2026_12_05_000015_create_onboarding_progress", Run: createOnboardingProgress},
+	{Name: "2026_12_05_000016_create_go_live_reviews", Run: createGoLiveReviews},
 }

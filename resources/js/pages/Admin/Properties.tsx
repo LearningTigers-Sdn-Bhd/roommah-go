@@ -16,6 +16,7 @@ type PropertyRow = {
     currency: string;
     status: BadgeData;
     can_invite_owner: boolean;
+    go_live_review_url?: string;
 };
 
 type Props = {
@@ -81,6 +82,14 @@ export default function Properties({ properties, storeUrl }: Props) {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            {p.go_live_review_url && (
+                                                <Link
+                                                    href={p.go_live_review_url}
+                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                                >
+                                                    Review
+                                                </Link>
+                                            )}
                                             {p.can_invite_owner && (
                                                 <Link
                                                     href={`/admin/properties/${p.code}/owner-invitations`}

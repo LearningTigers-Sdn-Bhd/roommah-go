@@ -34,7 +34,7 @@ The test drive is an isolated sample walkthrough. Partners, shared demo properti
 ## Rules
 
 - Property status follows onboarding → pending approval → live or rejected. Rejected properties can resubmit. Withdrawal returns pending approval to onboarding. Existing suspension rules still apply.
-- The platform review is independent of property roles. Approval opens the business date on today's date in the property time zone. Historical entries and ledger data remain immutable.
+- A platform admin cannot review their own property. Every launch requires a review. Approval opens the business date on today's date in the property time zone. Historical entries and ledger data remain immutable.
 - Go-live transitions record the actor in the activity log. Platform admins receive request email. The owner receives the decision and any rejection reason.
 - Reminder stages reset on successful onboarding progress. The database prevents a second claim for the same property, reminder type and local calendar day. Live, suspended and pending approval properties are excluded.
 
@@ -63,8 +63,7 @@ Staff paths below are relative to `/p/{code}`. A valid property membership is re
 | POST /onboarding/go-live | Verified property owner, `onboarding.manage` |
 | DELETE /onboarding/go-live | Verified property owner, `onboarding.manage` |
 | GET /admin/properties/{code}/go-live | Platform admin |
-| POST /admin/properties/{code}/go-live-approvals | Platform admin, support two-factor policy |
-| POST /admin/properties/{code}/go-live-rejections | Platform admin, support two-factor policy |
+| POST /admin/properties/{code}/go-live-decisions | Platform admin, support two-factor policy |
 | GET /admin/onboarding | Platform admin |
 | GET /onboarding/test-drive | Verified property owner, `onboarding.manage` |
 
