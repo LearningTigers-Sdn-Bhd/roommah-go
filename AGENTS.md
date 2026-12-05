@@ -86,7 +86,7 @@ Ask before you:
 Go builds use a lot of memory and CPU. These rules keep the developer machine responsive.
 
 - **Never start `laravel dev`, `go run .` (the server) or `npm run dev`.** The user runs one `laravel dev` on port 8000. Use it. If it is not running, ask the user to start it.
-- **Cap Go build parallelism.** Run tests with `go test -p 4 ./...`. Prefer one package or one test while working (`go test -p 4 ./tests/feature -run Booking`), and run the whole suite once before a commit.
+- **Cap Go build parallelism.** Run tests with `go test -p 4 ./...`. Prefer one package or one test while working (`go test -p 4 ./tests/feature/booking -run Hold`), and run the whole suite once before a commit.
 - **One heavy command at a time.** Do not run `go test`, `go build`, `npm run build` or `vp check` in parallel, in the background, or from several agents on the same machine.
 - **No watchers.** Do not start `air`, `vite`, `go test` in watch mode, `nodemon` or a loop that re-runs commands. The user's `laravel dev` already watches files.
 - **Clean up.** Anything you start (a one-off server for a check, a background job) you stop before you finish. Before you start a long command, check nothing of yours is still running: `pgrep -fl 'go-build|compile|vite'`.
@@ -144,19 +144,28 @@ Rules:
 
 - `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
 - `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
-- `handlers/` — Request handler packages organized by resource.
+- `actions/` — Business logic, one package per domain. A package imports only packages in lower layers, so an import cycle fails the build:
+  - layer 0: `core` (activity log, sequences, settings, notifications, mail log, signed guest links, shared helpers)
+  - layer 1: `access`, `inventory`, `doorlocks`, `housekeeping`
+  - layer 2: `ledger` (stays, guests, folios, payments, refunds, night audit, guest emails)
+  - layer 3: `booking`, `channels`, `owners`, `guestapp`, `operations`, `reports`
+  - layer 4: `onboarding`, `gateway`
+
+  Put new code in the lowest package that has everything it needs. If two packages in one layer need each other, move the shared part down a layer. Functions ending in `Tx` expect the caller's transaction and locks; only code inside `actions/` may call them (`tests/architecture` checks this).
+- `handlers/` — Request handler packages grouped into domain folders (`handlers/booking/bookingclients`, `handlers/folio/payments`). One package per resource; package names stay unique so routes read `bookingclients.Store`.
+- `guards/` — Request guards and the current property, role and owner helpers (`guards.CurrentProperty(r)`).
 - `models/` — Database models (and `CurrentUser`).
-- `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
+- `services/` — Wires config into the services built in `services.New` and accessed via `services.From(ctx)`. API clients live in `integrations/curlec`, `integrations/channex` and `integrations/ttlock`.
 - `commands/` — Console commands and scheduled tasks.
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
 - `database/` — Migrations, seeders, and factories.
 - `resources/js/pages/` — Inertia React page components.
-- `tests/feature/` — Feature and direct component tests using `tests.New(t)`. `tests.New` runs every test in parallel inside its own rolled-back transaction. A test that must commit (for example a lock race) works in its own uniquely named schema, as `booking_hold_concurrency_test.go` does. Never rely on another test's rows or on process-wide state such as `os.Setenv`.
+- `tests/feature/<domain>/` — Feature and direct component tests using `tests.New(t)`, one package per domain (`access`, `booking`, `channels`, `ledger`, ...). Each package is its own small test binary, so run only the domain you changed while working. Helpers used by more than one domain live in `tests/fixtures`; helpers used by one domain stay in that package. `tests.New` runs every test in parallel inside its own rolled-back transaction. A test that must commit (for example a lock race) works in its own uniquely named schema, as `tests/feature/booking/booking_hold_concurrency_test.go` does. Never rely on another test's rows or on process-wide state such as `os.Setenv`.
 
 ## Commands
 
-- Run tests: `go test -p 4 ./...` (filter by name, e.g. `go test -p 4 ./tests/feature -run Posts`). Never start the dev server; see "Protect the developer machine"
+- Run tests: `go test -p 4 ./...` (one domain: `go test -p 4 ./tests/feature/ledger`; one test: add `-run TestName`). Never start the dev server; see "Protect the developer machine"
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`

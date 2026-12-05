@@ -247,7 +247,8 @@ Laravel for Go does **not** auto-discover files. Every job, listener, workflow, 
 | Task | Command |
 | --- | --- |
 | Run all tests | `go test -p 4 ./...` |
-| Run one test | `go test -p 4 ./tests/feature -run TestTheWelcomePageRenders` |
+| Run one domain's tests | `go test -p 4 ./tests/feature/booking` |
+| Run one test | `go test -p 4 ./tests/feature/platform -run TestTheWelcomePageRenders` |
 | Run tests without the cache (after changing `.env`) | `go test -p 4 -count=1 ./...` |
 | Vet | `go vet ./...` |
 | Format | `gofmt -w .` |
@@ -316,9 +317,12 @@ A real exception needs a `// why: <reason>` comment. Details in [AGENTS.md](AGEN
 roommah/
 ├── bootstrap/app.go        App wiring: routes, middleware, drivers, migrations, jobs, commands
 ├── routes/                 web.go, api.go, channels.go
-├── handlers/               Request handlers, one package per resource (Index, Show, Store, ...)
+├── actions/                Business logic, one package per domain (core, access, inventory, ledger, booking, ...)
+├── handlers/               Request handlers grouped by domain, one package per resource (Index, Show, Store, ...)
+├── guards/                 Request guards: property access, permissions, owner portal, guest links
 ├── models/                 Models, their enums and their policies
-├── services/               App services, built in services.New
+├── services/               Wires config into services.New (services.From(ctx))
+├── integrations/           API clients: curlec/, channex/, ttlock/
 ├── jobs/  events/  listeners/  commands/
 ├── database/               migrations/, seeders/, factories/, schema/
 ├── resources/
@@ -329,7 +333,9 @@ roommah/
 │       ├── components/ui/  shadcn and coss ui components (CLI-managed)
 │       ├── components/pms/ Shared Roommah components
 │       └── lib/            Helpers (cn, appearance)
-├── tests/feature/          HTTP feature tests
+├── tests/feature/          HTTP feature tests, one package per domain
+├── tests/fixtures/         Helpers shared by several test packages
+├── tests/architecture/     Layout rules checked by tests
 ├── scripts/sizecheck/      The size-limit check
 ├── docs/                   Overview, features, roadmap, decisions, specs
 ├── .agents/skills/         Framework skills for AI agents

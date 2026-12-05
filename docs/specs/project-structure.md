@@ -1,6 +1,6 @@
 # Project structure
 
-Status: Proposed. Waiting for approval before any code moves.
+Status: Done (2026-12-05). See "Result" at the end.
 
 ## Survey (2026-12-05)
 
@@ -141,3 +141,24 @@ handlers/
 - **Size.** About 26,000 lines of actions, 176 handler folders and 67 test files move, and about 200 files change imports. The script does the mechanical part; compile errors show anything it missed.
 - **Wider exported surface.** About 40 helpers become exported. The `Tx` architecture test and the layer rule limit misuse.
 - **Builder prompts.** Prompts that say `actions/<file>.go` must name the domain package instead.
+
+## Result (2026-12-05)
+
+Done as planned, with three placement changes found during the move:
+
+- `SeedPropertyDefaults` sits in `ledger`, not `onboarding`, because channel ingestion seeds a new property before it posts OTA payments.
+- `DedupePositiveIDs` moved to `core`; owners and reports both use it.
+- The ARI outbox insert (`RecordChannelARIChange`) sits in `inventory`; holds and rates both record ARI changes.
+
+Final layering, checked with `go list`: every package imports only lower layers, with no edges inside a layer. `tests/architecture` fails the build if code outside `actions/` calls a `Tx` function. All 184 tests kept.
+
+Edit-to-result, same machine and method as the survey (warm cache, change one action file, run one feature test). "Before" ran on commit `f2dce1b` in a separate worktree:
+
+| Edit | Before | After |
+| --- | --- | --- |
+| Body-only edit in a booking action | 15–16 s | 3.9–4.3 s |
+| Body-only edit in a ledger action | 15–16 s | 5.2–5.7 s |
+| Exported API change in booking | 37–40 s | 8.8–9.5 s |
+| Exported API change in ledger (most dependents) | 37–40 s | about 20 s |
+
+An exported change in `ledger` still rebuilds every package above it. If that becomes the common loop, split `ledger` further (stays and guests, folios and payments, night audit).
