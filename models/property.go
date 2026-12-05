@@ -83,6 +83,7 @@ type Property struct {
 	RegistrationNumber  *string         `json:"registration_number"`
 	TIN                 *string         `json:"tin"`
 	About               *string         `json:"about"`
+	OnboardingStartedAt *time.Time      `json:"onboarding_started_at"`
 	SuspendedAt         *time.Time      `json:"suspended_at"`
 	SuspendedFromStatus *PropertyStatus `json:"suspended_from_status"`
 	CreatedAt           time.Time       `json:"created_at"`

@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"go.laravel.com/auth"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -85,7 +86,7 @@ func can(p models.Permission) appmiddleware.RequirePermission {
 }
 
 func registerPropertyRoutes(route *routing.Router) {
-	route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}).Group(func(route *routing.Router) {
+	route.Prefix("/p/{code}").Middleware(appmiddleware.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
 		route.Get("", func(r *web.Request) *web.Response {
 			prop := appmiddleware.CurrentProperty(r)
 			return web.Redirect(actions.PropertyLandingPath(r, prop, models.CurrentUser(r)))

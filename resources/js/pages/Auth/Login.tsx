@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 export default function Login() {
+    const registrationStatus = usePage().flash.registrationStatus;
     return (
         <>
             <Head title="Sign in" />
@@ -32,7 +33,12 @@ export default function Login() {
                                 Enter your staff email and password to manage your property.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="flex flex-col gap-4">
+                            {typeof registrationStatus === 'string' && (
+                                <p role="status" className="text-sm">
+                                    {registrationStatus}
+                                </p>
+                            )}
                             <Form action="/login" method="post" className="flex flex-col gap-4">
                                 {({ errors, processing }) => (
                                     <>
@@ -75,6 +81,9 @@ export default function Login() {
                                     </>
                                 )}
                             </Form>
+                            <Link href="/register" className={buttonVariants({ variant: 'outline' })}>
+                                Create an owner account
+                            </Link>
                         </CardContent>
                     </Card>
                 </div>

@@ -53,13 +53,14 @@ func CreateProperty(ctx context.Context, actor *models.User, input CreatePropert
 		}
 
 		prop := models.Property{
-			Code:         code,
-			Name:         strings.TrimSpace(input.Name),
-			PropertyType: input.PropertyType,
-			Status:       models.PropertyOnboarding,
-			CountryCode:  country,
-			Currency:     currency,
-			BusinessDate: date.Today(ctx),
+			Code:                code,
+			Name:                strings.TrimSpace(input.Name),
+			PropertyType:        input.PropertyType,
+			Status:              models.PropertyOnboarding,
+			CountryCode:         country,
+			Currency:            currency,
+			BusinessDate:        date.Today(ctx),
+			OnboardingStartedAt: new(date.Now(ctx)),
 		}
 		if err := model.Create(ctx, &prop); err != nil {
 			return models.Property{}, err

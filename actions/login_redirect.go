@@ -19,6 +19,10 @@ func RedirectAfterLogin(r *web.Request, user *models.User) *web.Response {
 		return auth.RedirectIntended("/owner")
 	}
 
+	if user.EmailVerifiedAt == nil {
+		return auth.RedirectIntendedRoute("verification.notice")
+	}
+
 	prop := resolveLandingProperty(r, user)
 	if prop == nil {
 		return auth.RedirectIntended("/")

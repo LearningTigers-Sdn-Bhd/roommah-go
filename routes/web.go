@@ -44,6 +44,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		registerAccountRoutes(route)
+		registerVerificationRoutes(route)
 		registerAdminRoutes(route)
 		registerOnboardingAdminRoutes(route)
 		registerPropertyRoutes(route)
@@ -61,6 +62,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 func registerGuestRoutes(route *routing.Router) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		registerRegistrationRoutes(route)
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
 		route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
