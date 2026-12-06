@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
+	"regexp"
 	"strings"
 	"time"
 
@@ -55,7 +56,13 @@ func ParseReportDateRange(fromRaw, toRaw string, defaultFrom, defaultTo date.Dat
 }
 
 // SanitizeCSVCell preserves the cell text and neutralises a spreadsheet formula or control prefix.
+// plainNumber matches money and counts such as -50.00, which are not formulas.
+var plainNumber = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
+
 func SanitizeCSVCell(s string) string {
+	if plainNumber.MatchString(s) {
+		return s
+	}
 	prefix := strings.TrimLeft(s, " ")
 	if prefix != "" && strings.ContainsRune("=+-@\t\r", rune(prefix[0])) {
 		return "'" + s

@@ -18,7 +18,7 @@ func TestSanitizeCSVCellHandlesSpacesAndControlPrefixes(t *testing.T) {
 			t.Errorf("sanitize %q = %q", input, got)
 		}
 	}
-	for _, input := range []string{"", " ", "  Unit A", "Unit = 3"} {
+	for _, input := range []string{"", " ", "  Unit A", "Unit = 3", "-50.00", "-3", "120.5"} {
 		if got := reports.SanitizeCSVCell(input); got != input {
 			t.Errorf("sanitize %q = %q", input, got)
 		}
