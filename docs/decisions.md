@@ -82,6 +82,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 71 | 2026-12-06 | Limit platform-admin support access to 30 minutes for one staff account and one property. Require a reason at the start | Gives support time to resolve a request and prevents an unattended browser from keeping access indefinitely |
 | 72 | 2026-12-06 | An owner receives an immediate in-app notice for every refund or void made during support access. Include the amount, folio and the admin's reason. The session-end email lists every correction | Owners can see changes to their money as they happen and review a complete record after the session |
 | 73 | 2026-12-06 | The log mailer records delivery metadata only. Classify mail with sign-in codes, password reset links, invitations, temporary passwords and guest stay links in one place. Production rejects `MAIL_MAILER=log` at startup. Use Mailpit over SMTP locally and the fake mailer in tests | Prevents credentials and signed links from reaching application logs |
+| 74 | 2026-12-06 | Run the demo as a separate deployment, with a dedicated database role, isolated storage and cache, metadata-only mail, and no live integration credentials. Seed through application actions and reset only by an operator | Demo activity stays away from real guests and money. Changes visitors make survive between resets |
 
 ## Open
 

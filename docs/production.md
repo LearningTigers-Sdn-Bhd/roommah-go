@@ -46,6 +46,17 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Metrics:** request latency, queue depth and age, memory per process, database pool usage, failed jobs.
 - **Alerts** on failed postings, channel sync falling behind, and memory near the limit.
 
+## Demo environment
+
+Deploy a second copy of the application with `APP_ENV=demo`. Give it a separate hostname, `APP_KEY`, Postgres database and role, Redis instance or isolated namespace, and storage volume. The database role must have access to the demo database only.
+
+- Set `MAIL_MAILER=log` and `SMS_SENDER=log`. Leave Curlec test and live keys, Channex keys, and TTLock credentials empty. Leave MyInvois and Bukku provider credentials and per-property connections empty.
+- Set `DEMO_PASSWORD` through the deployment's secret settings. Demo staff accounts are `host@demo.roommah.test` and `garden@demo.roommah.test`.
+- Run migrations and `laravel db:seed demo` on the empty demo database. The seed builds a group with two properties, shared unit ownership, issued statements, OTA bookings, a Free Stay, guest requests and turnovers.
+- Keep the ordinary worker and scheduler running. The night audit advances each property normally.
+
+For a manual reset, take the demo offline and stop its worker and scheduler. Verify that the configured connection uses the dedicated database and role. Run `laravel migrate:fresh --seeder=demo` in the demo deployment. The command replaces the demo database contents and reseeds the sample data. Clear the dedicated demo uploads and session store, then restart the demo services. Visitor changes persist until an operator runs this reset.
+
 ## Open
 
 - Hosting provider and region (Malaysia data residency for guest data?).

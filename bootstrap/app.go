@@ -61,10 +61,17 @@ func Options() laravel.Options {
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 		Features:  features.All,
-		Register:  registerMailers,
+		Register:  registerApplication,
 
 		Services: laravel.BuildServices(services.New),
 	}
+}
+
+func registerApplication(registrar *laravel.Registrar) error {
+	if registrar.Config().App.Env == "demo" {
+		registrar.Seeders(seeders.DemoSeeder(registrar.Env().String("DEMO_PASSWORD", "")))
+	}
+	return registerMailers(registrar)
 }
 
 type authUserProp struct {

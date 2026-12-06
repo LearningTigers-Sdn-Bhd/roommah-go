@@ -27,7 +27,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Done — see [foundation](specs/foundation.md#behaviour) |
 | Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Done — see [platform and partners](specs/platform-and-partners.md) |
-| Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
+| Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | Dedicated demo deployment with a manual reset — see [platform and partners](specs/platform-and-partners.md) |
 | Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
 | Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
 | New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |

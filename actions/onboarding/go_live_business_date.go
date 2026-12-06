@@ -21,12 +21,36 @@ func approveGoLive(ctx context.Context, prop *models.Property, review *models.Go
 	if err != nil {
 		return err
 	}
-	if err := openGoLiveBusinessDate(ctx, prop, today); err != nil {
+	if err := openProperty(ctx, prop, today); err != nil {
 		return err
 	}
-	prop.BusinessDate = today
-	prop.WentLiveAt = new(date.Now(ctx))
 	review.OpeningDate = &today
+	return nil
+}
+
+func OpenProvisionedProperty(ctx context.Context, propertyID int64, openingDate date.Date) (models.Property, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.Property, error) {
+		prop, err := db.SelectOne[models.Property](ctx, "select * from properties where id=? and status='onboarding' for update", propertyID)
+		if err != nil {
+			return models.Property{}, err
+		}
+		if err := openProperty(ctx, &prop, openingDate); err != nil {
+			return models.Property{}, err
+		}
+		prop.Status = models.PropertyLive
+		if err := model.Save(ctx, &prop); err != nil {
+			return models.Property{}, err
+		}
+		return prop, nil
+	})
+}
+
+func openProperty(ctx context.Context, prop *models.Property, openingDate date.Date) error {
+	if err := openGoLiveBusinessDate(ctx, prop, openingDate); err != nil {
+		return err
+	}
+	prop.BusinessDate = openingDate
+	prop.WentLiveAt = new(date.Now(ctx))
 	return nil
 }
 
