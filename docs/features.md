@@ -29,11 +29,11 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | Dedicated demo deployment with a manual reset — see [platform and partners](specs/platform-and-partners.md) |
 | Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
-| Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
+| Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |
 | Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
-| OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | the reference product rule: never store OTA passwords. Re-check this flow against that rule |
+| OTA connection checklist | `app/Actions/Platform/*OtaCredential*` | Adapt | Done — hosts record connection progress and admins verify it — see [platform and partners](specs/platform-and-partners.md) |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
 | Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Roommah's own marketing pages |
 

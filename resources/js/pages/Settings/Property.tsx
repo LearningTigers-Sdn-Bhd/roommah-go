@@ -1,7 +1,7 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,7 +53,17 @@ export default function Property({
     const [weekend, setWeekend] = useState(setting.weekend_nights);
 
     return (
-        <AppLayout title="Property settings">
+        <AppLayout
+            title="Property settings"
+            actions={
+                <Link
+                    href={`/p/${property.code}/settings/ota-checklist`}
+                    className={buttonVariants({ variant: 'outline' })}
+                >
+                    OTA checklist
+                </Link>
+            }
+        >
             <Head title="Property settings" />
             {!onlinePaymentsEnabled && (
                 <div

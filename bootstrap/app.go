@@ -144,6 +144,7 @@ func share(r *web.Request) (inertia.Props, error) {
 			{Label: "Platform settings", Href: "/admin/settings"},
 			{Label: "Properties", Href: "/admin/properties"},
 			{Label: "Partners", Href: "/admin/partners"},
+			{Label: "Enquiries", Href: "/admin/enquiries"},
 			{Label: "Sign-in log", Href: "/admin/sign-in-log"},
 			{Label: "Commissions", Href: "/admin/commissions"},
 			{Label: "Booking registry", Href: "/admin/booking-registry"},

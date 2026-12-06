@@ -113,6 +113,12 @@ export default function Properties({ properties, storeUrl, filters, types, partn
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
                                             <Link
+                                                href={`/admin/properties/${p.code}/ota-checklist`}
+                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                            >
+                                                OTA checklist
+                                            </Link>
+                                            <Link
                                                 href={`/admin/properties/${p.code}/partner`}
                                                 className={buttonVariants({ size: 'sm', variant: 'outline' })}
                                             >

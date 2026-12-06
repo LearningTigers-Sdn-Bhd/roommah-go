@@ -42,6 +42,7 @@ import (
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
+	registerPublicContactRoutes(route)
 
 	registerGuestRoutes(route)
 	registerGuestPortalRoutes(route)
@@ -128,6 +129,7 @@ func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(guards.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		registerAdminCommissionRoutes(route)
 		registerAdminPartnerReads(route)
+		registerAdminEnquiryReads(route)
 		route.Get("", admindashboard.Show).Name("admin.dashboard")
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")
@@ -139,6 +141,7 @@ func registerAdminRoutes(route *routing.Router) {
 		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
 			registerBookingRegistryAdminWrites(route)
 			registerAdminPartnerWrites(route)
+			registerAdminEnquiryWrites(route)
 			route.Post("/properties/{code}/support-access", adminsupport.Store).Name("admin.support.store")
 			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")

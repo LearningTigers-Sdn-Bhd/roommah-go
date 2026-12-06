@@ -47,6 +47,7 @@ func DashboardTasks(ctx context.Context) ([]DashboardTodo, error) {
 	return db.Select[DashboardTodo](ctx, `
 		select * from (
 			select 'Waiting for approval' label,'/admin/properties?status=pending_approval' href,count(*) from properties where status='pending_approval'
+			union all select 'New enquiries','/admin/enquiries?status=new',count(*) from contact_enquiries where status='new'
 			union all select 'Night audit behind','/admin/properties?status=live',count(distinct p.id)
 				from properties p join property_settings ps on ps.property_id=p.id
 				join business_dates b on b.property_id=p.id and b.status='open'
