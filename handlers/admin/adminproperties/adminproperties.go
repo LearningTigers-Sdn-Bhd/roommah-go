@@ -6,7 +6,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -36,6 +35,7 @@ type propertyRow struct {
 	ID              int64                     `json:"id"`
 	Code            string                    `json:"code"`
 	Name            string                    `json:"name"`
+	City            *string                   `json:"city"`
 	Currency        string                    `json:"currency"`
 	Status          models.Badge              `json:"status"`
 	Features        map[string]bool           `json:"features"`
@@ -44,7 +44,7 @@ type propertyRow struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	props, err := model.Query[models.Property]().OrderByDesc("id").Get(r)
+	props, filters, more, err := directory(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -82,6 +82,7 @@ func Index(r *web.Request) *web.Response {
 			ID:              p.ID,
 			Code:            p.Code,
 			Name:            p.Name,
+			City:            p.City,
 			Currency:        p.Currency,
 			Status:          p.Status.Badge(),
 			Features:        flags,
@@ -93,6 +94,9 @@ func Index(r *web.Request) *web.Response {
 	return inertia.Render("Admin/Properties", inertia.Props{
 		"properties": rows,
 		"storeUrl":   "/admin/properties",
+		"filters":    filters,
+		"more":       more,
+		"types":      models.PropertyTypeOptions(),
 	})
 }
 

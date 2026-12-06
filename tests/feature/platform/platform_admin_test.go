@@ -23,14 +23,14 @@ func TestAdminCanAccessPlatformSettingsAndNonAdminsGetNotFound(t *testing.T) {
 	client.ActingAs(&admin).Get("/admin/settings").AssertOK().AssertInertia("Admin/Settings")
 }
 
-func TestAdminLoginRedirectsToAdminSettings(t *testing.T) {
+func TestAdminLoginRedirectsToAdminDashboard(t *testing.T) {
 	client := tests.New(t)
 	admin := client.Create(factories.User.State(factories.Admin))
 
 	client.Post("/login", url.Values{
 		"email":    {admin.Email},
 		"password": {"password"},
-	}).AssertRedirect("/admin/settings")
+	}).AssertRedirect("/admin")
 }
 
 func TestDeactivatedStaffCannotLogInAndIsLoggedOutOnNextRequest(t *testing.T) {

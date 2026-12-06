@@ -36,16 +36,15 @@ func (EnsurePropertyAccess) Handle(r *web.Request, next web.Next) *web.Response 
 	if err != nil {
 		return web.Fail(err)
 	}
-	if prop.Status == models.PropertySuspended {
-		return web.Abort(http.StatusForbidden)
-	}
-
 	perms, role, allowed, err := resolvePropertyAccess(r, &prop, user)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if !allowed {
 		return web.Abort(http.StatusNotFound)
+	}
+	if prop.Status == models.PropertySuspended {
+		return web.Abort(http.StatusForbidden)
 	}
 
 	if r.Method == http.MethodGet && (user.LastPropertyID == nil || *user.LastPropertyID != prop.ID) {

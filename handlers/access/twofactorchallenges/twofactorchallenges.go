@@ -51,6 +51,9 @@ func Store(r *web.Request) *web.Response {
 	throttleKey := "two-factor:" + strconv.FormatInt(user.ID, 10)
 	limit := rate.PerMinute(5)
 	if _, err := rate.Check(r, throttleKey, limit); err != nil {
+		if logErr := access.RecordSignIn(r, user, models.SignInLockedOut); logErr != nil {
+			return web.Fail(logErr)
+		}
 		return web.Fail(err)
 	}
 
@@ -60,6 +63,9 @@ func Store(r *web.Request) *web.Response {
 	}
 	if !verified {
 		_ = rate.Hit(r, throttleKey, limit)
+		if err := access.RecordSignIn(r, user, models.SignInTwoFactorFailed); err != nil {
+			return web.Fail(err)
+		}
 		if field == "recovery_code" {
 			return web.Invalid("recovery_code", "The provided two-factor recovery code was invalid.")
 		}
@@ -74,7 +80,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return access.RedirectAfterLogin(r, user)
+	return access.RedirectAfterWebSignIn(r, user)
 }
 
 func verifyChallenge(r *web.Request, user *models.User, form ChallengeForm) (bool, string, error) {

@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { PropertyDirectoryFilters, PropertyDirectoryPages } from '@/components/pms/admin/property-directory-filters';
 import { AdminBookingControls } from '@/components/pms/booking/admin-booking-controls';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -14,6 +15,7 @@ type PropertyRow = {
     id: number;
     code: string;
     name: string;
+    city: string | null;
     currency: string;
     status: BadgeData;
     can_invite_owner: boolean;
@@ -25,9 +27,12 @@ type PropertyRow = {
 type Props = {
     properties: PropertyRow[];
     storeUrl: string;
+    filters: { search: string; status: string; type: string; page: number };
+    types: { value: string; label: string }[];
+    more: boolean;
 };
 
-export default function Properties({ properties, storeUrl }: Props) {
+export default function Properties({ properties, storeUrl, filters, types, more }: Props) {
     return (
         <AppLayout title="Properties">
             <Head title="Admin · Properties" />
@@ -63,7 +68,8 @@ export default function Properties({ properties, storeUrl }: Props) {
                 <CardHeader>
                     <CardTitle>All properties</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-col gap-4">
+                    <PropertyDirectoryFilters key={JSON.stringify(filters)} filters={filters} types={types} />
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -79,7 +85,10 @@ export default function Properties({ properties, storeUrl }: Props) {
                             {properties.map((p) => (
                                 <TableRow key={p.id}>
                                     <TableCell className="font-mono text-xs">{p.code}</TableCell>
-                                    <TableCell className="font-medium">{p.name}</TableCell>
+                                    <TableCell className="font-medium">
+                                        {p.name}
+                                        {p.city && <p className="text-sm text-muted-foreground">{p.city}</p>}
+                                    </TableCell>
                                     <TableCell>{p.currency}</TableCell>
                                     <TableCell>
                                         <StatusBadge badge={p.status} />
@@ -93,6 +102,12 @@ export default function Properties({ properties, storeUrl }: Props) {
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            <Link
+                                                href={`/admin/properties/${p.code}/features`}
+                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                            >
+                                                Features
+                                            </Link>
                                             <Link
                                                 href={`/admin/properties/${p.code}/commissions`}
                                                 className={buttonVariants({ size: 'sm', variant: 'outline' })}
@@ -149,8 +164,14 @@ export default function Properties({ properties, storeUrl }: Props) {
                                     </TableCell>
                                 </TableRow>
                             ))}
+                            {properties.length === 0 && (
+                                <TableRow>
+                                    <TableCell colSpan={6}>No properties match these filters.</TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
+                    <PropertyDirectoryPages filters={filters} more={more} />
                 </CardContent>
             </Card>
         </AppLayout>

@@ -60,12 +60,15 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if !ok {
+		if err := access.RecordSignIn(r, user, models.SignInTwoFactorFailed); err != nil {
+			return web.Fail(err)
+		}
 		return web.Invalid("code", "This code is wrong or has expired. Check the latest email or send a new code.")
 	}
 
 	r.Session().Forget(SessionUserKey, SessionRememberKey)
 
-	return access.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
+	return access.RedirectAfterWebSignIn(r, user).WithCookie(deviceCookie)
 }
 
 func PendingUser(r *web.Request) *models.User {

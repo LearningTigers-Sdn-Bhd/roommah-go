@@ -65,4 +65,5 @@ var All = []db.Migration{
 	{Name: "2026_12_06_000032_index_reports", Run: indexReports},
 	{Name: "2026_12_06_000033_create_guest_requests", Run: createGuestRequests},
 	{Name: "2026_12_06_000034_add_free_stays", Run: addFreeStays},
+	{Name: "2026_12_06_000035_create_sign_in_events", Run: createSignInEvents},
 }

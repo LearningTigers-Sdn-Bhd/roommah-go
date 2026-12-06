@@ -150,7 +150,7 @@ func TestTOTPUsersAdminsDisabledCheckAndWrongPasswordSkipEmailOTP(t *testing.T) 
 	// Platform admin signs in directly without email OTP.
 	admin := client.Create(factories.User.State(factories.Admin))
 	client.Post("/login", url.Values{"email": {admin.Email}, "password": {"password"}}).
-		AssertRedirect("/admin/settings")
+		AssertRedirect("/admin")
 	emails.AssertNothingSent()
 	client.Post("/logout", nil)
 

@@ -1,0 +1,39 @@
+# Platform and partners
+
+**Scope:** Core, Port, Adapt
+
+**Status:** Building
+
+## Reference
+
+Paths are relative to the read-only reference repository.
+
+| Area | Behaviour | Expected results |
+| --- | --- | --- |
+| Platform administration | `docs/01-platform/01-platform-admins.md`, `02-platform-settings.md`, `03-feature-flags.md`, `05-admin-properties.md`, `07-sign-in-log.md`, `10-admin-dashboard.md` | `tests/Feature/Admin/PlatformSettingsTest.php`, `AdminDashboardTest.php`, `tests/Feature/Account/SignInLogTest.php` |
+| Support access | `docs/01-platform/04-impersonation.md`, `app/Actions/Platform/NotifySupportMoneyCorrection.php` | `tests/Feature/Platform/ImpersonationTest.php` |
+| Partners and onboarding | `docs/17-onboarding/05-partners.md`, `docs/03-staff/03-temp-passwords.md`, `app/Actions/Platform/*Partner*` | `tests/Feature/Admin/{AdminPartners,PartnerCreateProperties,MovePropertyToPartner}Test.php`, `tests/Feature/Partner/{PartnerInvitation,PartnerProperties,PartnerPortal}Test.php`, `tests/Feature/Staff/{TemporaryPassword,ExportTemporaryPasswords}Test.php` |
+| Demo | `docs/01-platform/06-demo-properties.md` | `tests/Feature/Seeders/DemoSeederTest.php` |
+| Enquiries and OTA onboarding | `docs/01-platform/08-contact-enquiries.md`, `docs/17-onboarding/02-wizard-steps.md` | `tests/Feature/Platform/ContactEnquiryTest.php` |
+| Public pages | `app/Services/Landing/ServicePages.php` | Public page routes, enquiry navigation and host copy |
+| Property extras | `docs/02-property/{01-properties,03-seed-property-defaults,04-age-groups,05-printing-settings}.md` | `tests/Feature/Property/{AgeGroup,PrintSettings}Test.php`, `tests/Feature/Onboarding/{ChangePropertyCountry,ChangePropertyCountryAfterSetup}Test.php` |
+
+## Existing behaviour
+
+Platform admin access, settings and property feature overrides already have tests in `tests/feature/platform/`. Property creation and seeding, code counters and reversible suspension already have tests in `tests/feature/settings/property_settings_test.go`. Access, staff invitations and roles, property groups, and self-service onboarding build on [foundation](foundation.md), [account security](account-security.md), and [onboarding](onboarding.md). Suspension already gates staff access, signed guest links and Channex ARI. Booking availability and direct outbound channel operations need coverage through their own entry points.
+
+## Behaviour
+
+1. Platform admins use `/admin` for operational counts, trends and links, `/admin/properties` for the searchable property directory, and `/admin/sign-in-log` to review sign-in attempts. The directory supports status, type and partner filters. Suspension preserves the previous property status and prevents staff, public bookings, guest-link access and outbound channel updates until reactivation. Sign-in results are retained for 90 days with account, encrypted IP and a derived device description. Passwords, verification codes and unknown email addresses stay out of the log.
+2. An active platform admin starts support access for an active staff member in one property with a required reason. The session expires after 30 minutes. A banner identifies the session and provides one-click exit. The audit trail records the real admin, target, property and reason for the session and actions taken in it. Account credentials, email, 2FA, payout accounts, API tokens and nested sessions are blocked. The owner receives an email after the session ends. An allowed refund or void immediately sends an in-app notice with amount, folio and the admin's reason, and each correction appears in the session-end email. Keep refunds and voids subject to the owner's support money setting.
+3. Admins invite partners, control bulk property creation and move properties between direct and a partner. The destination issues the next property code while the internal property ID remains stable. Partner views and writes use the authenticated partner ID. An active signup code attributes registrations even if bulk creation is off. Temporary owner passwords have a bounded lifetime, are returned once as a no-store download, and force a password change. Store only the password hash and expiry and audit the export without credentials.
+4. A demo reset job restores a known fake property. All property outbound effects use the same policy for email, SMS, channel pushes, locks, e-invoicing, accounting and live payments. Exercise each integration boundary with test fakes. Reset applies only to the seeded demo data in the demo environment.
+5. `/contact` accepts a host enquiry with a honeypot and IP throttle, saves it, and queues an admin notification. Admins can review submissions and move them between New, Contacted and Closed. The property OTA checklist records provider, requested, connected in Channex or verified status, notes and processing. Platform admins mark items processed. There are no credential fields.
+6. `/`, `/features`, `/pricing` and `/contact` use Roommah's Geist typography and the existing design system. Public copy describes short-term rental workflows. Pricing directs visitors to the enquiry form.
+7. Property settings expose age groups and print headers and prefixes. Age ranges are inclusive and cannot overlap. Printed documents use the property's configured header and new document numbers use the configured prefix without altering prior numbers. Country, currency and time zone changes are available in onboarding, with confirmation and an inventory of affected setup when changes will reset country-bound presets. The change is atomic, and live property currency and closed ledger data are immutable.
+
+## Data and verification
+
+Use typed status columns, `property_id` on property tables, scoped partner reads, and the existing activity log for auditing. Platform-only tables include sign-ins, partners and enquiries. Migrations start at `2026_12_06_000035`. Backfill any new permissions for existing properties. Use existing decimal amounts for monetary notices and dashboard totals.
+
+Add HTTP coverage in `tests/feature/admin`, `tests/feature/partners` and `tests/feature/pages`. Cover admin isolation, suspension across entry points, sign-in retention and redaction, support expiry and action attribution, correction delivery, cross-partner isolation, one-time password issuance, demo integration guards, contact throttling, OTA processing, and the property settings rules. Keep the existing platform and settings tests in their current packages.

@@ -40,6 +40,9 @@ func Store(r *web.Request) *web.Response {
 	throttleKey := "login:" + form.Email + "|" + r.IP()
 	limit := rate.PerMinute(5)
 	if _, err := rate.Check(r, throttleKey, limit); err != nil {
+		if logErr := access.RecordSignInByEmail(r, form.Email, models.SignInLockedOut); logErr != nil {
+			return web.Fail(logErr)
+		}
 		return web.Fail(err)
 	}
 
@@ -49,9 +52,15 @@ func Store(r *web.Request) *web.Response {
 	}
 	if user == nil {
 		_ = rate.Hit(r, throttleKey, limit)
+		if err := access.RecordSignInByEmail(r, form.Email, models.SignInFailed); err != nil {
+			return web.Fail(err)
+		}
 		return web.Invalid("email", "These credentials do not match our records.")
 	}
 	if !user.IsActive() {
+		if err := access.RecordSignIn(r, user, models.SignInFailed); err != nil {
+			return web.Fail(err)
+		}
 		return web.Invalid("email", "This account has been deactivated.")
 	}
 
@@ -84,7 +93,7 @@ func completeSignIn(r *web.Request, user *models.User, remember bool) *web.Respo
 		return web.Fail(err)
 	}
 
-	return access.RedirectAfterLogin(r, user)
+	return access.RedirectAfterWebSignIn(r, user)
 }
 
 func handleNewDeviceCheck(r *web.Request, user *models.User, remember bool) *web.Response {
@@ -101,7 +110,7 @@ func handleNewDeviceCheck(r *web.Request, user *models.User, remember bool) *web
 		if err := auth.Login(r, user, remember); err != nil {
 			return web.Fail(err)
 		}
-		return access.RedirectAfterLogin(r, user).WithCookie(deviceCookie)
+		return access.RedirectAfterWebSignIn(r, user).WithCookie(deviceCookie)
 	}
 
 	if _, err := access.SendNewDeviceCode(r, user); err != nil {

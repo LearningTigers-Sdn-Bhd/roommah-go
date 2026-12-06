@@ -21,7 +21,16 @@ var (
 	ErrChannelOTAInvalid      = errors.New("unsupported OTA channel")
 	ErrChannelMappingRequired = errors.New("map at least one room and rate plan before activating this channel")
 	ErrChannelNoMappedPlans   = errors.New("add at least one active unit type and rate plan before syncing to Channex")
+	ErrChannelSuspended       = errors.New("reactivate the property before sending updates to Channex")
 )
+
+func requireChannelPush(ctx context.Context, propertyID int64) error {
+	status, err := db.SelectOne[models.PropertyStatus](ctx, "select status from properties where id=?", propertyID)
+	if err == nil && status == models.PropertySuspended {
+		return ErrChannelSuspended
+	}
+	return err
+}
 
 func GetOrCreateChannelProperty(ctx context.Context, prop *models.Property) (models.ChannelProperty, error) {
 	cp, err := model.Query[models.ChannelProperty]().WhereEq("property_id", prop.ID).First(ctx)
@@ -43,6 +52,9 @@ func GetOrCreateChannelProperty(ctx context.Context, prop *models.Property) (mod
 }
 
 func SyncChannelStructure(ctx context.Context, prop *models.Property, actor *models.User) (models.ChannelProperty, error) {
+	if err := requireChannelPush(ctx, prop.ID); err != nil {
+		return models.ChannelProperty{}, err
+	}
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
 		return models.ChannelProperty{}, channex.ErrNotConfigured

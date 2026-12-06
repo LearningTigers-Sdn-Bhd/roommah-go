@@ -22,16 +22,16 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Platform admins | `docs/01-platform/01-platform-admins.md` | Core | |
-| Platform settings | `docs/01-platform/02-platform-settings.md` | Core | |
-| Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | the reference product uses Pennant; check the Laravel for Go equivalent |
+| Platform admins | `docs/01-platform/01-platform-admins.md` | Core | Done — see [foundation](specs/foundation.md) and [account security](specs/account-security.md) |
+| Platform settings | `docs/01-platform/02-platform-settings.md` | Core | Done — see [foundation](specs/foundation.md) |
+| Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Done — see [foundation](specs/foundation.md#behaviour) |
 | Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | |
-| Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | |
+| Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Search, status and type filters, suspend and reactivate available. Partner filters and transfers follow the partner setup — see [platform and partners](specs/platform-and-partners.md) |
 | Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
-| Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | |
+| Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
 | Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
 | New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |
-| Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | |
+| Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | |
 | OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | the reference product rule: never store OTA passwords. Re-check this flow against that rule |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | |
@@ -43,7 +43,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Properties, property code, country change | `docs/02-property/01-properties.md` | Core | |
 | Property settings, profile, business details, logo, photos | `docs/02-property/02-property-settings.md` | Core | |
-| Seed property defaults | `docs/02-property/03-seed-property-defaults.md` | Core | |
+| Seed property defaults | `docs/02-property/03-seed-property-defaults.md` | Core | Existing operating defaults seed idempotently — see [foundation](specs/foundation.md) |
 | Age groups | `docs/02-property/04-age-groups.md` | Port | |
 | Printing settings (header, documents, prefixes) | `docs/02-property/05-printing-settings.md` | Port | |
 
@@ -52,7 +52,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | |
-| Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | |
+| Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | Done — see [foundation](specs/foundation.md) |
 | Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | |
 | Property groups | `docs/03-staff/04-property-groups.md` | Core | Management companies run many properties |
 | Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Cross-property dashboard, forecast, reports, timeline, reservations and exports scoped by membership and role — see [reports-requests-group.md](specs/reports-requests-group.md) |

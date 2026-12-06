@@ -13,7 +13,7 @@ import (
 
 func RedirectAfterLogin(r *web.Request, user *models.User) *web.Response {
 	if user.IsAdmin {
-		return auth.RedirectIntended("/admin/settings")
+		return auth.RedirectIntended("/admin")
 	}
 	if user.IsUnitOwner {
 		return auth.RedirectIntended("/owner")
@@ -59,6 +59,13 @@ func PropertyLandingPath(ctx context.Context, prop *models.Property, user *model
 	default:
 		return "/account/security"
 	}
+}
+
+func RedirectAfterWebSignIn(r *web.Request, user *models.User) *web.Response {
+	if err := RecordSignIn(r, user, models.SignInSucceeded); err != nil {
+		return web.Fail(err)
+	}
+	return RedirectAfterLogin(r, user)
 }
 
 func resolveLandingProperty(ctx context.Context, user *models.User) *models.Property {

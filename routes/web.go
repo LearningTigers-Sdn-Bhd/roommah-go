@@ -24,11 +24,13 @@ import (
 	"app/handlers/access/twofactorsetup"
 	"app/handlers/admin/adminbookingmode"
 	"app/handlers/admin/adminbookingregistry"
+	"app/handlers/admin/admindashboard"
 	"app/handlers/admin/adminfeatures"
 	"app/handlers/admin/adminproperties"
 	"app/handlers/admin/adminpropertygroups"
 	"app/handlers/admin/adminpropertysuspensions"
 	"app/handlers/admin/adminsettings"
+	"app/handlers/admin/adminsignins"
 	"app/handlers/guests/guestconcierge"
 	"app/handlers/guests/guestprecheckin"
 	"app/handlers/guests/guestprecheckindocs"
@@ -121,8 +123,11 @@ func registerAccountRoutes(route *routing.Router) {
 func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(guards.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		registerAdminCommissionRoutes(route)
+		route.Get("", admindashboard.Show).Name("admin.dashboard")
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
+		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
+		route.Get("/properties/{code}/features", adminfeatures.Edit).Name("admin.properties.features.edit")
 		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")
 
 		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {

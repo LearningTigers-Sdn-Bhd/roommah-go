@@ -124,8 +124,10 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	if user.IsAdmin && strings.HasPrefix(r.URL.Path, "/admin") {
 		authData["nav"] = []navItemProp{
+			{Label: "Dashboard", Href: "/admin"},
 			{Label: "Platform settings", Href: "/admin/settings"},
 			{Label: "Properties", Href: "/admin/properties"},
+			{Label: "Sign-in log", Href: "/admin/sign-in-log"},
 			{Label: "Commissions", Href: "/admin/commissions"},
 			{Label: "Booking registry", Href: "/admin/booking-registry"},
 			{Label: "Onboarding", Href: "/admin/onboarding"},

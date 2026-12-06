@@ -30,6 +30,9 @@ type OTAMappingInput struct {
 }
 
 func ConnectChannel(ctx context.Context, prop *models.Property, actor *models.User, input ConnectChannelInput) (models.ChannelConnection, error) {
+	if err := requireChannelPush(ctx, prop.ID); err != nil {
+		return models.ChannelConnection{}, err
+	}
 	svc := services.From(ctx)
 	if !svc.ChannexConfigured() {
 		return models.ChannelConnection{}, channex.ErrNotConfigured
@@ -72,6 +75,9 @@ func ConnectChannel(ctx context.Context, prop *models.Property, actor *models.Us
 }
 
 func SaveChannelMappings(ctx context.Context, prop *models.Property, actor *models.User, connectionID int64, inputs []OTAMappingInput) (models.ChannelConnection, error) {
+	if err := requireChannelPush(ctx, prop.ID); err != nil {
+		return models.ChannelConnection{}, err
+	}
 	conn, err := model.Query[models.ChannelConnection]().
 		WhereEq("id", connectionID).WhereEq("property_id", prop.ID).First(ctx)
 	if err != nil {
@@ -106,6 +112,9 @@ func SaveChannelMappings(ctx context.Context, prop *models.Property, actor *mode
 }
 
 func SetChannelConnectionActive(ctx context.Context, prop *models.Property, actor *models.User, connectionID int64, activate bool) (models.ChannelConnection, error) {
+	if err := requireChannelPush(ctx, prop.ID); err != nil {
+		return models.ChannelConnection{}, err
+	}
 	conn, err := model.Query[models.ChannelConnection]().
 		WhereEq("id", connectionID).WhereEq("property_id", prop.ID).First(ctx)
 	if err != nil {

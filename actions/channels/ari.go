@@ -21,6 +21,9 @@ import (
 var ErrChannelFullSyncCooldown = errors.New("a full sync already ran within the last 24 hours")
 
 func QueueChannelFullSync(ctx context.Context, prop *models.Property, actor *models.User, allowWithin24h bool) (int, error) {
+	if err := requireChannelPush(ctx, prop.ID); err != nil {
+		return 0, err
+	}
 	cp, err := model.Query[models.ChannelProperty]().WhereEq("property_id", prop.ID).First(ctx)
 	if err != nil || cp.ExternalPropertyID == nil || *cp.ExternalPropertyID == "" {
 		return 0, ErrChannelNotSynced
