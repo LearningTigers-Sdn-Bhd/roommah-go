@@ -12,6 +12,7 @@ import (
 	"app/database/factories"
 	"app/models"
 	"app/tests"
+	"app/tests/fixtures"
 )
 
 func TestCountryChangeRequiresConfirmationAndResetsCountryBoundSetup(t *testing.T) {
@@ -58,4 +59,14 @@ func TestCountryChangeLeavesLiveAndPendingPropertiesLocked(t *testing.T) {
 		client.ActingAs(&owner).Put(path, url.Values{"country_code": {"TH"}, "confirm_country_change": {"true"}}).AssertForbidden()
 		client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "country_code": "MY"})
 	}
+}
+
+func TestOnlyThePropertyOwnerCanOpenOrChangeTheCountry(t *testing.T) {
+	client := tests.New(t)
+	prop := client.Create(factories.Property, func(p *models.Property) { p.Status = models.PropertyOnboarding })
+	manager := fixtures.CreateStaffWithRole(t, client, prop, models.RoleManager)
+	path := "/p/" + prop.Code + "/settings/country"
+	client.ActingAs(&manager).Get(path).AssertForbidden()
+	client.ActingAs(&manager).Put(path, url.Values{"country_code": {"SG"}, "confirm_country_change": {"true"}}).AssertForbidden()
+	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "country_code": "MY"})
 }
