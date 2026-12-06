@@ -11,7 +11,10 @@ import (
 	"app/models"
 )
 
-var ErrPartnerCannotCreate = errors.New("property creation is disabled for this partner")
+var (
+	ErrPartnerCannotCreate = errors.New("property creation is disabled for this partner")
+	ErrPartnerToPartner    = errors.New("Move the property back to direct before assigning it to another partner.")
+)
 
 func MovePropertyToPartner(ctx context.Context, actor *models.User, propertyID int64, partnerID *int64) (models.Property, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Property, error) {
@@ -21,6 +24,9 @@ func MovePropertyToPartner(ctx context.Context, actor *models.User, propertyID i
 		}
 		if samePartner(property.PartnerID, partnerID) {
 			return property, nil
+		}
+		if property.PartnerID != nil && partnerID != nil {
+			return models.Property{}, ErrPartnerToPartner
 		}
 		prefix := "RM"
 		if partnerID != nil {

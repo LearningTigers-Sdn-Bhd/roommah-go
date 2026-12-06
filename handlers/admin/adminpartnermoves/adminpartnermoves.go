@@ -1,6 +1,7 @@
 package adminpartnermoves
 
 import (
+	"errors"
 	"strings"
 
 	"go.laravel.com/inertia"
@@ -40,6 +41,9 @@ func Update(r *web.Request) *web.Response {
 		form.PartnerID = nil
 	}
 	moved, err := platform.MovePropertyToPartner(r, models.CurrentUser(r), prop.ID, form.PartnerID)
+	if errors.Is(err, platform.ErrPartnerToPartner) {
+		return web.Invalid("partner_id", err.Error())
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

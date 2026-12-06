@@ -27,11 +27,11 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Done — see [foundation](specs/foundation.md#behaviour) |
 | Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Done — see [platform and partners](specs/platform-and-partners.md) |
-| Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | Dedicated demo deployment with a manual reset — see [platform and partners](specs/platform-and-partners.md) |
-| Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
+| Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | Done: Dedicated demo deployment with a manual reset — see [platform and partners](specs/platform-and-partners.md) |
+| Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Done: Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
 | Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |
-| Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
+| Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Done: Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | OTA connection checklist | `app/Actions/Platform/*OtaCredential*` | Adapt | Done — hosts record connection progress and admins verify it — see [platform and partners](specs/platform-and-partners.md) |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
@@ -41,21 +41,21 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Properties, property code, country change | `docs/02-property/01-properties.md` | Core | |
-| Property settings, profile, business details, logo, photos | `docs/02-property/02-property-settings.md` | Core | |
-| Seed property defaults | `docs/02-property/03-seed-property-defaults.md` | Core | Existing operating defaults seed idempotently — see [foundation](specs/foundation.md) |
-| Age groups | `docs/02-property/04-age-groups.md` | Port | |
-| Printing settings (header, documents, prefixes) | `docs/02-property/05-printing-settings.md` | Port | |
+| Properties, property code, country change | `docs/02-property/01-properties.md` | Core | Done |
+| Property settings, profile, business details, logo, photos | `docs/02-property/02-property-settings.md` | Core | Done |
+| Seed property defaults | `docs/02-property/03-seed-property-defaults.md` | Core | Done: Existing operating defaults seed idempotently — see [foundation](specs/foundation.md) |
+| Age groups | `docs/02-property/04-age-groups.md` | Port | Done |
+| Printing settings (header, documents, prefixes) | `docs/02-property/05-printing-settings.md` | Port | Done |
 
 ## 03 Staff
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | |
+| Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | Done except bulk create (phase 6) |
 | Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | Done — see [foundation](specs/foundation.md) |
-| Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | One-time audited CSV for bulk-created property owners, 14-day expiry and mandatory first password change — see [platform and partners](specs/platform-and-partners.md) |
-| Property groups | `docs/03-staff/04-property-groups.md` | Core | Management companies run many properties |
-| Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Cross-property dashboard, forecast, reports, timeline, reservations and exports scoped by membership and role — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | Done: One-time audited CSV for bulk-created property owners, 14-day expiry and mandatory first password change — see [platform and partners](specs/platform-and-partners.md) |
+| Property groups | `docs/03-staff/04-property-groups.md` | Core | Done: Management companies run many properties |
+| Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Done: Cross-property dashboard, forecast, reports, timeline, reservations and exports scoped by membership and role — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
 ## 04 Notifications
 
@@ -79,14 +79,14 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Transaction codes and versions | `docs/06-catalogues/01-transaction-codes.md` | Core | |
-| Charge items | `docs/06-catalogues/02-charge-items.md` | Core | Cleaning fee, extra guest fee |
-| Taxes (SST, tourism tax, service charge) | `docs/06-catalogues/03-taxes.md` | Core | |
-| Payment methods | `docs/06-catalogues/04-payment-methods.md` | Core | |
-| Discounts | `docs/06-catalogues/05-discounts.md` | Port | |
-| Room revenue policy | `docs/06-catalogues/06-room-revenue.md` | Core | |
-| Bank accounts | `docs/06-catalogues/07-bank-accounts.md` | Port | |
-| Code rename | `docs/06-catalogues/08-code-rename.md` | Port | |
+| Transaction codes and versions | `docs/06-catalogues/01-transaction-codes.md` | Core | Done |
+| Charge items | `docs/06-catalogues/02-charge-items.md` | Core | Done: Cleaning fee, extra guest fee |
+| Taxes (SST, tourism tax, service charge) | `docs/06-catalogues/03-taxes.md` | Core | Done |
+| Payment methods | `docs/06-catalogues/04-payment-methods.md` | Core | Done |
+| Discounts | `docs/06-catalogues/05-discounts.md` | Port | Phase 6 |
+| Room revenue policy | `docs/06-catalogues/06-room-revenue.md` | Core | Done |
+| Bank accounts | `docs/06-catalogues/07-bank-accounts.md` | Port | Phase 6 |
+| Code rename | `docs/06-catalogues/08-code-rename.md` | Port | Phase 6 |
 | Day-use taxes | `app/Actions/Catalogues/*DayUseTaxes*` | Port | Goes with day use |
 
 ## 07 Meals
@@ -275,21 +275,21 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Core reports | `docs/22-reports/01-core-reports.md` | Core | Property-scoped reports and shared print view — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | Arrivals, departures, in-house, checked out, daily revenue and daily charges — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | House status for short-term rentals — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | Closed statistics and on-the-books forecast — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
-| Report charts | `docs/22-reports/06-report-charts.md` | Port | SVG occupancy, forecast and revenue charts — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | Filtered print views, audited PDF and spreadsheet-safe CSV |
+| Core reports | `docs/22-reports/01-core-reports.md` | Core | Done: Property-scoped reports and shared print view — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | Done: Arrivals, departures, in-house, checked out, daily revenue and daily charges — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | Done: House status for short-term rentals — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | Done: Closed statistics and on-the-books forecast — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | Phase 6 |
+| Report charts | `docs/22-reports/06-report-charts.md` | Port | Done: SVG occupancy, forecast and revenue charts — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | Done: Filtered print views, audited PDF and spreadsheet-safe CSV |
 | Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [owners-and-reports.md](specs/owners-and-reports.md) |
-| Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | Property reports with date filters and totals — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | Property reports with date filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Activity log | `app/Services/Reports/ActivityLog.php` | Port | Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | Done: Property reports with date filters and totals — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | Done: Property reports with date filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Activity log | `app/Services/Reports/ActivityLog.php` | Port | Done: Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Done: Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Port | Each follows its module |
-| Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Done: Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
 ## 23 Company portal
@@ -316,7 +316,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Guest requests (open, assign, start, resolve, reopen, cancel) | `docs/25-guest-requests/01-guest-requests.md` | Port | Staff queue and signed guest intake, with assignment and transition history — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Guest requests (open, assign, start, resolve, reopen, cancel) | `docs/25-guest-requests/01-guest-requests.md` | Port | Done: Staff queue and signed guest intake, with assignment and transition history — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
 ## 26 Accounting
 
@@ -462,7 +462,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast, statement PDFs and payout vouchers) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
-| Free Stay rule | the reference product PR 311 | Port | RM0 owner-use and complimentary stay lines with attributed expenses and occupied nights — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Free Stay rule | the reference product PR 311 | Port | Done: RM0 owner-use and complimentary stay lines with attributed expenses and occupied nights — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
 ## Account and security (no module doc)
 

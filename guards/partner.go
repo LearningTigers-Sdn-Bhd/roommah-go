@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -20,6 +21,9 @@ func (RequirePartner) Handle(r *web.Request, next web.Next) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	partner, err := model.Query[models.Partner]().WhereEq("id", *user.PartnerID).WhereEq("status", models.PartnerActive).First(r)
+	if db.IsNotFound(err) {
+		return web.Abort(http.StatusNotFound)
+	}
 	if err != nil {
 		return web.Fail(err)
 	}

@@ -84,6 +84,10 @@ func TestAdminMovesPropertyAndSignupLinkWorksWhenCreationIsOff(t *testing.T) {
 	client.ActingAs(&admin).Put("/admin/properties/"+prop.Code+"/partner", url.Values{"partner_id": {strconv.FormatInt(partner.ID, 10)}}).
 		AssertRedirect("/admin/properties?search=AZ1101")
 	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "partner_id": partner.ID, "code": "AZ1101"})
+	other := client.Create(factories.Partner, func(p *models.Partner) { p.CodePrefix, p.SignupCode = "BX", "BX46JK" })
+	client.ActingAs(&admin).Put("/admin/properties/AZ1101/partner", url.Values{"partner_id": {strconv.FormatInt(other.ID, 10)}}).
+		AssertInvalid("partner_id")
+	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "partner_id": partner.ID, "code": "AZ1101"})
 	client.ActingAs(&admin).Put("/admin/properties/AZ1101/partner", url.Values{"partner_id": {"0"}}).AssertRedirect("/admin/properties?search=RM1101")
 	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "partner_id": nil})
 	client.Get("/join/" + partner.SignupCode).AssertRedirect("/register")

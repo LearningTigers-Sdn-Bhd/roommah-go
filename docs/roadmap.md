@@ -57,14 +57,24 @@ The reason Roommah exists.
 | 4a | Onboarding and go-live |
 | 4b | Booking engine and microsite with live Curlec checkout |
 | 4c | Commission fees, e-invoice, accounting journal push |
-| 4d | Webhooks, API tokens, AI assistant |
 | 4e | Reports, charts, exports, guest requests, group mode |
 | 4f | Platform extras and partners |
-| 4g+ | Previously undecided features, including beds, meals, packages, day use, city ledger, POS, kiosks and MyKad |
 
-## Phase 5
+Phase 4 ends with 4f. The former 4d moved to Phase 5.
 
-New short-term-rental features from [features.md](features.md) as the user confirms them.
+## Order after Phase 4
+
+Clone the reference product first. A feature the reference product does not have goes to the last phase, marked (new suggested).
+
+| Phase | Scope |
+| --- | --- |
+| 5 | API and AI: outgoing webhooks, API tokens, idempotency keys for API writes, AI assistant (agent, tools, threads, usage cap, eval) |
+| 6 | Reservation and folio depth: rooms-on-books report, staff bulk create, discounts, bank accounts, code rename, group bookings, add-ons, payment schedule, derived rates, child prices, market segments, sales person, arrival import, routing rules, move, transfer and split charges, folio discounts, tax waivers, opening balances, payment proof, held payments, guest matching and merge, sign-in sessions, notification types, scheduled jobs |
+| 7 | City ledger and company portal: companies, AR invoices and credit notes, AR payments and allocation, credit control, agent payment schedule, company portal, company billing sync |
+| 8 | Hotel extras: dorm beds and bed bookings, meals, packages, day use |
+| 9 | Kiosks and hardware: kiosk pairing and check-in, kiosk app, MyKad reader, eLock locks, Keyport encoder |
+| 10 | Resort extras: POS outlets, native POS, Loyverse, transportation and boats, facilities and events |
+| 11 | (new suggested): Airbnb listing content, reviews and messages; iCal import and export; cleaner mobile app; security deposit hold and release; any other feature the reference product does not have. Build only after the user confirms each one |
 
 ## Backlog
 
