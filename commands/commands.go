@@ -18,4 +18,5 @@ var All = []laravel.Command{
 	&RecoverEInvoices{},
 	&RecoverAccountingJournals{},
 	&PruneSignIns{},
+	&SweepSupport{},
 }

@@ -26,10 +26,12 @@ type Props = {
         check_in_time: string;
         check_out_time: string;
         weekend_nights: string;
+        allow_support_money_corrections: boolean;
     };
     localeOptions: EnumOption[];
     propertyTypeOptions: EnumOption[];
     canEditTimeZone: boolean;
+    canEditSupportMoney: boolean;
     weekendOptions: EnumOption[];
     updateUrl: string;
     onlinePaymentsEnabled: boolean;
@@ -41,6 +43,7 @@ export default function Property({
     localeOptions,
     propertyTypeOptions,
     canEditTimeZone,
+    canEditSupportMoney,
     weekendOptions,
     updateUrl,
     onlinePaymentsEnabled,
@@ -244,6 +247,33 @@ export default function Property({
                     </Form>
                 </CardContent>
             </Card>
+            {canEditSupportMoney && (
+                <Card className="max-w-2xl">
+                    <CardHeader>
+                        <CardTitle>Support refunds and voids</CardTitle>
+                        <CardDescription>
+                            {setting.allow_support_money_corrections
+                                ? 'Allowed during support access.'
+                                : 'Blocked during support access.'}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Form
+                            action={`/p/${property.code}/settings/support`}
+                            method="put"
+                            transform={() => ({ allowed: !setting.allow_support_money_corrections })}
+                        >
+                            {({ processing }) => (
+                                <Button type="submit" variant="outline" loading={processing}>
+                                    {setting.allow_support_money_corrections
+                                        ? 'Block refunds and voids'
+                                        : 'Allow refunds and voids'}
+                                </Button>
+                            )}
+                        </Form>
+                    </CardContent>
+                </Card>
+            )}
         </AppLayout>
     );
 }

@@ -5,6 +5,7 @@ import "time"
 type NotificationType string
 
 const (
+	NotifSupportCorrection       NotificationType = "support_money_correction"
 	NotifAccountingSyncFailed    NotificationType = "accounting_sync_failed"
 	NotifOnboardingReminder      NotificationType = "onboarding_reminder"
 	NotifBookingCreated          NotificationType = "booking_created"

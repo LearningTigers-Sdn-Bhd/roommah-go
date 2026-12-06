@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/core"
 	"app/actions/ledger"
 	"app/actions/onboarding"
 	"app/guards"
@@ -57,12 +58,14 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	role := guards.CurrentRole(r)
 
 	return inertia.Render("Settings/Property", inertia.Props{
 		"property":              prop,
 		"setting":               setting,
 		"propertyTypeOptions":   models.PropertyTypeOptions(),
 		"canEditTimeZone":       prop.Status.IsSetup(),
+		"canEditSupportMoney":   role != nil && role.IsOwner() && core.CurrentSupportSession(r) == nil,
 		"localeOptions":         models.LocaleOptions(),
 		"weekendOptions":        models.WeekendNightOptions(),
 		"updateUrl":             fmt.Sprintf("/p/%s/settings/property", prop.Code),

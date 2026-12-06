@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions/core"
 	"app/actions/owners"
 	"app/commands"
 	"app/database/migrations"
@@ -40,6 +41,7 @@ func Options() laravel.Options {
 			m.Replace(middleware.HandleCORS{Paths: []string{"api/version", "api/webhooks/*"}})
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(guards.LogoutDeactivatedUsers{})
+			m.Web.Append(guards.UseSupportSession{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -98,6 +100,11 @@ func share(r *web.Request) (inertia.Props, error) {
 	user := models.CurrentUser(r)
 	if user == nil {
 		return props, nil
+	}
+	if session := core.CurrentSupportSession(r); session != nil {
+		props["supportSession"] = map[string]any{
+			"staff": user.Name, "reason": session.Reason, "expiresAt": session.ExpiresAt,
+		}
 	}
 
 	if stf := guards.SupportTwoFactorProp(r, user); stf != nil {

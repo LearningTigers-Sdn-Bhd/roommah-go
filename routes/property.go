@@ -68,6 +68,7 @@ import (
 	"app/handlers/settings/paymentmethods"
 	"app/handlers/settings/propertysettings"
 	"app/handlers/settings/registrationcardsettings"
+	"app/handlers/settings/supportmoneysettings"
 	"app/handlers/settings/taxes"
 	"app/handlers/stays/registrationcardvoids"
 	"app/handlers/stays/stayemails"
@@ -243,6 +244,7 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermSettingsManage)).Group(func(route *routing.Router) {
 		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
 		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")
+		route.Middleware(requirePropertyOwner{}).Put("/settings/support", supportmoneysettings.Update).Name("settings.support.update")
 		route.Get("/settings/catalogues", catalogues.Index).Name("settings.catalogues.index")
 		route.Post("/settings/charge-items", chargeitems.Store).Name("settings.charge-items.store")
 		route.Put("/settings/charge-items/{item}", chargeitems.Update).Name("settings.charge-items.update")

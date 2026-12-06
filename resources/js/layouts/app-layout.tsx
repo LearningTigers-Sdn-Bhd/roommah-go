@@ -2,6 +2,8 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { Building2, ChevronsUpDown, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
+import { SupportSessionBanner } from '@/components/pms/support-session-banner';
+
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { StaffMenu, StaffSidebar } from '@/layouts/staff-sidebar';
@@ -38,6 +40,7 @@ export function AppLayout({
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <SupportSessionBanner />
             <header className="border-b bg-card text-card-foreground">
                 <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
                     <div className="flex min-w-0 items-center gap-2 sm:gap-4">

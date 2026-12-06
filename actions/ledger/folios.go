@@ -131,6 +131,9 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
+		if err := core.RequireSupportMoneyCorrection(ctx, prop.ID); err != nil {
+			return models.Folio{}, err
+		}
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return models.Folio{}, err
 		}
@@ -183,6 +186,9 @@ func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, s
 			"number": folio.Number,
 			"reason": cleanReason,
 		})
+		if err == nil {
+			err = core.RecordSupportCorrection(ctx, prop, &folio, models.SupportFolioVoid, balance)
+		}
 		return folio, err
 	})
 }

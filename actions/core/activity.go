@@ -22,6 +22,14 @@ func LogActivity(
 	if actor != nil {
 		causerID = new(actor.ID)
 	}
+	var supportSessionID *int64
+	if session := CurrentSupportSession(ctx); session != nil {
+		causerID = &session.AdminID
+		supportSessionID = &session.ID
+		if propertyID == nil {
+			propertyID = &session.PropertyID
+		}
+	}
 
 	var encoded *db.JSON[map[string]any]
 	if len(props) > 0 {
@@ -30,12 +38,13 @@ func LogActivity(
 	}
 
 	entry := models.ActivityLog{
-		PropertyID:  propertyID,
-		CauserID:    causerID,
-		Event:       event,
-		SubjectType: subjectType,
-		SubjectID:   subjectID,
-		Properties:  encoded,
+		PropertyID:       propertyID,
+		CauserID:         causerID,
+		SupportSessionID: supportSessionID,
+		Event:            event,
+		SubjectType:      subjectType,
+		SubjectID:        subjectID,
+		Properties:       encoded,
 	}
 
 	return model.Create(ctx, &entry)

@@ -75,6 +75,9 @@ func reserveGatewayRefundTx(
 		replayed bool
 	}
 	res, err := db.TransactionValue(ctx, func(ctx context.Context) (reserved, error) {
+		if err := core.RequireSupportMoneyCorrection(ctx, prop.ID); err != nil {
+			return reserved{}, err
+		}
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return reserved{}, err
 		}
@@ -110,6 +113,9 @@ func reserveGatewayRefundTx(
 		}
 		if gateway, _, _ := services.From(ctx).CurlecFor(models.GatewayMode(gp.Mode)); gateway == nil {
 			return reserved{}, ErrCurlecNotConfigured
+		}
+		if err := core.RecordSupportCorrection(ctx, prop, &folio, models.SupportOnlineRefund, gr.Amount); err != nil {
+			return reserved{}, err
 		}
 		return reserved{gr: gr, gp: gp, folio: folio}, nil
 	})

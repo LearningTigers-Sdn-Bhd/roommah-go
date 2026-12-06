@@ -25,7 +25,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Platform admins | `docs/01-platform/01-platform-admins.md` | Core | Done — see [foundation](specs/foundation.md) and [account security](specs/account-security.md) |
 | Platform settings | `docs/01-platform/02-platform-settings.md` | Core | Done — see [foundation](specs/foundation.md) |
 | Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Done — see [foundation](specs/foundation.md#behaviour) |
-| Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | |
+| Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Search, status and type filters, suspend and reactivate available. Partner filters and transfers follow the partner setup — see [platform and partners](specs/platform-and-partners.md) |
 | Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
 | Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
@@ -34,7 +34,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | |
 | OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | the reference product rule: never store OTA passwords. Re-check this flow against that rule |
-| Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | |
+| Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
 | Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Roommah's own marketing pages |
 
 ## 02 Property

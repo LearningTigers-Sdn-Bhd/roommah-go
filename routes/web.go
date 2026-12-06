@@ -31,6 +31,7 @@ import (
 	"app/handlers/admin/adminpropertysuspensions"
 	"app/handlers/admin/adminsettings"
 	"app/handlers/admin/adminsignins"
+	"app/handlers/admin/adminsupport"
 	"app/handlers/guests/guestconcierge"
 	"app/handlers/guests/guestprecheckin"
 	"app/handlers/guests/guestprecheckindocs"
@@ -48,6 +49,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
+		route.Middleware(guards.EnsurePlatformAdmin{}).Delete("/support/session", adminsupport.Destroy).Name("support.sessions.destroy")
 		registerAccountRoutes(route)
 		registerVerificationRoutes(route)
 		registerAdminRoutes(route)
@@ -128,10 +130,12 @@ func registerAdminRoutes(route *routing.Router) {
 		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
 		route.Get("/properties/{code}/features", adminfeatures.Edit).Name("admin.properties.features.edit")
+		route.Get("/properties/{code}/support-access", adminsupport.Create).Name("admin.support.create")
 		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")
 
 		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
 			registerBookingRegistryAdminWrites(route)
+			route.Post("/properties/{code}/support-access", adminsupport.Store).Name("admin.support.store")
 			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")
 			route.Post("/properties/{code}/suspensions", adminpropertysuspensions.Store).Name("admin.properties.suspensions.store")

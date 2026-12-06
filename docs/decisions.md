@@ -79,6 +79,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 68 | 2026-12-06 | The `go-pdf/fpdf` repository was archived on 2025-03-04. Use `github.com/signintech/gopdf` v0.38.7 with its indirect modules `github.com/phpdave11/gofpdi` and `github.com/pkg/errors` | Applies the fallback in decision 64 and limits approval to these three modules |
 | 69 | 2026-12-06 | Staff can attach cleaning and consumable expenses to a stay through an optional `property_costs.stay_id`. The stay and expense must share a property and unit. An owner-use stay identifies the owner who used it, and that owner pays 100% of the attached costs | Charges owner use to the person who incurred the expense and keeps charges off the other co-owners' statements |
 | 70 | 2026-12-06 | Complimentary stays split attached cleaning and consumable costs by ownership percentage. Each owner's RM0 Free Stay line shows the nights and the attached costs charged to that owner | Uses the existing ownership split for a host's complimentary booking and shows how the charges were allocated |
+| 71 | 2026-12-06 | Limit platform-admin support access to 30 minutes for one staff account and one property. Require a reason at the start | Gives support time to resolve a request and prevents an unattended browser from keeping access indefinitely |
+| 72 | 2026-12-06 | An owner receives an immediate in-app notice for every refund or void made during support access. Include the amount, folio and the admin's reason. The session-end email lists every correction | Owners can see changes to their money as they happen and review a complete record after the session |
 
 ## Open
 

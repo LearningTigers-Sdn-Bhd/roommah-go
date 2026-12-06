@@ -102,6 +102,14 @@ export default function Properties({ properties, storeUrl, filters, types, more 
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            {p.status.value !== 'suspended' && (
+                                                <Link
+                                                    href={`/admin/properties/${p.code}/support-access`}
+                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                                >
+                                                    Support access
+                                                </Link>
+                                            )}
                                             <Link
                                                 href={`/admin/properties/${p.code}/features`}
                                                 className={buttonVariants({ size: 'sm', variant: 'outline' })}

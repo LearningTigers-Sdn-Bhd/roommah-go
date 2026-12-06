@@ -83,6 +83,9 @@ func executeRefundTx(
 	orig models.Payment,
 	input RefundPaymentInput,
 ) (PaymentResult, error) {
+	if err := core.RequireSupportMoneyCorrection(ctx, prop.ID); err != nil {
+		return PaymentResult{}, err
+	}
 	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 		return PaymentResult{}, err
 	}
@@ -238,6 +241,13 @@ func writeRefundLedger(
 		"refund_number": refundNo, "refund_of_id": orig.ID,
 		"method": string(methodKind), "amount": amt.String(), "reason": reason,
 	})
+	if err == nil {
+		kind := models.SupportRefund
+		if input.Void {
+			kind = models.SupportPaymentVoid
+		}
+		err = core.RecordSupportCorrection(ctx, prop, &folio, kind, amt)
+	}
 	return PaymentResult{Folio: folio, Payment: refund, Line: line}, err
 }
 

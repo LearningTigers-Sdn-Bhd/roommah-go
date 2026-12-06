@@ -23,4 +23,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("einvoices:recover").EveryFiveMinutes().OnOneRunner().WithoutOverlapping()
 	s.Command("accounting:recover").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Command("sign-ins:prune").DailyAt("03:40").OnOneRunner().WithoutOverlapping()
+	s.Command("support:sweep").EveryMinute().OnOneRunner().WithoutOverlapping()
 }
