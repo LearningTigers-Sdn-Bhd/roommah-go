@@ -1,15 +1,21 @@
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type ReportSection = {
     title: string;
+    propertyCode?: string;
+    bookingColumn?: number;
+    bookingIds?: Record<string, number>;
     columns: { label: string; numeric: boolean }[];
     rows: string[][];
     totals?: string[];
     note?: string;
 };
 
-export function ReportTable({ section }: { section: ReportSection }) {
+type OpenBooking = (stay: { id: number; propertyCode: string; reference: string }) => void;
+
+export function ReportTable({ section, openBooking }: { section: ReportSection; openBooking?: OpenBooking }) {
     const { title, columns, rows, totals, note } = section;
     return (
         <Card>
@@ -35,7 +41,12 @@ export function ReportTable({ section }: { section: ReportSection }) {
                     </TableHeader>
                     <TableBody>
                         {rows.map((row, index) => (
-                            <Cells key={index} row={row} columns={columns} />
+                            <Cells
+                                key={index}
+                                row={row}
+                                columns={columns}
+                                linked={linkBooking(section, row, openBooking)}
+                            />
                         ))}
                         {rows.length === 0 && (
                             <TableRow>
@@ -55,7 +66,25 @@ export function ReportTable({ section }: { section: ReportSection }) {
     );
 }
 
-function Cells({ row, columns }: { row: string[]; columns: ReportSection['columns'] }) {
+function linkBooking(section: ReportSection, row: string[], open?: OpenBooking) {
+    const index = section.bookingColumn;
+    const propertyCode = section.propertyCode;
+    if (!open || index === undefined || !propertyCode) return undefined;
+    const reference = row[index];
+    const id = section.bookingIds?.[reference];
+    if (!id) return undefined;
+    return { index, open: () => open({ id, propertyCode, reference }) };
+}
+
+function Cells({
+    row,
+    columns,
+    linked,
+}: {
+    row: string[];
+    columns: ReportSection['columns'];
+    linked?: { index: number; open: () => void };
+}) {
     return (
         <TableRow className="break-inside-avoid">
             {columns.map((column, i) => (
@@ -63,7 +92,13 @@ function Cells({ row, columns }: { row: string[]; columns: ReportSection['column
                     key={column.label}
                     className={column.numeric ? 'text-right tabular-nums' : 'whitespace-normal'}
                 >
-                    {row[i] || '—'}
+                    {linked?.index === i ? (
+                        <Button size="sm" variant="ghost" onClick={linked.open}>
+                            {row[i]}
+                        </Button>
+                    ) : (
+                        row[i] || '—'
+                    )}
                 </TableCell>
             ))}
         </TableRow>

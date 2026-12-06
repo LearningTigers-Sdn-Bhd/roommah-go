@@ -14,6 +14,7 @@ import { ReportDownloads } from '@/components/pms/reports/report-downloads';
 import { type ReportSection, ReportTable } from '@/components/pms/reports/report-table';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { NavItem } from '@/types/pms';
 import { AppLayout } from '@/layouts/app-layout';
 
 type Reservation = GroupBooking & {
@@ -34,7 +35,7 @@ type Props = {
     group: { id: number; name: string };
     properties: GroupProperty[];
     propertyOptions: GroupProperty[];
-    navigation: { label: string; href: string }[];
+    navigation: NavItem[];
     query: GroupQuery;
     surface: string;
     title: string;
@@ -70,6 +71,15 @@ export default function GroupPage({
     const exportable = ['forecast', 'reports', 'property-reports', 'reservations'].includes(surface);
     return (
         <AppLayout
+            group={{
+                name: group.name,
+                href: base,
+                navigation,
+                properties: [
+                    { label: 'All properties', href: base, detail: group.name },
+                    ...propertyOptions.map((p) => ({ label: p.name, href: `/p/${p.code}`, detail: p.code })),
+                ],
+            }}
             title={title}
             actions={
                 exportable && (
@@ -78,19 +88,6 @@ export default function GroupPage({
             }
         >
             <Head title={`${group.name} · ${title}`} />
-            <p className="text-sm text-muted-foreground">{group.name} · All properties</p>
-            <nav aria-label="Group navigation" className="flex flex-wrap gap-2">
-                {navigation.map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={item.href === path ? 'page' : undefined}
-                        className={buttonVariants({ size: 'sm', variant: item.href === path ? 'secondary' : 'ghost' })}
-                    >
-                        {item.label}
-                    </Link>
-                ))}
-            </nav>
             {surface !== 'dashboard' && (
                 <GroupFilters
                     path={path}
@@ -102,33 +99,36 @@ export default function GroupPage({
             )}
             {charts.length > 0 && <ReportCharts charts={charts} />}
             {sections?.map((section, index) => (
-                <ReportTable key={`${section.title}-${index}`} section={section} />
+                <ReportTable key={`${section.title}-${index}`} section={section} openBooking={setSelected} />
             ))}
             {timeline && <GroupTimeline timeline={timeline} onOpen={setSelected} />}
             {reservations && <ReservationTable rows={reservations} onOpen={setSelected} />}
             {properties.length === 0 && (
                 <p className="text-sm text-muted-foreground">No properties are available for this view.</p>
             )}
-            {surface === 'reservations' && (query.page > 1 || more) && (
-                <nav className="flex gap-2" aria-label="Reservation pages">
-                    {query.page > 1 && (
-                        <Link
-                            href={`${path}?${search}&page=${query.page - 1}`}
-                            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                        >
-                            Previous
-                        </Link>
-                    )}
-                    {more && (
-                        <Link
-                            href={`${path}?${search}&page=${query.page + 1}`}
-                            className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                        >
-                            Next
-                        </Link>
-                    )}
-                </nav>
-            )}
+            {(surface === 'reservations' ||
+                surface === 'property-reports' ||
+                (surface === 'reports' && query.tab === 'bookings')) &&
+                (query.page > 1 || more) && (
+                    <nav className="flex gap-2" aria-label="Table pages">
+                        {query.page > 1 && (
+                            <Link
+                                href={`${path}?${search}&page=${query.page - 1}`}
+                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                            >
+                                Previous
+                            </Link>
+                        )}
+                        {more && (
+                            <Link
+                                href={`${path}?${search}&page=${query.page + 1}`}
+                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                            >
+                                Next
+                            </Link>
+                        )}
+                    </nav>
+                )}
             {selected && (
                 <ReservationPeek
                     key={`${selected.propertyCode}/${selected.id}`}

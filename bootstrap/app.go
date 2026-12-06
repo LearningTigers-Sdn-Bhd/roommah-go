@@ -8,13 +8,11 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
-	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
-	"app/actions/commissions"
 	"app/actions/owners"
 	"app/commands"
 	"app/database/migrations"
@@ -132,9 +130,6 @@ func share(r *web.Request) (inertia.Props, error) {
 			{Label: "Booking registry", Href: "/admin/booking-registry"},
 			{Label: "Onboarding", Href: "/admin/onboarding"},
 		}
-	} else if prop := guards.CurrentProperty(r); prop != nil {
-		authData["property"] = propToShared(prop)
-		authData["nav"] = buildPropertyNav(r, prop.Code)
 	} else if user.PropertyID != nil && !strings.HasPrefix(r.URL.Path, "/g/") {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
 			authData["property"] = propToShared(&prop)
@@ -181,118 +176,6 @@ func buildOwnerPortalShared(r *web.Request, user *models.User) map[string]any {
 		"properties": properties,
 		"nav":        nav,
 	}
-}
-
-func buildPropertyNav(r *web.Request, code string) []navItemProp {
-	base := "/p/" + code
-	var items []navItemProp
-	if prop := guards.CurrentProperty(r); prop != nil && prop.Status.IsSetup() {
-		if role := guards.CurrentRole(r); role != nil && role.IsOwner() {
-			items = append(items, navItemProp{Label: "Property setup", Href: base + "/onboarding"})
-		}
-	}
-	if guards.HasPermission(r, models.PermReservationsView) {
-		items = append(items,
-			navItemProp{Label: "Dashboard", Href: base + "/dashboard"},
-			navItemProp{Label: "Calendar", Href: base + "/calendar"},
-			navItemProp{Label: "Operations", Href: base + "/operations"},
-			navItemProp{Label: "Stays", Href: base + "/stays"},
-		)
-	}
-	if guards.HasPermission(r, models.PermGuestRequestsView) {
-		items = append(items, navItemProp{Label: "Requests", Href: base + "/requests"})
-	}
-	if guards.HasPermission(r, models.PermCleaningView) {
-		items = append(items, navItemProp{Label: "Cleaning", Href: base + "/cleaning"})
-	}
-	if guards.HasPermission(r, models.PermUnitsView) {
-		items = append(items, navItemProp{Label: "Units", Href: base + "/units"})
-	}
-	if guards.HasPermission(r, models.PermGuestsView) {
-		items = append(items, navItemProp{Label: "Guests", Href: base + "/guests"})
-	}
-	if guards.HasPermission(r, models.PermRatesView) {
-		items = append(items, navItemProp{Label: "Rates", Href: base + "/rates/calendar"})
-	}
-	if prop := guards.CurrentProperty(r); prop != nil && prop.Status == models.PropertyLive && guards.HasPermission(r, models.PermNightAuditRun) {
-		items = append(items, navItemProp{Label: "Night audit", Href: base + "/night-audit"})
-	}
-	if guards.HasPermission(r, models.PermNotificationsView) {
-		items = append(items, navItemProp{Label: "Notifications", Href: base + "/notifications"})
-	}
-	if prop := guards.CurrentProperty(r); prop != nil {
-		if guards.HasPermission(r, models.PermChannelsView) {
-			if active, err := feature.For(prop).Active(r, features.ChannelManager); err == nil && active {
-				items = append(items, navItemProp{Label: "Channels", Href: base + "/settings/channels"})
-			}
-		}
-		if guards.HasPermission(r, models.PermLocksView) {
-			if active, err := feature.For(prop).Active(r, features.DoorLocks); err == nil && active {
-				items = append(items, navItemProp{Label: "Door locks", Href: base + "/settings/door-locks"})
-			}
-		}
-	}
-	if item := bookingNavItem(r, base); item != nil {
-		items = append(items, *item)
-	}
-	if guards.HasPermission(r, models.PermConciergeManage) {
-		items = append(items, navItemProp{Label: "Concierge", Href: base + "/settings/concierge"})
-	}
-	if guards.HasPermission(r, models.PermUnitOwnersView) {
-		items = append(items, navItemProp{Label: "Unit owners", Href: base + "/settings/unit-owners"})
-	}
-	items = append(items, financeNav(r, base)...)
-	if guards.HasPermission(r, models.PermReportsView) {
-		items = append(items, navItemProp{Label: "Reports", Href: base + "/reports"})
-	}
-	if guards.HasPermission(r, models.PermSettingsManage) {
-		items = append(items, navItemProp{Label: "Settings", Href: base + "/settings/property"})
-	}
-	return items
-}
-
-func financeNav(r *web.Request, base string) []navItemProp {
-	var items []navItemProp
-	if p := guards.CurrentProperty(r); p != nil && guards.HasPermission(r, models.PermAccountingManage) {
-		if active, err := feature.For(p).Active(r, features.AccountingIntegration); err == nil && active {
-			items = append(items, navItemProp{Label: "Accounting", Href: base + "/settings/accounting"})
-		}
-	}
-	if p := guards.CurrentProperty(r); p != nil && guards.HasPermission(r, models.PermEInvoiceView) {
-		if active, err := feature.For(p).Active(r, features.EInvoicing); err == nil && active {
-			items = append(items, navItemProp{Label: "E-invoices", Href: base + "/finance/e-invoices"})
-		}
-	}
-	if item := payoutsNavItem(r, base); item != nil {
-		items = append(items, *item)
-	}
-	if guards.HasPermission(r, models.PermOwnerStatementsView) {
-		items = append(items,
-			navItemProp{Label: "Property costs", Href: base + "/finance/property-costs"},
-			navItemProp{Label: "Statements", Href: base + "/finance/owner-statements"},
-		)
-	}
-	return items
-}
-
-func payoutsNavItem(r *web.Request, base string) *navItemProp {
-	p := guards.CurrentProperty(r)
-	if p != nil && guards.HasPermission(r, models.PermPayoutsView) {
-		if shown, err := commissions.PayoutsVisible(r, p.ID); err == nil && shown {
-			return &navItemProp{Label: "Payouts", Href: base + "/finance/payouts"}
-		}
-	}
-	return nil
-}
-
-func bookingNavItem(r *web.Request, base string) *navItemProp {
-	if guards.HasPermission(r, models.PermBookingWebsiteManage) {
-		return &navItemProp{Label: "Booking website", Href: base + "/settings/booking-website"}
-	}
-	if guards.HasPermission(r, models.PermBookingWebsiteAPI) {
-		return &navItemProp{Label: "Booking API", Href: base + "/settings/booking-website/client"}
-	}
-	return nil
 }
 
 func propToShared(prop *models.Property) authPropertyProp {

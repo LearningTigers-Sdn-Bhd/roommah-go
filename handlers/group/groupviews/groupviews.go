@@ -45,6 +45,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return pageError(err)
 	}
+	if page.Surface == "property-reports" || (page.Surface == "reports" && page.Query.Tab == "bookings") {
+		page.Sections, page.More = pageGroupTable(page.Sections, page.Query.Page)
+	}
 	return inertia.Render("Group/Show", inertia.Props{
 		"group": page.Scope, "properties": page.Properties, "propertyOptions": propertyOptions(page), "query": page.Query, "surface": page.Surface, "title": page.Title,
 		"sections": page.Sections, "timeline": page.Timeline, "reservations": page.Reservations, "more": page.More,
@@ -111,13 +114,13 @@ func propertyOptions(page pageData) []group.PropertyAccess {
 
 func groupNavigation(s group.Scope) []map[string]string {
 	base := fmt.Sprintf("/g/%d", s.ID)
-	out := []map[string]string{{"label": "Dashboard", "href": base + "/dashboard"}}
+	out := []map[string]string{{"label": "Dashboard", "area": "Overview", "href": base + "/dashboard"}}
 	if len(s.Allowed(models.PermReservationsView, "")) > 0 {
-		out = append(out, map[string]string{"label": "Reservations", "href": base + "/reservations"}, map[string]string{"label": "Timeline", "href": base + "/timeline"})
+		out = append(out, map[string]string{"label": "Reservations", "area": "Overview", "href": base + "/reservations"}, map[string]string{"label": "Timeline", "area": "Overview", "href": base + "/timeline"})
 	}
 	if len(s.Allowed(models.PermReportsView, "")) > 0 {
-		out = append(out, map[string]string{"label": "Forecast", "href": base + "/forecast"}, map[string]string{"label": "Performance", "href": base + "/reports"},
-			map[string]string{"label": "Reports", "href": base + "/property-reports"})
+		out = append(out, map[string]string{"label": "Forecast", "area": "Reports", "href": base + "/forecast"}, map[string]string{"label": "Performance", "area": "Reports", "href": base + "/reports"},
+			map[string]string{"label": "Reports", "area": "Reports", "href": base + "/property-reports"})
 	}
 	return out
 }
@@ -138,4 +141,34 @@ func today(r *web.Request, properties []group.PropertyAccess) date.Date {
 		return properties[0].BusinessDate
 	}
 	return date.Today(r)
+}
+
+func pageGroupTable(sections []reports.Section, page int) ([]reports.Section, bool) {
+	const size = 50
+	offset, remaining := (page-1)*size, size
+	out := make([]reports.Section, 0, len(sections))
+	more := false
+	for _, section := range sections {
+		if len(section.Rows) == 0 {
+			if page == 1 {
+				out = append(out, section)
+			}
+			continue
+		}
+		if offset >= len(section.Rows) {
+			offset -= len(section.Rows)
+			continue
+		}
+		if remaining == 0 {
+			more = true
+			break
+		}
+		end := min(offset+remaining, len(section.Rows))
+		more = more || end < len(section.Rows)
+		section.Rows = section.Rows[offset:end]
+		remaining -= len(section.Rows)
+		offset = 0
+		out = append(out, section)
+	}
+	return out, more
 }

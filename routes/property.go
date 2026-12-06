@@ -88,7 +88,7 @@ func can(p models.Permission) guards.RequirePermission {
 }
 
 func registerPropertyRoutes(route *routing.Router) {
-	route.Prefix("/p/{code}").Middleware(guards.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}).Group(func(route *routing.Router) {
+	route.Prefix("/p/{code}").Middleware(guards.EnsurePropertyAccess{}, auth.RequireVerifiedEmail{}, sharePropertyNavigation{}).Group(func(route *routing.Router) {
 		route.Get("", func(r *web.Request) *web.Response {
 			prop := guards.CurrentProperty(r)
 			return web.Redirect(access.PropertyLandingPath(r, prop, models.CurrentUser(r)))

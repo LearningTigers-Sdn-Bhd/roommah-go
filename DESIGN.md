@@ -12,7 +12,7 @@ The short rules for every Roommah screen. Read this before any UI work. They are
 
 Installed: `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `tw-animate-css`, `motion`, and the `shadcn` CLI. Add coss ui components with `npx shadcn add @coss/<name>` (button is in). TanStack Table and charts are not installed yet. Adding any other package needs the user's OK (see `AGENTS.md`).
 
-Fonts: to confirm with the user. Draft: Geist for body and headings, Geist Mono for codes and numbers.
+Geist serves body text and headings. Geist Mono serves codes. Roommah hosts both fonts locally. Money and count columns use tabular figures.
 
 ## 1. Themes
 
@@ -90,7 +90,7 @@ Every page uses one archetype: **Index, Detail, Form, Settings, Wizard, Board, G
 
 Page tabs (Detail and Settings) are links with their own routes, never client-only state. A refresh keeps the open tab, and the server sends only that tab's data.
 
-The staff app's main areas are still to decide with the user. Navigation is defined on the server in Go, never as lists in React.
+Staff navigation uses a left sidebar with Today, Calendar, Units, Guests, Finance and Reports. Settings sits at the bottom. The server supplies permitted destinations. On phone widths the same links open from the navigation menu.
 
 ## 6. Form containers
 

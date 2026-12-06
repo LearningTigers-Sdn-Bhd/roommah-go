@@ -41,11 +41,14 @@ type Column struct {
 }
 
 type Section struct {
-	Title   string     `json:"title"`
-	Columns []Column   `json:"columns"`
-	Rows    [][]string `json:"rows"`
-	Totals  []string   `json:"totals,omitempty"`
-	Note    string     `json:"note,omitempty"`
+	PropertyCode  string           `json:"propertyCode,omitempty"`
+	BookingColumn *int             `json:"bookingColumn,omitempty"`
+	BookingIDs    map[string]int64 `json:"bookingIds,omitempty"`
+	Title         string           `json:"title"`
+	Columns       []Column         `json:"columns"`
+	Rows          [][]string       `json:"rows"`
+	Totals        []string         `json:"totals,omitempty"`
+	Note          string           `json:"note,omitempty"`
 }
 
 type Result struct {

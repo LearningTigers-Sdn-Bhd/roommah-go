@@ -103,8 +103,46 @@ func PropertyReports(ctx context.Context, properties []PropertyAccess, report re
 			} else {
 				section.Title = access.Name
 			}
+			section.PropertyCode = access.Code
+			if access.Reservations {
+				if err := linkReportBookings(ctx, access.ID, report.Key, &section); err != nil {
+					return nil, err
+				}
+			}
 			out = append(out, section)
 		}
 	}
 	return out, nil
+}
+
+func linkReportBookings(ctx context.Context, propertyID int64, key string, s *reports.Section) error {
+	index := 0
+	switch key {
+	case "arrivals", "departures", "in-house", "checked-out":
+	case "booking-changes":
+		index = 2
+	default:
+		return nil
+	}
+	refs := make([]string, 0, len(s.Rows))
+	for _, row := range s.Rows {
+		refs = append(refs, row[index])
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	bookings, err := db.Select[struct {
+		ID        int64
+		Reference string
+	}](ctx,
+		"select id,reference from stays where property_id=? and reference=any(?) and not test_booking", propertyID, refs)
+	if err != nil {
+		return err
+	}
+	s.BookingColumn = new(index)
+	s.BookingIDs = make(map[string]int64, len(bookings))
+	for _, b := range bookings {
+		s.BookingIDs[b.Reference] = b.ID
+	}
+	return nil
 }

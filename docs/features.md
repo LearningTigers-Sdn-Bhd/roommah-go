@@ -493,7 +493,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | --- | --- | --- | --- |
 | Soft delete rules | `docs/soft-delete.md` | Core | |
 | Routing (property code in URLs) | `docs/routing.md` | Core | |
-| Design system | `DESIGN.md`, `docs/design-system.md` | Core | Roommah’s own brand |
+| Design system | `DESIGN.md`, `docs/design-system.md` | Core | Self-hosted Geist and Geist Mono, sidebar and permission-filtered property switcher — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Deployment and demo environment | `docs/deployment/` | Core | |
 | Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Each follows its module |
 | Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | |

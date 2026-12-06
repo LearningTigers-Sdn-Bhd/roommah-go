@@ -2,7 +2,7 @@
 
 **Scope:** Core and Port, from [features.md](../features.md) sections 03, 22, 25, and 37 and [decisions.md](../decisions.md) decisions 64–67.
 
-**Status:** Building
+**Status:** Implemented, pending live verification
 
 ## Reference behaviour
 
@@ -82,7 +82,7 @@ Attach cleaning and consumables to a specific stay using optional `property_cost
 
 ## Fonts and navigation
 
-Self-host Geist and Geist Mono WOFF2 under `public/fonts` with the OFL licence. Use tabular figures in money and count columns. Remove the font CDN and Instrument fonts. Staff navigation uses a left sidebar with Today, Calendar, Units, Guests, Finance and Reports, with Settings at the bottom. Use the same server-filtered destinations in a phone-width drawer. Eligible staff can open All properties from the property switcher and return to a single property from group mode.
+Self-host Geist and Geist Mono WOFF2 from the [Geist v1.9.2 release](https://github.com/vercel/geist-font/releases/tag/v1.9.2) under `public/fonts` with the OFL licence. Use tabular figures in money and count columns. Remove the font CDN and Instrument fonts. Staff navigation uses a left sidebar with Today, Calendar, Units, Guests, Finance and Reports, with Settings at the bottom. Use the same server-filtered destinations in a phone-width drawer. Eligible staff can open All properties from the property switcher and return to a single property from group mode.
 
 ## Verification
 

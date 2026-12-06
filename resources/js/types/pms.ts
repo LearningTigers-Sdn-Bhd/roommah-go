@@ -12,6 +12,8 @@ export type EnumOption = {
 };
 
 export type NavItem = {
+    area?: string;
+    detail?: string;
     label: string;
     href: string;
 };
@@ -31,6 +33,7 @@ export type AuthShared = {
         businessDate: string;
     } | null;
     nav?: NavItem[];
+    switcher?: NavItem[];
 };
 
 export type OwnerPortalShared = {

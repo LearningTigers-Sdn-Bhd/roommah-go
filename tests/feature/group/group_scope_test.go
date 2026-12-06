@@ -125,3 +125,30 @@ func grantGroupRole(t *testing.T, client *laraveltest.Client, u models.User, p m
 		t.Fatal(err)
 	}
 }
+
+func TestStaffNavOffersOnlyPermittedDestinationsAndGroupSwitcher(t *testing.T) {
+	client := tests.New(t)
+	fx, _, groupID := seedGroup(t, client)
+	owner := fx[0].User
+	page := client.ActingAs(&owner).Get("/p/" + fx[0].Prop.Code + "/reports").AssertInertia("Reports/Index")
+	if !strings.Contains(page.Body, fmt.Sprintf("/g/%d", groupID)) ||
+		!strings.Contains(page.Body, "/operations?tab=arrivals") || !strings.Contains(page.Body, "All properties") {
+		t.Fatal("staff navigation is missing Today or the eligible property group")
+	}
+	cleaner := fixtures.CreateStaffWithRole(t, client, fx[0].Prop, models.RoleCleaning)
+	page = client.ActingAs(&cleaner).Get("/p/" + fx[0].Prop.Code + "/cleaning").AssertInertia("Cleaning/Index")
+	if strings.Contains(page.Body, fmt.Sprintf("/g/%d", groupID)) ||
+		strings.Contains(page.Body, "/operations?tab=arrivals") || strings.Contains(page.Body, "/reports/folio-ledger") {
+		t.Fatal("staff navigation included an unauthorised destination")
+	}
+}
+
+func TestGeistFontsAreServedByTheApplication(t *testing.T) {
+	client := tests.New(t)
+	for _, file := range []string{"Geist.woff2", "GeistMono.woff2"} {
+		font := client.Get("/fonts/" + file).AssertOK()
+		if !strings.HasPrefix(font.Body, "wOF2") {
+			t.Fatalf("expected a WOFF2 font for %s", file)
+		}
+	}
+}
