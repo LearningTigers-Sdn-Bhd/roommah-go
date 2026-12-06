@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/rate"
 	"go.laravel.com/validation"
@@ -65,7 +66,23 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	_ = rate.Clear(r, throttleKey)
+	if user.MustChangePassword && user.TemporaryPasswordExpiresAt != nil {
+		return signInWithTemporaryPassword(r, user)
+	}
 	return completeSignIn(r, user, form.Remember)
+}
+
+func signInWithTemporaryPassword(r *web.Request, user *models.User) *web.Response {
+	if !user.TemporaryPasswordExpiresAt.After(date.Now(r)) {
+		if err := access.RecordSignIn(r, user, models.SignInFailed); err != nil {
+			return web.Fail(err)
+		}
+		return web.Invalid("email", "This temporary password has expired. Ask the person who issued it for a new one.")
+	}
+	if err := auth.Login(r, user, false); err != nil {
+		return web.Fail(err)
+	}
+	return access.RedirectAfterWebSignIn(r, user)
 }
 
 func Destroy(r *web.Request) *web.Response {

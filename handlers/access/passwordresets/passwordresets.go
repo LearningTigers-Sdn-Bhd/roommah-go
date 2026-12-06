@@ -2,6 +2,7 @@ package passwordresets
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -47,8 +48,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if _, err := auth.ResetPassword[models.User](r, form.Email, form.Token, form.Password); err != nil {
+	user, err := auth.ResetPassword[models.User](r, form.Email, form.Token, form.Password)
+	if err != nil {
 		return web.Fail(err)
+	}
+	if user.TemporaryPasswordExpiresAt != nil {
+		if _, err := db.Exec(r, "update users set temporary_password_expires_at=null,must_change_password=false where id=?", user.ID); err != nil {
+			return web.Fail(err)
+		}
 	}
 
 	inertia.Flash(r, "toast", "Your password has been reset. You can sign in now.")

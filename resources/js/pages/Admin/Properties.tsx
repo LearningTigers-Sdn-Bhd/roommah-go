@@ -16,6 +16,7 @@ type PropertyRow = {
     code: string;
     name: string;
     city: string | null;
+    partner_id: number | null;
     currency: string;
     status: BadgeData;
     can_invite_owner: boolean;
@@ -27,12 +28,13 @@ type PropertyRow = {
 type Props = {
     properties: PropertyRow[];
     storeUrl: string;
-    filters: { search: string; status: string; type: string; page: number };
+    filters: { search: string; status: string; type: string; partner: string; page: number };
     types: { value: string; label: string }[];
+    partners: { id: number; name: string }[];
     more: boolean;
 };
 
-export default function Properties({ properties, storeUrl, filters, types, more }: Props) {
+export default function Properties({ properties, storeUrl, filters, types, partners, more }: Props) {
     return (
         <AppLayout title="Properties">
             <Head title="Admin · Properties" />
@@ -69,7 +71,12 @@ export default function Properties({ properties, storeUrl, filters, types, more 
                     <CardTitle>All properties</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                    <PropertyDirectoryFilters key={JSON.stringify(filters)} filters={filters} types={types} />
+                    <PropertyDirectoryFilters
+                        key={JSON.stringify(filters)}
+                        filters={filters}
+                        types={types}
+                        partners={partners.map((partner) => ({ value: String(partner.id), label: partner.name }))}
+                    />
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -88,6 +95,9 @@ export default function Properties({ properties, storeUrl, filters, types, more 
                                     <TableCell className="font-medium">
                                         {p.name}
                                         {p.city && <p className="text-sm text-muted-foreground">{p.city}</p>}
+                                        <p className="text-sm text-muted-foreground">
+                                            {partners.find((partner) => partner.id === p.partner_id)?.name ?? 'Direct'}
+                                        </p>
                                     </TableCell>
                                     <TableCell>{p.currency}</TableCell>
                                     <TableCell>
@@ -102,6 +112,12 @@ export default function Properties({ properties, storeUrl, filters, types, more 
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex justify-end gap-2">
+                                            <Link
+                                                href={`/admin/properties/${p.code}/partner`}
+                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                            >
+                                                Move to partner
+                                            </Link>
                                             {p.status.value !== 'suspended' && (
                                                 <Link
                                                     href={`/admin/properties/${p.code}/support-access`}

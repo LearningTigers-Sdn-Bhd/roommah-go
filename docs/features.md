@@ -26,13 +26,13 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Platform settings | `docs/01-platform/02-platform-settings.md` | Core | Done — see [foundation](specs/foundation.md) |
 | Feature flags per property | `docs/01-platform/03-feature-flags.md` | Core | Done — see [foundation](specs/foundation.md#behaviour) |
 | Impersonation (support access, with audit and "support access used" email) | `docs/01-platform/04-impersonation.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
-| Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Search, status and type filters, suspend and reactivate available. Partner filters and transfers follow the partner setup — see [platform and partners](specs/platform-and-partners.md) |
+| Admin property list, suspend, reactivate, move to partner | `docs/01-platform/05-admin-properties.md` | Core | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Demo properties | `docs/01-platform/06-demo-properties.md`, `docs/deployment/` | Port | |
 | Sign-in log | `docs/01-platform/07-sign-in-log.md` | Port | Admin directory with user and result filters and 90-day retention — see [platform and partners](specs/platform-and-partners.md) |
 | Contact enquiries (public form, admin inbox) | `docs/01-platform/08-contact-enquiries.md` | Port | |
 | New-device check (email code on new device) | `docs/01-platform/09-new-device-check.md` | Port | Done — see [account-security.md](specs/account-security.md) |
 | Admin dashboard | `docs/01-platform/10-admin-dashboard.md` | Port | Property counts, recent activity, operational tasks, growth, commission revenue and next payout — see [platform and partners](specs/platform-and-partners.md) |
-| Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | |
+| Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | OTA credentials hand-off (add, reveal, mark processed) | `app/Actions/Platform/*OtaCredential*` | Adapt | the reference product rule: never store OTA passwords. Re-check this flow against that rule |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
 | Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Roommah's own marketing pages |
@@ -53,7 +53,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | |
 | Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | Done — see [foundation](specs/foundation.md) |
-| Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | |
+| Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | One-time audited CSV for bulk-created property owners, 14-day expiry and mandatory first password change — see [platform and partners](specs/platform-and-partners.md) |
 | Property groups | `docs/03-staff/04-property-groups.md` | Core | Management companies run many properties |
 | Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Cross-property dashboard, forecast, reports, timeline, reservations and exports scoped by membership and role — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
@@ -184,7 +184,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
-| Security deposits | — | New | Damage deposit hold and release |
+| Security deposits | — | New (new suggested, phase 11) | Damage deposit hold and release |
 
 ## 15 City ledger (accounts receivable)
 
@@ -214,7 +214,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps with saved progress, existing settings and optional channel planning. See the [Phase 4a spec](specs/onboarding.md) |
 | Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Admin approval opens the first business date. See the [Phase 4a spec](specs/onboarding.md) |
 | Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Stage board and 24-hour and 72-hour reminders. See the [Phase 4a spec](specs/onboarding.md) |
-| Partners | `docs/17-onboarding/05-partners.md` | Port | |
+| Partners | `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated booking, folio and arrival walkthrough. See the [Phase 4a spec](specs/onboarding.md) |
 | Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Out | Roommah customers start fresh |
 | Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/onboarding.md) |
@@ -242,7 +242,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [operations.md](specs/operations.md) |
 | Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Port | |
 | Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | |
-| Cleaner mobile app with checklist and photos | — | New | |
+| Cleaner mobile app with checklist and photos | — | New (new suggested, phase 11) | |
 
 ## 20 Night audit
 
@@ -268,8 +268,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Owner channels page | `docs/21-channels/08-owner-channels-page.md` | Port | Done (self-serve Settings → Channels behind `channels.view`/`channels.manage`) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Certification | `docs/21-channels/09-certification.md` | Core | Done (live readiness & task-ID checklist including Airbnb) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | OTA-collected payments, alerts, future booking import | `app/Actions/Channels/` | Core | Done (idempotent OTA-collected payments & channel alerts) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
-| Airbnb channel (listing content, reviews, messages) | — | New | Check what Channex supports for Airbnb |
-| iCal import and export | — | New | For hosts without a channel manager |
+| Airbnb channel (listing content, reviews, messages) | — | New (new suggested, phase 11) | Check what Channex supports for Airbnb |
+| iCal import and export | — | New (new suggested, phase 11) | For hosts without a channel manager |
 
 ## 22 Reports
 

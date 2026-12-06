@@ -51,6 +51,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Middleware(guards.EnsurePlatformAdmin{}).Delete("/support/session", adminsupport.Destroy).Name("support.sessions.destroy")
 		registerAccountRoutes(route)
+		registerPartnerRoutes(route)
 		registerVerificationRoutes(route)
 		registerAdminRoutes(route)
 		registerOnboardingAdminRoutes(route)
@@ -71,6 +72,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 func registerGuestRoutes(route *routing.Router) {
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		registerRegistrationRoutes(route)
+		registerPublicPartnerRoutes(route)
 		route.Get("/login", sessions.Create).Name("login")
 		route.Post("/login", sessions.Store).Name("login.store")
 		route.Get("/two-factor-challenge", twofactorchallenges.Create).Name("two-factor.login")
@@ -125,6 +127,7 @@ func registerAccountRoutes(route *routing.Router) {
 func registerAdminRoutes(route *routing.Router) {
 	route.Prefix("/admin").Middleware(guards.EnsurePlatformAdmin{}).Group(func(route *routing.Router) {
 		registerAdminCommissionRoutes(route)
+		registerAdminPartnerReads(route)
 		route.Get("", admindashboard.Show).Name("admin.dashboard")
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")
@@ -135,6 +138,7 @@ func registerAdminRoutes(route *routing.Router) {
 
 		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
 			registerBookingRegistryAdminWrites(route)
+			registerAdminPartnerWrites(route)
 			route.Post("/properties/{code}/support-access", adminsupport.Store).Name("admin.support.store")
 			route.Put("/settings", adminsettings.Update).Name("admin.settings.update")
 			route.Post("/properties", adminproperties.Store).Name("admin.properties.store")

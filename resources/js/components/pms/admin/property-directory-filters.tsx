@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Option = { value: string; label: string };
-type Filters = { search: string; status: string; type: string; page: number };
+type Filters = { search: string; status: string; type: string; partner: string; page: number };
 
 const statuses = [
     { value: '', label: 'All statuses' },
@@ -17,7 +17,15 @@ const statuses = [
     { value: 'suspended', label: 'Suspended' },
 ];
 
-export function PropertyDirectoryFilters({ filters, types }: { filters: Filters; types: Option[] }) {
+export function PropertyDirectoryFilters({
+    filters,
+    types,
+    partners,
+}: {
+    filters: Filters;
+    types: Option[];
+    partners: Option[];
+}) {
     return (
         <Form action="/admin/properties" method="get" className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">
@@ -35,6 +43,12 @@ export function PropertyDirectoryFilters({ filters, types }: { filters: Filters;
                 label="Type"
                 value={filters.type}
                 items={[{ value: '', label: 'All types' }, ...types]}
+            />
+            <FilterSelect
+                name="partner"
+                label="Partner"
+                value={filters.partner}
+                items={[{ value: '', label: 'All partners' }, { value: 'direct', label: 'Direct' }, ...partners]}
             />
             <Button type="submit" variant="outline">
                 Filter

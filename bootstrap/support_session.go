@@ -1,4 +1,4 @@
-package guards
+package bootstrap
 
 import (
 	"net/http"
@@ -15,9 +15,9 @@ import (
 	"app/models"
 )
 
-type UseSupportSession struct{}
+type useSupportSession struct{}
 
-func (UseSupportSession) Handle(r *web.Request, next web.Next) *web.Response {
+func (useSupportSession) Handle(r *web.Request, next web.Next) *web.Response {
 	id, ok := r.Session().Value[int64](platform.SupportSessionKey)
 	if !ok {
 		return next(r)

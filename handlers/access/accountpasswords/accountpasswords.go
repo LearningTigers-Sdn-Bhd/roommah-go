@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/access"
 	"app/models"
 )
 
@@ -40,7 +41,13 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if user := models.CurrentUser(r); user != nil && user.MustChangePassword {
-		_, _ = db.Exec(r, "update users set must_change_password = false where id = ?", user.ID)
+		if _, err := db.Exec(r, "update users set must_change_password=false,temporary_password_expires_at=null where id=?", user.ID); err != nil {
+			return web.Fail(err)
+		}
+		if user.TemporaryPasswordExpiresAt != nil {
+			user.TemporaryPasswordExpiresAt, user.MustChangePassword = nil, false
+			return access.RedirectAfterLogin(r, user)
+		}
 	}
 
 	inertia.Flash(r, "toast", "Your password has been updated.")

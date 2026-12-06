@@ -13,7 +13,7 @@ import (
 	"app/models"
 )
 
-func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyName string) (*models.User, error) {
+func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyName, signupCode string) (*models.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	passwordHash, err := hash.Make(ctx, password)
 	if err != nil {
@@ -26,7 +26,11 @@ func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyN
 			return nil, err
 		}
 
-		prop, err := CreateProperty(ctx, nil, CreatePropertyInput{Name: propertyName, Prefix: "RM"})
+		propertyInput, err := registrationProperty(ctx, propertyName, signupCode)
+		if err != nil {
+			return nil, err
+		}
+		prop, err := CreateProperty(ctx, nil, propertyInput)
 		if err != nil {
 			return nil, err
 		}
@@ -54,4 +58,20 @@ func RegisterPropertyOwner(ctx context.Context, name, email, password, propertyN
 		return nil, nil
 	}
 	return user, err
+}
+
+func registrationProperty(ctx context.Context, name, signupCode string) (CreatePropertyInput, error) {
+	input := CreatePropertyInput{Name: name, Prefix: "RM"}
+	if signupCode == "" {
+		return input, nil
+	}
+	partner, err := db.SelectOne[models.Partner](ctx, "select * from partners where signup_code=? and status='active' for share", signupCode)
+	if db.IsNotFound(err) {
+		return input, nil
+	}
+	if err != nil {
+		return input, err
+	}
+	input.PartnerID, input.Prefix = &partner.ID, partner.CodePrefix
+	return input, nil
 }

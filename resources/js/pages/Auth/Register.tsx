@@ -13,7 +13,7 @@ const fields = [
     { name: 'password_confirmation', label: 'Confirm password', type: 'password', autoComplete: 'new-password' },
 ];
 
-export default function Register() {
+export default function Register({ partnerName }: { partnerName?: string }) {
     return (
         <main className="flex min-h-screen items-center justify-center p-6">
             <Head title="Create your Roommah account" />
@@ -21,7 +21,9 @@ export default function Register() {
                 <CardHeader>
                     <CardTitle>Create your Roommah account</CardTitle>
                     <CardDescription>
-                        Use an email you can verify. You’ll finish setting up your property after signing in.
+                        {partnerName
+                            ? `You’re joining through ${partnerName}.`
+                            : 'Use an email you can verify. You’ll finish setting up your property after signing in.'}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>

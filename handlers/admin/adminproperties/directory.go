@@ -14,10 +14,11 @@ import (
 var propertyCode = regexp.MustCompile(`^[A-Z]{2}[0-9]{4,}$`)
 
 type directoryFilters struct {
-	Search string `json:"search"`
-	Status string `json:"status"`
-	Type   string `json:"type"`
-	Page   int    `json:"page"`
+	Search  string `json:"search"`
+	Status  string `json:"status"`
+	Type    string `json:"type"`
+	Partner string `json:"partner"`
+	Page    int    `json:"page"`
 }
 
 func directory(r *web.Request) ([]models.Property, directoryFilters, bool, error) {
@@ -25,7 +26,7 @@ func directory(r *web.Request) ([]models.Property, directoryFilters, bool, error
 	page, _ := strconv.Atoi(params.Get("page"))
 	filters := directoryFilters{
 		Search: strings.TrimSpace(params.Get("search")),
-		Status: params.Get("status"), Type: params.Get("type"), Page: max(1, min(page, 100000)),
+		Status: params.Get("status"), Type: params.Get("type"), Partner: params.Get("partner"), Page: max(1, min(page, 100000)),
 	}
 	query := model.Query[models.Property]().OrderByDesc("id")
 	if code := strings.ToUpper(filters.Search); propertyCode.MatchString(code) {
@@ -39,6 +40,12 @@ func directory(r *web.Request) ([]models.Property, directoryFilters, bool, error
 	}
 	if filters.Type != "" {
 		query = query.WhereEq("property_type", filters.Type)
+	}
+	if filters.Partner == "direct" {
+		query = query.WhereNull("partner_id")
+	} else if filters.Partner != "" {
+		id, _ := strconv.ParseInt(filters.Partner, 10, 64)
+		query = query.WhereEq("partner_id", id)
 	}
 	rows, err := query.Limit(26).Offset((filters.Page - 1) * 25).Get(r)
 	return rows[:min(25, len(rows))], filters, len(rows) > 25, err

@@ -41,7 +41,8 @@ func Options() laravel.Options {
 			m.Replace(middleware.HandleCORS{Paths: []string{"api/version", "api/webhooks/*"}})
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(guards.LogoutDeactivatedUsers{})
-			m.Web.Append(guards.UseSupportSession{})
+			m.Web.Append(guards.RequireTemporaryPasswordChange{})
+			m.Web.Append(useSupportSession{})
 
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -135,11 +136,14 @@ func share(r *web.Request) (inertia.Props, error) {
 			{Label: "Dashboard", Href: "/admin"},
 			{Label: "Platform settings", Href: "/admin/settings"},
 			{Label: "Properties", Href: "/admin/properties"},
+			{Label: "Partners", Href: "/admin/partners"},
 			{Label: "Sign-in log", Href: "/admin/sign-in-log"},
 			{Label: "Commissions", Href: "/admin/commissions"},
 			{Label: "Booking registry", Href: "/admin/booking-registry"},
 			{Label: "Onboarding", Href: "/admin/onboarding"},
 		}
+	} else if user.PartnerID != nil {
+		authData["nav"] = []navItemProp{{Label: "Properties", Href: "/partner"}}
 	} else if user.PropertyID != nil && !strings.HasPrefix(r.URL.Path, "/g/") {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
 			authData["property"] = propToShared(&prop)

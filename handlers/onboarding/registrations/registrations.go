@@ -6,11 +6,14 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions/onboarding"
+	"app/actions/platform"
+	"app/models"
 )
 
 type Registration struct {
@@ -32,6 +35,12 @@ func (f *Registration) Rules() validation.Rules {
 }
 
 func Create(r *web.Request) *web.Response {
+	code, _ := r.Session().Value[string](platform.PartnerSignupSessionKey)
+	if code != "" {
+		if partner, err := model.Query[models.Partner]().WhereEq("signup_code", code).WhereEq("status", models.PartnerActive).First(r); err == nil {
+			return inertia.Render("Auth/Register", inertia.Props{"partnerName": partner.Name})
+		}
+	}
 	return inertia.Render("Auth/Register")
 }
 
@@ -40,11 +49,13 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	user, err := onboarding.RegisterPropertyOwner(r, form.Name, form.Email, form.Password, form.PropertyName)
+	code, _ := r.Session().Value[string](platform.PartnerSignupSessionKey)
+	user, err := onboarding.RegisterPropertyOwner(r, form.Name, form.Email, form.Password, form.PropertyName, code)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if user != nil {
+		r.Session().Forget(platform.PartnerSignupSessionKey)
 		if err := auth.SendVerificationLink(r, user); err != nil {
 			r.Report(err)
 		}

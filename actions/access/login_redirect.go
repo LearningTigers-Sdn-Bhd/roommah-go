@@ -12,11 +12,17 @@ import (
 )
 
 func RedirectAfterLogin(r *web.Request, user *models.User) *web.Response {
+	if user.MustChangePassword && user.TemporaryPasswordExpiresAt != nil {
+		return web.RedirectRoute("account.password.edit")
+	}
 	if user.IsAdmin {
 		return auth.RedirectIntended("/admin")
 	}
 	if user.IsUnitOwner {
 		return auth.RedirectIntended("/owner")
+	}
+	if user.PartnerID != nil {
+		return auth.RedirectIntended("/partner")
 	}
 
 	if user.EmailVerifiedAt == nil {
