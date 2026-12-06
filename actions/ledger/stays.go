@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 
 	"app/actions/core"
 	"app/actions/inventory"
@@ -22,6 +23,8 @@ import (
 const shortCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 type CreateStayInput struct {
+	FreeStayKind              models.FreeStayKind
+	OwnerUseOwnerID           *int64
 	TestBooking               bool
 	UnitTypeID                int64
 	UnitID                    *int64
@@ -66,7 +69,9 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, err
 		}
 
-		quote, err := inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children)
+		pricingPlan := plan
+		pricingPlan.IsComplimentary = freeStayKind(input, plan) != models.StayStandard
+		quote, err := inventory.QuoteStay(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -227,6 +232,9 @@ func InsertStayAndNights(
 	quote inventory.StayQuote,
 	input CreateStayInput,
 ) (models.Stay, error) {
+	if err := validateFreeStay(ctx, prop.ID, unitID, input); err != nil {
+		return models.Stay{}, err
+	}
 	ref, err := NextStayReference(ctx, prop.ID, prop.Code)
 	if err != nil {
 		return models.Stay{}, err
@@ -242,7 +250,7 @@ func InsertStayAndNights(
 	}
 
 	stay := models.Stay{
-		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode,
+		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode, FreeStayKind: freeStayKind(input, plan), OwnerUseOwnerID: input.OwnerUseOwnerID,
 		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, RatePlanID: plan.ID, Overbooked: unitID == nil, TestBooking: input.TestBooking,
 		BookingSourceID: input.BookingSourceID, ExternalReference: core.TrimOptional(input.ExternalReference),
 		ArrivalDate: input.ArrivalDate, DepartureDate: input.DepartureDate,
@@ -257,7 +265,7 @@ func InsertStayAndNights(
 	if err := writeStayChildren(ctx, prop, stay, unitID, plan.ID, guest.ID, quote, input.Remarks); err != nil {
 		return models.Stay{}, err
 	}
-	err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference})
+	err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference, "free_stay_kind": stay.FreeStayKind, "owner_use_owner_id": stay.OwnerUseOwnerID})
 	return stay, err
 }
 
@@ -275,6 +283,9 @@ func writeStayChildren(
 		return err
 	}
 	for _, qn := range quote.Nights {
+		if stay.IsFree() {
+			qn = inventory.QuotedNight{Date: qn.Date, Amount: numeric.FromInt(0).Round(2)}
+		}
 		night := models.StayNight{
 			StayID: stay.ID, Date: qn.Date, UnitID: unitID, RatePlanID: planID,
 			BaseAmount: qn.BaseAmount, ExtraAmount: qn.ExtraAmount,

@@ -153,7 +153,13 @@ export default function OwnerStatementShow({ detail, methodOptions, canManage, b
                                 {snap.lines.map((line) => (
                                     <TableRow key={`${line.periodId}-${line.ownedFrom}`}>
                                         <TableCell>
-                                            <div className="font-medium">{line.unitName}</div>
+                                            <div className="font-medium">
+                                                {line.unitName}
+                                                {line.freeStayKind &&
+                                                    (line.freeStayKind === 'owner_use'
+                                                        ? ' · Owner use'
+                                                        : ' · Complimentary')}
+                                            </div>
                                             <div className="text-xs text-muted-foreground tabular-nums">
                                                 {line.ownedFrom} → {line.ownedTo}
                                             </div>
@@ -163,7 +169,15 @@ export default function OwnerStatementShow({ detail, methodOptions, canManage, b
                                             {line.ownershipSharePercent}%
                                         </TableCell>
                                         <TableCell className="text-right tabular-nums">{line.revenue}</TableCell>
-                                        <TableCell className="text-right tabular-nums">{line.costsTotal}</TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {line.costsTotal}
+                                            {line.freeStayKind &&
+                                                line.costs.map((cost, i) => (
+                                                    <div key={i} className="text-xs text-muted-foreground">
+                                                        {cost.name} {cost.amount}
+                                                    </div>
+                                                ))}
+                                        </TableCell>
                                         <TableCell className="text-right tabular-nums">{line.net}</TableCell>
                                         <TableCell className="text-right tabular-nums">
                                             {line.managementFeeAmount} ({line.managementFeePercent}%)

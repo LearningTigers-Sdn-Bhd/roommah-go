@@ -42,20 +42,17 @@ func computeDailyStatisticsTx(ctx context.Context, propertyID int64, d date.Date
 		return models.DailyStatistic{}, err
 	}
 
-	unitsSold, err := db.SelectOne[int](ctx, `
-		select count(distinct s.id)
-		from stays s
-		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
-		where s.property_id = ? and s.status in ('checked_in', 'checked_out')
-	`, d, propertyID)
+	nights, err := countSnapshotNights(ctx, propertyID, d)
 	if err != nil {
 		return models.DailyStatistic{}, err
 	}
+	unitsSold := nights.Occupied - nights.Free
 
 	roomRev, err := db.SelectOne[numeric.Decimal](ctx, `
 		select coalesce(sum(fl.amount), 0)
 		from folio_lines fl
 		join folios f on f.id = fl.folio_id
+		join stays st on st.id=f.stay_id and st.property_id=f.property_id and st.free_stay_kind='standard'
 		where f.property_id = ? and fl.posting_date = ?
 		  and fl.kind = 'charge' and fl.source_type = 'stay_night'
 	`, propertyID, d)
@@ -73,8 +70,10 @@ func computeDailyStatisticsTx(ctx context.Context, propertyID int64, d date.Date
 	revpar := numeric.MustParse("0.00")
 	adr := numeric.MustParse("0.00")
 	if unitsAvail > 0 {
-		occ = numeric.FromInt(int64(unitsSold)).Mul(numeric.FromInt(100)).Div(numeric.FromInt(int64(unitsAvail)), 4).Round(4)
-		revpar = roomRev.Div(numeric.FromInt(int64(unitsAvail)), 2).Round(2)
+		occ = numeric.FromInt(int64(nights.Occupied)).Mul(numeric.FromInt(100)).Div(numeric.FromInt(int64(unitsAvail)), 4).Round(4)
+	}
+	if sellable := unitsAvail - nights.Free; sellable > 0 {
+		revpar = roomRev.Div(numeric.FromInt(int64(sellable)), 2).Round(2)
 	}
 	if unitsSold > 0 {
 		adr = roomRev.Div(numeric.FromInt(int64(unitsSold)), 2).Round(2)
@@ -82,7 +81,7 @@ func computeDailyStatisticsTx(ctx context.Context, propertyID int64, d date.Date
 
 	return models.DailyStatistic{
 		PropertyID: propertyID, BusinessDate: d,
-		UnitsAvailable: unitsAvail, UnitsSold: unitsSold,
+		UnitsAvailable: unitsAvail, UnitsSold: unitsSold, UnitsOccupied: new(nights.Occupied), UnitsBlockedFree: new(nights.Free),
 		Occupancy: occ, ADR: adr, RevPAR: revpar, RoomRevenue: roomRev,
 		Arrivals: arrivals, Departures: departures, NoShows: noShows, InHouseGuests: inHouseGuests,
 	}, nil
@@ -121,14 +120,16 @@ func countDailyMovementsTx(ctx context.Context, propertyID int64, d date.Date) (
 func upsertDailyStatisticTx(ctx context.Context, s *models.DailyStatistic) error {
 	_, err := db.Exec(ctx, `
 		insert into daily_statistics (
-			property_id, business_date, units_available, units_sold,
+			property_id, business_date, units_available, units_sold, units_occupied, units_blocked_free,
 			occupancy, adr, revpar, room_revenue,
 			arrivals, departures, no_shows, in_house_guests,
 			created_at, updated_at
-		) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+		) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
 		on conflict (property_id, business_date) do update set
 			units_available = excluded.units_available,
 			units_sold = excluded.units_sold,
+			units_occupied=excluded.units_occupied,
+			units_blocked_free=excluded.units_blocked_free,
 			occupancy = excluded.occupancy,
 			adr = excluded.adr,
 			revpar = excluded.revpar,
@@ -138,7 +139,7 @@ func upsertDailyStatisticTx(ctx context.Context, s *models.DailyStatistic) error
 			no_shows = excluded.no_shows,
 			in_house_guests = excluded.in_house_guests,
 			updated_at = now()
-	`, s.PropertyID, s.BusinessDate, s.UnitsAvailable, s.UnitsSold,
+	`, s.PropertyID, s.BusinessDate, s.UnitsAvailable, s.UnitsSold, s.UnitsOccupied, s.UnitsBlockedFree,
 		s.Occupancy, s.ADR, s.RevPAR, s.RoomRevenue,
 		s.Arrivals, s.Departures, s.NoShows, s.InHouseGuests)
 	return err
@@ -187,4 +188,17 @@ func snapshotDailyRevenueTx(ctx context.Context, propertyID int64, d date.Date) 
 		}
 	}
 	return nil
+}
+
+type occupiedNights struct {
+	Occupied int
+	Free     int
+}
+
+func countSnapshotNights(ctx context.Context, propertyID int64, businessDate date.Date) (occupiedNights, error) {
+	return db.SelectOne[occupiedNights](ctx, `
+		select count(*) as occupied,count(*) filter(where s.free_stay_kind<>'standard') as free
+		from stays s join stay_nights sn on sn.stay_id=s.id and sn.date=?
+		where s.property_id=? and s.status in ('checked_in','checked_out') and not s.test_booking
+	`, businessDate, propertyID)
 }

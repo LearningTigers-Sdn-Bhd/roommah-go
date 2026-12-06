@@ -1,6 +1,7 @@
 import type { BadgeData } from '@/types/pms';
 
 export type PropertyCostRow = {
+    stayId: number | null;
     id: number;
     name: string;
     category: string;
@@ -35,6 +36,7 @@ export type StatementCostItem = {
 
 export type StaffStatementSnapshotLine = {
     periodId: number;
+    freeStayKind?: 'owner_use' | 'complimentary';
     unitId: number;
     unitName: string;
     unitTypeName: string;

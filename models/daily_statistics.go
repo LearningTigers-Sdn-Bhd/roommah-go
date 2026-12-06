@@ -8,21 +8,23 @@ import (
 )
 
 type DailyStatistic struct {
-	ID             int64           `json:"id"`
-	PropertyID     int64           `json:"property_id"`
-	BusinessDate   date.Date       `json:"business_date"`
-	UnitsAvailable int             `json:"units_available"`
-	UnitsSold      int             `json:"units_sold"`
-	Occupancy      numeric.Decimal `json:"occupancy"`
-	ADR            numeric.Decimal `json:"adr" db:"adr"`
-	RevPAR         numeric.Decimal `json:"revpar" db:"revpar"`
-	RoomRevenue    numeric.Decimal `json:"room_revenue"`
-	Arrivals       int             `json:"arrivals"`
-	Departures     int             `json:"departures"`
-	NoShows        int             `json:"no_shows"`
-	InHouseGuests  int             `json:"in_house_guests"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
+	ID               int64           `json:"id"`
+	PropertyID       int64           `json:"property_id"`
+	BusinessDate     date.Date       `json:"business_date"`
+	UnitsAvailable   int             `json:"units_available"`
+	UnitsOccupied    *int            `json:"units_occupied"`
+	UnitsBlockedFree *int            `json:"units_blocked_free"`
+	UnitsSold        int             `json:"units_sold"`
+	Occupancy        numeric.Decimal `json:"occupancy"`
+	ADR              numeric.Decimal `json:"adr" db:"adr"`
+	RevPAR           numeric.Decimal `json:"revpar" db:"revpar"`
+	RoomRevenue      numeric.Decimal `json:"room_revenue"`
+	Arrivals         int             `json:"arrivals"`
+	Departures       int             `json:"departures"`
+	NoShows          int             `json:"no_shows"`
+	InHouseGuests    int             `json:"in_house_guests"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
 }
 
 func (DailyStatistic) TableName() string {

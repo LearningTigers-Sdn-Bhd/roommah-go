@@ -20,6 +20,7 @@ type StatementCostSnapshotItem struct {
 }
 
 type StatementLineFigures struct {
+	FreeStayKind         models.FreeStayKind         `json:"freeStayKind,omitempty"`
 	PeriodID             int64                       `json:"periodId"`
 	UnitID               int64                       `json:"unitId"`
 	UnitName             string                      `json:"unitName"`
@@ -135,7 +136,11 @@ func calculateOwnerMonth(
 		return OwnerStatementCalculation{}, err
 	}
 
-	return summarizeOwnerCalculation(ctx, prop.ID, firstDay, lastDay, mctx.Base, forecastMode, ownerPeriods, lines)
+	freeLines, err := freeStayLines(ctx, prop.ID, ownerID, firstDay, lastDay, forecastMode, sharesByPeriod, unitMeta)
+	if err != nil {
+		return OwnerStatementCalculation{}, err
+	}
+	return summarizeOwnerCalculation(ctx, prop.ID, firstDay, lastDay, mctx.Base, forecastMode, ownerPeriods, append(lines, freeLines...))
 }
 
 func splitPeriodsForMonth(

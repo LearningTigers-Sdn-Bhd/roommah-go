@@ -31,6 +31,7 @@ var (
 )
 
 type PropertyCostInput struct {
+	StayID     *int64
 	Name       string
 	Category   models.PropertyCostCategory
 	Amount     numeric.Decimal
@@ -44,6 +45,7 @@ type PropertyCostInput struct {
 }
 
 type PropertyCostRow struct {
+	StayID        *int64   `json:"stayId"`
 	ID            int64    `json:"id"`
 	Name          string   `json:"name"`
 	Category      string   `json:"category"`
@@ -67,10 +69,8 @@ func CreatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.PropertyCost, error) {
-		if clean.Scope == models.CostScopeChosenUnits {
-			if err := verifyUnitsActiveInProperty(ctx, prop.ID, unitIDs); err != nil {
-				return models.PropertyCost{}, err
-			}
+		if err := validateCostTarget(ctx, prop.ID, clean, unitIDs); err != nil {
+			return models.PropertyCost{}, err
 		}
 
 		var createdBy *int64
@@ -87,7 +87,7 @@ func CreatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 		}
 
 		err := core.LogActivity(ctx, new(prop.ID), actor, "property_cost.created", "property_cost", clean.ID, map[string]any{
-			"name": clean.Name, "amount": clean.Amount.String(), "recurrence": clean.Recurrence, "scope": clean.Scope, "allocation": clean.Allocation,
+			"name": clean.Name, "amount": clean.Amount.String(), "recurrence": clean.Recurrence, "scope": clean.Scope, "allocation": clean.Allocation, "stay_id": clean.StayID,
 		})
 		return clean, err
 	})
@@ -107,15 +107,13 @@ func UpdatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 		if cost.IsArchived() {
 			return models.PropertyCost{}, ErrCostAlreadyArchived
 		}
-		if clean.Scope == models.CostScopeChosenUnits {
-			if err := verifyUnitsActiveInProperty(ctx, prop.ID, unitIDs); err != nil {
-				return models.PropertyCost{}, err
-			}
+		if err := validateCostTarget(ctx, prop.ID, clean, unitIDs); err != nil {
+			return models.PropertyCost{}, err
 		}
 
 		cost.Name, cost.Category, cost.Amount = clean.Name, clean.Category, clean.Amount
 		cost.Recurrence, cost.StartsOn, cost.EndsOn = clean.Recurrence, clean.StartsOn, clean.EndsOn
-		cost.Scope, cost.Allocation, cost.Notes = clean.Scope, clean.Allocation, clean.Notes
+		cost.Scope, cost.Allocation, cost.Notes, cost.StayID = clean.Scope, clean.Allocation, clean.Notes, clean.StayID
 		if err := model.Save(ctx, &cost); err != nil {
 			return models.PropertyCost{}, err
 		}
@@ -124,7 +122,7 @@ func UpdatePropertyCost(ctx context.Context, prop *models.Property, actor *model
 		}
 
 		err = core.LogActivity(ctx, new(prop.ID), actor, "property_cost.updated", "property_cost", cost.ID, map[string]any{
-			"name": cost.Name, "amount": cost.Amount.String(), "recurrence": cost.Recurrence,
+			"name": cost.Name, "amount": cost.Amount.String(), "recurrence": cost.Recurrence, "stay_id": cost.StayID,
 		})
 		return cost, err
 	})
@@ -196,7 +194,7 @@ func ListPropertyCosts(ctx context.Context, prop *models.Property, monthFilter s
 			return nil, nil, ErrOwnerInvalidMonth
 		}
 		m := date.Date{Year: t.Year(), Month: t.Month(), Day: 1}
-		costs, err = queryCostsApplyingToMonth(ctx, prop.ID, m)
+		costs, err = queryCostsApplyingToMonth(ctx, prop.ID, m, false)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -232,7 +230,7 @@ func ListPropertyCosts(ctx context.Context, prop *models.Property, monthFilter s
 			}
 		}
 		rows = append(rows, PropertyCostRow{
-			ID: c.ID, Name: c.Name, Category: string(c.Category), CategoryLabel: c.Category.Label(),
+			ID: c.ID, StayID: c.StayID, Name: c.Name, Category: string(c.Category), CategoryLabel: c.Category.Label(),
 			Amount: c.Amount.Round(2).String(), Recurrence: string(c.Recurrence),
 			StartsOn: c.StartsOn.String(), EndsOn: ends, Scope: string(c.Scope),
 			Allocation: string(c.Allocation), AllocationLbl: c.Allocation.Label(),
@@ -242,18 +240,19 @@ func ListPropertyCosts(ctx context.Context, prop *models.Property, monthFilter s
 	return rows, unitOpts, nil
 }
 
-func queryCostsApplyingToMonth(ctx context.Context, propertyID int64, firstDay date.Date) ([]models.PropertyCost, error) {
+func queryCostsApplyingToMonth(ctx context.Context, propertyID int64, firstDay date.Date, poolOnly bool) ([]models.PropertyCost, error) {
 	lastDay := monthEnd(firstDay)
 	return db.Select[models.PropertyCost](ctx, `
-		select * from property_costs
-		where property_id = ? and archived_at is null
+		select c.* from property_costs c
+		where c.property_id = ? and c.archived_at is null
+			and (not ?::boolean or not exists(select 1 from stays s where s.property_id=c.property_id and s.id=c.stay_id and s.free_stay_kind<>'standard'))
 		  and (
 			(recurrence = 'once' and starts_on >= ? and starts_on <= ?)
 			or
 			(recurrence = 'monthly' and starts_on <= ? and (ends_on is null or ends_on >= ?))
 		  )
 		order by id asc
-	`, propertyID, firstDay, lastDay, lastDay, firstDay)
+	`, propertyID, poolOnly, firstDay, lastDay, lastDay, firstDay)
 }
 
 func validatePropertyCostInput(input PropertyCostInput) (models.PropertyCost, []int64, error) {
@@ -288,7 +287,7 @@ func validatePropertyCostInput(input PropertyCostInput) (models.PropertyCost, []
 	}
 
 	return models.PropertyCost{
-		Name: name, Category: input.Category, Amount: input.Amount.Round(2),
+		Name: name, StayID: input.StayID, Category: input.Category, Amount: input.Amount.Round(2),
 		Recurrence: input.Recurrence, StartsOn: input.StartsOn, EndsOn: input.EndsOn,
 		Scope: input.Scope, Allocation: input.Allocation, Notes: core.TrimOptional(input.Notes),
 	}, unitIDs, nil

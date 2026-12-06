@@ -212,6 +212,11 @@ func evaluateTimelinePlan(ctx context.Context, prop *models.Property, stay model
 		return timelinePlan{}, err
 	}
 
+	if stay.FreeStayKind == models.StayOwnerUse {
+		if err := ledger.ValidateStayOwner(ctx, prop.ID, new(targetUnit.ID), stay.OwnerUseOwnerID, input.ArrivalDate, input.DepartureDate); err != nil {
+			return timelinePlan{}, err
+		}
+	}
 	return buildTimelineDiff(ctx, stay, targetUnit, targetType, plan, nights, input)
 }
 
@@ -326,6 +331,7 @@ func partitionTimelineNights(tp *timelinePlan, nights []models.StayNight, newArr
 }
 
 func quoteAddedTimelineNights(ctx context.Context, plan models.RatePlan, targetType models.UnitType, stay models.Stay, input TimelineEditInput, addedDates []date.Date) ([]inventory.QuotedNight, error) {
+	plan.IsComplimentary = stay.IsFree()
 	quote, err := inventory.QuoteStay(ctx, plan, targetType, input.ArrivalDate, input.DepartureDate, stay.Adults, stay.Children)
 	if err != nil {
 		return nil, err
@@ -353,6 +359,11 @@ func sumTimelineTotal(kept []models.StayNight, added []inventory.QuotedNight) nu
 }
 
 func applyTimelineNightChanges(ctx context.Context, tp timelinePlan) error {
+	if tp.unitChanged {
+		if err := ledger.EnsureNoLinkedStayExpenses(ctx, tp.stay.PropertyID, tp.stay.ID); err != nil {
+			return err
+		}
+	}
 	for _, n := range tp.removed {
 		if _, err := db.Exec(ctx, "delete from stay_nights where id = ? and stay_id = ?", n.ID, tp.stay.ID); err != nil {
 			return err

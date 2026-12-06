@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { EnumOption } from '@/types/pms';
 
+import { StayCostField, type CostStay } from './stay-cost-field';
 import type { PropertyCostRow } from './types';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
     method: 'post' | 'put';
     cost: PropertyCostRow | null;
     units: UnitOption[];
+    stays: CostStay[];
     today: string;
     categoryOptions: EnumOption[];
     recurrenceOptions: EnumOption[];
@@ -31,6 +33,7 @@ export function PropertyCostDialog({
     method,
     cost,
     units,
+    stays,
     today,
     categoryOptions,
     recurrenceOptions,
@@ -38,6 +41,7 @@ export function PropertyCostDialog({
     allocationOptions,
 }: Props) {
     const form = useForm({
+        stay_id: cost?.stayId ?? (null as number | null),
         name: cost?.name ?? '',
         category: cost?.category ?? 'utilities',
         amount: cost?.amount ?? '',
@@ -49,6 +53,21 @@ export function PropertyCostDialog({
         notes: cost?.notes ?? '',
         unit_ids: cost?.unitIds ?? ([] as number[]),
     });
+
+    const setStay = (stay?: CostStay) => {
+        if (!stay) {
+            form.setData('stay_id', null);
+            return;
+        }
+        form.setData({
+            ...form.data,
+            stay_id: stay.id,
+            recurrence: 'once',
+            scope: 'chosen_units',
+            unit_ids: [stay.unitId],
+            category: ['cleaning', 'supplies'].includes(form.data.category) ? form.data.category : 'cleaning',
+        });
+    };
 
     const toggleUnit = (id: number) => {
         const next = form.data.unit_ids.includes(id)
@@ -81,6 +100,12 @@ export function PropertyCostDialog({
                 </DialogHeader>
                 <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
                     <DialogPanel className="flex flex-col gap-4">
+                        <StayCostField
+                            stays={stays}
+                            value={form.data.stay_id}
+                            onChange={setStay}
+                            error={form.errors.stay_id}
+                        />
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="flex flex-col gap-1.5">
                                 <Label htmlFor="cost-name">Name</Label>

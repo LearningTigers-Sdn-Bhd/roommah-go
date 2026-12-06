@@ -41,7 +41,7 @@ func PrepareCostMonthContext(ctx context.Context, propertyID int64, month date.D
 	lastDay := monthEnd(firstDay)
 	daysInMonth := firstDay.DaysUntil(lastDay) + 1
 
-	costs, err := queryCostsApplyingToMonth(ctx, propertyID, firstDay)
+	costs, err := queryCostsApplyingToMonth(ctx, propertyID, firstDay, true)
 	if err != nil {
 		return CostMonthContext{}, err
 	}

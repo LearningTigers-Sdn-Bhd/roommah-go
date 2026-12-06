@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { OwnerLayout } from '@/layouts/owner-layout';
 
 type PortalLine = {
+    freeStayKind?: 'owner_use' | 'complimentary';
     unitName: string;
     unitTypeName: string;
     ownedFrom: string;
@@ -128,7 +129,13 @@ export default function OwnerStatementShow({ statement, baseUrl }: Props) {
                                 {statement.lines.map((line) => (
                                     <TableRow key={`${line.unitName}-${line.ownedFrom}`}>
                                         <TableCell>
-                                            <div className="font-medium">{line.unitName}</div>
+                                            <div className="font-medium">
+                                                {line.unitName}
+                                                {line.freeStayKind &&
+                                                    (line.freeStayKind === 'owner_use'
+                                                        ? ' · Owner use'
+                                                        : ' · Complimentary')}
+                                            </div>
                                             <div className="text-xs text-muted-foreground tabular-nums">
                                                 {line.ownedFrom} → {line.ownedTo}
                                             </div>
@@ -138,7 +145,15 @@ export default function OwnerStatementShow({ statement, baseUrl }: Props) {
                                             {line.ownershipSharePercent}%
                                         </TableCell>
                                         <TableCell className="text-right tabular-nums">{line.revenue}</TableCell>
-                                        <TableCell className="text-right tabular-nums">{line.costsTotal}</TableCell>
+                                        <TableCell className="text-right tabular-nums">
+                                            {line.costsTotal}
+                                            {line.freeStayKind &&
+                                                line.costs.map((cost, i) => (
+                                                    <div key={i} className="text-xs text-muted-foreground">
+                                                        {cost.name} {cost.amount}
+                                                    </div>
+                                                ))}
+                                        </TableCell>
                                         <TableCell
                                             className={`text-right font-medium tabular-nums ${
                                                 line.ownerAmount.startsWith('-') ? 'text-destructive-foreground' : ''

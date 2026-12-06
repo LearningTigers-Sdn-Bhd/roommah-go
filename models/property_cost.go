@@ -149,6 +149,7 @@ func CostAllocationOptions() []EnumOption {
 }
 
 type PropertyCost struct {
+	StayID     *int64               `json:"stay_id"`
 	ID         int64                `json:"id"`
 	PropertyID int64                `json:"property_id"`
 	Name       string               `json:"name"`

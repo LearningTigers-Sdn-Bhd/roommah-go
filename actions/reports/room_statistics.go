@@ -44,7 +44,7 @@ func (d RoomDay) Occupancy() numeric.Decimal {
 
 func (d RoomDay) ADR() numeric.Decimal { return ratio(d.Room, d.Occupied-d.Complimentary) }
 
-func (d RoomDay) RevPAR() numeric.Decimal { return ratio(d.Room, d.Available) }
+func (d RoomDay) RevPAR() numeric.Decimal { return ratio(d.Room, d.Available-d.Complimentary) }
 
 func ratio(amount numeric.Decimal, count int) numeric.Decimal {
 	if count <= 0 {
@@ -81,17 +81,16 @@ const roomDaysQuery = `
 		where d.day >= d.today group by d.day
 	),
 	bookings as (
-		select n.date as day, count(*) as occupied, count(*) filter(where rp.is_complimentary) as free,
+		select n.date as day, count(*) as occupied, count(*) filter(where s.free_stay_kind<>'standard') as free,
 			sum(s.adults + s.children) as guests
 		from scope p join stays s on s.property_id = p.property_id and not s.test_booking
 		join stay_nights n on n.stay_id = s.id and n.date between p.first and p.last
-		join rate_plans rp on rp.id = n.rate_plan_id and rp.property_id = p.property_id
 		where s.status in ('checked_in','checked_out') or (s.status = 'confirmed' and n.date >= p.today)
 		group by n.date
 	),
 	revenue as (
 		select l.posting_date as day,
-			sum(l.amount) filter(where l.kind = 'charge' and l.source_type = 'stay_night') as room,
+			sum(l.amount) filter(where l.kind = 'charge' and l.source_type = 'stay_night' and s.free_stay_kind = 'standard') as room,
 			sum(l.amount) filter(where l.kind = 'charge' and l.source_type is distinct from 'stay_night') as extras,
 			sum(l.amount) filter(where l.kind = 'tax') as tax,
 			-sum(l.amount) filter(where l.kind in ('payment','refund')) as receipts
@@ -101,8 +100,8 @@ const roomDaysQuery = `
 		group by l.posting_date
 	)
 	select d.day, case when d.day < d.today then 'Actual' when d.day = d.today then 'Today' else 'Forecast' end as basis,
-		coalesce(ds.units_available, sp.units, 0) as available, coalesce(ds.units_sold, b.occupied, 0) as occupied,
-		coalesce(b.free, 0) as complimentary, coalesce(ds.in_house_guests, b.guests, 0) as guests,
+		coalesce(ds.units_available, sp.units, 0) as available, coalesce(ds.units_occupied,ds.units_sold,b.occupied,0) as occupied,
+		case when ds.id is null then coalesce(b.free,0) else coalesce(ds.units_blocked_free,0) end as complimentary, coalesce(ds.in_house_guests, b.guests, 0) as guests,
 		coalesce(ds.room_revenue, r.room, 0) as room, coalesce(r.extras, 0) as extras,
 		coalesce(r.tax, 0) as tax, coalesce(r.receipts, 0) as receipts
 	from days d left join supply sp on sp.day = d.day left join bookings b on b.day = d.day
@@ -158,7 +157,7 @@ const unpostedNightsQuery = `
 			where bu.booking_hold_id = h.id and bu.property_id = s.property_id and bu.stay_id = s.id))
 	) as domestic
 	from stays s join stay_nights n on n.stay_id = s.id
-	where s.property_id = ? and n.date between ? and ? and n.date >= ? and not s.test_booking
+	where s.property_id = ? and n.date between ? and ? and n.date >= ? and not s.test_booking and s.free_stay_kind = 'standard'
 		and s.status in ('confirmed','checked_in','checked_out')
 		and not exists(select 1 from folio_lines l join folios f on f.id = l.folio_id
 			where f.stay_id = s.id and f.property_id = s.property_id and l.idempotency_key = 'night:' || n.id)

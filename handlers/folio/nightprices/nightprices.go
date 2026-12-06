@@ -44,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 			return web.Abort(http.StatusNotFound)
 		}
 		switch {
-		case errors.Is(err, ledger.ErrNightPriceAmountInvalid):
+		case errors.Is(err, ledger.ErrNightPriceAmountInvalid), errors.Is(err, ledger.ErrFreeStayPrice):
 			return web.Invalid("price", err.Error())
 		case errors.Is(err, ledger.ErrNightPriceReasonMissing):
 			return web.Invalid("reason", err.Error())

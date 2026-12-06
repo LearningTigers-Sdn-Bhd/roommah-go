@@ -37,6 +37,7 @@ type OwnerPortalStatementsPage struct {
 
 // OwnerPortalStatementLine omits management fee amounts and operator totals.
 type OwnerPortalStatementLine struct {
+	FreeStayKind      models.FreeStayKind             `json:"freeStayKind,omitempty"`
 	UnitName          string                          `json:"unitName"`
 	UnitTypeName      string                          `json:"unitTypeName"`
 	OwnedFrom         string                          `json:"ownedFrom"`
@@ -145,7 +146,8 @@ func LoadOwnerPortalStatementDetail(ctx context.Context, prop *models.Property, 
 	lines := make([]OwnerPortalStatementLine, 0, len(snap.Lines))
 	for _, l := range snap.Lines {
 		lines = append(lines, OwnerPortalStatementLine{
-			UnitName: l.UnitName, UnitTypeName: l.UnitTypeName,
+			FreeStayKind: l.FreeStayKind,
+			UnitName:     l.UnitName, UnitTypeName: l.UnitTypeName,
 			OwnedFrom: l.OwnedFrom, OwnedTo: l.OwnedTo, Nights: l.Nights,
 			Revenue: l.Revenue, Costs: l.Costs, CostsTotal: l.CostsTotal,
 			Net: l.Net, OwnershipSharePct: l.OwnershipSharePct, OwnerAmount: l.OwnerAmount,

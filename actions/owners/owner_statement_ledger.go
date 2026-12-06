@@ -55,7 +55,7 @@ func loadPostedUnitNightRevenue(ctx context.Context, propertyID, unitID int64, f
 		from folio_lines fl
 		join folios f on f.id = fl.folio_id
 		join stay_nights sn on sn.id = fl.source_id
-		join stays s on s.id = sn.stay_id
+		join stays s on s.id = sn.stay_id and s.free_stay_kind = 'standard'
 		left join booking_sources bs on bs.id = s.booking_source_id and bs.property_id = s.property_id
 		where f.property_id = ? and f.status <> 'voided'
 		  and fl.kind = 'charge' and fl.source_type = 'stay_night'
@@ -71,7 +71,7 @@ func loadUnpostedUnitNightRevenue(ctx context.Context, propertyID, unitID int64,
 		       coalesce(case when bs.type = 'ota' then bs.ota_commission_percent else 0 end, 0) as ota_pct,
 		       true as is_posted
 		from stay_nights sn
-		join stays s on s.id = sn.stay_id
+		join stays s on s.id = sn.stay_id and s.free_stay_kind = 'standard'
 		left join booking_sources bs on bs.id = s.booking_source_id and bs.property_id = s.property_id
 		where s.property_id = ?
 		  and s.status in ('confirmed', 'checked_in', 'checked_out')

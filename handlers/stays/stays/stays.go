@@ -23,20 +23,22 @@ import (
 )
 
 type StoreStay struct {
-	UnitTypeID                int64     `json:"unit_type_id"`
-	UnitID                    *int64    `json:"unit_id"`
-	RatePlanID                int64     `json:"rate_plan_id"`
-	BookingSourceID           *int64    `json:"booking_source_id"`
-	ExternalReference         *string   `json:"external_reference"`
-	ArrivalDate               date.Date `json:"arrival_date"`
-	DepartureDate             date.Date `json:"departure_date"`
-	Adults                    int       `json:"adults"`
-	Children                  int       `json:"children"`
-	GuestName                 string    `json:"guest_name"`
-	GuestEmail                *string   `json:"guest_email" transform:"lowercase"`
-	GuestPhone                *string   `json:"guest_phone"`
-	Notes                     *string   `json:"notes"`
-	RestrictionOverrideReason *string   `json:"restriction_override_reason"`
+	FreeStayKind              models.FreeStayKind `json:"free_stay_kind"`
+	OwnerUseOwnerID           *int64              `json:"owner_use_owner_id"`
+	UnitTypeID                int64               `json:"unit_type_id"`
+	UnitID                    *int64              `json:"unit_id"`
+	RatePlanID                int64               `json:"rate_plan_id"`
+	BookingSourceID           *int64              `json:"booking_source_id"`
+	ExternalReference         *string             `json:"external_reference"`
+	ArrivalDate               date.Date           `json:"arrival_date"`
+	DepartureDate             date.Date           `json:"departure_date"`
+	Adults                    int                 `json:"adults"`
+	Children                  int                 `json:"children"`
+	GuestName                 string              `json:"guest_name"`
+	GuestEmail                *string             `json:"guest_email" transform:"lowercase"`
+	GuestPhone                *string             `json:"guest_phone"`
+	Notes                     *string             `json:"notes"`
+	RestrictionOverrideReason *string             `json:"restriction_override_reason"`
 }
 
 func (f *StoreStay) Rules() validation.Rules {
@@ -156,19 +158,14 @@ func Create(r *web.Request) *web.Response {
 			departure = parsed
 		}
 	}
-	var prefillUnitID *int64
-	var prefillUnitTypeID *int64
-	if q.UnitID > 0 {
-		for _, u := range units {
-			if u.ID == q.UnitID {
-				prefillUnitID = new(u.ID)
-				prefillUnitTypeID = new(u.UnitTypeID)
-				break
-			}
-		}
-	}
+	prefillUnitID, prefillUnitTypeID := bookingPrefillUnit(q.UnitID, units)
 
+	owners, err := stayOwnerOptions(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Stays/Create", inertia.Props{
+		"stayKinds": models.StayKindOptions(), "eligibleOwners": owners,
 		"unitTypes": unitTypes,
 		"units":     units,
 		"ratePlans": ratePlans,
@@ -182,6 +179,15 @@ func Create(r *web.Request) *web.Response {
 		"storeUrl": "/p/" + prop.Code + "/stays",
 		"indexUrl": "/p/" + prop.Code + "/stays",
 	})
+}
+
+func bookingPrefillUnit(unitID int64, units []models.Unit) (*int64, *int64) {
+	for _, u := range units {
+		if u.ID == unitID {
+			return new(u.ID), new(u.UnitTypeID)
+		}
+	}
+	return nil, nil
 }
 
 func Show(r *web.Request) *web.Response {
@@ -253,6 +259,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
+		FreeStayKind: form.FreeStayKind, OwnerUseOwnerID: form.OwnerUseOwnerID,
 		UnitTypeID:                form.UnitTypeID,
 		UnitID:                    form.UnitID,
 		RatePlanID:                form.RatePlanID,
@@ -279,6 +286,8 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
+	case errors.Is(err, ledger.ErrOwnerUseOwner), errors.Is(err, ledger.ErrFreeStayKind):
+		return web.Invalid("owner_use_owner_id", err.Error())
 	case errors.Is(err, inventory.ErrInvalidStayDates):
 		return web.Invalid("departure_date", err.Error())
 	case errors.Is(err, inventory.ErrAdultsExceedUnitMax):

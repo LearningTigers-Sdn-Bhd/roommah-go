@@ -13,6 +13,7 @@ func CommissionRevenue(ctx context.Context, propertyID int64, stayIDs []int64) (
             select l.*, tc.system_key
             from folio_lines l
             join folios f on f.id = l.folio_id
+            join stays s on s.id=f.stay_id and s.property_id=f.property_id and s.free_stay_kind='standard'
             left join charge_items c on c.id = l.charge_item_id and c.property_id = f.property_id
             left join transaction_codes tc on tc.id = c.transaction_code_id and tc.property_id = f.property_id
             where f.property_id = ? and f.stay_id = any(?) and f.status <> 'voided'

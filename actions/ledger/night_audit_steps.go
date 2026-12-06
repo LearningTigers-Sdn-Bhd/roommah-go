@@ -215,6 +215,12 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err != nil {
 			return err
 		}
+		if locked.FreeStayKind == models.StayOwnerUse {
+			if err := ValidateStayOwner(ctx, prop.ID, locked.UnitID, locked.OwnerUseOwnerID, bizDate, nextDep); err != nil {
+				return err
+			}
+		}
+		plan.IsComplimentary = locked.IsFree()
 		quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children)
 		if err != nil {
 			return err

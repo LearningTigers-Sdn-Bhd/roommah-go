@@ -1,15 +1,18 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { FreeStayFields, type StayOwnerOption } from '@/components/pms/stays/free-stay-fields';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AppLayout } from '@/layouts/app-layout';
-import type { AuthShared, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
+import type { AuthShared, EnumOption, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
 
 type Props = {
+    stayKinds: EnumOption[];
+    eligibleOwners: StayOwnerOption[];
     unitTypes: UnitTypeSummary[];
     units: UnitSummary[];
     ratePlans: RatePlanSummary[];
@@ -18,7 +21,16 @@ type Props = {
     indexUrl: string;
 };
 
-export default function Create({ unitTypes, units, ratePlans, defaults, storeUrl, indexUrl }: Props) {
+export default function Create({
+    unitTypes,
+    units,
+    ratePlans,
+    defaults,
+    storeUrl,
+    indexUrl,
+    stayKinds,
+    eligibleOwners,
+}: Props) {
     const { props } = usePage<{ auth?: AuthShared }>();
     const currency = props.auth?.property?.currency ?? 'MYR';
     const [unitTypeId, setUnitTypeId] = useState(unitTypes[0] ? String(unitTypes[0].id) : '');
@@ -128,6 +140,12 @@ export default function Create({ unitTypes, units, ratePlans, defaults, storeUrl
                                         <p className="text-sm text-destructive-foreground">{errors.rate_plan_id}</p>
                                     )}
                                 </div>
+                                <FreeStayFields
+                                    unit={unitId}
+                                    kinds={stayKinds}
+                                    owners={eligibleOwners}
+                                    error={errors.owner_use_owner_id}
+                                />
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="arrival_date">Arrival</Label>

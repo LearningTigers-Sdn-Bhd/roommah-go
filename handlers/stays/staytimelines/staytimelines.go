@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/actions/operations"
 	"app/guards"
 	"app/models"
@@ -67,7 +68,7 @@ func mapTimelineError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
-	case errors.Is(err, inventory.ErrUnitNotAvailable):
+	case errors.Is(err, inventory.ErrUnitNotAvailable), errors.Is(err, ledger.ErrStayExpenseUnit), errors.Is(err, ledger.ErrOwnerUseOwner):
 		return web.Invalid("unit_id", err.Error())
 	case errors.Is(err, inventory.ErrInvalidStayDates),
 		errors.Is(err, operations.ErrArrivalLocked),

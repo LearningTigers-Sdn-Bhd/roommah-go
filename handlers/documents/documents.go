@@ -60,7 +60,7 @@ func Registration(s models.RegistrationCardSnapshot, signature []byte) *web.Resp
 func OwnerStatement(detail owners.OwnerPortalStatementDetail) *web.Response {
 	doc := statementDocument(detail.PropertyName, detail.OwnerName, detail.MonthLabel, detail.Number, detail.Currency, detail.IssuedAt)
 	for _, l := range detail.Lines {
-		doc.Tables = append(doc.Tables, statementUnit(l.UnitName, l.Nights, l.Revenue, l.Costs, l.OwnerAmount, detail.Currency))
+		doc.Tables = append(doc.Tables, statementUnit(stayLineName(l.UnitName, l.FreeStayKind), l.Nights, l.Revenue, l.Costs, l.OwnerAmount, detail.Currency))
 	}
 	doc.Tables = append(doc.Tables, details("Totals ("+detail.Currency+")", [][]string{
 		{"Revenue", detail.TotalRevenue}, {"Costs", detail.TotalCosts}, {"Owner amount", detail.OwnerAmount},
@@ -71,7 +71,7 @@ func OwnerStatement(detail owners.OwnerPortalStatementDetail) *web.Response {
 func StaffStatement(property string, detail owners.StaffOwnerStatementDetail) *web.Response {
 	doc := statementDocument(property, detail.OwnerName, detail.MonthLabel, detail.Current.Number, detail.Currency, detail.Current.IssuedAt)
 	for _, l := range detail.CurrentSnapshot.Lines {
-		doc.Tables = append(doc.Tables, statementUnit(l.UnitName, l.Nights, l.Revenue, l.Costs, l.OwnerAmount, detail.Currency))
+		doc.Tables = append(doc.Tables, statementUnit(stayLineName(l.UnitName, l.FreeStayKind), l.Nights, l.Revenue, l.Costs, l.OwnerAmount, detail.Currency))
 	}
 	doc.Tables = append(doc.Tables, details("Totals ("+detail.Currency+")", [][]string{
 		{"Revenue", detail.Current.TotalRevenue}, {"Costs", detail.Current.TotalCosts}, {"Owner amount", detail.Current.OwnerAmount},
@@ -119,4 +119,11 @@ func response(number string, doc pdfdoc.Document) *web.Response {
 		return web.Fail(err)
 	}
 	return reportdownloads.PDF(number+".pdf", data)
+}
+
+func stayLineName(unit string, kind models.FreeStayKind) string {
+	if kind == models.StayOwnerUse || kind == models.StayComplimentary {
+		return unit + " | " + kind.Label()
+	}
+	return unit
 }

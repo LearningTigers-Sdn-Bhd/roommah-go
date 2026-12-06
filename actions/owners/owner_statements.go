@@ -263,7 +263,8 @@ func buildStatementSnapshot(prop *models.Property, owner models.UnitOwner, first
 			costs = append(costs, models.OwnerStatementCostItem{Name: c.Name, Category: c.Category, Amount: c.Amount})
 		}
 		lines = append(lines, models.OwnerStatementSnapshotLine{
-			PeriodID: l.PeriodID, UnitID: l.UnitID, UnitName: l.UnitName, UnitTypeName: l.UnitTypeName,
+			FreeStayKind: l.FreeStayKind,
+			PeriodID:     l.PeriodID, UnitID: l.UnitID, UnitName: l.UnitName, UnitTypeName: l.UnitTypeName,
 			OwnedFrom: l.OwnedFrom, OwnedTo: l.OwnedTo, Nights: l.Nights,
 			GrossRevenue: l.GrossRevenue.Round(2).String(), OTACommission: l.OTACommission.Round(2).String(),
 			Revenue: l.Revenue.Round(2).String(), Costs: costs, CostsTotal: l.CostsTotal.Round(2).String(),

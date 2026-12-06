@@ -54,6 +54,7 @@ type OwnerStatementCostItem struct {
 }
 
 type OwnerStatementSnapshotLine struct {
+	FreeStayKind         FreeStayKind             `json:"freeStayKind,omitempty"`
 	PeriodID             int64                    `json:"periodId"`
 	UnitID               int64                    `json:"unitId"`
 	UnitName             string                   `json:"unitName"`

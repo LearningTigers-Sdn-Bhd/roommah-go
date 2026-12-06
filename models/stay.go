@@ -70,32 +70,34 @@ func (s StayStatus) CanTransitionTo(next StayStatus) bool {
 }
 
 type Stay struct {
-	TestBooking               bool       `json:"test_booking" db:",default"`
-	ID                        int64      `json:"id"`
-	PropertyID                int64      `json:"property_id"`
-	Reference                 string     `json:"reference"`
-	ShortCode                 *string    `json:"short_code"`
-	GuestID                   int64      `json:"guest_id"`
-	UnitTypeID                int64      `json:"unit_type_id"`
-	UnitID                    *int64     `json:"unit_id"`
-	Overbooked                bool       `json:"overbooked" db:",default"`
-	RatePlanID                int64      `json:"rate_plan_id"`
-	BookingSourceID           *int64     `json:"booking_source_id"`
-	ExternalReference         *string    `json:"external_reference"`
-	ArrivalDate               date.Date  `json:"arrival_date"`
-	DepartureDate             date.Date  `json:"departure_date"`
-	Adults                    int        `json:"adults" db:",default"`
-	Children                  int        `json:"children" db:",default"`
-	Status                    StayStatus `json:"status" db:",default"`
-	LateArrivalExpected       bool       `json:"late_arrival_expected"`
-	Notes                     *string    `json:"notes"`
-	RestrictionOverrideReason *string    `json:"restriction_override_reason"`
-	CheckedInAt               *time.Time `json:"checked_in_at"`
-	CheckedOutAt              *time.Time `json:"checked_out_at"`
-	CancelledAt               *time.Time `json:"cancelled_at"`
-	CreatedBy                 *int64     `json:"created_by"`
-	CreatedAt                 time.Time  `json:"created_at"`
-	UpdatedAt                 time.Time  `json:"updated_at"`
+	FreeStayKind              FreeStayKind `json:"free_stay_kind" db:",default"`
+	OwnerUseOwnerID           *int64       `json:"-"`
+	TestBooking               bool         `json:"test_booking" db:",default"`
+	ID                        int64        `json:"id"`
+	PropertyID                int64        `json:"property_id"`
+	Reference                 string       `json:"reference"`
+	ShortCode                 *string      `json:"short_code"`
+	GuestID                   int64        `json:"guest_id"`
+	UnitTypeID                int64        `json:"unit_type_id"`
+	UnitID                    *int64       `json:"unit_id"`
+	Overbooked                bool         `json:"overbooked" db:",default"`
+	RatePlanID                int64        `json:"rate_plan_id"`
+	BookingSourceID           *int64       `json:"booking_source_id"`
+	ExternalReference         *string      `json:"external_reference"`
+	ArrivalDate               date.Date    `json:"arrival_date"`
+	DepartureDate             date.Date    `json:"departure_date"`
+	Adults                    int          `json:"adults" db:",default"`
+	Children                  int          `json:"children" db:",default"`
+	Status                    StayStatus   `json:"status" db:",default"`
+	LateArrivalExpected       bool         `json:"late_arrival_expected"`
+	Notes                     *string      `json:"notes"`
+	RestrictionOverrideReason *string      `json:"restriction_override_reason"`
+	CheckedInAt               *time.Time   `json:"checked_in_at"`
+	CheckedOutAt              *time.Time   `json:"checked_out_at"`
+	CancelledAt               *time.Time   `json:"cancelled_at"`
+	CreatedBy                 *int64       `json:"created_by"`
+	CreatedAt                 time.Time    `json:"created_at"`
+	UpdatedAt                 time.Time    `json:"updated_at"`
 
 	Property      *Property      `json:"property,omitzero" model:"belongs_to"`
 	Guest         *Guest         `json:"guest,omitzero" model:"belongs_to"`

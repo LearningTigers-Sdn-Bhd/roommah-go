@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import type { UnitOption } from '@/components/pms/owners/types';
+import type { CostStay } from '@/components/pms/statements/stay-cost-field';
 import { PropertyCostDialog } from '@/components/pms/statements/property-cost-dialog';
 import type { PropertyCostRow } from '@/components/pms/statements/types';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +17,7 @@ import type { EnumOption } from '@/types/pms';
 
 type Props = {
     costs: PropertyCostRow[];
+    stays: CostStay[];
     units: UnitOption[];
     month: string;
     defaultMonth: string;
@@ -31,6 +33,7 @@ type Props = {
 
 export default function PropertyCosts({
     costs,
+    stays,
     units,
     month,
     defaultMonth,
@@ -200,6 +203,7 @@ export default function PropertyCosts({
                     method={dialog.cost ? 'put' : 'post'}
                     cost={dialog.cost}
                     units={units}
+                    stays={stays}
                     today={today}
                     categoryOptions={categoryOptions}
                     recurrenceOptions={recurrenceOptions}

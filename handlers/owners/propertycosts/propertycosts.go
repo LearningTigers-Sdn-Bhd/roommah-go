@@ -23,6 +23,7 @@ type CostsQuery struct {
 }
 
 type SavePropertyCostForm struct {
+	StayID     *int64  `json:"stay_id"`
 	Name       string  `json:"name"`
 	Category   string  `json:"category"`
 	Amount     string  `json:"amount"`
@@ -64,7 +65,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	stays, err := owners.CostStayOptions(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/PropertyCosts", inertia.Props{
+		"stays":             stays,
 		"costs":             costs,
 		"units":             units,
 		"month":             monthFilter,
@@ -161,10 +167,14 @@ func parseCostForm(f SavePropertyCostForm) (owners.PropertyCostInput, string, st
 		Allocation: models.CostAllocation(f.Allocation),
 		Notes:      f.Notes,
 		UnitIDs:    f.UnitIDs,
+		StayID:     f.StayID,
 	}, "", ""
 }
 
 func mapCostError(err error) *web.Response {
+	if errors.Is(err, owners.ErrStayExpenseUnit) || errors.Is(err, owners.ErrStayExpenseKind) {
+		return web.Invalid("stay_id", err.Error())
+	}
 	switch {
 	case db.IsNotFound(err), errors.Is(err, owners.ErrCostUnitNotFound):
 		return web.Abort(http.StatusNotFound)

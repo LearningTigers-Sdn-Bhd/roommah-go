@@ -170,14 +170,15 @@ func priceSingleNight(
 ) (QuotedNight, error) {
 	zero := numeric.MustParse("0.00")
 
+	if plan.IsComplimentary {
+		return QuotedNight{Date: day, BaseAmount: zero, ExtraAmount: zero, SupplementAmount: zero, DiscountAmount: zero, Amount: zero}, nil
+	}
 	var baseRate numeric.Decimal
 	var occ map[int]numeric.Decimal
 	switch {
 	case row != nil && row.Amount != nil:
 		baseRate = row.Amount.Round(2)
 		occ = occByRate[row.ID]
-	case plan.IsComplimentary:
-		baseRate = zero
 	case !hasAnyDaily && plan.NightlyRate.Sign() > 0:
 		baseRate = plan.NightlyRate.Round(2)
 	default:

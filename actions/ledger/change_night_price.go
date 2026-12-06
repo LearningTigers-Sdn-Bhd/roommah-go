@@ -53,6 +53,9 @@ func ChangeNightPrice(
 		if err != nil {
 			return NightPriceChangeResult{}, err
 		}
+		if stay.IsFree() {
+			return NightPriceChangeResult{}, ErrFreeStayPrice
+		}
 		if !stay.Status.HoldsInventory() {
 			return NightPriceChangeResult{}, ErrNightPriceInvalidStatus
 		}
