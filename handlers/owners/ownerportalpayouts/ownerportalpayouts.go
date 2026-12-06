@@ -9,6 +9,7 @@ import (
 
 	"app/actions/owners"
 	"app/guards"
+	"app/handlers/documents"
 )
 
 func Index(r *web.Request) *web.Response {
@@ -45,6 +46,12 @@ func Show(r *web.Request) *web.Response {
 		}
 		return web.Fail(err)
 	}
+	if q, _ := r.Query[struct {
+		Format string `json:"format"`
+	}](); q.Format == "pdf" {
+		return documents.Payout(prop.Name, prop.Currency, payout)
+	}
+
 	return inertia.Render("Owner/PayoutShow", inertia.Props{
 		"payout":   payout,
 		"currency": prop.Currency,

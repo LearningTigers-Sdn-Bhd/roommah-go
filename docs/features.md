@@ -168,7 +168,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Routing rules | `docs/13-folio/03-routing.md` | Port | |
 | Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | |
 | Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page; PDF export deferred until PDF library approved) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page and PDF download) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | |
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
@@ -204,7 +204,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Card fields | `docs/16-registration/01-card-fields.md` | Core | Done (online pre-check-in guest fields + Phase 2 encrypted ID uploads) — see [operations.md](specs/operations.md) |
 | Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | Done (versioned house rules & checklist items per property) — see [operations.md](specs/operations.md) |
 | Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | |
-| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void; PDF export deferred until PDF library approved) — see [operations.md](specs/operations.md) |
+| Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void and signed PDF) — see [operations.md](specs/operations.md) |
 
 ## 17 Onboarding
 
@@ -281,7 +281,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | Closed statistics and on-the-books forecast — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
 | Report charts | `docs/22-reports/06-report-charts.md` | Port | SVG occupancy, forecast and revenue charts — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | |
+| Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | Filtered print views, audited PDF and spreadsheet-safe CSV |
 | Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | Property reports with date filters and totals — see [reports-requests-group.md](specs/reports-requests-group.md) |
@@ -459,7 +459,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Calculation (revenue base, shares, OTA commission, costs) | `docs/37-owner-statements/02-calculation.md` | Core | Done (ported with the source test values, ledger-only, negative results signed, 12-month forecast) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Data model | `docs/37-owner-statements/03-data-model.md` | Core | Done (Postgres-enforced immutable statements & payouts, `nextPropertySequence`) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Staff pages, issue one or all | `docs/37-owner-statements/04-staff-pages.md` | Core | Done (issue, issue-all, reissue, archive, idempotent payouts) — see [owners-and-reports.md](specs/owners-and-reports.md) |
-| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast & payouts; PDF export deferred until PDF library approved) — see [owners-and-reports.md](specs/owners-and-reports.md) |
+| Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast, statement PDFs and payout vouchers) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Free Stay rule | the reference product PR 311 | Port | Rule set in decision 67; build in 4E |

@@ -2,17 +2,17 @@ package policereportexports
 
 import (
 	"errors"
-	"fmt"
-	"io"
 
 	"go.laravel.com/web"
 
 	"app/actions/reports"
 	"app/guards"
+	"app/handlers/reports/reportdownloads"
 	"app/models"
 )
 
 type ExportForm struct {
+	Format  string `json:"format"`
 	From    string `json:"from"`
 	To      string `json:"to"`
 	Foreign string `json:"foreign"`
@@ -37,15 +37,10 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := reports.LogReportExport(r, prop, models.CurrentUser(r), "police", from, to, len(report.Rows), decrypt, map[string]any{
-		"foreign_only": foreignOnly,
-	}); err != nil {
-		return web.Fail(err)
-	}
-
 	headers, rows := reports.PoliceReportCSVRows(report)
-	filename := fmt.Sprintf("police-register-%s-%s-to-%s.csv", prop.Code, from.String(), to.String())
-	return web.StreamDownload(filename, func(w io.Writer) error {
-		return reports.StreamSanitizedCSV(w, headers, rows)
-	}).WithHeader("Content-Type", "text/csv; charset=utf-8")
+	return reportdownloads.Send(r, prop, reportdownloads.Download{
+		Key: "police", FileKey: "police-register", Title: "Police / guest register", From: from, To: to,
+		Format: form.Format, Sections: []reports.Section{reportdownloads.Section(headers, rows)},
+		Decrypted: decrypt, Audit: map[string]any{"foreign_only": foreignOnly},
+	})
 }

@@ -64,7 +64,7 @@ Paths are relative to `../estatell/estatell/`.
 - **Immutable owner payout ledger:** Instead of a mutable payment-status row, payouts are immutable `owner_payouts` entries recorded against an `issued` statement with a `nextPropertySequence` document number (`OP-{CODE}-00001`), a unique `idempotency_key`, a hard cap at the remaining amount owed across the month's revisions, a masked bank snapshot, and `LogActivity`.
 - **Bank account reveal audit:** Bank account numbers are encrypted at rest with `go.laravel.com/crypt`. Staff pages show masked numbers (`••••1234`) by default; only staff with `owner-statements.manage` can call the audited reveal endpoint (`unit_owner.bank_account_revealed`).
 - **Always-on core STR modules (no off-by-default flag):** Unit owners, statements, costs, and legal reports are core STR workflows gated by permissions rather than an off-by-default feature flag.
-- **No unapproved PDF/Excel packages:** Statements render as Inertia pages (print-friendly) and legal reports stream UTF-8 CSV exports via `web.StreamDownload`.
+- **Downloads:** Issued statements and payout vouchers use the PDF renderer approved in decision 68. Legal reports offer PDF and stream UTF-8 CSV via `web.StreamDownload`. See [reports-requests-group.md](reports-requests-group.md).
 
 ## Behaviour
 

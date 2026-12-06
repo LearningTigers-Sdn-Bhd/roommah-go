@@ -2,20 +2,20 @@ package nonnationalreportexports
 
 import (
 	"errors"
-	"fmt"
-	"io"
 
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
 	"app/actions/reports"
 	"app/guards"
+	"app/handlers/reports/reportdownloads"
 	"app/models"
 )
 
 type ExportForm struct {
-	From string `json:"from"`
-	To   string `json:"to"`
+	Format string `json:"format"`
+	From   string `json:"from"`
+	To     string `json:"to"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -37,13 +37,10 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	if err := reports.LogReportExport(r, prop, models.CurrentUser(r), "non_national_guests", from, to, len(report.Rows), decrypt, nil); err != nil {
-		return web.Fail(err)
-	}
-
 	headers, rows := reports.NonNationalCSVRows(report)
-	filename := fmt.Sprintf("non-national-guests-%s-%s-to-%s.csv", prop.Code, from.String(), to.String())
-	return web.StreamDownload(filename, func(w io.Writer) error {
-		return reports.StreamSanitizedCSV(w, headers, rows)
-	}).WithHeader("Content-Type", "text/csv; charset=utf-8")
+	return reportdownloads.Send(r, prop, reportdownloads.Download{
+		Key: "non_national_guests", FileKey: "non-national-guests", Title: "Non-national guests", From: from, To: to,
+		Format: form.Format, Sections: []reports.Section{reportdownloads.Section(headers, rows)},
+		Decrypted: decrypt,
+	})
 }

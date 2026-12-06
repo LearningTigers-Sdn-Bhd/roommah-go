@@ -78,7 +78,7 @@ Known items to fix. Do not drop any of these.
 
 - A booker's email attaches to an existing guest with the same email. Match on more than the email, or ask staff.
 - A deposit can round to 0.00. Enforce a minimum, or skip the deposit step.
-- The CSV formula guard misses formulas after a leading space. 4E fixes this in `SanitizeCSVCell`.
+- [x] Neutralise spreadsheet formulas after leading spaces or tabs in `SanitizeCSVCell`.
 - Shared costs split by today's unit count, not the count in the statement period.
 
 **Performance**

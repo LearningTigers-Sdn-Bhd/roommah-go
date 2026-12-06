@@ -12,7 +12,9 @@ import (
 	"app/actions/core"
 	"app/actions/guestapp"
 	"app/guards"
+	"app/handlers/documents"
 	"app/models"
+	"go.laravel.com/storage"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -29,6 +31,12 @@ func Show(r *web.Request) *web.Response {
 	}
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if q, _ := r.Query[struct {
+		Format string `json:"format"`
+	}](); q.Format == "pdf" {
+		return signedPDF(r, prop.ID, stayID)
 	}
 
 	card, err := guestapp.PrepareRegistrationCard(r, prop, stay)
@@ -74,4 +82,23 @@ func Show(r *web.Request) *web.Response {
 		"voidUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-cards/%d/void", prop.Code, stay.ID, card.ID),
 		"stayUrl":     fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
 	})
+}
+
+func signedPDF(r *web.Request, propertyID, stayID int64) *web.Response {
+	card, err := model.Query[models.RegistrationCard]().WhereEq("property_id", propertyID).
+		WhereEq("stay_id", stayID).WhereEq("status", models.RegistrationSigned).Latest("id").First(r)
+	if db.IsNotFound(err) {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err != nil {
+		return web.Fail(err)
+	}
+	if card.Snapshot == nil || card.SignaturePath == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	signature, err := storage.GetWithLimit(r, *card.SignaturePath, 512<<10)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return documents.Registration(card.Snapshot.V, signature)
 }

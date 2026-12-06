@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { AppLayout } from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
@@ -54,7 +54,14 @@ type Props = {
 
 export default function StayInvoice({ invoice, urls }: Props) {
     return (
-        <AppLayout title={`Invoice ${invoice.invoiceNumber}`}>
+        <AppLayout
+            title={`Invoice ${invoice.invoiceNumber}`}
+            actions={
+                <a href="?format=pdf" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                    Download PDF
+                </a>
+            }
+        >
             <div className="mx-auto max-w-3xl space-y-6">
                 <div className="flex items-center justify-between">
                     <div>

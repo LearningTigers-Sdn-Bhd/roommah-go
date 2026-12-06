@@ -54,43 +54,77 @@ func ParseReportDateRange(fromRaw, toRaw string, defaultFrom, defaultTo date.Dat
 	return from, to, nil
 }
 
-// SanitizeCSVCell guards against spreadsheet formula injection by prefixing cells
-// beginning with =, +, -, @, tab, or carriage return with a leading single quote.
+// SanitizeCSVCell preserves the cell text and neutralises a spreadsheet formula or control prefix.
 func SanitizeCSVCell(s string) string {
-	if s == "" {
-		return s
-	}
-	switch s[0] {
-	case '=', '+', '-', '@', '\t', '\r':
+	prefix := strings.TrimLeft(s, " ")
+	if prefix != "" && strings.ContainsRune("=+-@\t\r", rune(prefix[0])) {
 		return "'" + s
-	default:
-		return s
 	}
+	return s
 }
 
 func StreamSanitizedCSV(w io.Writer, headers []string, rows [][]string) error {
+	columns := make([]Column, len(headers))
+	for i, header := range headers {
+		columns[i].Label = header
+	}
+	return StreamReportCSV(w, []Section{{Columns: columns, Rows: rows}})
+}
+
+func StreamReportCSV(w io.Writer, sections []Section) error {
 	if _, err := w.Write([]byte("\xef\xbb\xbf")); err != nil {
 		return err
 	}
-	cw := csv.NewWriter(w)
-	safeHeaders := make([]string, len(headers))
-	for i, h := range headers {
-		safeHeaders[i] = SanitizeCSVCell(h)
-	}
-	if err := cw.Write(safeHeaders); err != nil {
-		return err
-	}
-	for _, row := range rows {
-		safe := make([]string, len(row))
-		for i, c := range row {
-			safe[i] = SanitizeCSVCell(c)
-		}
-		if err := cw.Write(safe); err != nil {
+	writer := csv.NewWriter(w)
+	for i, section := range sections {
+		if err := writeCSVSection(writer, section, i > 0); err != nil {
 			return err
 		}
 	}
-	cw.Flush()
-	return cw.Error()
+	writer.Flush()
+	return writer.Error()
+}
+
+func writeCSVSection(writer *csv.Writer, section Section, separator bool) error {
+	if separator {
+		if err := writer.Write(nil); err != nil {
+			return err
+		}
+	}
+	if section.Title != "" {
+		if err := writer.Write([]string{SanitizeCSVCell(section.Title)}); err != nil {
+			return err
+		}
+	}
+	headers := make([]string, len(section.Columns))
+	for i, c := range section.Columns {
+		headers[i] = c.Label
+	}
+	if err := writeCSVRow(writer, headers); err != nil {
+		return err
+	}
+	for _, row := range section.Rows {
+		if err := writeCSVRow(writer, row); err != nil {
+			return err
+		}
+	}
+	if section.Totals != nil {
+		if err := writeCSVRow(writer, section.Totals); err != nil {
+			return err
+		}
+	}
+	if section.Note != "" {
+		return writeCSVRow(writer, []string{section.Note})
+	}
+	return nil
+}
+
+func writeCSVRow(writer *csv.Writer, row []string) error {
+	safe := make([]string, len(row))
+	for i, c := range row {
+		safe[i] = SanitizeCSVCell(c)
+	}
+	return writer.Write(safe)
 }
 
 func LoadPropertyLocation(ctx context.Context, propertyID int64) (*time.Location, string) {

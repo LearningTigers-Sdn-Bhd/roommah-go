@@ -2,6 +2,7 @@ package commissions_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"go.laravel.com/date"
@@ -54,6 +55,10 @@ func TestPaidVoucherKeepsItsEntriesAndLaterCorrectionsUseNextCycle(t *testing.T)
 	}
 	if v := b.voucher(t, cutoff); v.Amount.String() != "180.00" || v.Status != models.VoucherPaid {
 		t.Fatalf("paid voucher changed: %+v", v)
+	}
+	pdf := b.client.ActingAs(&owner).Get(fmt.Sprintf("/p/%s/finance/payouts/vouchers/%d?format=pdf", b.property.Code, v.ID)).AssertOK()
+	if !strings.HasPrefix(pdf.Body, "%PDF-") {
+		t.Fatal("expected the paid voucher as a PDF")
 	}
 }
 

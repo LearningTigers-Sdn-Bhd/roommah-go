@@ -95,4 +95,3 @@ Self-host Geist and Geist Mono WOFF2 under `public/fonts` with the OFL licence. 
 | Existing document test packages | PDF responses contain the permitted document content. Check signature, frozen statement amounts, masked payout details and cross-property or cross-owner refusals. |
 
 Run the repository checks before each area commit. Verify charts, print layout, font loading and keyboard navigation in a signed-in browser at desktop and phone widths. Inspect representative PDFs, including a multi-page table and a signed registration card.
-

@@ -1,8 +1,8 @@
 import { Head, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useState } from 'react';
 
-import { downloadReportCsv, ReportNav } from '@/components/pms/reports/report-nav';
+import { ReportNav } from '@/components/pms/reports/report-nav';
+import { ReportDownloads } from '@/components/pms/reports/report-downloads';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +48,6 @@ export default function PoliceReport({ report, baseUrl }: Props) {
     const [from, setFrom] = useState(report.from);
     const [to, setTo] = useState(report.to);
     const [foreignOnly, setForeignOnly] = useState(report.foreignOnly);
-    const [exporting, setExporting] = useState(false);
 
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
@@ -59,27 +58,15 @@ export default function PoliceReport({ report, baseUrl }: Props) {
         );
     };
 
-    const handleExport = async () => {
-        setExporting(true);
-        try {
-            await downloadReportCsv(
-                `${baseUrl}/police/export`,
-                { from, to, foreign: foreignOnly ? '1' : '0' },
-                `police-register-${from}-to-${to}.csv`,
-            );
-        } finally {
-            setExporting(false);
-        }
-    };
-
     return (
         <AppLayout
             title="Police / guest register"
             actions={
-                <Button size="sm" onClick={handleExport} loading={exporting}>
-                    <Download className="size-3.5" aria-hidden="true" />
-                    Export CSV
-                </Button>
+                <ReportDownloads
+                    url={`${baseUrl}/police/export`}
+                    payload={{ from: report.from, to: report.to, foreign: report.foreignOnly ? '1' : '' }}
+                    name="police"
+                />
             }
         >
             <Head title="Police / guest register" />

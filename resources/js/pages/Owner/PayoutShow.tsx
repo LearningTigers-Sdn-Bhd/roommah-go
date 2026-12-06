@@ -17,10 +17,15 @@ export default function OwnerPayoutShow({ payout, currency, baseUrl }: Props) {
         <OwnerLayout
             title={`Payout ${payout.number}`}
             actions={
-                <Link href={`${baseUrl}/payouts`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                    <ArrowLeft className="size-3.5" aria-hidden="true" />
-                    Back to payouts
-                </Link>
+                <>
+                    <a href="?format=pdf" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        Download voucher
+                    </a>
+                    <Link href={`${baseUrl}/payouts`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        <ArrowLeft className="size-3.5" aria-hidden="true" />
+                        Back to payouts
+                    </Link>
+                </>
             }
         >
             <Head title={`Payout ${payout.number}`} />

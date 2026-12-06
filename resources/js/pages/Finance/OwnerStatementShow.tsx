@@ -36,6 +36,11 @@ export default function OwnerStatementShow({ detail, methodOptions, canManage, b
                         <ArrowLeft className="size-3.5" aria-hidden="true" />
                         Back
                     </Link>
+                    {detail.currentSnapshot && (
+                        <a href="?format=pdf" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                            Download PDF
+                        </a>
+                    )}
                     {canManage && detail.canIssueMonth && (!detail.current || detail.outOfDate) && (
                         <Form action={`${baseUrl}/${detail.ownerId}/${detail.month}`} method="post">
                             {({ processing }) => (
@@ -197,8 +202,16 @@ export default function OwnerStatementShow({ detail, methodOptions, canManage, b
                                                 {p.reference ? ` · ${p.reference}` : ''}
                                             </div>
                                         </div>
-                                        <div className="font-medium tabular-nums">
-                                            {detail.currency} {p.amount}
+                                        <div className="flex items-center gap-2">
+                                            <div className="font-medium tabular-nums">
+                                                {detail.currency} {p.amount}
+                                            </div>
+                                            <a
+                                                href={`?format=pdf&payout=${p.id}`}
+                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                            >
+                                                Voucher
+                                            </a>
                                         </div>
                                     </div>
                                 ))}

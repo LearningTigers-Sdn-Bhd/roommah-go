@@ -16,6 +16,9 @@ export function ReportNav({ baseUrl, active }: Props) {
 
     return (
         <nav aria-label="Legal reports" className="flex flex-wrap items-center gap-2">
+            <Link href={baseUrl} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
+                All reports
+            </Link>
             {items.map((item) => (
                 <Link
                     key={item.key}
@@ -37,9 +40,9 @@ function readXsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-export async function downloadReportCsv(
+export async function downloadReport(
     url: string,
-    payload: Record<string, string>,
+    payload: Record<string, string | number | boolean>,
     fallbackName: string,
 ): Promise<void> {
     const xsrf = readXsrfToken();
@@ -53,7 +56,7 @@ export async function downloadReportCsv(
         body: JSON.stringify(payload),
     });
     if (!res.ok) {
-        throw new Error('Could not export report CSV.');
+        throw new Error('Could not export report.');
     }
     const blob = await res.blob();
     const disp = res.headers.get('Content-Disposition') ?? '';

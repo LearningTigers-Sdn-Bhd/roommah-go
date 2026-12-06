@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { ReportDownloads } from '@/components/pms/reports/report-downloads';
 import { type Chart, ReportCharts } from '@/components/pms/reports/report-charts';
 import { type ReportSection, ReportTable } from '@/components/pms/reports/report-table';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -68,12 +69,15 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
         <AppLayout
             title={report.title}
             actions={
-                <Link
-                    href={`${path}?${filterQuery}&print=true`}
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                >
-                    Print view
-                </Link>
+                <>
+                    <ReportDownloads url={`${path}/export`} payload={filters} name={report.key} />
+                    <Link
+                        href={`${path}?${filterQuery}&print=true`}
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                        Print view
+                    </Link>
+                </>
             }
         >
             <Head title={report.title} />

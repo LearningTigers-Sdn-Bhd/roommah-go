@@ -56,9 +56,16 @@ export default function StayRegistrationCard({
         <AppLayout
             title={`Registration card · ${stay.reference}`}
             actions={
-                <Link href={stayUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                    Back to stay
-                </Link>
+                <>
+                    {card.isSigned && (
+                        <a href="?format=pdf" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                            Download PDF
+                        </a>
+                    )}
+                    <Link href={stayUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        Back to stay
+                    </Link>
+                </>
             }
         >
             <Head title={`Registration card · ${stay.reference}`} />

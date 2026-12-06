@@ -1,8 +1,8 @@
 import { Head, router } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useState } from 'react';
 
-import { downloadReportCsv, ReportNav } from '@/components/pms/reports/report-nav';
+import { ReportNav } from '@/components/pms/reports/report-nav';
+import { ReportDownloads } from '@/components/pms/reports/report-downloads';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -50,30 +50,21 @@ type Props = {
 export default function TourismTaxReport({ report, baseUrl }: Props) {
     const [from, setFrom] = useState(report.from);
     const [to, setTo] = useState(report.to);
-    const [exporting, setExporting] = useState(false);
 
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
         router.get(`${baseUrl}/tourism-tax`, { from, to }, { preserveState: true, preserveScroll: true });
     };
 
-    const handleExport = async () => {
-        setExporting(true);
-        try {
-            await downloadReportCsv(`${baseUrl}/tourism-tax/export`, { from, to }, `tourism-tax-${from}-to-${to}.csv`);
-        } finally {
-            setExporting(false);
-        }
-    };
-
     return (
         <AppLayout
             title="Tourism tax report"
             actions={
-                <Button size="sm" onClick={handleExport} loading={exporting}>
-                    <Download className="size-3.5" aria-hidden="true" />
-                    Export CSV
-                </Button>
+                <ReportDownloads
+                    url={`${baseUrl}/tourism-tax/export`}
+                    payload={{ from: report.from, to: report.to }}
+                    name="tourism-tax"
+                />
             }
         >
             <Head title="Tourism tax report" />

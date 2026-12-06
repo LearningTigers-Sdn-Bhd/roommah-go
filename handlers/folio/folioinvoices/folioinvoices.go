@@ -11,6 +11,7 @@ import (
 
 	"app/actions/ledger"
 	"app/guards"
+	"app/handlers/documents"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -26,6 +27,12 @@ func Show(r *web.Request) *web.Response {
 	}
 	if err != nil {
 		return web.Fail(err)
+	}
+
+	if q, _ := r.Query[struct {
+		Format string `json:"format"`
+	}](); q.Format == "pdf" {
+		return documents.Invoice(invoice)
 	}
 
 	return inertia.Render("Stays/Invoice", inertia.Props{

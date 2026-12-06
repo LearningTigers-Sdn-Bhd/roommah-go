@@ -23,5 +23,6 @@ func registerReportRoutes(route *routing.Router) {
 		route.Get("/reports/tourism-tax", tourismtaxreports.Index).Name("reports.tourism-tax.index")
 		route.Post("/reports/tourism-tax/export", tourismtaxreportexports.Store).Name("reports.tourism-tax.export")
 		route.Get("/reports/{report}", propertyreports.Show).Name("reports.show")
+		route.Post("/reports/{report}/export", propertyreports.Store).Name("reports.export")
 	})
 }

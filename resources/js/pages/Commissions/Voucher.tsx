@@ -66,6 +66,9 @@ export default function Voucher(props: Props) {
                 <a href={`${props.base}?print=1`} className="underline" target="_blank" rel="noreferrer">
                     Print voucher
                 </a>
+                <a href={`${props.base}?format=pdf`} className="underline">
+                    Download PDF
+                </a>
             </div>
             <VoucherDetails {...props} />
             {props.admin && <VoucherActions base={props.base} voucher={props.voucher} />}

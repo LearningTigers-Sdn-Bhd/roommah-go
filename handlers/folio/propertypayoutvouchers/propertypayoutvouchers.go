@@ -10,6 +10,7 @@ import (
 
 	"app/actions/commissions"
 	"app/guards"
+	"app/handlers/documents"
 	"app/handlers/folio/propertypayouts"
 	"app/models"
 )
@@ -54,6 +55,9 @@ func Render(r *web.Request, p models.Property, id int64, admin bool) *web.Respon
 	bank, err := commissions.VoucherBankDetails(r, v)
 	if err != nil && !db.IsNotFound(err) {
 		return web.Fail(err)
+	}
+	if r.URL.Query().Get("format") == "pdf" {
+		return documents.PayoutVoucher(&p, v, bank, entries)
 	}
 	base := fmt.Sprintf("/p/%s/finance/payouts/vouchers/%d", p.Code, v.ID)
 	if admin {

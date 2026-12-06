@@ -10,10 +10,12 @@ import (
 
 	"app/actions/reports"
 	"app/guards"
+	"app/handlers/reports/reportdownloads"
 	"app/models"
 )
 
 type query struct {
+	Format  string `json:"format"`
 	From    string `json:"from"`
 	To      string `json:"to"`
 	Code    string `json:"code"`
@@ -120,4 +122,28 @@ func pageReport(result *reports.Result, page, limit int) (int, int) {
 		s.Rows = s.Rows[start:min(start+limit, len(s.Rows))]
 	}
 	return page, pages
+}
+
+func Store(r *web.Request) *web.Response {
+	property := guards.CurrentProperty(r)
+	report, ok := reports.Find(r.PathValue("report"))
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	q, err := r.Bind[query]()
+	if err != nil {
+		return web.Invalid("from", "Enter valid report filters.")
+	}
+	f, err := reportFilters(report, property, q)
+	if err != nil {
+		return web.Invalid("from", err.Error())
+	}
+	result, err := reports.Build(r, property, report, f)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return reportdownloads.Send(r, property, reportdownloads.Download{
+		Key: report.Key, Title: report.Title, Format: q.Format,
+		From: f.From, To: f.To, Sections: result.Sections,
+	})
 }

@@ -11,6 +11,7 @@ import (
 
 	"app/actions/owners"
 	"app/guards"
+	"app/handlers/documents"
 	"app/models"
 )
 
@@ -60,6 +61,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	if q, _ := r.Query[struct {
+		Format string `json:"format"`
+		Payout int64  `json:"payout"`
+	}](); q.Format == "pdf" {
+		return staffPDF(prop, detail, q.Payout)
+	}
+
 	return inertia.Render("Finance/OwnerStatementShow", inertia.Props{
 		"detail":        detail,
 		"methodOptions": models.OwnerPayoutMethodOptions(),
@@ -102,4 +110,19 @@ func Store(r *web.Request) *web.Response {
 	}
 	inertia.Flash(r, "toast", fmt.Sprintf("Statement %s (%s) %s.", st.Number, st.RevisionLabel(), verb))
 	return web.Redirect(fmt.Sprintf("/p/%s/finance/owner-statements/%d/%s", prop.Code, ownerID, month.Format("2006-01")))
+}
+
+func staffPDF(prop *models.Property, detail owners.StaffOwnerStatementDetail, payoutID int64) *web.Response {
+	if payoutID != 0 {
+		for _, p := range detail.Payouts {
+			if p.ID == payoutID {
+				return documents.Payout(prop.Name, prop.Currency, p)
+			}
+		}
+		return web.Abort(http.StatusNotFound)
+	}
+	if detail.Current == nil || detail.CurrentSnapshot == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	return documents.StaffStatement(prop.Name, detail)
 }

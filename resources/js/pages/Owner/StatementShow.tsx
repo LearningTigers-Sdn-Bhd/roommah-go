@@ -53,10 +53,15 @@ export default function OwnerStatementShow({ statement, baseUrl }: Props) {
         <OwnerLayout
             title={`${statement.monthLabel} statement`}
             actions={
-                <Link href={`${baseUrl}/statements`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                    <ArrowLeft className="size-3.5" aria-hidden="true" />
-                    Back to statements
-                </Link>
+                <>
+                    <a href="?format=pdf" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        Download PDF
+                    </a>
+                    <Link href={`${baseUrl}/statements`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        <ArrowLeft className="size-3.5" aria-hidden="true" />
+                        Back to statements
+                    </Link>
+                </>
             }
         >
             <Head title={`Statement ${statement.number}`} />
