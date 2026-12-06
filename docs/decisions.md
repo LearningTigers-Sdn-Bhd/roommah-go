@@ -81,6 +81,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 70 | 2026-12-06 | Complimentary stays split attached cleaning and consumable costs by ownership percentage. Each owner's RM0 Free Stay line shows the nights and the attached costs charged to that owner | Uses the existing ownership split for a host's complimentary booking and shows how the charges were allocated |
 | 71 | 2026-12-06 | Limit platform-admin support access to 30 minutes for one staff account and one property. Require a reason at the start | Gives support time to resolve a request and prevents an unattended browser from keeping access indefinitely |
 | 72 | 2026-12-06 | An owner receives an immediate in-app notice for every refund or void made during support access. Include the amount, folio and the admin's reason. The session-end email lists every correction | Owners can see changes to their money as they happen and review a complete record after the session |
+| 73 | 2026-12-06 | The log mailer records delivery metadata only. Classify mail with sign-in codes, password reset links, invitations, temporary passwords and guest stay links in one place. Production rejects `MAIL_MAILER=log` at startup. Use Mailpit over SMTP locally and the fake mailer in tests | Prevents credentials and signed links from reaching application logs |
 
 ## Open
 

@@ -4,7 +4,7 @@ import "go.laravel.com/mail"
 
 type FirstOwnerInvitation struct {
 	PropertyName string
-	AcceptURL    string
+	AcceptURL    string `json:"-"`
 }
 
 func (m FirstOwnerInvitation) Build() mail.Message {

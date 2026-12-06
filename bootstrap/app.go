@@ -60,6 +60,7 @@ func Options() laravel.Options {
 		Listeners: listeners.All,
 		Jobs:      jobs.All,
 		Features:  features.All,
+		Register:  registerMailers,
 
 		Services: laravel.BuildServices(services.New),
 	}

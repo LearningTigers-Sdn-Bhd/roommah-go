@@ -8,7 +8,7 @@ import (
 
 type NewDeviceCodeMail struct {
 	UserName     string
-	Code         string
+	Code         string `json:"-"`
 	Device       string
 	IPAddress    string
 	ValidMinutes int

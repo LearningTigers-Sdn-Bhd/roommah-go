@@ -10,6 +10,7 @@ import (
 
 	"go.laravel.com/cache"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/mailtest"
 
 	"app/database/factories"
 	"app/tests"
@@ -57,6 +58,7 @@ func TestCacheAndRateLimitsUseRedis(t *testing.T) {
 
 func TestSessionsUseRedis(t *testing.T) {
 	client := redisClient(t)
+	mailtest.New(client)
 	prop := client.Create(factories.Property)
 	staff := client.Create(factories.OwnerOf(prop))
 	client.Post("/login", url.Values{"email": {staff.Email}, "password": {"password"}}).

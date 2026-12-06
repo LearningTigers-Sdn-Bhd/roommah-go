@@ -74,6 +74,7 @@ Paths are relative to `../estatell/estatell/`.
 - Email OTP: 6 digits from `crypto/rand`, bcrypt-hashed, 15-minute validity (`NewDeviceCodeValidMinutes = 15`), max 5 attempts per code (`NewDeviceCodeMaxAttempts = 5`), 10 requests/min route throttle, 60-second resend cooldown (`NewDeviceCodeResendSeconds = 60`).
 - Trusted browser cookie: `roommah_device`, 40-char random alphanumeric token, encrypted & signed by `middleware.EncryptCookies`, `HttpOnly`, `Secure`, `SameSite=Lax`, 90-day sliding lifetime (`TrustedDeviceDays = 90`), SHA-256 hash stored per `(user_id, token_hash)`.
 - Never log plaintext OTP codes, TOTP secrets, or recovery codes.
+- The log mailer records the message type, recipient domains, message ID and timestamp. Production requires a delivery mailer at startup. Local development can send to a Mailpit SMTP catcher. Tests read messages through the fake mailer.
 
 ## Data
 
