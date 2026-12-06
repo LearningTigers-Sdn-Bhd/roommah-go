@@ -1,7 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { Button, buttonVariants } from '@/components/ui/button';
+import { PropertySettingsLinks } from '@/components/pms/property/property-settings-links';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +33,7 @@ type Props = {
     propertyTypeOptions: EnumOption[];
     canEditTimeZone: boolean;
     canEditSupportMoney: boolean;
+    isPropertyOwner: boolean;
     weekendOptions: EnumOption[];
     updateUrl: string;
     onlinePaymentsEnabled: boolean;
@@ -44,6 +46,7 @@ export default function Property({
     propertyTypeOptions,
     canEditTimeZone,
     canEditSupportMoney,
+    isPropertyOwner,
     weekendOptions,
     updateUrl,
     onlinePaymentsEnabled,
@@ -55,14 +58,7 @@ export default function Property({
     return (
         <AppLayout
             title="Property settings"
-            actions={
-                <Link
-                    href={`/p/${property.code}/settings/ota-checklist`}
-                    className={buttonVariants({ variant: 'outline' })}
-                >
-                    OTA checklist
-                </Link>
-            }
+            actions={<PropertySettingsLinks code={property.code} owner={isPropertyOwner} />}
         >
             <Head title="Property settings" />
             {!onlinePaymentsEnabled && (

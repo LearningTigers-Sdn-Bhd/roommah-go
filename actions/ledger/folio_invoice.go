@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/models"
 )
 
@@ -34,24 +35,25 @@ type InvoicePaymentRow struct {
 }
 
 type FolioInvoice struct {
-	InvoiceNumber string              `json:"invoiceNumber"`
-	FolioNumber   string              `json:"folioNumber"`
-	ClosedDate    string              `json:"closedDate"`
-	PropertyName  string              `json:"propertyName"`
-	Currency      string              `json:"currency"`
-	StayRef       string              `json:"stayRef"`
-	GuestName     string              `json:"guestName"`
-	UnitName      string              `json:"unitName"`
-	ArrivalDate   string              `json:"arrivalDate"`
-	DepartureDate string              `json:"departureDate"`
-	Charges       []InvoiceLine       `json:"charges"`
-	Taxes         []InvoiceTaxRow     `json:"taxes"`
-	Payments      []InvoicePaymentRow `json:"payments"`
-	Subtotal      string              `json:"subtotal"`
-	TaxTotal      string              `json:"taxTotal"`
-	Total         string              `json:"total"`
-	PaidTotal     string              `json:"paidTotal"`
-	Balance       string              `json:"balance"`
+	Letterhead    core.PropertyLetterhead `json:"letterhead"`
+	InvoiceNumber string                  `json:"invoiceNumber"`
+	FolioNumber   string                  `json:"folioNumber"`
+	ClosedDate    string                  `json:"closedDate"`
+	PropertyName  string                  `json:"propertyName"`
+	Currency      string                  `json:"currency"`
+	StayRef       string                  `json:"stayRef"`
+	GuestName     string                  `json:"guestName"`
+	UnitName      string                  `json:"unitName"`
+	ArrivalDate   string                  `json:"arrivalDate"`
+	DepartureDate string                  `json:"departureDate"`
+	Charges       []InvoiceLine           `json:"charges"`
+	Taxes         []InvoiceTaxRow         `json:"taxes"`
+	Payments      []InvoicePaymentRow     `json:"payments"`
+	Subtotal      string                  `json:"subtotal"`
+	TaxTotal      string                  `json:"taxTotal"`
+	Total         string                  `json:"total"`
+	PaidTotal     string                  `json:"paidTotal"`
+	Balance       string                  `json:"balance"`
 }
 
 func BuildFolioInvoice(ctx context.Context, prop *models.Property, stayID int64) (FolioInvoice, error) {
@@ -81,7 +83,13 @@ func BuildFolioInvoice(ctx context.Context, prop *models.Property, stayID int64)
 		return FolioInvoice{}, err
 	}
 
-	return assembleInvoiceDocument(prop, stay, folio, lines, payments), nil
+	header, err := core.PropertyPrintHeader(ctx, prop)
+	if err != nil {
+		return FolioInvoice{}, err
+	}
+	invoice := assembleInvoiceDocument(prop, stay, folio, lines, payments)
+	invoice.Letterhead = header
+	return invoice, nil
 }
 
 func assembleInvoiceDocument(

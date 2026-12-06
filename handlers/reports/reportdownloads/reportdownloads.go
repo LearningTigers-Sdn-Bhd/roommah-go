@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
+	"app/actions/core"
 	"app/actions/reports"
 	"app/integrations/pdfdoc"
 	"app/models"
@@ -47,6 +48,11 @@ func Send(r *web.Request, property *models.Property, d Download) *web.Response {
 			subtitle += " to " + d.To.String()
 		}
 		doc := pdfdoc.Document{Title: d.Title, Subtitle: subtitle}
+		header, err := core.PropertyPrintHeader(r, property)
+		if err != nil {
+			return web.Fail(err)
+		}
+		doc.Header, doc.Footer = header.Lines, core.DerefString(header.Footer)
 		for _, section := range d.Sections {
 			doc.Landscape = doc.Landscape || len(section.Columns) > 6
 			doc.Tables = append(doc.Tables, pdfTable(section))

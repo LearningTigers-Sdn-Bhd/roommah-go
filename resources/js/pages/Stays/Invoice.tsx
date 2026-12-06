@@ -31,6 +31,7 @@ type FolioInvoice = {
     folioNumber: string;
     closedDate: string;
     propertyName: string;
+    letterhead: { lines: string[]; footer: string | null };
     currency: string;
     stayRef: string;
     guestName: string;
@@ -69,6 +70,11 @@ export default function StayInvoice({ invoice, urls }: Props) {
                         <p className="text-sm text-muted-foreground">
                             {invoice.propertyName} · Folio {invoice.folioNumber} · Closed {invoice.closedDate}
                         </p>
+                        {invoice.letterhead.lines.map((row, i) => (
+                            <p key={i} className="text-sm text-muted-foreground">
+                                {row}
+                            </p>
+                        ))}
                     </div>
                     <Button variant="outline" render={<Link href={urls.folio} />}>
                         Back to folio
@@ -139,6 +145,9 @@ export default function StayInvoice({ invoice, urls }: Props) {
                                 Balance: {invoice.currency} {invoice.balance}
                             </div>
                         </div>
+                        {invoice.letterhead.footer && (
+                            <p className="border-t pt-3 text-sm">{invoice.letterhead.footer}</p>
+                        )}
                     </CardContent>
                 </Card>
             </div>

@@ -92,11 +92,10 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		}
 
 		if folio.InvoiceNumber == nil {
-			next, err := core.NextPropertySequence(ctx, "invoices", prop.ID)
+			inv, err := core.NextFinancialDocumentNumber(ctx, prop, "invoices")
 			if err != nil {
 				return models.Folio{}, err
 			}
-			inv := fmt.Sprintf("INV-%s-%05d", prop.Code, next)
 			folio.InvoiceNumber = &inv
 		}
 

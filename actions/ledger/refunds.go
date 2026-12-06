@@ -3,7 +3,6 @@ package ledger
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 
 	"go.laravel.com/date"
@@ -196,7 +195,7 @@ func writeRefundLedger(
 	input RefundPaymentInput,
 	lineKey string,
 ) (PaymentResult, error) {
-	next, err := core.NextPropertySequence(ctx, "refunds", prop.ID)
+	refundNo, err := core.NextFinancialDocumentNumber(ctx, prop, "refunds")
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -224,7 +223,6 @@ func writeRefundLedger(
 		return PaymentResult{}, err
 	}
 
-	refundNo := fmt.Sprintf("RFN-%s-%05d", prop.Code, next)
 	refund := models.Payment{
 		PropertyID: prop.ID, FolioID: folio.ID, PaymentMethodID: methodID,
 		Method: methodKind, Purpose: orig.Purpose, Status: models.PaymentCompleted,

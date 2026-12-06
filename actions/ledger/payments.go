@@ -226,7 +226,7 @@ func WritePaymentLedger(
 	receivedOn date.Date,
 	lineKey string,
 ) (PaymentResult, error) {
-	next, err := core.NextPropertySequence(ctx, "payments", prop.ID)
+	receiptNo, err := core.NextFinancialDocumentNumber(ctx, prop, "payments")
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -255,7 +255,6 @@ func WritePaymentLedger(
 		return PaymentResult{}, err
 	}
 
-	receiptNo := fmt.Sprintf("RCP-%s-%05d", prop.Code, next)
 	payment := models.Payment{
 		PropertyID: prop.ID, FolioID: folio.ID, PaymentMethodID: methodID,
 		Method: methodKind, Purpose: input.Purpose, Status: models.PaymentCompleted,

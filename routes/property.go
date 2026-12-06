@@ -61,12 +61,15 @@ import (
 	"app/handlers/operations/operations"
 	"app/handlers/operations/staffnotifications"
 	"app/handlers/reports/maillogs"
+	"app/handlers/settings/agegroups"
 	"app/handlers/settings/catalogues"
 	"app/handlers/settings/chargeitems"
 	"app/handlers/settings/guestemailsettings"
 	"app/handlers/settings/notificationpreferences"
 	"app/handlers/settings/otachecklists"
 	"app/handlers/settings/paymentmethods"
+	"app/handlers/settings/printsettings"
+	"app/handlers/settings/propertycountries"
 	"app/handlers/settings/propertysettings"
 	"app/handlers/settings/registrationcardsettings"
 	"app/handlers/settings/supportmoneysettings"
@@ -244,6 +247,12 @@ func registerOperationsRoutes(route *routing.Router) {
 func registerPropertySettingsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermSettingsManage)).Group(func(route *routing.Router) {
 		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
+		route.Get("/settings/age-groups", agegroups.Edit).Name("settings.age-groups.edit")
+		route.Put("/settings/age-groups", agegroups.Update).Name("settings.age-groups.update")
+		route.Get("/settings/printing", printsettings.Edit).Name("settings.printing.edit")
+		route.Put("/settings/printing", printsettings.Update).Name("settings.printing.update")
+		route.Middleware(requirePropertyOwner{}).Get("/settings/country", propertycountries.Edit).Name("settings.country.edit")
+		route.Middleware(requirePropertyOwner{}).Put("/settings/country", propertycountries.Update).Name("settings.country.update")
 		route.Get("/settings/ota-checklist", otachecklists.Edit).Name("settings.ota-checklist.edit")
 		route.Put("/settings/ota-checklist/{ota}", otachecklists.Update).Name("settings.ota-checklist.update")
 		route.Put("/settings/property", propertysettings.Update).Name("settings.property.update")

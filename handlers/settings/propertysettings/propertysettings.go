@@ -66,6 +66,7 @@ func Edit(r *web.Request) *web.Response {
 		"propertyTypeOptions":   models.PropertyTypeOptions(),
 		"canEditTimeZone":       prop.Status.IsSetup(),
 		"canEditSupportMoney":   role != nil && role.IsOwner() && core.CurrentSupportSession(r) == nil,
+		"isPropertyOwner":       role != nil && role.IsOwner(),
 		"localeOptions":         models.LocaleOptions(),
 		"weekendOptions":        models.WeekendNightOptions(),
 		"updateUrl":             fmt.Sprintf("/p/%s/settings/property", prop.Code),

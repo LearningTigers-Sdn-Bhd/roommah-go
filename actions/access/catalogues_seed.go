@@ -44,7 +44,8 @@ var malaysiaSystemCodes = []systemCodeDef{
 }
 
 func SeedCatalogues(ctx context.Context, prop *models.Property) error {
-	codes, err := seedTransactionCodes(ctx, prop.ID)
+	malaysia := strings.EqualFold(prop.CountryCode, "MY") || prop.CountryCode == ""
+	codes, err := seedTransactionCodes(ctx, prop.ID, malaysia)
 	if err != nil {
 		return err
 	}
@@ -61,9 +62,12 @@ func SeedCatalogues(ctx context.Context, prop *models.Property) error {
 	return seedUnitRevenuePolicies(ctx, prop.ID)
 }
 
-func seedTransactionCodes(ctx context.Context, propertyID int64) (map[string]models.TransactionCode, error) {
+func seedTransactionCodes(ctx context.Context, propertyID int64, malaysia bool) (map[string]models.TransactionCode, error) {
 	byKey := map[string]models.TransactionCode{}
 	for _, def := range malaysiaSystemCodes {
+		if !malaysia && (def.key == "sst_tax" || def.key == "tourism_tax" || def.key == "ewallet_payment") {
+			continue
+		}
 		existing, err := model.Query[models.TransactionCode]().
 			WhereEq("property_id", propertyID).
 			WhereEq("system_key", def.key).

@@ -15,6 +15,7 @@ import (
 
 func Invoice(invoice ledger.FolioInvoice) *web.Response {
 	doc := pdfdoc.Document{Title: "Invoice " + invoice.InvoiceNumber, Subtitle: invoice.PropertyName + " | Folio " + invoice.FolioNumber + " | " + invoice.ClosedDate}
+	doc.Header, doc.Footer = invoice.Letterhead.Lines, core.DerefString(invoice.Letterhead.Footer)
 	doc.Tables = append(doc.Tables, details("Stay", [][]string{
 		{"Reservation", invoice.StayRef}, {"Guest", invoice.GuestName}, {"Unit", invoice.UnitName},
 		{"Arrival", invoice.ArrivalDate}, {"Departure", invoice.DepartureDate},

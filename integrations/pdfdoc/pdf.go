@@ -29,6 +29,8 @@ type Table struct {
 type Document struct {
 	Title     string
 	Subtitle  string
+	Header    []string
+	Footer    string
 	Landscape bool
 	Tables    []Table
 	Signature []byte
@@ -62,6 +64,11 @@ func Render(doc Document) ([]byte, error) {
 	if err := r.text(doc.Subtitle, "Geist", 10); err != nil {
 		return nil, err
 	}
+	for _, line := range doc.Header {
+		if err := r.text(line, "Geist", 9); err != nil {
+			return nil, err
+		}
+	}
 	for _, table := range doc.Tables {
 		if err := r.renderTable(table); err != nil {
 			return nil, err
@@ -71,6 +78,9 @@ func Render(doc Document) ([]byte, error) {
 		if err := r.signature(doc.Signature); err != nil {
 			return nil, err
 		}
+	}
+	if err := r.text(doc.Footer, "Geist", 9); err != nil {
+		return nil, err
 	}
 	return r.pdf.GetBytesPdfReturnErr()
 }
