@@ -135,7 +135,7 @@ func share(r *web.Request) (inertia.Props, error) {
 	} else if prop := guards.CurrentProperty(r); prop != nil {
 		authData["property"] = propToShared(prop)
 		authData["nav"] = buildPropertyNav(r, prop.Code)
-	} else if user.PropertyID != nil {
+	} else if user.PropertyID != nil && !strings.HasPrefix(r.URL.Path, "/g/") {
 		if prop, err := model.Find[models.Property](r, *user.PropertyID); err == nil {
 			authData["property"] = propToShared(&prop)
 		}

@@ -55,7 +55,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | |
 | Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | |
 | Property groups | `docs/03-staff/04-property-groups.md` | Core | Management companies run many properties |
-| Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Key for management companies |
+| Group mode: cross-property dashboard, forecast, reports, timeline, reservations | `docs/03-staff/05-group-mode.md`, `app/Services/Group/` | Core | Cross-property dashboard, forecast, reports, timeline, reservations and exports scoped by membership and role — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
 ## 04 Notifications
 

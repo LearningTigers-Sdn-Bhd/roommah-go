@@ -51,6 +51,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		registerAdminRoutes(route)
 		registerOnboardingAdminRoutes(route)
 		registerPropertyRoutes(route)
+		registerGroupRoutes(route)
 		registerOwnerPortalRoutes(route)
 	})
 
