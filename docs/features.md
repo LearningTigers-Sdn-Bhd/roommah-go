@@ -275,21 +275,21 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Core reports | `docs/22-reports/01-core-reports.md` | Core | |
-| Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | |
-| House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | |
-| History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | |
+| Core reports | `docs/22-reports/01-core-reports.md` | Core | Property-scoped reports and shared print view — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | Arrivals, departures, in-house, checked out, daily revenue and daily charges — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | House status for short-term rentals — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | Closed statistics and on-the-books forecast — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | |
-| Report charts | `docs/22-reports/06-report-charts.md` | Port | |
+| Report charts | `docs/22-reports/06-report-charts.md` | Port | SVG occupancy, forecast and revenue charts — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | |
 | Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Tourism tax by unit | `app/Services/Reports/TourismTaxByUnit.php` | Core | Done (foreign-only posted tax ledger net of reversals, per-stay & per-unit summary, streaming CSV) — see [owners-and-reports.md](specs/owners-and-reports.md) |
-| Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | |
-| Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | |
-| Activity log | `app/Services/Reports/ActivityLog.php` | Port | |
-| Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | |
+| Occupancy, revenue, daily revenue, tax, payments, outstanding balance, deposit liability | `app/Services/Reports/` | Core | Property reports with date filters and totals — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | Property reports with date filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Activity log | `app/Services/Reports/ActivityLog.php` | Port | Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Port | Each follows its module |
-| Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | |
+| Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
 ## 23 Company portal

@@ -1,0 +1,123 @@
+package propertyreports
+
+import (
+	"net/http"
+	"strings"
+
+	"go.laravel.com/date"
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"app/actions/reports"
+	"app/guards"
+	"app/models"
+)
+
+type query struct {
+	From    string `json:"from"`
+	To      string `json:"to"`
+	Code    string `json:"code"`
+	Group   string `json:"group"`
+	Staff   int64  `json:"staff"`
+	Refunds bool   `json:"refunds"`
+	Search  string `json:"search"`
+	Page    int    `json:"page"`
+	Print   bool   `json:"print"`
+}
+
+func Index(r *web.Request) *web.Response {
+	return inertia.Render("Reports/Index", inertia.Props{
+		"catalog": reports.Catalog(),
+		"baseUrl": "/p/" + guards.CurrentProperty(r).Code + "/reports",
+	})
+}
+
+func Show(r *web.Request) *web.Response {
+	property := guards.CurrentProperty(r)
+	report, ok := reports.Find(r.PathValue("report"))
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	q, err := r.Query[query]()
+	if err != nil || q.Page < 0 {
+		return web.Invalid("from", "Enter valid report filters.")
+	}
+	f, err := reportFilters(report, property, q)
+	if err != nil {
+		return web.Invalid("from", err.Error())
+	}
+	result, err := reports.Build(r, property, report, f)
+	if err != nil {
+		return web.Fail(err)
+	}
+	pageSize := 50
+	if report.Key == "activity-log" {
+		pageSize = 25
+	}
+	page, pages := 1, 1
+	if !q.Print {
+		page, pages = pageReport(&result, q.Page, pageSize)
+	}
+	return inertia.Render("Reports/Show", inertia.Props{
+		"result":       result,
+		"baseUrl":      "/p/" + property.Code + "/reports",
+		"propertyName": property.Name,
+		"page":         page,
+		"pages":        pages,
+		"print":        q.Print,
+	})
+}
+
+func reportFilters(report reports.Report, p *models.Property, q query) (reports.Filters, error) {
+	start, end := p.BusinessDate, p.BusinessDate
+	if report.Key == "night-audit-packet" {
+		start, end = start.AddDays(-1), end.AddDays(-1)
+	}
+	if report.Days == 366 && report.Category == "Revenue" {
+		start.Day = 1
+	}
+	if report.Key == "history-forecast" && q.From == "" && q.To == "" {
+		end = date.Date{Year: start.Year, Month: start.Month, Day: 1}.AddMonths(1).AddDays(-1)
+	}
+	if report.Days == 1 && q.From != "" {
+		q.To = q.From
+	}
+	if q.From != "" && q.To == "" {
+		q.To = q.From
+	}
+	from, to, err := reports.ParseReportDateRange(q.From, q.To, start, end, report.Days)
+	if err != nil {
+		return reports.Filters{}, err
+	}
+	f := reports.Filters{From: from, To: to}
+	if report.CodeFilter {
+		f.Code = strings.TrimSpace(q.Code)
+	}
+	if report.Key == "activity-log" {
+		f.Search = strings.TrimSpace(q.Search)
+	}
+	if report.Key == "payments" {
+		f.Refunds, f.Staff = q.Refunds, q.Staff
+		if q.Group == "staff" {
+			f.Group = "staff"
+		}
+	}
+	if q.Group == "month" && report.Category == "Revenue" {
+		f.Group = "month"
+	}
+	return f, nil
+}
+
+func pageReport(result *reports.Result, page, limit int) (int, int) {
+	pages := 1
+	for _, section := range result.Sections {
+		pages = max(pages, (len(section.Rows)+limit-1)/limit)
+	}
+	page = min(max(1, page), pages)
+	for i := range result.Sections {
+		s := &result.Sections[i]
+		start := min((page-1)*limit, len(s.Rows))
+		s.Rows = s.Rows[start:min(start+limit, len(s.Rows))]
+	}
+	return page, pages
+}
