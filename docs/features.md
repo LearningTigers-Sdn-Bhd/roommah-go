@@ -316,7 +316,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Guest requests (open, assign, start, resolve, reopen, cancel) | `docs/25-guest-requests/01-guest-requests.md` | Port | Maintenance requests from guests |
+| Guest requests (open, assign, start, resolve, reopen, cancel) | `docs/25-guest-requests/01-guest-requests.md` | Port | Staff queue and signed guest intake, with assignment and transition history — see [reports-requests-group.md](specs/reports-requests-group.md) |
 
 ## 26 Accounting
 

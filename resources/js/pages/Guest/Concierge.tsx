@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
 
+import type { Choice } from '@/components/pms/guest-requests/fields';
+import { GuestRequestIntake } from '@/components/pms/guest-requests/guest-intake';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -9,6 +11,8 @@ import { GuestLayout } from '@/layouts/guest-layout';
 import type { BadgeData } from '@/types/pms';
 
 type ConciergeProps = {
+    requestUrl?: string;
+    requestTypes?: Choice[];
     concierge: {
         propertyName: string;
         propertyAddress: string;
@@ -65,7 +69,7 @@ type ConciergeProps = {
     };
 };
 
-export default function GuestConcierge({ concierge }: ConciergeProps) {
+export default function GuestConcierge({ concierge, requestUrl, requestTypes }: ConciergeProps) {
     const { stay, doorCode, wifiNetworks, folio, links } = concierge;
 
     return (
@@ -289,6 +293,7 @@ export default function GuestConcierge({ concierge }: ConciergeProps) {
                     </CardContent>
                 </Card>
             )}
+            {requestUrl && requestTypes && <GuestRequestIntake url={requestUrl} types={requestTypes} />}
         </GuestLayout>
     );
 }

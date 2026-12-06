@@ -87,7 +87,10 @@ func registerGuestPortalRoutes(route *routing.Router) {
 	route.Middleware(
 		middleware.ThrottlePerMinute(30).WithBucket("guest-portal"),
 		guards.VerifyGuestStayLink{AllowCheckedOut: true},
-	).Get("/guest/{code}/stays/{stay}", guestconcierge.Show).Name("guest.concierge.show")
+	).Group(func(route *routing.Router) {
+		route.Get("/guest/{code}/stays/{stay}", guestconcierge.Show).Name("guest.concierge.show")
+		route.Post("/guest/{code}/stays/{stay}", guestconcierge.Store).Name("guest.concierge.store")
+	})
 
 	route.Prefix("/guest/{code}/stays/{stay}").
 		Middleware(

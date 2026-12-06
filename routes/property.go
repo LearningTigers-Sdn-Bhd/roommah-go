@@ -36,6 +36,8 @@ import (
 	"app/handlers/guests/guestdocuments"
 	"app/handlers/guests/guestdocumentscans"
 	"app/handlers/guests/guestnotes"
+	"app/handlers/guests/guestrequests"
+	"app/handlers/guests/guestrequestupdates"
 	"app/handlers/guests/guests"
 	"app/handlers/guests/guestvip"
 	"app/handlers/inventory/availability"
@@ -111,6 +113,10 @@ func registerPropertyRoutes(route *routing.Router) {
 }
 
 func registerGuestCRMRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermGuestRequestsView)).Get("/requests", guestrequests.Index).Name("guest-requests.index")
+	route.Middleware(can(models.PermGuestRequestsManage)).Post("/requests", guestrequests.Store).Name("guest-requests.store")
+	route.Middleware(can(models.PermGuestRequestsView)).Put("/requests/{request}", guestrequestupdates.Update).Name("guest-requests.update")
+
 	route.Middleware(can(models.PermGuestsView)).Group(func(route *routing.Router) {
 		route.Get("/guests", guests.Index).Name("guests.index")
 		route.Get("/guests/{guest}", guests.Show).Name("guests.show")

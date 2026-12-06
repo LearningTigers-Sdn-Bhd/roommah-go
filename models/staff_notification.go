@@ -18,6 +18,8 @@ const (
 	NotifChannelOverbooking      NotificationType = "channel_overbooking"
 	NotifChannelAlert            NotificationType = "channel_alert"
 	NotifDoorLockFailed          NotificationType = "door_lock_failed"
+	NotifGuestRequestOpened      NotificationType = "guest_request_opened"
+	NotifGuestRequestAssigned    NotificationType = "guest_request_assigned"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -34,6 +36,8 @@ func AllNotificationTypes() []NotificationType {
 		NotifDoorLockFailed,
 		NotifOnboardingReminder,
 		NotifAccountingSyncFailed,
+		NotifGuestRequestOpened,
+		NotifGuestRequestAssigned,
 	}
 }
 
@@ -48,6 +52,10 @@ func IsValidNotificationType(t NotificationType) bool {
 
 func (t NotificationType) Label() string {
 	switch t {
+	case NotifGuestRequestOpened:
+		return "Guest submitted a request"
+	case NotifGuestRequestAssigned:
+		return "Guest request assigned"
 	case NotifBookingCreated:
 		return "New booking created"
 	case NotifCleaningAssigned:
@@ -81,6 +89,10 @@ func (t NotificationType) Label() string {
 
 func (t NotificationType) Description() string {
 	switch t {
+	case NotifGuestRequestOpened:
+		return "Sent to eligible staff when a guest submits a request."
+	case NotifGuestRequestAssigned:
+		return "Sent to the staff member assigned to a request."
 	case NotifBookingCreated:
 		return "Sent to operations staff when a new stay is booked."
 	case NotifCleaningAssigned:

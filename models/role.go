@@ -60,6 +60,9 @@ const (
 	PermPayoutsView               Permission = "payouts.view"
 	PermOwnerStatementsView       Permission = "owner-statements.view"
 	PermOwnerStatementsManage     Permission = "owner-statements.manage"
+	PermGuestRequestsView         Permission = "guest-requests.view"
+	PermGuestRequestsManage       Permission = "guest-requests.manage"
+	PermGuestRequestsResolve      Permission = "guest-requests.resolve"
 	PermReportsView               Permission = "reports.view"
 	PermReportsViewDocuments      Permission = "reports.view-documents"
 )
@@ -85,6 +88,7 @@ func AllPermissions() []Permission {
 		PermAccountingManage, PermEInvoiceView, PermEInvoiceManage,
 		PermPayoutsView, PermOwnerStatementsView, PermOwnerStatementsManage,
 		PermReportsView, PermReportsViewDocuments,
+		PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
 	}
 }
 
@@ -152,9 +156,11 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermUnitOwnersView, PermUnitOwnersManage,
 			PermOwnerStatementsView, PermOwnerStatementsManage,
 			PermReportsView, PermReportsViewDocuments,
+			PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
 		}
 	case RoleOperations:
 		return []Permission{
+			PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
 			PermUnitsView, PermUnitsBlock, PermRatesView,
 			PermGuestsView, PermGuestsManage, PermGuestsViewDocuments,
 			PermReservationsView, PermReservationsManage,
@@ -166,7 +172,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermLocksView,
 		}
 	case RoleCleaning:
-		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView}
+		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView, PermGuestRequestsView, PermGuestRequestsResolve}
 	case RoleFinance:
 		return []Permission{
 			PermEInvoiceView, PermEInvoiceManage,
