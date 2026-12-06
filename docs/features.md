@@ -35,7 +35,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | OTA connection checklist | `app/Actions/Platform/*OtaCredential*` | Adapt | Done — hosts record connection progress and admins verify it — see [platform and partners](specs/platform-and-partners.md) |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
-| Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Roommah's own marketing pages |
+| Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Done — Roommah home, features, pricing and contact pages — see [platform and partners](specs/platform-and-partners.md) |
 
 ## 02 Property
 

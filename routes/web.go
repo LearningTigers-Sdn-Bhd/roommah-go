@@ -37,11 +37,14 @@ import (
 	"app/handlers/guests/guestprecheckindocs"
 	"app/handlers/guests/guestregistrationcards"
 	"app/handlers/pages/design"
+	"app/handlers/pages/marketing"
 	"app/handlers/pages/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
+	route.Get("/features", marketing.Features).Name("marketing.features")
+	route.Get("/pricing", marketing.Pricing).Name("marketing.pricing")
 	registerPublicContactRoutes(route)
 
 	registerGuestRoutes(route)
