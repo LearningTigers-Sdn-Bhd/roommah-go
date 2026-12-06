@@ -65,3 +65,26 @@ The reason Roommah exists.
 ## Phase 5
 
 New short-term-rental features from [features.md](features.md) as the user confirms them.
+
+## Backlog
+
+Known items to fix. Do not drop any of these.
+
+**After all phases**
+
+- Remove the 23 Estatell mentions in files, including AGENTS.md.
+
+**Minor fixes**
+
+- A booker's email attaches to an existing guest with the same email. Match on more than the email, or ask staff.
+- A deposit can round to 0.00. Enforce a minimum, or skip the deposit step.
+- The CSV formula guard misses formulas after a leading space. 4E fixes this in `SanitizeCSVCell`.
+- Shared costs split by today's unit count, not the count in the statement period.
+
+**Performance**
+
+- Commission runs re-scan every stay that has a commission entry, so they slow down as data grows. Track a cursor or a dirty flag instead.
+
+**Only if needed**
+
+- The `scripts/heavy` lock. Build it only if builders run in parallel again.

@@ -70,11 +70,14 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 
 | 62 | 2026-12-05 | Send one Bukku draft per property and closed business date. Use a stable journal reference and bind an attempted push to its company and environment. Retry confirmed refusals and use reference lookup to resolve unconfirmed writes | A timeout can leave a draft in Bukku. Looking it up preserves one journal per date and avoids replaying that date into a different company |
 
+| 63 | 2026-12-06 | Roommah is standalone. It shares no database, data, login or accounts with the reference product | Own brand and own customers. A shared login would couple releases and leak tenants across products |
+| 64 | 2026-12-06 | Generate PDFs in Go with `github.com/go-pdf/fpdf` (pure Go, MIT, no CGO), embedding the app's TTF fonts. Use `github.com/signintech/gopdf` instead if fpdf is archived | One library for statements, registration cards, invoices, payout vouchers and report exports. No headless browser on the server |
+| 65 | 2026-12-06 | Use Geist for the interface and Geist Mono for codes, self-hosted as WOFF2 (OFL). Money and counts use tabular figures. Drop Instrument Sans, Instrument Serif and the external font CDN | Built for dense app screens, clear digits, one family for UI and PDFs. Self-hosting keeps a strict CSP and no third-party request per page view |
+| 66 | 2026-12-06 | Staff navigation is a left sidebar with six areas: Today (dashboard, arrivals, departures, requests), Calendar (stay view, reservations), Units (units, cleaning, locks), Guests, Finance (folios, payouts, owners, accounting), Reports. Settings sits at the bottom. Group mode adds a property switcher with an "All properties" entry. The server still sends only the items the user's permissions allow | Matches a host's day: what happens today first, money and reports later. A top bar cannot hold the areas once group mode and reports land |
+| 67 | 2026-12-06 | Free Stay rule: a stay marked owner use or complimentary has zero room revenue. It shows on the owner statement as a RM0 line with its nights, takes no management fee or platform commission, and charges its cleaning and consumable costs to the owner. Its nights count as occupied for operations and as blocked, not sold, in revenue-per-night figures | The owner sees every night of their unit and pays the real cost of their own stay. Revenue figures are not diluted by free nights |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.
 
-- Fonts (draft: Geist).
-- The staff app's main areas (navigation).
-- Whether Roommah shares any data or login with the reference product.
-- Free Stay rule for owner statements (still open in the reference product too).
+- None.

@@ -462,7 +462,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Owner portal statements and PDF | `docs/37-owner-statements/05-owner-portal.md` | Core | Done (Inertia portal statements, 12-month forecast & payouts; PDF export deferred until PDF library approved) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Property costs (create, stop, archive) and cost dashboard | `app/Actions/OwnerStatements/*PropertyCost*` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
 | Build plan | `docs/37-owner-statements/06-build-plan.md` | Core | Done — see [owners-and-reports.md](specs/owners-and-reports.md) |
-| Free Stay rule | the reference product PR 311 | Port | Still waiting for the business rule in the reference product |
+| Free Stay rule | the reference product PR 311 | Port | Rule set in decision 67; build in 4E |
 
 ## Account and security (no module doc)
 
