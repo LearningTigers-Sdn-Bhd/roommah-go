@@ -164,12 +164,7 @@ func TestBookingCancellationKeepsSavedTermsAndRefunds92(t *testing.T) {
 	fixtures.PostSignedCurlec(client, bookingTestSecret, "paid-booking-to-cancel", bookingPaidEvent("order_cancel", "pay_cancel", "MYR", 20000)).AssertOK()
 	setBookingFee(t, client, fx, "0")
 	ctx := client.Context()
-	if err := model.Create(ctx, &models.Tax{
-		PropertyID: fx.prop.ID, Name: "Service tax 8%", Code: "SST8", RateType: models.TaxRatePercent,
-		Rate: numeric.FromInt(8), Enabled: true,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	addBookingCancellationTax(t, client, fx)
 	row, err := model.Query[models.BookingHold]().WhereEq("property_id", fx.prop.ID).First(ctx)
 	if err != nil || row.StayID == nil {
 		t.Fatalf("expected confirmed stay: %+v %v", row, err)

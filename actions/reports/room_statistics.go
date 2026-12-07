@@ -114,7 +114,7 @@ func addNightForecast(ctx context.Context, p *models.Property, f Filters, days [
 	if f.To.Before(p.BusinessDate) {
 		return nil
 	}
-	taxes, err := ledger.LoadEnabledTaxes(ctx, p.ID)
+	taxes, err := ledger.UnitRevenueTaxes(ctx, p.ID)
 	if err != nil {
 		return err
 	}

@@ -29,10 +29,11 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 
 	// Enable a single 8% exclusive SST tax on the property so math matches Estatell's RM 105.40 example.
 	_, _ = db.Exec(ctx, "update taxes set enabled = false where property_id = ?", prop.ID)
-	if _, err := access.CreateTax(ctx, &prop, &owner, access.TaxInput{
+	sst, err := access.CreateTax(ctx, &prop, &owner, access.TaxInput{
 		Name: "Service tax 8%", Code: "SST8", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.0000"),
 		IsInclusive: false, Enabled: true,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("create tax: %v", err)
 	}
 
@@ -43,6 +44,7 @@ func TestPaymentMethodSurchargeAndTaxMatchesEstatellNumbers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create surcharge item: %v", err)
 	}
+	fixtures.LinkTaxToCode(t, client, sst.ID, surchargeItem.TransactionCodeID)
 
 	fixedCard, err := access.CreatePaymentMethod(ctx, &prop, &owner, access.PaymentMethodInput{
 		Name: "Visa Fixed", Code: "VISAF", Type: models.MethodCard,

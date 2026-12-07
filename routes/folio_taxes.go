@@ -1,0 +1,24 @@
+package routes
+
+import (
+	"go.laravel.com/routing"
+
+	"app/handlers/folio/linetaxes"
+	"app/handlers/folio/openingbalances"
+	"app/handlers/stays/grouptaxwaivers"
+	"app/handlers/stays/staytaxwaivers"
+	"app/models"
+)
+
+func registerFolioTaxRoutes(route *routing.Router) {
+	route.Middleware(can(models.PermFolioWaiveTax)).Group(func(route *routing.Router) {
+		route.Post("/stays/{stay}/tax-waivers", staytaxwaivers.Store).Name("stays.tax-waivers.store")
+		route.Delete("/stays/{stay}/tax-waivers/{tax}", staytaxwaivers.Destroy).Name("stays.tax-waivers.destroy")
+		route.Post("/stay-groups/{group}/tax-waivers", grouptaxwaivers.Store).Name("stay-groups.tax-waivers.store")
+	})
+	route.Middleware(can(models.PermFolioManual)).Group(func(route *routing.Router) {
+		route.Post("/stays/{stay}/folio-lines/{line}/taxes", linetaxes.Store).Name("stays.folio-lines.taxes.store")
+		route.Delete("/stays/{stay}/folio-lines/{line}/taxes/{tax}", linetaxes.Destroy).Name("stays.folio-lines.taxes.destroy")
+		route.Put("/stays/{stay}/opening-balance", openingbalances.Update).Name("stays.opening-balance.update")
+	})
+}

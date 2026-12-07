@@ -49,7 +49,7 @@ func FindOrCreateFolio(ctx context.Context, prop *models.Property, stay *models.
 
 	created := models.Folio{
 		PropertyID: prop.ID,
-		StayID:     stay.ID,
+		StayID:     &stay.ID,
 		Number:     fmt.Sprintf("F-%s-%05d", prop.Code, next),
 		Status:     models.FolioOpen,
 	}
@@ -290,9 +290,15 @@ func writeLineReversals(ctx context.Context, prop *models.Property, actor *model
 	if actor != nil {
 		userID = new(actor.ID)
 	}
+	return reverseLineTree(ctx, prop, userID, folioID, line, nil)
+}
 
-	parentRev := models.FolioLine{
+// Children of every depth follow their parent; a child that already has a reversal stays reversed once.
+func reverseLineTree(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64) ([]models.FolioLine, error) {
+	rev := models.FolioLine{
 		FolioID:        folioID,
+		ChargeItemID:   line.ChargeItemID,
+		TaxID:          line.TaxID,
 		Kind:           line.Kind,
 		Description:    "Reversal: " + line.Description,
 		Quantity:       line.Quantity,
@@ -302,41 +308,26 @@ func writeLineReversals(ctx context.Context, prop *models.Property, actor *model
 		ServiceDate:    line.ServiceDate,
 		SourceType:     line.SourceType,
 		SourceID:       line.SourceID,
+		ParentLineID:   parentID,
 		ReversalOfID:   new(line.ID),
 		IdempotencyKey: fmt.Sprintf("reverse:%d", line.ID),
 		UserID:         userID,
 	}
-	if err := model.Create(ctx, &parentRev); err != nil {
+	if err := model.Create(ctx, &rev); err != nil {
 		return nil, err
 	}
-
-	created := []models.FolioLine{parentRev}
-	children, err := model.Query[models.FolioLine]().WhereEq("parent_line_id", line.ID).OrderBy("id").Get(ctx)
+	children, err := db.Select[models.FolioLine](ctx, `select * from folio_lines c where c.parent_line_id = ?
+		and not exists (select 1 from folio_lines r where r.reversal_of_id = c.id) order by c.id`, line.ID)
 	if err != nil {
 		return nil, err
 	}
-
+	created := []models.FolioLine{rev}
 	for _, child := range children {
-		childRev := models.FolioLine{
-			FolioID:        folioID,
-			TaxID:          child.TaxID,
-			Kind:           child.Kind,
-			Description:    "Reversal: " + child.Description,
-			Quantity:       child.Quantity,
-			UnitAmount:     child.UnitAmount,
-			Amount:         child.Amount.Neg().Round(2),
-			PostingDate:    prop.BusinessDate,
-			ServiceDate:    child.ServiceDate,
-			ParentLineID:   new(parentRev.ID),
-			ReversalOfID:   new(child.ID),
-			IdempotencyKey: fmt.Sprintf("reverse:%d", child.ID),
-			UserID:         userID,
-		}
-		if err := model.Create(ctx, &childRev); err != nil {
+		lines, err := reverseLineTree(ctx, prop, userID, folioID, child, new(rev.ID))
+		if err != nil {
 			return nil, err
 		}
-		created = append(created, childRev)
+		created = append(created, lines...)
 	}
-
 	return created, nil
 }

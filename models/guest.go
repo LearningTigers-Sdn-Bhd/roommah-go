@@ -25,6 +25,7 @@ type Guest struct {
 	PropertyID         int64      `json:"property_id"`
 	Name               string     `json:"name"`
 	NameKey            *string    `json:"name_key"`
+	MergedIntoID       *int64     `json:"merged_into_id"`
 	Email              *string    `json:"email"`
 	Phone              *string    `json:"phone"`
 	NationalityCode    *string    `json:"nationality_code"`

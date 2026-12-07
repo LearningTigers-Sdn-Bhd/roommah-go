@@ -55,10 +55,14 @@ func buildPostedRows(ctx context.Context, prop *models.Property, stayID int64, f
 		if l.ParentLineID != nil {
 			continue
 		}
-		rows = append(rows, makePostedRow(prop, stayID, folio.Status, l, 0, payState, reversedIDs))
-		for _, child := range childrenByParent[l.ID] {
-			rows = append(rows, makePostedRow(prop, stayID, folio.Status, child, 1, payState, reversedIDs))
+		var appendTree func(line models.FolioLine, level int)
+		appendTree = func(line models.FolioLine, level int) {
+			rows = append(rows, makePostedRow(prop, stayID, folio.Status, line, level, payState, reversedIDs))
+			for _, child := range childrenByParent[line.ID] {
+				appendTree(child, level+1)
+			}
 		}
+		appendTree(l, 0)
 	}
 
 	return lines, rows, total.Round(2), payState.hasAnyPaymentRow, payState.pendingTotal.Round(2), nil
@@ -125,27 +129,34 @@ func makePostedRow(
 		postingDate = &p
 	}
 
-	canReverse := folioStatus == models.FolioOpen && level == 0 && l.ReversalOfID == nil && !isPayment && !reversedIDs[l.ID]
+	live := folioStatus == models.FolioOpen && l.ReversalOfID == nil && !isPayment && !reversedIDs[l.ID]
+	isDiscount := l.Kind == models.TransactionAdjustment && level == 1
+	canReverse := live && (level == 0 || isDiscount)
 	var revURL *string
 	if canReverse {
 		u := fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/reversals", prop.Code, stayID, l.ID)
+		if isDiscount {
+			u = fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/discount-removals", prop.Code, stayID, l.ID)
+		}
 		revURL = &u
 	}
 
 	row := FolioRow{
-		ID:          fmt.Sprintf("line-%d", l.ID),
-		LineID:      new(l.ID),
-		State:       "posted",
-		Level:       level,
-		ServiceDate: l.ServiceDate.String(),
-		PostingDate: postingDate,
-		Description: desc,
-		Note:        note,
-		Amount:      l.Amount.Round(2).String(),
-		Tags:        tags,
-		CanReverse:  canReverse,
-		ReverseURL:  revURL,
+		ID:              fmt.Sprintf("line-%d", l.ID),
+		LineID:          new(l.ID),
+		State:           "posted",
+		Level:           level,
+		ServiceDate:     l.ServiceDate.String(),
+		PostingDate:     postingDate,
+		Description:     desc,
+		Note:            note,
+		Amount:          l.Amount.Round(2).String(),
+		Tags:            tags,
+		CanReverse:      canReverse,
+		ReverseURL:      revURL,
+		RemovesDiscount: isDiscount,
 	}
+	attachTaxActions(&row, prop, stayID, l, live, level)
 	if isPayment && payment.RefundOfID == nil {
 		attachPaymentActions(&row, prop, stayID, folioStatus, l, payment, payState)
 	}
@@ -284,4 +295,14 @@ func scheduledRowsForNight(n models.StayNight, taxes []models.Tax) ([]FolioRow, 
 	}
 
 	return rows, taxRes.Gross
+}
+
+// attachTaxActions offers Add tax on a live charge and Remove tax on its live tax lines.
+func attachTaxActions(row *FolioRow, prop *models.Property, stayID int64, l models.FolioLine, live bool, level int) {
+	switch {
+	case live && level == 0 && l.Kind == models.TransactionCharge:
+		row.AddTaxURL = new(fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/taxes", prop.Code, stayID, l.ID))
+	case live && level == 1 && l.Kind == models.TransactionTax && l.ParentLineID != nil:
+		row.RemoveTaxURL = new(fmt.Sprintf("/p/%s/stays/%d/folio-lines/%d/taxes/%d", prop.Code, stayID, *l.ParentLineID, l.ID))
+	}
 }

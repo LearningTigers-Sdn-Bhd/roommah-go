@@ -14,6 +14,7 @@ import (
 
 	"app/actions/inventory"
 	"app/guards"
+	"app/handlers/inventory/derivedrateplans"
 	"app/models"
 )
 
@@ -45,11 +46,22 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	canManage := guards.HasPermission(r, models.PermRatesManage)
+	var followerTypes map[int64][]int64
+	if canManage {
+		followerTypes, err = derivedrateplans.UnitTypeOptions(r, prop.ID, plans)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
 
 	return inertia.Render("Rates/Plans", inertia.Props{
-		"plans":     plans,
-		"unitTypes": types,
-		"canManage": guards.HasPermission(r, models.PermRatesManage),
+		"plans":         plans,
+		"unitTypes":     types,
+		"canManage":     canManage,
+		"followerTypes": followerTypes,
+		"listUrl":       "/p/" + prop.Code + "/rates/plans",
+		"currency":      prop.Currency,
 	})
 }
 
@@ -107,6 +119,8 @@ func ratePlanErr(err error) *web.Response {
 	case errors.Is(err, inventory.ErrRatePlanPricingInvalid):
 		return web.Invalid("pricing_basis", err.Error())
 	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew):
+		return web.Invalid("unit_type_ids", err.Error())
+	case errors.Is(err, inventory.ErrRateParentInvalid), errors.Is(err, inventory.ErrRatePlanHasFollowers):
 		return web.Invalid("unit_type_ids", err.Error())
 	case errors.Is(err, inventory.ErrRatePlanArchived):
 		return web.Invalid("name", err.Error())

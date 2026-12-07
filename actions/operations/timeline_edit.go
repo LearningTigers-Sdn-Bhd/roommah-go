@@ -129,6 +129,9 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 		if err := applyTimelineNightChanges(ctx, tp); err != nil {
 			return models.Stay{}, err
 		}
+		if err := ledger.SyncStayAddOnDatesTx(ctx, prop, stay, input.ArrivalDate, input.DepartureDate); err != nil {
+			return models.Stay{}, err
+		}
 
 		oldUnitID := stay.UnitID
 		oldTypeID, oldArr, oldDep = stay.UnitTypeID, stay.ArrivalDate, stay.DepartureDate
@@ -149,6 +152,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 			"old_arrival": oldArr.String(), "new_arrival": stay.ArrivalDate.String(),
 			"old_departure": oldDep.String(), "new_departure": stay.DepartureDate.String(),
 			"added_nights": len(tp.added), "removed_nights": len(tp.removed),
+			"old_total": tp.oldTotal.String(), "new_total": tp.newTotal.String(),
 			"reason": strings.TrimSpace(core.DerefString(input.Reason)),
 		})
 		return stay, err
@@ -332,7 +336,11 @@ func partitionTimelineNights(tp *timelinePlan, nights []models.StayNight, newArr
 
 func quoteAddedTimelineNights(ctx context.Context, plan models.RatePlan, targetType models.UnitType, stay models.Stay, input TimelineEditInput, addedDates []date.Date) ([]inventory.QuotedNight, error) {
 	plan.IsComplimentary = stay.IsFree()
-	quote, err := inventory.QuoteStay(ctx, plan, targetType, input.ArrivalDate, input.DepartureDate, stay.Adults, stay.Children)
+	ages, err := ledger.StayChildAges(ctx, stay.PropertyID, stay.ID)
+	if err != nil {
+		return nil, err
+	}
+	quote, err := inventory.QuoteStay(ctx, plan, targetType, input.ArrivalDate, input.DepartureDate, stay.Adults, stay.Children, ages...)
 	if err != nil {
 		return nil, err
 	}

@@ -26,6 +26,7 @@ type RateCalendarCell struct {
 }
 
 type RateCalendarPlanRow struct {
+	Derived  bool               `json:"derived"`
 	PlanID   int64              `json:"plan_id"`
 	PlanName string             `json:"plan_name"`
 	Cells    []RateCalendarCell `json:"cells"`
@@ -66,7 +67,7 @@ func BuildRateCalendar(ctx context.Context, prop *models.Property, from, to date
 	if err != nil {
 		return RateCalendarData{}, err
 	}
-	plans, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).WhereEq("active", true).WhereNull("archived_at").OrderBy("position").Get(ctx)
+	plans, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).WhereEq("active", true).WhereNull("archived_at").OrderBy("position").OrderBy("id").Get(ctx)
 	if err != nil {
 		return RateCalendarData{}, err
 	}
@@ -97,7 +98,10 @@ func BuildRateCalendar(ctx context.Context, prop *models.Property, from, to date
 		dates = append(dates, d)
 	}
 
-	groups := buildCalendarGroups(ctx, unitTypes, plans, dates, availMap, rateMap)
+	groups, err := buildCalendarGroups(ctx, unitTypes, plans, dates, availMap, rateMap)
+	if err != nil {
+		return RateCalendarData{}, err
+	}
 	return RateCalendarData{
 		From:      from,
 		To:        to,
@@ -119,29 +123,23 @@ func buildCalendarGroups(
 	dates []date.Date,
 	availMap map[int64][]NightAvailability,
 	rateMap map[calendarRateKey]models.DailyRate,
-) []RateCalendarGroup {
+) ([]RateCalendarGroup, error) {
 	groups := make([]RateCalendarGroup, 0, len(unitTypes))
 	for _, ut := range unitTypes {
 		var planRows []RateCalendarPlanRow
 		for _, p := range plans {
-			linked, _ := IsPlanLinkedToUnitType(ctx, p.ID, ut.ID)
+			linked, err := IsPlanLinkedToUnitType(ctx, p.ID, ut.ID)
+			if err != nil {
+				return nil, err
+			}
 			if !linked {
 				continue
 			}
-			cells := make([]RateCalendarCell, 0, len(dates))
-			for _, d := range dates {
-				cell := RateCalendarCell{Date: d}
-				if r, ok := rateMap[calendarRateKey{utID: ut.ID, planID: p.ID, day: d}]; ok {
-					cell.Amount = r.Amount
-					cell.MinStay = r.MinStay
-					cell.MaxStay = r.MaxStay
-					cell.ClosedToArrival = r.ClosedToArrival
-					cell.ClosedToDeparture = r.ClosedToDeparture
-					cell.StopSell = r.StopSell
-				}
-				cells = append(cells, cell)
+			cells, err := buildCalendarPlanCells(ctx, p, ut, dates, rateMap)
+			if err != nil {
+				return nil, err
 			}
-			planRows = append(planRows, RateCalendarPlanRow{PlanID: p.ID, PlanName: p.Name, Cells: cells})
+			planRows = append(planRows, RateCalendarPlanRow{PlanID: p.ID, PlanName: p.Name, Derived: p.ParentRatePlanID != nil, Cells: cells})
 		}
 		groups = append(groups, RateCalendarGroup{
 			UnitTypeID:   ut.ID,
@@ -150,7 +148,33 @@ func buildCalendarGroups(
 			Plans:        planRows,
 		})
 	}
-	return groups
+	return groups, nil
+}
+
+func buildCalendarPlanCells(ctx context.Context, plan models.RatePlan, unitType models.UnitType, dates []date.Date, rateMap map[calendarRateKey]models.DailyRate) ([]RateCalendarCell, error) {
+	var inherited map[date.Date]map[int]numeric.Decimal
+	adults := calendarPriceOccupancy(plan, unitType)
+	if plan.ParentRatePlanID != nil {
+		var err error
+		inherited, err = QuoteDailyRateAmounts(ctx, plan, unitType, dates[0], dates[len(dates)-1], []int{adults})
+		if err != nil && !errors.Is(err, ErrRatePlanArchived) && !errors.Is(err, ErrRateUnitTypeNotLinked) {
+			return nil, err
+		}
+	}
+	cells := make([]RateCalendarCell, 0, len(dates))
+	for _, d := range dates {
+		r := rateMap[calendarRateKey{utID: unitType.ID, planID: plan.ID, day: d}]
+		amount := r.Amount
+		if plan.ParentRatePlanID != nil {
+			amount = nil
+			if price, ok := inherited[d][adults]; ok {
+				amount = &price
+			}
+		}
+		cells = append(cells, RateCalendarCell{Date: d, Amount: amount, MinStay: r.MinStay, MaxStay: r.MaxStay,
+			ClosedToArrival: r.ClosedToArrival, ClosedToDeparture: r.ClosedToDeparture, StopSell: r.StopSell})
+	}
+	return cells, nil
 }
 
 func buildOccupancyFooter(dates []date.Date, groups []RateCalendarGroup) []OccupancyDay {

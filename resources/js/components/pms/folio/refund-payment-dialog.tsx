@@ -25,6 +25,8 @@ type Props = {
     paymentMethod: string;
     canRefundOtherMethod: boolean;
     refundMethods: PaymentMethodOption[];
+    title?: string;
+    triggerLabel?: string;
 };
 
 export function RefundPaymentDialog({
@@ -34,6 +36,8 @@ export function RefundPaymentDialog({
     paymentMethod,
     canRefundOtherMethod,
     refundMethods,
+    title = 'Refund payment',
+    triggerLabel = 'Refund',
 }: Props) {
     const [open, setOpen] = useState(false);
     const [targetMethodId, setTargetMethodId] = useState('');
@@ -54,10 +58,10 @@ export function RefundPaymentDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger render={<Button size="sm" variant="ghost" />}>Refund</DialogTrigger>
+            <DialogTrigger render={<Button size="sm" variant="ghost" />}>{triggerLabel}</DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Refund payment</DialogTitle>
+                    <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>
                         {paymentMethod === 'online'
                             ? 'Submits a refund to Curlec. The folio line posts once Curlec confirms.'

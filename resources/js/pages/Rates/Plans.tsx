@@ -1,6 +1,9 @@
-import { Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 
+import { DerivedRateCreate } from '@/components/pms/rates/derived-rate-create';
 import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
@@ -12,9 +15,23 @@ interface RatePlanRow {
     nightly_rate: string;
     active: boolean;
     archived_at: string | null;
+    parent_rate_plan_id: number | null;
+    derivation: string | null;
+    derivation_value: string | null;
+    needs_child_price_review: boolean;
 }
 
-export default function RatePlans({ plans }: { plans: RatePlanRow[] }) {
+type Props = {
+    plans: RatePlanRow[];
+    unitTypes: { id: number; name: string }[];
+    followerTypes: Record<number, number[]> | null;
+    listUrl: string;
+    currency: string;
+    canManage: boolean;
+};
+
+export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, currency, canManage }: Props) {
+    const [parent, setParent] = useState<RatePlanRow | null>(null);
     return (
         <AppLayout title="Rate plans">
             <Head title="Rate plans" />
@@ -28,29 +45,103 @@ export default function RatePlans({ plans }: { plans: RatePlanRow[] }) {
                             <TableRow>
                                 <TableHead>Plan</TableHead>
                                 <TableHead>Pricing</TableHead>
-                                <TableHead>Default rate</TableHead>
+                                <TableHead>Rate</TableHead>
                                 <TableHead>Status</TableHead>
+                                {canManage && <TableHead>Actions</TableHead>}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {plans.map((plan) => (
                                 <TableRow key={plan.id}>
-                                    <TableCell className="font-medium">{plan.name}</TableCell>
+                                    <TableCell className="font-medium">
+                                        {plan.name}
+                                        {plan.needs_child_price_review && !plan.parent_rate_plan_id && (
+                                            <Badge variant="warning" className="ml-2">
+                                                Check child prices
+                                            </Badge>
+                                        )}
+                                    </TableCell>
                                     <TableCell className="capitalize">
                                         {plan.pricing_basis.replaceAll('_', ' ')}
                                     </TableCell>
-                                    <TableCell className="tabular-nums">{plan.nightly_rate}</TableCell>
+                                    <TableCell className="tabular-nums">
+                                        {plan.parent_rate_plan_id
+                                            ? `Follows ${plans.find((p) => p.id === plan.parent_rate_plan_id)?.name ?? 'base plan'} · ${plan.derivation_value}${plan.derivation === 'percent' ? '%' : ` ${currency}`}`
+                                            : plan.nightly_rate}
+                                    </TableCell>
                                     <TableCell>
                                         <Badge variant={plan.archived_at || !plan.active ? 'secondary' : 'success'}>
                                             {plan.archived_at || !plan.active ? 'Archived' : 'Active'}
                                         </Badge>
                                     </TableCell>
+                                    {canManage && (
+                                        <TableCell>
+                                            {plan.active && !plan.archived_at ? (
+                                                <div className="flex flex-wrap gap-1">
+                                                    <Link
+                                                        href={`${listUrl}/${plan.id}/derivation`}
+                                                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+                                                    >
+                                                        Pricing
+                                                    </Link>
+                                                    {plan.pricing_basis === 'per_guest' &&
+                                                        !plan.parent_rate_plan_id && (
+                                                            <Link
+                                                                href={`${listUrl}/${plan.id}/child-prices`}
+                                                                className={buttonVariants({
+                                                                    size: 'sm',
+                                                                    variant: 'ghost',
+                                                                })}
+                                                            >
+                                                                Child prices
+                                                            </Link>
+                                                        )}
+                                                    {!!followerTypes?.[plan.id]?.length && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => setParent(plan)}
+                                                        >
+                                                            Create derived plan
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <Form action={`${listUrl}/${plan.id}/archives`} method="delete">
+                                                    {({ errors }) => (
+                                                        <>
+                                                            <Button type="submit" size="sm" variant="ghost">
+                                                                Restore
+                                                            </Button>
+                                                            {errors.plan && (
+                                                                <p
+                                                                    role="alert"
+                                                                    className="text-sm text-destructive-foreground"
+                                                                >
+                                                                    {errors.plan}
+                                                                </p>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                </Form>
+                                            )}
+                                        </TableCell>
+                                    )}
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
                 </CardContent>
             </Card>
+            {parent && (
+                <DerivedRateCreate
+                    parent={parent.name}
+                    choices={unitTypes.filter((u) => followerTypes?.[parent.id]?.includes(u.id))}
+                    url={`${listUrl}/${parent.id}/followers`}
+                    currency={currency}
+                    onClose={() => setParent(null)}
+                />
+            )}
         </AppLayout>
     );
 }

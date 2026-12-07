@@ -91,6 +91,9 @@ func applyChannexNewTx(
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
+	if err := ledger.ApplyChannelAutoAddOns(ctx, prop, stay); err != nil {
+		return models.Stay{}, 0, nil, err
+	}
 	if err := postOTACollectedPaymentTx(ctx, prop, stay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}

@@ -60,18 +60,18 @@ The reason Roommah exists.
 | 4e | Reports, charts, exports, guest requests, group mode |
 | 4f | Platform extras and partners |
 
-Phase 4 ends with 4f. The former 4d moved to Phase 5.
+Phase 4 ends with 4f. The former 4d moved to Phase 8.
 
 ## Order after Phase 4
 
-Clone the reference product first. A feature the reference product does not have goes to the last phase, marked (new suggested).
+Clone the reference product first. API and AI comes just before the kiosks, which need its tokens. A feature the reference product does not have goes to the last phase, marked (new suggested).
 
 | Phase | Scope |
 | --- | --- |
-| 5 | API and AI: outgoing webhooks, API tokens, idempotency keys for API writes, AI assistant (agent, tools, threads, usage cap, eval) |
-| 6 | Reservation and folio depth: rooms-on-books report, staff bulk create, discounts, bank accounts, code rename, group bookings, add-ons, payment schedule, derived rates, child prices, market segments, sales person, arrival import, routing rules, move, transfer and split charges, folio discounts, tax waivers, opening balances, payment proof, held payments, guest matching and merge, sign-in sessions, notification types, scheduled jobs |
-| 7 | City ledger and company portal: companies, AR invoices and credit notes, AR payments and allocation, credit control, agent payment schedule, company portal, company billing sync |
-| 8 | Hotel extras: dorm beds and bed bookings, meals, packages, day use |
+| 5 | Reservation and folio depth: rooms-on-books report, staff bulk create, discounts, bank accounts, code rename, group bookings, add-ons, payment schedule, derived rates, child prices, market segments, sales person, arrival import, routing rules, move, transfer and split charges, folio discounts, tax waivers, opening balances, held payments, guest matching and merge, sign-in sessions, notification types, scheduled jobs |
+| 6 | City ledger and company portal: companies, AR invoices and credit notes, AR payments and allocation, credit control, agent payment schedule, company portal, payment proof, company billing sync |
+| 7 | Hotel extras: dorm beds and bed bookings, meals, packages, day use |
+| 8 | API and AI: outgoing webhooks, API tokens, idempotency keys for API writes, AI assistant (agent, tools, threads, usage cap, eval) |
 | 9 | Kiosks and hardware: kiosk pairing and check-in, kiosk app, MyKad reader, eLock locks, Keyport encoder |
 | 10 | Resort extras: POS outlets, native POS, Loyverse, transportation and boats, facilities and events |
 | 11 | (new suggested): Airbnb listing content, reviews and messages; iCal import and export; cleaner mobile app; security deposit hold and release; any other feature the reference product does not have. Build only after the user confirms each one |
@@ -86,7 +86,7 @@ Known items to fix. Do not drop any of these.
 
 **Minor fixes**
 
-- A booker's email attaches to an existing guest with the same email. Match on more than the email, or ask staff.
+- [x] A booker's email attaches to an existing guest with the same email. Match on more than the email, or ask staff. See [guest matching and merge](specs/guest-matching-and-merge.md).
 - A deposit can round to 0.00. Enforce a minimum, or skip the deposit step.
 - [x] Neutralise spreadsheet formulas after leading spaces or tabs in `SanitizeCSVCell`.
 - Shared costs split by today's unit count, not the count in the statement period.

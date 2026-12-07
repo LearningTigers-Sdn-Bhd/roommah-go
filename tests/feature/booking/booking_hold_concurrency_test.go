@@ -96,7 +96,7 @@ func bookingRaceDatabase(t *testing.T, ctx context.Context) context.Context {
 	for _, table := range []string{
 		"properties", "property_settings", "unit_types", "units", "stays", "stay_nights",
 		"unit_blocks", "booking_website_settings", "booking_holds", "booking_hold_units", "booking_cancellation_policies", "booking_cancellation_steps", "rate_plans", "rate_plan_unit_types",
-		"daily_rates", "rate_occupancy_prices", "rate_plan_stay_discounts", "taxes", "activity_logs",
+		"daily_rates", "rate_occupancy_prices", "rate_plan_stay_discounts", "taxes", "transaction_codes", "tax_transaction_codes", "activity_logs",
 	} {
 		if _, err := db.Exec(adminCtx, "create table "+schema+"."+table+" (like public."+table+" including all)"); err != nil {
 			t.Fatal(err)

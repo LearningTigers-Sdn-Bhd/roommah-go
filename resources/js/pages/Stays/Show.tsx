@@ -4,6 +4,11 @@ import {
     StayDoorPasscodesCard,
     type StayDoorPasscodesProps,
 } from '@/components/pms/door-locks/stay-door-passcodes-card';
+import { StayClassification } from '@/components/pms/stays/stay-classification';
+import { UpdateBookingCompany, type BookingCompanyOption } from '@/components/pms/stays/booking-company';
+import { ReservationPaymentSchedule, type PaymentSchedule } from '@/components/pms/stays/reservation-payment-schedule';
+import { StayAddOns } from '@/components/pms/stays/stay-add-ons';
+import type { ComponentProps } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,6 +16,7 @@ import { AppLayout } from '@/layouts/app-layout';
 
 interface StaySummaryProps {
     summary: {
+        sales_person: { id: number; name: string } | null;
         stay: {
             id: number;
             reference: string;
@@ -20,18 +26,39 @@ interface StaySummaryProps {
             status: string;
             overbooked?: boolean;
             test_booking?: boolean;
+            market_segment?: { id: number; name: string };
         };
         remarks: { kind: string; body: string }[];
         nights: { id: number; date: string; amount: string }[];
         total_stay_amount: string;
         folio_balance: string;
+        bank_accounts: {
+            id: number;
+            bank_name: string;
+            account_name: string;
+            account_number: string;
+            swift_code: string | null;
+        }[];
+        payment_notes: string | null;
     };
     canManage?: boolean;
     canViewRegistrationCard?: boolean;
     doorPasscodes?: StayDoorPasscodesProps;
     folioUrl: string;
+    groupUrl?: string;
+    companies?: BookingCompanyOption[];
+    companyId?: number | null;
+    companyUrl?: string;
+    paymentSchedule?: PaymentSchedule;
+    addOns: ComponentProps<typeof StayAddOns>['rows'];
+    addOnOptions?: ComponentProps<typeof StayAddOns>['options'];
+    addOnUrl?: string;
     registrationCardUrl: string;
     conciergeLinkUrl?: string;
+    marketSegments?: { id: number; name: string }[];
+    marketSegmentUrl?: string;
+    salesPeople?: { id: number; name: string }[];
+    salesPersonUrl?: string;
 }
 
 export default function StayShow({
@@ -40,8 +67,20 @@ export default function StayShow({
     canViewRegistrationCard,
     doorPasscodes,
     folioUrl,
+    groupUrl,
+    companies = [],
+    companyId,
+    companyUrl,
+    paymentSchedule,
+    addOns,
+    addOnOptions = [],
+    addOnUrl,
     registrationCardUrl,
     conciergeLinkUrl,
+    marketSegments = [],
+    marketSegmentUrl,
+    salesPeople = [],
+    salesPersonUrl,
 }: StaySummaryProps) {
     const { stay } = summary;
     return (
@@ -61,6 +100,11 @@ export default function StayShow({
                             </CardDescription>
                         </div>
                         <div className="flex flex-wrap gap-2">
+                            {groupUrl && (
+                                <Link href={groupUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                                    View group
+                                </Link>
+                            )}
                             <Link href={folioUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
                                 Open folio
                             </Link>
@@ -86,12 +130,56 @@ export default function StayShow({
                             )}
                         </div>
                     </CardHeader>
-                    <CardContent className="flex gap-6 text-sm tabular-nums">
+                    <CardContent className="flex flex-wrap items-center gap-6 text-sm tabular-nums">
                         <span>Stay total: {summary.total_stay_amount}</span>
                         <span>Folio balance: {summary.folio_balance}</span>
+                        {(stay.market_segment || marketSegments.length > 0) && (
+                            <StayClassification
+                                label="Market segment"
+                                field="market_segment_id"
+                                options={marketSegments}
+                                selected={stay.market_segment}
+                                url={marketSegmentUrl}
+                            />
+                        )}
+                        <StayClassification
+                            label="Sales person"
+                            field="sales_person_id"
+                            options={salesPeople}
+                            selected={summary.sales_person}
+                            url={salesPersonUrl}
+                        />
                     </CardContent>
                 </Card>
                 {doorPasscodes && <StayDoorPasscodesCard {...doorPasscodes} />}
+                {companyUrl && <UpdateBookingCompany companyId={companyId} companies={companies} url={companyUrl} />}
+                <ReservationPaymentSchedule schedule={paymentSchedule} />
+                <StayAddOns
+                    rows={addOns}
+                    options={addOnOptions}
+                    url={['confirmed', 'checked_in'].includes(stay.status) ? addOnUrl : undefined}
+                />
+                {(summary.bank_accounts.length > 0 || summary.payment_notes) && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Payment details</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-3 text-sm">
+                            {summary.bank_accounts.map((account) => (
+                                <div key={account.id} className="grid gap-1">
+                                    <p className="font-medium">
+                                        {account.bank_name} · {account.account_name}
+                                    </p>
+                                    <p className="tabular-nums">
+                                        {account.account_number}
+                                        {account.swift_code && ` · ${account.swift_code}`}
+                                    </p>
+                                </div>
+                            ))}
+                            {summary.payment_notes && <p className="whitespace-pre-wrap">{summary.payment_notes}</p>}
+                        </CardContent>
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle>Nights</CardTitle>

@@ -104,9 +104,12 @@ func executeRefundTx(
 	if folio.ID != orig.FolioID || folio.Status != models.FolioOpen {
 		return PaymentResult{}, ErrFolioNotOpen
 	}
+	return refundOnFolioTx(ctx, prop, actor, folio, orig, input, lineKey)
+}
 
+func refundOnFolioTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio, orig models.Payment, input RefundPaymentInput, lineKey string) (PaymentResult, error) {
 	refundedSoFar, err := db.SelectOne[numeric.Decimal](
-		ctx, "select coalesce(sum(amount), 0) from payments where refund_of_id = ?", orig.ID,
+		ctx, "select coalesce(sum(amount), 0) from payments where property_id = ? and refund_of_id = ?", prop.ID, orig.ID,
 	)
 	if err != nil {
 		return PaymentResult{}, err

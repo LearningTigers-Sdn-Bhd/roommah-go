@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/factory"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -124,9 +125,12 @@ func TestOwnerStatementOTACommissionsAndLedgerOnlyRule(t *testing.T) {
 	}
 	assertCalcTotals(t, "ota_edges", calc, "284.75", "115.25", "0.00", "284.75", "284.75", "0.00")
 
-	// Reversing the posted direct night in ledger must drop revenue by 100.00 -> 184.75!
 	folio, _ := model.Query[models.Folio]().WhereEq("stay_id", stayRev.ID).First(ctx)
 	origLine, _ := model.Query[models.FolioLine]().WhereEq("folio_id", folio.ID).First(ctx)
+
+	assertDiscountKeepsOwnerRevenue(t, client, prop, o1.Owner.ID, origLine, june)
+
+	// Reversing the posted direct night in ledger must drop revenue by 100.00 -> 184.75!
 	revLine := models.FolioLine{
 		FolioID: folio.ID, Kind: models.TransactionCharge, Description: "Reversal", Quantity: 1,
 		UnitAmount: origLine.Amount.Neg(), Amount: origLine.Amount.Neg(), PostingDate: origLine.PostingDate, ServiceDate: origLine.ServiceDate,
@@ -206,4 +210,23 @@ func assertCalcTotals(t *testing.T, label string, c owners.OwnerStatementCalcula
 			label, c.TotalRevenue, c.OTACommissionTotal, c.TotalCosts, c.TotalNet, c.OwnerAmount, c.ManagementFeeAmount,
 			rev, ota, costs, net, owner, fee)
 	}
+}
+
+// A folio discount on a night does not change owner revenue: owners share the night's price, as in Estatell.
+func assertDiscountKeepsOwnerRevenue(t *testing.T, client *laraveltest.Client, prop models.Property, ownerID int64, night models.FolioLine, month date.Date) {
+	t.Helper()
+	ctx := client.Context()
+	discount := models.FolioLine{
+		FolioID: night.FolioID, Kind: models.TransactionAdjustment, Description: "Discount", Quantity: 1,
+		UnitAmount: numeric.MustParse("-30.00"), Amount: numeric.MustParse("-30.00"), PostingDate: night.PostingDate,
+		ServiceDate: night.ServiceDate, ParentLineID: new(night.ID), IdempotencyKey: "discount:" + fixtures.Itoa(night.ID),
+	}
+	if err := model.Create(ctx, &discount); err != nil {
+		t.Fatal(err)
+	}
+	calc, err := owners.CalculateOwnerStatement(ctx, &prop, ownerID, month, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertCalcTotals(t, "after_discount", calc, "284.75", "115.25", "0.00", "284.75", "284.75", "0.00")
 }

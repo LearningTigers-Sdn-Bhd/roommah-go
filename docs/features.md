@@ -51,7 +51,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | Done except bulk create (phase 6) |
+| Staff and invitations, bulk create | `docs/03-staff/01-staff-and-invitations.md` | Core | Done — see [spec](specs/staff-bulk-create.md) |
 | Roles and permissions | `docs/03-staff/02-roles-and-permissions.md` | Core | Done — see [foundation](specs/foundation.md) |
 | Temporary passwords and export | `docs/03-staff/03-temp-passwords.md` | Port | Done: One-time audited CSV for bulk-created property owners, 14-day expiry and mandatory first password change — see [platform and partners](specs/platform-and-partners.md) |
 | Property groups | `docs/03-staff/04-property-groups.md` | Core | Done: Management companies run many properties |
@@ -61,7 +61,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [operations.md](specs/operations.md) |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [operations.md](specs/operations.md). Phase 5 adds `online_refund_needs_attention` ([spec](specs/folio-credit-refunds.md)). Agent payment reminders follow the Phase 6 agent schedules row |
 | Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
 | Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
 | Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |
@@ -81,12 +81,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Transaction codes and versions | `docs/06-catalogues/01-transaction-codes.md` | Core | Done |
 | Charge items | `docs/06-catalogues/02-charge-items.md` | Core | Done: Cleaning fee, extra guest fee |
-| Taxes (SST, tourism tax, service charge) | `docs/06-catalogues/03-taxes.md` | Core | Done |
+| Taxes (SST, tourism tax, service charge) | `docs/06-catalogues/03-taxes.md` | Core | Done. Each tax applies only to its linked codes — see [tax links](specs/tax-links.md) |
 | Payment methods | `docs/06-catalogues/04-payment-methods.md` | Core | Done |
-| Discounts | `docs/06-catalogues/05-discounts.md` | Port | Phase 6 |
+| Discounts | `docs/06-catalogues/05-discounts.md` | Port | Done — see [spec](specs/discount-catalogue.md) |
 | Room revenue policy | `docs/06-catalogues/06-room-revenue.md` | Core | Done |
-| Bank accounts | `docs/06-catalogues/07-bank-accounts.md` | Port | Phase 6 |
-| Code rename | `docs/06-catalogues/08-code-rename.md` | Port | Phase 6 |
+| Bank accounts | `docs/06-catalogues/07-bank-accounts.md` | Port | Done — see [spec](specs/property-bank-accounts.md) |
+| Code rename | `docs/06-catalogues/08-code-rename.md` | Port | Done — see [spec](specs/transaction-code-rename.md) |
 | Day-use taxes | `app/Actions/Catalogues/*DayUseTaxes*` | Port | Goes with day use |
 
 ## 07 Meals
@@ -103,10 +103,10 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | |
+| Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | Done — see [spec](specs/derived-rate-plans.md) |
 | Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Child prices | `app/Actions/Rates/SaveRatePlanChildPrices.php` | Port | |
+| Child prices | `app/Actions/Rates/SaveRatePlanChildPrices.php` | Port | Done — see [spec](specs/child-prices.md) |
 
 ## 09 Packages
 
@@ -122,7 +122,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Done (nightly & free units; day use scheduled for Phase 4g+) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Availability service (night, day use, free units) | `docs/10-availability/01-availability-service.md`, `app/Services/Availability/` | Core | Done (nightly & free units; day use scheduled for Phase 7) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 11 Guests
 
@@ -130,7 +130,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Guest profiles, notes, tags, VIP, blacklist, bulk update | `docs/11-guests/01-guest-profiles.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Done (encrypted numbers, private scan streaming, reveal logs) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | |
+| Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | Done — see [spec](specs/guest-matching-and-merge.md) |
 | Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | MyKad reader | `docs/11-guests/05-mykad-reader.md` | Port | Needs a desk |
 | Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
@@ -140,9 +140,9 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | |
+| Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | Done — see [spec](specs/group-bookings.md) |
 | Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Port | Goes with beds |
-| Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | |
+| Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | Done — see [spec](specs/reservation-add-ons.md) |
 | Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
@@ -151,12 +151,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Day use | `docs/12-reservations/10-day-use.md` | Port | |
 | Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | |
-| Sales person | `docs/12-reservations/12-sales-person.md` | Port | |
-| Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | |
+| Sales person | `docs/12-reservations/12-sales-person.md` | Port | Done — see [spec](specs/reservation-sales-person.md) |
+| Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | Done — see [spec](specs/arrival-import.md) |
 | Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Market segments | `docs/12-reservations/15-market-segments.md` | Port | |
+| Market segments | `docs/12-reservations/15-market-segments.md` | Port | Done — see [spec](specs/market-segments.md) |
 | Remarks | `docs/12-reservations/16-remarks.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | |
+| Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | Done — see [spec](specs/reservation-payment-schedules.md) |
 | Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Port | Goes with city ledger |
 
 ## 13 Folio
@@ -165,15 +165,15 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Folios and lines | `docs/13-folio/01-folios-and-lines.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Posting charges (idempotent, night lines) | `docs/13-folio/02-posting-charges.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Routing rules | `docs/13-folio/03-routing.md` | Port | |
-| Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | |
+| Routing rules | `docs/13-folio/03-routing.md` | Port | Done — see [spec](specs/folio-routing.md) |
+| Folio discounts | `docs/13-folio/04-folio-discounts.md` | Port | Done — see [spec](specs/folio-discounts.md) |
 | Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page and PDF download) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | |
+| Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | Done (posted moves and splits; scheduled-charge choices open) — see [spec](specs/folio-moves-and-splits.md) |
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Tourism tax rules for foreigners |
-| Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | For migration |
+| Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax; collected-tax moves open) — see [spec](specs/tax-waivers.md) |
+| Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done for one amount ([spec](specs/opening-balances.md)). Copy line by line open |
 | Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 14 Payments
@@ -182,8 +182,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Common for direct bank transfers |
-| Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | |
+| Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Phase 6, with the company portal (decision 77) |
+| Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | Done ([spec](specs/folio-credit-refunds.md)) |
 | Security deposits | — | New (new suggested, phase 11) | Damage deposit hold and release |
 
 ## 15 City ledger (accounts receivable)
@@ -279,7 +279,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Guest list and daily report | `docs/22-reports/02-guest-list-and-daily-report.md` | Port | Done: Arrivals, departures, in-house, checked out, daily revenue and daily charges — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | House status and items | `docs/22-reports/03-house-status-and-items.md` | Port | Done: House status for short-term rentals — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | History and forecast | `docs/22-reports/04-history-and-forecast.md` | Port | Done: Closed statistics and on-the-books forecast — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | Phase 6 |
+| Rooms on books | `docs/22-reports/05-rooms-on-books.md` | Port | Done — see [spec](specs/rooms-on-books.md) |
 | Report charts | `docs/22-reports/06-report-charts.md` | Port | Done: SVG occupancy, forecast and revenue charts — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Report layouts, PDF, spreadsheet export | `app/Services/Reports/Report*.php` | Port | Done: Filtered print views, audited PDF and spreadsheet-safe CSV |
 | Police report and non-national guests | `app/Services/Reports/PoliceReport.php`, `NonNationalGuestsReport.php` | Core | Done (legal guest register + non-national guests with streaming CSV, formula-injection guard, property TZ, masked vs `reports.view-documents` decryption) — see [owners-and-reports.md](specs/owners-and-reports.md) |
@@ -469,7 +469,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (login, reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
-| Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | |
+| Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | Done ([spec](specs/sign-in-sessions.md)). Trusted device list open |
 | Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | |
 
 ## Kiosk (in the reference product)

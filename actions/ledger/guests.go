@@ -203,7 +203,7 @@ func AddGuestNote(ctx context.Context, prop *models.Property, actor *models.User
 func SearchGuests(ctx context.Context, propertyID int64, query string, canViewDocuments bool) ([]models.Guest, error) {
 	q := strings.TrimSpace(query)
 	if q == "" {
-		return model.Query[models.Guest]().WhereEq("property_id", propertyID).WhereNull("anonymized_at").OrderBy("name").Get(ctx)
+		return model.Query[models.Guest]().WhereEq("property_id", propertyID).WhereNull("anonymized_at").WhereNull("merged_into_id").OrderBy("name").Get(ctx)
 	}
 
 	like := "%" + strings.ToLower(q) + "%"
@@ -214,7 +214,7 @@ func SearchGuests(ctx context.Context, propertyID int64, query string, canViewDo
 			return db.Select[models.Guest](ctx, `
 				select distinct g.* from guests g
 				left join guest_identity_documents d on d.guest_id = g.id and d.property_id = g.property_id
-				where g.property_id = ? and g.anonymized_at is null
+				where g.property_id = ? and g.anonymized_at is null and g.merged_into_id is null
 				  and (lower(g.name) like ? or lower(coalesce(g.email, '')) like ? or lower(coalesce(g.phone, '')) like ? or d.number_blind_index = ?)
 				order by g.name asc
 			`, propertyID, like, like, like, idx)
@@ -223,7 +223,7 @@ func SearchGuests(ctx context.Context, propertyID int64, query string, canViewDo
 
 	return db.Select[models.Guest](ctx, `
 		select * from guests
-		where property_id = ? and anonymized_at is null
+		where property_id = ? and anonymized_at is null and merged_into_id is null
 		  and (lower(name) like ? or lower(coalesce(email, '')) like ? or lower(coalesce(phone, '')) like ?)
 		order by name asc
 	`, propertyID, like, like, like)
@@ -340,7 +340,7 @@ func validateGuestGender(g *models.Gender) error {
 }
 
 func NormalizeNameKey(name string) string {
-	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
+	return models.NormalizeGuestName(name)
 }
 
 func normalizeEmailOpt(raw *string) *string {

@@ -6,12 +6,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
-	"app/events"
 	"app/models"
 )
 
@@ -39,7 +37,7 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 	}
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
+		plan, err := lockRatePlan(ctx, prop.ID, planID)
 		if err != nil {
 			return err
 		}
@@ -55,6 +53,9 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 
 		for _, entry := range entries {
+			if plan.ParentRatePlanID != nil && (entry.Amount != nil || len(entry.OccupancyPrices) != 0) {
+				return ErrDerivedRateHasNoOwnPrices
+			}
 			if err := upsertDailyRate(ctx, prop.ID, unitTypeID, plan.ID, entry); err != nil {
 				return err
 			}
@@ -76,21 +77,21 @@ func SaveDailyRates(ctx context.Context, prop *models.Property, actor *models.Us
 			maxD = e.Date
 		}
 	}
-	_ = event.Dispatch(ctx, events.ChannelARIDirty{
-		PropertyID: prop.ID, UnitTypeID: unitTypeID, RatePlanID: new(planID),
-		Kind: models.ARIKindRestrictions, From: minD, To: maxD,
-	})
+	notifyRateChange(ctx, prop.ID, planID, unitTypeID, models.ARIKindRestrictions, minD, maxD)
 	return nil
 }
 
 func ExtendDailyRates(ctx context.Context, prop *models.Property, actor *models.User, planID int64) (int, error) {
 	written, err := db.TransactionValue(ctx, func(ctx context.Context) (int, error) {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
+		plan, err := lockRatePlan(ctx, prop.ID, planID)
 		if err != nil {
 			return 0, err
 		}
 		if plan.IsArchived() {
 			return 0, ErrRatePlanArchived
+		}
+		if plan.ParentRatePlanID != nil {
+			return 0, ErrDerivedRateHasNoOwnPrices
 		}
 
 		unitTypeIDs, err := db.Select[int64](ctx, "select unit_type_id from rate_plan_unit_types where rate_plan_id = ?", plan.ID)
@@ -114,11 +115,7 @@ func ExtendDailyRates(ctx context.Context, prop *models.Property, actor *models.
 		return written, err
 	})
 	if err == nil && written > 0 {
-		today := core.PropertyToday(ctx, prop.ID)
-		_ = event.Dispatch(ctx, events.ChannelARIDirty{
-			PropertyID: prop.ID, RatePlanID: new(planID), Kind: models.ARIKindRates,
-			From: today, To: today.AddDays(ChannelARIHorizonDays),
-		})
+		notifyRatePlanPrices(ctx, prop.ID, planID)
 	}
 	return written, err
 }

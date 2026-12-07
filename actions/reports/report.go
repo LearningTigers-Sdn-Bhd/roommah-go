@@ -24,13 +24,16 @@ type Report struct {
 }
 
 type Filters struct {
-	From    date.Date `json:"from"`
-	To      date.Date `json:"to"`
-	Code    string    `json:"code"`
-	Group   string    `json:"group"`
-	Refunds bool      `json:"refunds"`
-	Staff   int64     `json:"staff"`
-	Search  string    `json:"search"`
+	Tab           RoomBooksTab `json:"tab,omitempty"`
+	MarketSegment bool         `json:"market_segment"`
+	SalesPerson   bool         `json:"sales_person"`
+	From          date.Date    `json:"from"`
+	To            date.Date    `json:"to"`
+	Code          string       `json:"code"`
+	Group         string       `json:"group"`
+	Refunds       bool         `json:"refunds"`
+	Staff         int64        `json:"staff"`
+	Search        string       `json:"search"`
 }
 
 type Column struct {
@@ -66,6 +69,7 @@ func Catalog() []Report {
 		{"checked-out", "Checked out", "Guest list", 31, false, stayMovements("checked-out")},
 		{"occupancy", "Occupancy, ADR and RevPAR", "Revenue", 366, false, roomStatistics(false)},
 		{"history-forecast", "History and forecast", "Revenue", 366, false, roomStatistics(true)},
+		{"rooms-on-books", "Rooms on books", "Revenue", 366, false, roomsOnBooks},
 		{"daily-revenue", "Daily revenue", "Revenue", 366, false, ledgerSummary("daily-revenue")},
 		{"revenue", "Revenue by transaction code", "Revenue", 366, false, ledgerSummary("revenue")},
 		{"tax", "Tax", "Revenue", 366, false, ledgerSummary("tax")},

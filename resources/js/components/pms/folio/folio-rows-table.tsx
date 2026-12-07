@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
 import { RefundPaymentDialog } from '@/components/pms/folio/refund-payment-dialog';
+import { AddLineTax, type FolioTaxOption, RemoveLineTax } from '@/components/pms/folio/tax-actions';
 import { VoidPaymentDialog } from '@/components/pms/folio/void-payment-dialog';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -68,13 +69,16 @@ type TableProps = {
     currency: string;
     canRefundOtherMethod: boolean;
     refundMethods: PaymentMethodOption[];
+    taxes: FolioTaxOption[];
 };
 
-export function FolioRowsTable({ rows, currency, canRefundOtherMethod, refundMethods }: TableProps) {
+export function FolioRowsTable({ rows, currency, canRefundOtherMethod, refundMethods, taxes }: TableProps) {
     const [scheduledOpen, setScheduledOpen] = useState(true);
     const postedRows = rows.filter((row) => row.state === 'posted');
     const scheduledRows = rows.filter((row) => row.state === 'scheduled');
-    const showActions = rows.some((row) => row.canReverse || row.canRefund || row.canVoidPayment);
+    const showActions = rows.some(
+        (row) => row.canReverse || row.canRefund || row.canVoidPayment || row.addTaxUrl || row.removeTaxUrl,
+    );
     const colSpan = showActions ? 4 : 3;
 
     return (
@@ -112,6 +116,7 @@ export function FolioRowsTable({ rows, currency, canRefundOtherMethod, refundMet
                                 showActions={showActions}
                                 canRefundOtherMethod={canRefundOtherMethod}
                                 refundMethods={refundMethods}
+                                taxes={taxes}
                             />
                         ))}
                         {scheduledRows.length > 0 && (
@@ -148,6 +153,7 @@ export function FolioRowsTable({ rows, currency, canRefundOtherMethod, refundMet
                                             showActions={showActions}
                                             canRefundOtherMethod={canRefundOtherMethod}
                                             refundMethods={refundMethods}
+                                            taxes={taxes}
                                         />
                                     ))}
                             </Fragment>
@@ -172,9 +178,10 @@ type RowProps = {
     showActions: boolean;
     canRefundOtherMethod: boolean;
     refundMethods: PaymentMethodOption[];
+    taxes: FolioTaxOption[];
 };
 
-function FolioRowLine({ row, currency, showActions, canRefundOtherMethod, refundMethods }: RowProps) {
+function FolioRowLine({ row, currency, showActions, canRefundOtherMethod, refundMethods, taxes }: RowProps) {
     const isMuted = row.state === 'scheduled' || row.tags.some((t) => t.value === 'reversed' || t.value === 'reversal');
     const isStruck = row.tags.some((t) => t.value === 'reversed');
 
@@ -185,7 +192,7 @@ function FolioRowLine({ row, currency, showActions, canRefundOtherMethod, refund
                 {row.postingDate && <div className="text-xs text-muted-foreground">posted {row.postingDate}</div>}
             </TableCell>
             <TableCell className="align-top">
-                <div className={cn('flex items-center gap-2', row.level > 0 && 'ps-6')}>
+                <div className={cn('flex items-center gap-2', row.level === 1 && 'ps-6', row.level > 1 && 'ps-12')}>
                     {row.tags.map((tag) => (
                         <RowTag key={tag.value} tag={tag} row={row} />
                     ))}
@@ -203,11 +210,13 @@ function FolioRowLine({ row, currency, showActions, canRefundOtherMethod, refund
                             <Form action={row.reverseUrl} method="post">
                                 {({ processing }) => (
                                     <Button type="submit" size="sm" variant="ghost" loading={processing}>
-                                        Reverse
+                                        {row.removesDiscount ? 'Remove discount' : 'Reverse'}
                                     </Button>
                                 )}
                             </Form>
                         )}
+                        {row.addTaxUrl && <AddLineTax url={row.addTaxUrl} taxes={taxes} />}
+                        {row.removeTaxUrl && <RemoveLineTax url={row.removeTaxUrl} />}
                         {row.canRefund && row.refundUrl && row.refundableAmount && (
                             <RefundPaymentDialog
                                 actionUrl={row.refundUrl}

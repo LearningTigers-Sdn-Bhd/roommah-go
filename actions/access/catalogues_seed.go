@@ -39,8 +39,8 @@ var malaysiaSystemCodes = []systemCodeDef{
 	{"ota_collected_payment", "OTA_COLLECTED", "OTA collected", models.TransactionPayment, models.CatOtaCollected},
 	{"direct_bill_payment", "DIRECT_BILL", "City ledger", models.TransactionPayment, models.CatDirectBill},
 	{"refund", "REFUND", "Refund", models.TransactionPayment, models.CatRefund},
-	{"discount", "DISCOUNT", "Discount", models.TransactionKind("adjustment"), models.CatDiscount},
-	{"adjustment", "ADJUSTMENT", "Adjustment", models.TransactionKind("adjustment"), models.CatAdjustment},
+	{"discount", "DISCOUNT", "Discount", models.TransactionAdjustment, models.CatDiscount},
+	{"adjustment", "ADJUSTMENT", "Adjustment", models.TransactionAdjustment, models.CatAdjustment},
 }
 
 func SeedCatalogues(ctx context.Context, prop *models.Property) error {
@@ -57,6 +57,11 @@ func SeedCatalogues(ctx context.Context, prop *models.Property) error {
 	}
 	if err := seedStarterTaxes(ctx, prop, codes); err != nil {
 		return err
+	}
+	if malaysia {
+		if err := seedStarterDiscount(ctx, prop.ID, codes["discount"]); err != nil {
+			return err
+		}
 	}
 
 	return seedUnitRevenuePolicies(ctx, prop.ID)

@@ -134,12 +134,14 @@ func setTieredBookingPolicy(t *testing.T, client *laraveltest.Client, fx directB
 
 func addBookingCancellationTax(t *testing.T, client *laraveltest.Client, fx directBookingFixture) {
 	t.Helper()
-	if err := model.Create(client.Context(), &models.Tax{
+	tax := models.Tax{
 		PropertyID: fx.prop.ID, Name: "Service tax 8%", Code: "SST8", RateType: models.TaxRatePercent,
 		Rate: numeric.FromInt(8), Enabled: true,
-	}); err != nil {
+	}
+	if err := model.Create(client.Context(), &tax); err != nil {
 		t.Fatal(err)
 	}
+	fixtures.LinkTax(t, client, fx.prop.ID, tax.ID, fixtures.UnitAndFeeCodes...)
 }
 
 func storedBookingHold(t *testing.T, client *laraveltest.Client, fx directBookingFixture) models.BookingHold {

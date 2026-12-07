@@ -5,13 +5,39 @@ import (
 	"slices"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 
 	"app/models"
 )
 
+const (
+	unitRevenueCode = "unit_revenue"
+	feeRevenueCode  = "fee_revenue"
+	cancelFeeCode   = "cancellation_revenue"
+)
+
+// TaxesForStay returns the taxes on the stay's nights: those linked to unit revenue, without
+// foreign-guest taxes for a domestic guest.
 func TaxesForStay(ctx context.Context, prop *models.Property, stay models.Stay) ([]models.Tax, error) {
-	taxes, err := LoadEnabledTaxes(ctx, prop.ID)
+	taxes, err := UnitRevenueTaxes(ctx, prop.ID)
+	if err == nil {
+		taxes, err = withoutWaivedTaxes(ctx, stay.ID, taxes)
+	}
+	return guestTaxes(ctx, prop, stay, taxes, err)
+}
+
+// TaxesForStayItem returns the taxes linked to a charge item's code (FEE for a free-text charge) for this guest.
+func TaxesForStayItem(ctx context.Context, prop *models.Property, stay models.Stay, item *models.ChargeItem) ([]models.Tax, error) {
+	taxes, err := ItemTaxes(ctx, prop.ID, item)
+	return guestTaxes(ctx, prop, stay, taxes, err)
+}
+
+// CancellationFeeTaxes returns the taxes linked to cancellation revenue for this guest.
+func CancellationFeeTaxes(ctx context.Context, prop *models.Property, stay models.Stay) ([]models.Tax, error) {
+	taxes, err := systemCodeTaxes(ctx, prop.ID, cancelFeeCode)
+	return guestTaxes(ctx, prop, stay, taxes, err)
+}
+
+func guestTaxes(ctx context.Context, prop *models.Property, stay models.Stay, taxes []models.Tax, err error) ([]models.Tax, error) {
 	if err != nil || !slices.ContainsFunc(taxes, func(tax models.Tax) bool { return tax.ForeignGuestsOnly }) {
 		return taxes, err
 	}
@@ -29,7 +55,27 @@ func TaxesForStay(ctx context.Context, prop *models.Property, stay models.Stay) 
 	return slices.DeleteFunc(taxes, func(tax models.Tax) bool { return tax.ForeignGuestsOnly }), nil
 }
 
-func LoadEnabledTaxes(ctx context.Context, propertyID int64) ([]models.Tax, error) {
-	return model.Query[models.Tax]().WhereEq("property_id", propertyID).
-		WhereEq("enabled", true).OrderBy("id").Get(ctx)
+// UnitRevenueTaxes returns the enabled taxes linked to unit revenue (nightly charges).
+func UnitRevenueTaxes(ctx context.Context, propertyID int64) ([]models.Tax, error) {
+	return systemCodeTaxes(ctx, propertyID, unitRevenueCode)
+}
+
+// ItemTaxes returns the enabled taxes linked to a charge item's code. A free-text charge uses the FEE code.
+func ItemTaxes(ctx context.Context, propertyID int64, item *models.ChargeItem) ([]models.Tax, error) {
+	if item == nil {
+		return systemCodeTaxes(ctx, propertyID, feeRevenueCode)
+	}
+	return CodeTaxes(ctx, propertyID, item.TransactionCodeID)
+}
+
+// CodeTaxes returns the enabled taxes linked to one transaction code.
+func CodeTaxes(ctx context.Context, propertyID, codeID int64) ([]models.Tax, error) {
+	return db.Select[models.Tax](ctx, `select t.* from taxes t join tax_transaction_codes l on l.tax_id = t.id
+		where t.property_id = ? and t.enabled and l.transaction_code_id = ? order by t.id`, propertyID, codeID)
+}
+
+func systemCodeTaxes(ctx context.Context, propertyID int64, key string) ([]models.Tax, error) {
+	return db.Select[models.Tax](ctx, `select t.* from taxes t join tax_transaction_codes l on l.tax_id = t.id
+		join transaction_codes c on c.id = l.transaction_code_id and c.property_id = t.property_id
+		where t.property_id = ? and t.enabled and c.system_key = ? order by t.id`, propertyID, key)
 }

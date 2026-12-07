@@ -36,6 +36,9 @@ func CreateStayFixture(client *laraveltest.Client) StayFixture {
 		p.NightlyRate = numeric.MustParse("300.00")
 	})
 	tax := client.Create(factories.Tax.For("property", prop))
+	if err := linkTax(client.Context(), prop.ID, tax.ID, UnitAndFeeCodes); err != nil {
+		panic(err)
+	}
 
 	return StayFixture{Prop: prop, User: user, UnitType: ut, UnitA: unitA, UnitB: unitB, Plan: plan, tax: tax}
 }

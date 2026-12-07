@@ -66,12 +66,18 @@ func SaveAgeGroups(ctx context.Context, propertyID int64, actor *models.User, in
 				if err := model.Create(ctx, g); err != nil {
 					return err
 				}
+				if err := seedNewAgeGroupPrices(ctx, propertyID, g.ID); err != nil {
+					return err
+				}
 				continue
 			}
 			if _, err := db.Exec(ctx, "update property_age_groups set label=?,min_age=?,max_age=?,active=true,updated_at=now() where id=? and property_id=?",
 				g.Label, g.MinAge, g.MaxAge, g.ID, propertyID); err != nil {
 				return err
 			}
+		}
+		if err := removeInactiveAgeGroupPrices(ctx, propertyID); err != nil {
+			return err
 		}
 		return LogActivity(ctx, &propertyID, actor, "property.age-groups-updated", "property", propertyID, map[string]any{"before": current, "after": groups})
 	})

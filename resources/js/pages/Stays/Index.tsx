@@ -13,9 +13,11 @@ type Props = {
     unitTypes: UnitTypeSummary[];
     ratePlans: RatePlanSummary[];
     createUrl: string;
+    groupCreateUrl: string;
+    importUrl?: string;
 };
 
-export default function Index({ stays, unitTypes, ratePlans, createUrl }: Props) {
+export default function Index({ stays, unitTypes, ratePlans, createUrl, groupCreateUrl, importUrl }: Props) {
     const { props } = usePage<{ auth?: AuthShared }>();
     const currency = props.auth?.property?.currency ?? 'MYR';
 
@@ -23,10 +25,20 @@ export default function Index({ stays, unitTypes, ratePlans, createUrl }: Props)
         <AppLayout
             title="Stays"
             actions={
-                <Link href={createUrl} className={buttonVariants()}>
-                    <Plus className="size-4" />
-                    New booking
-                </Link>
+                <>
+                    {importUrl && (
+                        <Link href={importUrl} className={buttonVariants({ variant: 'outline' })}>
+                            Import arrivals
+                        </Link>
+                    )}
+                    <Link href={groupCreateUrl} className={buttonVariants({ variant: 'outline' })}>
+                        New group booking
+                    </Link>
+                    <Link href={createUrl} className={buttonVariants()}>
+                        <Plus className="size-4" />
+                        New booking
+                    </Link>
+                </>
             }
         >
             <Head title="Stays" />

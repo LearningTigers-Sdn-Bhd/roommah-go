@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -37,7 +38,7 @@ func TestSeedCataloguesPopulatesSystemCodesItemsTaxesMethodsAndPolicies(t *testi
 }
 
 func TestChargeItemLifecycleRecordsCodeVersionsAndDeactivatesCode(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t).TravelTo(time.Date(2026, 10, 1, 3, 0, 0, 0, time.UTC))
 	prop := client.Create(factories.Property)
 	owner := client.Create(factories.OwnerOf(prop))
 	_ = access.SeedCatalogues(client.Context(), &prop)

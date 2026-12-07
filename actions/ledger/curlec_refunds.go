@@ -253,6 +253,9 @@ func FailOnlineRefundWebhookTx(ctx context.Context, env CurlecWebhookEnvelope, e
 	if err := model.Save(ctx, &gr); err != nil {
 		return err
 	}
+	if err := notifyOnlineRefundFailed(ctx, &prop, gr, "Curlec reported that the refund failed."); err != nil {
+		return err
+	}
 	return core.LogActivity(ctx, new(gr.PropertyID), nil, "curlec.refund_failed", "gateway_refund", gr.ID, map[string]any{
 		"payment_id": gr.PaymentID, "gateway_refund_id": gr.GatewayRefundID, "amount": gr.Amount.String(),
 	})
@@ -332,6 +335,9 @@ func recordGatewayRefundError(
 		return errors.Join(userErr, err)
 	}
 	if refused {
+		if err := notifyOnlineRefundFailed(ctx, prop, gr, "Curlec refused the refund."); err != nil {
+			return errors.Join(userErr, err)
+		}
 		return fmt.Errorf("%w: %v", userErr, gwErr)
 	}
 	return userErr

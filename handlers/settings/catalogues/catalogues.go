@@ -30,6 +30,7 @@ func Index(r *web.Request) *web.Response {
 
 	taxes, err := model.Query[models.Tax]().
 		WhereEq("property_id", prop.ID).
+		With("transaction_code").
 		OrderBy("id").
 		Get(r)
 	if err != nil {
@@ -54,6 +55,14 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	history, err := access.TransactionCodeHistory(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	codeTaxes, unitTaxes, err := taxLinks(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Settings/Catalogues", inertia.Props{
 		"chargeItems":          items,
 		"taxes":                taxes,
@@ -61,10 +70,31 @@ func Index(r *web.Request) *web.Response {
 		"policies":             policies,
 		"chargingUnitOptions":  models.ChargingUnitOptions(),
 		"paymentMethodOptions": models.AddablePaymentMethodOptions(),
-		"urls": map[string]string{
-			"chargeItems":    fmt.Sprintf("/p/%s/settings/charge-items", prop.Code),
-			"taxes":          fmt.Sprintf("/p/%s/settings/taxes", prop.Code),
-			"paymentMethods": fmt.Sprintf("/p/%s/settings/payment-methods", prop.Code),
-		},
+		"codeHistory":          history,
+		"codeTaxIds":           codeTaxes,
+		"unitRevenueTaxIds":    unitTaxes,
+		"urls":                 catalogueURLs(prop.Code),
 	})
+}
+
+func taxLinks(r *web.Request, propertyID int64) (map[int64][]int64, []int64, error) {
+	codeTaxes, err := access.CodeTaxIDs(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	unitTaxes, err := access.UnitRevenueTaxIDs(r, propertyID)
+	return codeTaxes, unitTaxes, err
+}
+
+func catalogueURLs(code string) map[string]string {
+	return map[string]string{
+		"codes":          fmt.Sprintf("/p/%s/settings/catalogues", code),
+		"agentPayments":  fmt.Sprintf("/p/%s/settings/agent-payments", code),
+		"discounts":      fmt.Sprintf("/p/%s/settings/discounts", code),
+		"bankAccounts":   fmt.Sprintf("/p/%s/settings/bank-accounts", code),
+		"chargeItems":    fmt.Sprintf("/p/%s/settings/charge-items", code),
+		"taxes":          fmt.Sprintf("/p/%s/settings/taxes", code),
+		"paymentMethods": fmt.Sprintf("/p/%s/settings/payment-methods", code),
+		"unitTaxes":      fmt.Sprintf("/p/%s/settings/unit-revenue-taxes", code),
+	}
 }

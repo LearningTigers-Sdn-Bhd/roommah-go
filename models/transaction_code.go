@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"go.laravel.com/date"
+)
 
 type TransactionCategory string
 
@@ -38,10 +42,11 @@ type TransactionCode struct {
 }
 
 type TransactionCodeVersion struct {
-	ID                int64     `json:"id"`
-	TransactionCodeID int64     `json:"transaction_code_id"`
-	Code              string    `json:"code"`
-	Name              string    `json:"name"`
-	ChangedBy         *int64    `json:"changed_by"`
-	CreatedAt         time.Time `json:"created_at"`
+	ID                int64      `json:"id"`
+	TransactionCodeID int64      `json:"transaction_code_id"`
+	Code              string     `json:"code"`
+	Name              string     `json:"name"`
+	EffectiveFrom     *date.Date `json:"effective_from"`
+	ChangedBy         *int64     `json:"changed_by"`
+	CreatedAt         time.Time  `json:"created_at"`
 }

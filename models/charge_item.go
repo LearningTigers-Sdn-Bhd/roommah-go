@@ -36,6 +36,7 @@ type ChargeItem struct {
 	ChargingUnit      ChargingUnit     `json:"charging_unit" db:",default"`
 	AllowOverride     bool             `json:"allow_override"`
 	AutoAdd           bool             `json:"auto_add"`
+	AutoAddChannels   bool             `json:"auto_add_channels"`
 	Position          int              `json:"position" db:",default"`
 	Active            bool             `json:"active" db:",default"`
 	CreatedAt         time.Time        `json:"created_at"`

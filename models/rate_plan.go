@@ -40,23 +40,27 @@ func IsValidStayDiscountType(t StayDiscountType) bool {
 }
 
 type RatePlan struct {
-	ID               int64           `json:"id"`
-	PropertyID       int64           `json:"property_id"`
-	UnitTypeID       int64           `json:"unit_type_id"`
-	Name             string          `json:"name"`
-	Description      *string         `json:"description"`
-	PricingBasis     PricingBasis    `json:"pricing_basis" db:",default"`
-	NightlyRate      numeric.Decimal `json:"nightly_rate"`
-	ExtraAdultAmount numeric.Decimal `json:"extra_adult_amount" db:",default"`
-	ExtraChildAmount numeric.Decimal `json:"extra_child_amount" db:",default"`
-	SingleSupplement numeric.Decimal `json:"single_supplement" db:",default"`
-	IsComplimentary  bool            `json:"is_complimentary" db:",default"`
-	Position         int             `json:"position" db:",default"`
-	BookableOnline   bool            `json:"bookable_online" db:",default"`
-	Active           bool            `json:"active" db:",default"`
-	ArchivedAt       *time.Time      `json:"archived_at"`
-	CreatedAt        time.Time       `json:"created_at"`
-	UpdatedAt        time.Time       `json:"updated_at"`
+	NeedsChildPriceReview bool             `json:"needs_child_price_review" db:",default"`
+	ParentRatePlanID      *int64           `json:"parent_rate_plan_id"`
+	Derivation            *RateDerivation  `json:"derivation"`
+	DerivationValue       *numeric.Decimal `json:"derivation_value"`
+	ID                    int64            `json:"id"`
+	PropertyID            int64            `json:"property_id"`
+	UnitTypeID            int64            `json:"unit_type_id"`
+	Name                  string           `json:"name"`
+	Description           *string          `json:"description"`
+	PricingBasis          PricingBasis     `json:"pricing_basis" db:",default"`
+	NightlyRate           numeric.Decimal  `json:"nightly_rate"`
+	ExtraAdultAmount      numeric.Decimal  `json:"extra_adult_amount" db:",default"`
+	ExtraChildAmount      numeric.Decimal  `json:"extra_child_amount" db:",default"`
+	SingleSupplement      numeric.Decimal  `json:"single_supplement" db:",default"`
+	IsComplimentary       bool             `json:"is_complimentary" db:",default"`
+	Position              int              `json:"position" db:",default"`
+	BookableOnline        bool             `json:"bookable_online" db:",default"`
+	Active                bool             `json:"active" db:",default"`
+	ArchivedAt            *time.Time       `json:"archived_at"`
+	CreatedAt             time.Time        `json:"created_at"`
+	UpdatedAt             time.Time        `json:"updated_at"`
 
 	Property *Property `json:"property,omitzero" model:"belongs_to"`
 	UnitType *UnitType `json:"unit_type,omitzero" model:"belongs_to"`

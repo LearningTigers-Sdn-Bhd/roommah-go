@@ -10,10 +10,11 @@ import (
 type TransactionKind string
 
 const (
-	TransactionCharge  TransactionKind = "charge"
-	TransactionTax     TransactionKind = "tax"
-	TransactionPayment TransactionKind = "payment"
-	TransactionRefund  TransactionKind = "refund"
+	TransactionCharge     TransactionKind = "charge"
+	TransactionTax        TransactionKind = "tax"
+	TransactionPayment    TransactionKind = "payment"
+	TransactionAdjustment TransactionKind = "adjustment"
+	TransactionRefund     TransactionKind = "refund"
 )
 
 type FolioLine struct {

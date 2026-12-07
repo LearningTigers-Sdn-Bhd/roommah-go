@@ -42,27 +42,32 @@ type ManualChargeResult struct {
 	Replayed bool
 }
 
-func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input ManualChargeInput) (ManualChargeResult, error) {
+func manualChargeDateAndKey(prop *models.Property, input ManualChargeInput) (date.Date, string, error) {
 	if input.Quantity < 1 || input.Quantity > 999 {
-		return ManualChargeResult{}, ErrChargeQuantityInvalid
+		return date.Date{}, "", ErrChargeQuantityInvalid
 	}
 	if input.UnitAmount.Sign() <= 0 || !input.UnitAmount.Equal(input.UnitAmount.Round(2)) {
-		return ManualChargeResult{}, ErrChargeAmountInvalid
+		return date.Date{}, "", ErrChargeAmountInvalid
 	}
-
 	serviceDate := prop.BusinessDate
 	if input.ServiceDate != nil {
 		if input.ServiceDate.After(prop.BusinessDate) {
-			return ManualChargeResult{}, ErrChargeServiceDateInvalid
+			return date.Date{}, "", ErrChargeServiceDateInvalid
 		}
 		serviceDate = *input.ServiceDate
 	}
-
 	key := strings.TrimSpace(input.IdempotencyKey)
 	if key == "" {
 		key = "manual:" + core.RandomHexToken(12)
 	}
+	return serviceDate, key, nil
+}
 
+func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, input ManualChargeInput) (ManualChargeResult, error) {
+	serviceDate, key, err := manualChargeDateAndKey(prop, input)
+	if err != nil {
+		return ManualChargeResult{}, err
+	}
 	return db.TransactionValue(ctx, func(ctx context.Context) (ManualChargeResult, error) {
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return ManualChargeResult{}, err
@@ -84,7 +89,11 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 			return ManualChargeResult{}, err
 		}
 
-		folio, err := FindOrCreateFolio(ctx, prop, &stay)
+		target, err := itemChargeRoutingKey(ctx, prop.ID, item)
+		if err != nil {
+			return ManualChargeResult{}, err
+		}
+		folio, err := targetFolioForCharge(ctx, prop, stay, target)
 		if err != nil {
 			return ManualChargeResult{}, err
 		}
@@ -94,12 +103,12 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 
 		taxes := input.TaxOverride
 		if taxes == nil {
-			taxes, err = LoadEnabledTaxes(ctx, prop.ID)
+			taxes, err = TaxesForStayItem(ctx, prop, stay, item)
 			if err != nil {
 				return ManualChargeResult{}, err
 			}
 		}
-		lines, err := writeFolioChargeLines(ctx, prop, actor, folio.ID, stay.ID, item, desc, input.Quantity, unitAmt, serviceDate, key, taxes)
+		lines, err := writeFolioChargeLines(ctx, prop, actor, folio.ID, "stay", stay.ID, item, desc, input.Quantity, unitAmt, serviceDate, key, taxes)
 		if err != nil {
 			return ManualChargeResult{}, err
 		}
@@ -152,7 +161,7 @@ func findReplayedManualCharge(ctx context.Context, propertyID, stayID int64, key
 	}
 
 	folio, err := model.Query[models.Folio]().WhereEq("id", line.FolioID).WhereEq("property_id", propertyID).First(ctx)
-	if db.IsNotFound(err) || (err == nil && folio.StayID != stayID) {
+	if db.IsNotFound(err) || (err == nil && !manualChargeMatchesStay(line, folio, stayID)) {
 		return ManualChargeResult{}, false, ErrChargeIdempotencyMismatch
 	}
 	if err != nil {
@@ -166,12 +175,20 @@ func findReplayedManualCharge(ctx context.Context, propertyID, stayID int64, key
 	return ManualChargeResult{Folio: folio, Lines: append([]models.FolioLine{line}, children...), Replayed: true}, true, nil
 }
 
+func manualChargeMatchesStay(line models.FolioLine, folio models.Folio, stayID int64) bool {
+	if line.SourceType != nil && *line.SourceType == "stay" && line.SourceID != nil {
+		return *line.SourceID == stayID
+	}
+	return folio.StayID != nil && *folio.StayID == stayID
+}
+
 func writeFolioChargeLines(
 	ctx context.Context,
 	prop *models.Property,
 	actor *models.User,
 	folioID int64,
-	stayID int64,
+	sourceType string,
+	sourceID int64,
 	item *models.ChargeItem,
 	desc string,
 	qty int,
@@ -194,12 +211,11 @@ func writeFolioChargeLines(
 		itemID = new(item.ID)
 	}
 
-	sourceType := "stay"
 	charge := models.FolioLine{
 		FolioID: folioID, ChargeItemID: itemID, Kind: models.TransactionCharge,
 		Description: desc, Quantity: qty, UnitAmount: unitAmt, Amount: taxRes.Net.Round(2),
 		PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
-		SourceType: &sourceType, SourceID: new(stayID), IdempotencyKey: key, UserID: userID,
+		SourceType: &sourceType, SourceID: &sourceID, IdempotencyKey: key, UserID: userID,
 	}
 	if err := model.Create(ctx, &charge); err != nil {
 		return nil, err

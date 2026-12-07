@@ -4,9 +4,11 @@ import (
 	"context"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 )
@@ -29,6 +31,9 @@ func spike(ctx context.Context) error {
 		return err
 	}
 
+	if err := access.SeedCatalogues(ctx, &prop); err != nil {
+		return err
+	}
 	return seedSpikeInventory(ctx, prop.ID)
 }
 
@@ -51,5 +56,10 @@ func seedSpikeInventory(ctx context.Context, propertyID int64) error {
 	}
 
 	tax := models.Tax{PropertyID: propertyID, Name: "Service Tax 8%", Code: "SST8", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.00"), Enabled: true}
-	return model.Create(ctx, &tax)
+	if err := model.Create(ctx, &tax); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `insert into tax_transaction_codes (tax_id, transaction_code_id)
+		select ?, id from transaction_codes where property_id = ? and system_key = any(?)`, tax.ID, propertyID, access.UnitRevenueCodes)
+	return err
 }

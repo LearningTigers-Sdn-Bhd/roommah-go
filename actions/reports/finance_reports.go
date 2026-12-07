@@ -9,16 +9,24 @@ import (
 const reportLedger = `
 	with ledger as (
 		select fl.*, f.number, f.property_id, s.reference, g.name as guest,
-			coalesce(t.code, tc.code,
-				case when fl.kind = 'tax' then 'TAX' when fl.source_type = 'stay_night' then 'ROOM'
+			coalesce(tax_code.code, t.code, tc.code, discount_code.code, payment_code.code, unit_revenue.code,
+				case when fl.kind = 'tax' then 'TAX' when fl.source_type = 'stay_night' then 'UNIT'
 				when fl.kind = 'payment' then 'PAYMENT' when fl.kind = 'refund' then 'REFUND' else 'MANUAL' end) as code,
-			coalesce(t.name, tc.name) as code_name
+			coalesce(tax_code.name, t.name, tc.name, discount_code.name, payment_code.name, unit_revenue.name) as code_name
 		from folios f join folio_lines fl on fl.folio_id = f.id
 		join stays s on s.id = f.stay_id and s.property_id = f.property_id
 		join guests g on g.id = s.guest_id and g.property_id = f.property_id
 		left join charge_items ci on ci.id = fl.charge_item_id and ci.property_id = f.property_id
 		left join transaction_codes tc on tc.id = ci.transaction_code_id and tc.property_id = f.property_id
 		left join taxes t on t.id = fl.tax_id and t.property_id = f.property_id
+		left join transaction_codes tax_code on tax_code.id = t.transaction_code_id and tax_code.property_id = f.property_id
+		left join discounts dsc on fl.source_type = 'discount' and dsc.id = fl.source_id and dsc.property_id = f.property_id
+		left join transaction_codes discount_code on discount_code.id = dsc.transaction_code_id and discount_code.property_id = f.property_id
+		left join payments p on p.folio_line_id = fl.id and p.property_id = f.property_id and fl.kind = 'payment'
+		left join payment_methods pm on pm.id = p.payment_method_id and pm.property_id = f.property_id
+		left join transaction_codes payment_code on payment_code.id = pm.transaction_code_id and payment_code.property_id = f.property_id
+		left join transaction_codes unit_revenue on unit_revenue.property_id = f.property_id
+			and unit_revenue.system_key = 'unit_revenue' and fl.source_type = 'stay_night' and fl.kind = 'charge'
 		where f.property_id = ? and f.status <> 'voided' and not s.test_booking and fl.posting_date between ? and ?
 	)
 `

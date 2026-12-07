@@ -2,10 +2,14 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { CalendarPlus, FileText, Lock, LockOpen, Receipt } from 'lucide-react';
 
 import { FolioEInvoice, type FolioEInvoiceProps } from '@/components/pms/einvoice/folio-einvoice';
+import { ApplyDiscountDialog } from '@/components/pms/folio/apply-discount-dialog';
 import { FolioRowsTable } from '@/components/pms/folio/folio-rows-table';
+import { type OpeningBalance, OpeningBalanceCard } from '@/components/pms/folio/opening-balance-card';
+import { type FolioTaxOption, type FolioTaxWaiver, TaxWaiversCard } from '@/components/pms/folio/tax-actions';
 import { PayOnlineDialog } from '@/components/pms/folio/pay-online-dialog';
 import { PostChargeDialog } from '@/components/pms/folio/post-charge-dialog';
 import { RecordPaymentDialog } from '@/components/pms/folio/record-payment-dialog';
+import { RefundPaymentDialog } from '@/components/pms/folio/refund-payment-dialog';
 import { VoidFolioDialog } from '@/components/pms/folio/void-folio-dialog';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -15,6 +19,7 @@ import type {
     BadgeData,
     ChargeItemOption,
     EnumOption,
+    FolioDiscountOption,
     FolioPermissions,
     FolioStatement,
     PaymentMethodOption,
@@ -44,18 +49,26 @@ type Props = {
     businessDate: string;
     paymentPurposes: EnumOption[];
     chargeItems: ChargeItemOption[];
+    discounts: FolioDiscountOption[];
     paymentMethods: PaymentMethodOption[];
     refundMethods: PaymentMethodOption[];
+    taxes: FolioTaxOption[];
+    taxWaivers: FolioTaxWaiver[];
+    taxWaiverUrl: string;
+    openingBalance: OpeningBalance | null;
     urls: {
         index: string;
         postNight: string;
         postCharge: string;
+        discountQuote: string;
+        applyDiscount: string;
         recordPayment: string;
         curlecOrder: string;
         closeFolio: string;
         voidFolio: string;
         invoice: string;
         nightAudit: string;
+        creditRefund: string;
     };
 };
 
@@ -68,12 +81,22 @@ export default function Folio({
     businessDate,
     paymentPurposes,
     chargeItems,
+    discounts,
     paymentMethods,
     refundMethods,
+    taxes,
+    taxWaivers,
+    taxWaiverUrl,
+    openingBalance,
     urls,
 }: Props) {
     const page = usePage<{ errors?: Record<string, string> }>();
-    const actionError = page.props.errors?.night_charge ?? page.props.errors?.folio ?? page.props.errors?.line ?? null;
+    const actionError =
+        page.props.errors?.night_charge ??
+        page.props.errors?.folio ??
+        page.props.errors?.line ??
+        page.props.errors?.discount ??
+        null;
     const defaultPayAmount = folio.balance && Number(folio.balance) > 0 ? folio.balance : '';
 
     return (
@@ -141,6 +164,15 @@ export default function Folio({
                                 chargeItems={chargeItems}
                             />
                         )}
+                        {can.discount && folio.isOpen && discounts.length > 0 && (
+                            <ApplyDiscountDialog
+                                quoteUrl={urls.discountQuote}
+                                actionUrl={urls.applyDiscount}
+                                currency={folio.currency}
+                                discounts={discounts}
+                                canSetAmounts={can.discountOpen}
+                            />
+                        )}
                         {can.nightAudit && !folio.canPostNext && folio.nextNightDate && folio.isOpen && (
                             <Link href={urls.nightAudit} className={buttonVariants({ variant: 'secondary' })}>
                                 <CalendarPlus className="size-4" />
@@ -163,6 +195,18 @@ export default function Folio({
                                 currency={folio.currency}
                                 projectedTotal={folio.projectedTotal}
                                 enabled={onlinePaymentsEnabled}
+                            />
+                        )}
+                        {can.refund && folio.isOpen && folio.balance && Number(folio.balance) < 0 && (
+                            <RefundPaymentDialog
+                                actionUrl={urls.creditRefund}
+                                currency={folio.currency}
+                                defaultAmount={folio.balance.replace('-', '')}
+                                paymentMethod="credit"
+                                canRefundOtherMethod={can.refundOtherMethod}
+                                refundMethods={refundMethods}
+                                title="Refund folio credit"
+                                triggerLabel="Refund credit"
                             />
                         )}
                         {can.close && folio.canClose && (
@@ -221,9 +265,12 @@ export default function Folio({
                         currency={folio.currency}
                         canRefundOtherMethod={can.refundOtherMethod}
                         refundMethods={refundMethods}
+                        taxes={taxes}
                     />
                 </CardContent>
             </Card>
+            <OpeningBalanceCard opening={openingBalance} />
+            <TaxWaiversCard url={taxWaiverUrl} taxes={taxes} waivers={taxWaivers} canWaive={can.waiveTax} />
         </AppLayout>
     );
 }

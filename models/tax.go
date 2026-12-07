@@ -29,5 +29,6 @@ type Tax struct {
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
 
-	Property *Property `json:"property,omitzero" model:"belongs_to"`
+	Property        *Property        `json:"property,omitzero" model:"belongs_to"`
+	TransactionCode *TransactionCode `json:"transaction_code,omitzero" model:"belongs_to"`
 }

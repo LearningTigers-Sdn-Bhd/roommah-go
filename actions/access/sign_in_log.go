@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/guards"
 	"app/models"
 )
 
@@ -37,7 +38,16 @@ func RecordSignIn(r *web.Request, user *models.User, result models.SignInResult)
 		}
 		event.EncryptedIP = sealed
 	}
-	return model.Create(r, &event)
+	if result == models.SignInSucceeded {
+		event.LastActiveAt = new(event.OccurredAt)
+	}
+	if err := model.Create(r, &event); err != nil {
+		return err
+	}
+	if result == models.SignInSucceeded {
+		guards.RememberSignInEvent(r, event.ID)
+	}
+	return nil
 }
 
 func signInDevice(agent string) (string, string) {

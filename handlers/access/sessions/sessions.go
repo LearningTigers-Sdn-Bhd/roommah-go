@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
+	"app/guards"
 	"app/handlers/access/deviceverifications"
 	"app/handlers/access/twofactorchallenges"
 	"app/models"
@@ -86,6 +87,9 @@ func signInWithTemporaryPassword(r *web.Request, user *models.User) *web.Respons
 }
 
 func Destroy(r *web.Request) *web.Response {
+	if err := guards.RecordSignOut(r); err != nil {
+		return web.Fail(err)
+	}
 	if err := auth.Logout(r); err != nil {
 		return web.Fail(err)
 	}

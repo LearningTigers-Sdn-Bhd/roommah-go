@@ -88,6 +88,12 @@ func Show(r *web.Request) *web.Response {
 			}
 		}
 	}
+	matches, err := ledger.MatchGuests(r, prop, ledger.GuestMatchInput{
+		Name: guest.Name, Email: guest.Email, Phone: guest.Phone, DateOfBirth: guest.DateOfBirth, ExcludeGuestID: guest.ID,
+	}, guards.HasPermission(r, models.PermGuestsViewDocuments))
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Guests/Show", inertia.Props{
 		"taxDetails":       taxDetails,
 		"guest":            guest,
@@ -96,6 +102,9 @@ func Show(r *web.Request) *web.Response {
 		"canViewDocuments": guards.HasPermission(r, models.PermGuestsViewDocuments),
 		"canBlacklist":     guards.HasPermission(r, models.PermGuestsBlacklist),
 		"canAnonymize":     guards.HasPermission(r, models.PermGuestsAnonymize),
+		"matches":          matches,
+		"guestsUrl":        "/p/" + prop.Code + "/guests",
+		"canMerge":         guards.HasPermission(r, models.PermGuestsMerge) && !guest.IsAnonymized(),
 	})
 }
 

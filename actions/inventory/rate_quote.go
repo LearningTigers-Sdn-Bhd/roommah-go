@@ -39,7 +39,7 @@ type RestrictionViolation struct {
 	Message string    `json:"message"`
 }
 
-func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, adults, children int) (StayQuote, error) {
+func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, adults, children int, childAges ...int) (StayQuote, error) {
 	if !departure.After(arrival) {
 		return StayQuote{}, ErrInvalidStayDates
 	}
@@ -57,18 +57,29 @@ func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitTy
 		return StayQuote{}, ErrRateUnitTypeNotLinked
 	}
 
-	ratesByDate, occByRate, hasAnyDaily, err := loadStayDailyRates(ctx, plan.ID, unitType.ID, arrival, departure)
+	source, err := ratePlanPriceSource(ctx, plan, unitType.ID)
+	if err != nil {
+		return StayQuote{}, err
+	}
+	party, err := resolveRateQuoteParty(ctx, source, adults, children, childAges)
+	if err != nil {
+		return StayQuote{}, err
+	}
+	if party.adults > adults && party.adults > unitType.MaxAdults {
+		return StayQuote{}, ErrAdultsExceedUnitMax
+	}
+	ratesByDate, occByRate, hasAnyDaily, err := loadStayDailyRates(ctx, source.ID, unitType.ID, arrival, departure)
 	if err != nil {
 		return StayQuote{}, err
 	}
 
 	nights := make([]QuotedNight, 0, arrival.DaysUntil(departure))
 	for d := arrival; d.Before(departure); d = d.AddDays(1) {
-		night, err := priceSingleNight(plan, unitType, d, adults, children, ratesByDate[d], occByRate, hasAnyDaily)
+		night, err := priceSingleNight(source, unitType, d, party, ratesByDate[d], occByRate, hasAnyDaily)
 		if err != nil {
 			return StayQuote{}, err
 		}
-		nights = append(nights, night)
+		nights = append(nights, applyRateDerivation(night, plan, party.adults, party.children))
 	}
 
 	discounts, err := model.Query[models.RatePlanStayDiscount]().WhereEq("rate_plan_id", plan.ID).OrderBy("min_nights").Get(ctx)
@@ -141,19 +152,19 @@ func loadStayDailyRates(ctx context.Context, planID, unitTypeID int64, arrival, 
 	byDate := make(map[date.Date]*models.DailyRate, len(rows))
 	occByRate := make(map[int64]map[int]numeric.Decimal, len(rows))
 	for i := range rows {
-		r := rows[i]
-		byDate[r.Date] = &r
-		occs, err := model.Query[models.RateOccupancyPrice]().WhereEq("daily_rate_id", r.ID).Get(ctx)
-		if err != nil {
-			return nil, nil, false, err
+		byDate[rows[i].Date] = &rows[i]
+	}
+	prices, err := db.Select[models.RateOccupancyPrice](ctx, `select o.* from rate_occupancy_prices o
+		join daily_rates d on d.id = o.daily_rate_id where d.rate_plan_id = ? and d.unit_type_id = ? and d.date >= ? and d.date < ?`,
+		planID, unitTypeID, arrival, departure)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	for _, p := range prices {
+		if occByRate[p.DailyRateID] == nil {
+			occByRate[p.DailyRateID] = make(map[int]numeric.Decimal)
 		}
-		if len(occs) > 0 {
-			m := make(map[int]numeric.Decimal, len(occs))
-			for _, o := range occs {
-				m[o.Adults] = o.Amount.Round(2)
-			}
-			occByRate[r.ID] = m
-		}
+		occByRate[p.DailyRateID][p.Adults] = p.Amount.Round(2)
 	}
 
 	return byDate, occByRate, hasAny, nil
@@ -163,7 +174,7 @@ func priceSingleNight(
 	plan models.RatePlan,
 	unitType models.UnitType,
 	day date.Date,
-	adults, children int,
+	party rateQuoteParty,
 	row *models.DailyRate,
 	occByRate map[int64]map[int]numeric.Decimal,
 	hasAnyDaily bool,
@@ -185,7 +196,8 @@ func priceSingleNight(
 		return QuotedNight{}, fmt.Errorf("%w (%s)", ErrRateMissing, day)
 	}
 
-	childExtra := plan.ExtraChildAmount.Mul(numeric.FromInt(int64(max(0, children)))).Round(2)
+	childExtra := party.childAmount(plan, baseRate, occ)
+	adults := party.adults
 	var base, extra, supplement numeric.Decimal
 	supplement = zero
 
@@ -194,7 +206,7 @@ func priceSingleNight(
 			base = occPrice.Round(2)
 		} else {
 			base = baseRate.Mul(numeric.FromInt(int64(adults))).Round(2)
-			if adults == 1 && children == 0 {
+			if adults == 1 && !party.sharesWithChild {
 				supplement = plan.SingleSupplement.Round(2)
 			}
 		}

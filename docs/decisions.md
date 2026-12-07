@@ -84,6 +84,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 73 | 2026-12-06 | The log mailer records delivery metadata only. Classify mail with sign-in codes, password reset links, invitations, temporary passwords and guest stay links in one place. Production rejects `MAIL_MAILER=log` at startup. Use Mailpit over SMTP locally and the fake mailer in tests | Prevents credentials and signed links from reaching application logs |
 | 74 | 2026-12-06 | Run the demo as a separate deployment, with a dedicated database role, isolated storage and cache, metadata-only mail, and no live integration credentials. Seed through application actions and reset only by an operator | Demo activity stays away from real guests and money. Changes visitors make survive between resets |
 | 75 | 2026-12-06 | Extend the onboarding channel plans into a checklist. Staff mark the selected channel requested or connected in Channex. Platform admins verify the connection and record processing with an audit entry | Channex handles the connection and Roommah tracks progress without taking custody of OTA credentials |
+| 76 | 2026-12-07 | Owner statements ignore folio discounts. Owner revenue stays the posted night charges, as in Estatell. Night price corrections and reversals still count | Matches the reference product. A discount is the operator's choice to give, so the owner's share stays tied to the night's price |
+| 77 | 2026-12-07 | Payment proof upload, accept and reject moves to Phase 6. In Estatell, proof is uploaded only from the company portal | The upload has no source until the company portal exists. Staff record bank transfers with a reference in the meantime |
 
 ## Open
 

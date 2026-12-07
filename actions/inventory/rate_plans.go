@@ -8,12 +8,10 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/event"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
-	"app/events"
 	"app/models"
 )
 
@@ -57,6 +55,9 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.RatePlan, error) {
+		if err := lockRatePlanCatalogue(ctx, prop.ID); err != nil {
+			return models.RatePlan{}, err
+		}
 		for _, utID := range input.UnitTypeIDs {
 			if err := ensureActiveUnitType(ctx, prop.ID, utID); err != nil {
 				return models.RatePlan{}, err
@@ -88,6 +89,11 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := syncRatePlanUnitTypes(ctx, plan.ID, input.UnitTypeIDs); err != nil {
 			return models.RatePlan{}, err
 		}
+		if plan.PricingBasis == models.PricingPerGuest {
+			if err := core.SeedPlanChildPrices(ctx, prop.ID, plan.ID); err != nil {
+				return models.RatePlan{}, err
+			}
+		}
 
 		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.created", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
@@ -96,7 +102,10 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 
 func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.User, planID int64, input RatePlanInput) (models.RatePlan, error) {
 	plan, err := db.TransactionValue(ctx, func(ctx context.Context) (models.RatePlan, error) {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
+		if err := lockRatePlanCatalogue(ctx, prop.ID); err != nil {
+			return models.RatePlan{}, err
+		}
+		plan, err := lockRatePlan(ctx, prop.ID, planID)
 		if err != nil {
 			return models.RatePlan{}, err
 		}
@@ -105,6 +114,9 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 		if input.PricingBasis != "" && !models.IsValidPricingBasis(input.PricingBasis) {
 			return models.RatePlan{}, ErrRatePlanPricingInvalid
+		}
+		if err := validateRatePlanLinks(ctx, plan, input.PricingBasis, input.UnitTypeIDs); err != nil {
+			return models.RatePlan{}, err
 		}
 		if len(input.UnitTypeIDs) > 0 {
 			for _, utID := range input.UnitTypeIDs {
@@ -118,42 +130,56 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			}
 		}
 
+		oldBasis := plan.PricingBasis
 		plan.Name = strings.TrimSpace(input.Name)
 		plan.Description = core.TrimOptional(input.Description)
 		if input.PricingBasis != "" {
 			plan.PricingBasis = input.PricingBasis
 		}
-		plan.NightlyRate = input.NightlyRate.Round(2)
-		plan.ExtraAdultAmount = input.ExtraAdultAmount.Round(2)
-		plan.ExtraChildAmount = input.ExtraChildAmount.Round(2)
-		plan.SingleSupplement = input.SingleSupplement.Round(2)
+		if plan.ParentRatePlanID == nil {
+			plan.NightlyRate = input.NightlyRate.Round(2)
+			plan.ExtraAdultAmount = input.ExtraAdultAmount.Round(2)
+			plan.ExtraChildAmount = input.ExtraChildAmount.Round(2)
+			plan.SingleSupplement = input.SingleSupplement.Round(2)
+		}
 		plan.IsComplimentary = input.IsComplimentary
 
 		if err := model.Save(ctx, &plan); err != nil {
 			return models.RatePlan{}, err
+		}
+		if oldBasis != plan.PricingBasis && plan.PricingBasis == models.PricingPerGuest {
+			if err := core.SeedPlanChildPrices(ctx, prop.ID, plan.ID); err != nil {
+				return models.RatePlan{}, err
+			}
 		}
 
 		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.updated", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
 	if err == nil {
-		today := core.PropertyToday(ctx, prop.ID)
-		_ = event.Dispatch(ctx, events.ChannelARIDirty{
-			PropertyID: prop.ID, RatePlanID: new(plan.ID), Kind: models.ARIKindRates,
-			From: today, To: today.AddDays(ChannelARIHorizonDays),
-		})
+		notifyRatePlanPrices(ctx, prop.ID, plan.ID)
 	}
 	return plan, err
 }
 
 func ArchiveRatePlan(ctx context.Context, prop *models.Property, actor *models.User, planID int64) (models.RatePlan, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.RatePlan, error) {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
+		if err := lockRatePlanCatalogue(ctx, prop.ID); err != nil {
+			return models.RatePlan{}, err
+		}
+		plan, err := lockRatePlan(ctx, prop.ID, planID)
 		if err != nil {
 			return models.RatePlan{}, err
 		}
 		if plan.IsArchived() {
 			return plan, nil
+		}
+		followers, err := activeRateFollowers(ctx, prop.ID, plan.ID)
+		if err != nil {
+			return models.RatePlan{}, err
+		}
+		if len(followers) != 0 {
+			return models.RatePlan{}, ErrRatePlanHasFollowers
 		}
 
 		linkedTypes, err := db.Select[int64](ctx, `
@@ -198,7 +224,7 @@ func SaveStayDiscounts(ctx context.Context, prop *models.Property, actor *models
 	}
 
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.RatePlanStayDiscount, error) {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", planID).WhereEq("property_id", prop.ID).First(ctx)
+		plan, err := lockRatePlan(ctx, prop.ID, planID)
 		if err != nil {
 			return nil, err
 		}

@@ -23,7 +23,10 @@ type FolioRow struct {
 	Amount           string         `json:"amount"`
 	Tags             []models.Badge `json:"tags"`
 	CanReverse       bool           `json:"canReverse"`
+	RemovesDiscount  bool           `json:"removesDiscount"`
 	ReverseURL       *string        `json:"reverseUrl"`
+	AddTaxURL        *string        `json:"addTaxUrl"`
+	RemoveTaxURL     *string        `json:"removeTaxUrl"`
 	PaymentID        *int64         `json:"paymentId"`
 	PaymentMethod    string         `json:"paymentMethod"`
 	RefundableAmount *string        `json:"refundableAmount"`

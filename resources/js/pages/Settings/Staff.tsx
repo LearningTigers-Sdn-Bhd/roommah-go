@@ -1,8 +1,8 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,16 +35,24 @@ type Props = {
     invitations: InvitationRow[];
     roles: RoleOption[];
     inviteUrl: string;
+    bulkUrl: string;
     canManage: boolean;
 };
 
-export default function Staff({ members, invitations, roles, inviteUrl, canManage }: Props) {
+export default function Staff({ members, invitations, roles, inviteUrl, bulkUrl, canManage }: Props) {
     const [roleId, setRoleId] = useState(roles[0] ? String(roles[0].id) : '');
     const roleItems = roles.map((r) => ({ label: r.name, value: String(r.id) }));
 
     return (
         <AppLayout title="Team & roles">
             <Head title="Team & roles" />
+            {canManage && (
+                <div>
+                    <Link href={bulkUrl} className={buttonVariants({ variant: 'outline' })}>
+                        Bulk add staff
+                    </Link>
+                </div>
+            )}
             {canManage && (
                 <Card>
                     <CardHeader>

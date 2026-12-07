@@ -88,6 +88,7 @@ func TestChangeNightPriceScheduledChargedAndComplimentaryMatchesEstatell(t *test
 	owner := fixtures.CreateStaffWithRole(t, client, prop, models.RoleOwner)
 	tax := models.Tax{PropertyID: prop.ID, Name: "Service Tax", Code: "SST", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.00"), Enabled: true}
 	_ = model.Create(client.Context(), &tax)
+	fixtures.LinkTax(t, client, prop.ID, tax.ID, "unit_revenue")
 	ut, _ := inventory.CreateUnitType(client.Context(), &prop, &owner, inventory.UnitTypeInput{Name: "Deluxe", MaxAdults: 2, BaseOccupancy: 2})
 	u, _ := inventory.CreateUnit(client.Context(), &prop, &owner, inventory.UnitInput{UnitTypeID: ut.ID, Name: "D-1"})
 	plan, _ := inventory.CreateRatePlan(client.Context(), &prop, &owner, inventory.RatePlanInput{

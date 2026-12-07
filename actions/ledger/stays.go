@@ -30,12 +30,25 @@ type CreateStayInput struct {
 	UnitID                    *int64
 	RatePlanID                int64
 	BookingSourceID           *int64
+	MarketSegmentID           *int64
+	SalesPersonID             *int64
 	ExternalReference         *string
 	ArrivalDate               date.Date
 	DepartureDate             date.Date
 	Adults                    int
 	Children                  int
+	ChildAges                 []int
+	StayGroupID               *int64
+	CompanyID                 *int64
+	DiscountID                *int64
+	OverrideTotal             *numeric.Decimal
+	OverrideReason            *string
+	LateArrivalExpected       bool
+	AddOns                    []StayAddOnInput
+	DeclinedAutoAddOns        []int64
 	GuestName                 string
+	GuestID                   *int64
+	CreateGuestAnyway         bool
 	GuestEmail                *string
 	GuestPhone                *string
 	Notes                     *string
@@ -71,7 +84,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 
 		pricingPlan := plan
 		pricingPlan.IsComplimentary = freeStayKind(input, plan) != models.StayStandard
-		quote, err := inventory.QuoteStay(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children)
+		quote, err := inventory.QuoteStay(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children, input.ChildAges...)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -80,17 +93,31 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return models.Stay{}, err
 		}
-		guest, err := FindOrCreateGuest(ctx, prop.ID, input.GuestName, input.GuestEmail, input.GuestPhone, nil)
+		guest, err := bookingGuest(ctx, prop, actor, input)
 		if err != nil {
 			return models.Stay{}, err
 		}
 
-		return InsertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
+		stay, err := InsertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
+		if err != nil {
+			return stay, err
+		}
+		if input.CompanyID != nil {
+			if err := UpdateStayCompany(ctx, prop, actor, stay.ID, input.CompanyID); err != nil {
+				return stay, err
+			}
+		}
+		return stay, saveStaffBookingAddOns(ctx, prop, actor, stay, input)
 	})
 	if err != nil {
 		return models.Stay{}, err
 	}
 
+	publishStaffBooking(ctx, prop, actor, stay)
+	return stay, nil
+}
+
+func publishStaffBooking(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) {
 	confirmKey := fmt.Sprintf("booking_confirmation:%d", stay.ID)
 	_, _ = QueueGuestEmail(ctx, prop, actor, stay.ID, models.EmailBookingConfirmation, GuestEmailOptions{
 		IdempotencyKey: &confirmKey, SkipIfNoEmail: true,
@@ -100,7 +127,6 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
 		From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
 	})
-	return stay, nil
 }
 
 func LockUnitType(ctx context.Context, propertyID, unitTypeID int64) (models.UnitType, error) {
@@ -197,30 +223,6 @@ func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requeste
 	return freeUnits[0], nil
 }
 
-func FindOrCreateGuest(ctx context.Context, propertyID int64, name string, email, phone, nationality *string) (models.Guest, error) {
-	if email != nil && strings.TrimSpace(*email) != "" {
-		normalized := strings.ToLower(strings.TrimSpace(*email))
-		existing, err := model.Query[models.Guest]().
-			WhereEq("property_id", propertyID).WhereEq("email", normalized).WhereNull("anonymized_at").First(ctx)
-		if err == nil {
-			return existing, nil
-		}
-		if !db.IsNotFound(err) {
-			return models.Guest{}, err
-		}
-		email = &normalized
-	}
-
-	key := NormalizeNameKey(name)
-	guest := models.Guest{
-		PropertyID: propertyID, Name: strings.TrimSpace(name), NameKey: &key, Email: email, Phone: core.TrimOptional(phone), NationalityCode: nationality,
-	}
-	if err := model.Create(ctx, &guest); err != nil {
-		return models.Guest{}, err
-	}
-	return guest, nil
-}
-
 func InsertStayAndNights(
 	ctx context.Context,
 	prop *models.Property,
@@ -233,6 +235,12 @@ func InsertStayAndNights(
 	input CreateStayInput,
 ) (models.Stay, error) {
 	if err := validateFreeStay(ctx, prop.ID, unitID, input); err != nil {
+		return models.Stay{}, err
+	}
+	if err := validateMarketSegment(ctx, prop.ID, input.MarketSegmentID); err != nil {
+		return models.Stay{}, err
+	}
+	if err := validateSalesPerson(ctx, prop.ID, input.SalesPersonID); err != nil {
 		return models.Stay{}, err
 	}
 	ref, err := NextStayReference(ctx, prop.ID, prop.Code)
@@ -253,7 +261,9 @@ func InsertStayAndNights(
 		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode, FreeStayKind: freeStayKind(input, plan), OwnerUseOwnerID: input.OwnerUseOwnerID,
 		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, RatePlanID: plan.ID, Overbooked: unitID == nil, TestBooking: input.TestBooking,
 		BookingSourceID: input.BookingSourceID, ExternalReference: core.TrimOptional(input.ExternalReference),
-		ArrivalDate: input.ArrivalDate, DepartureDate: input.DepartureDate,
+		MarketSegmentID: input.MarketSegmentID, SalesPersonID: input.SalesPersonID, StayGroupID: input.StayGroupID, DiscountID: input.DiscountID,
+		LateArrivalExpected: input.LateArrivalExpected,
+		ArrivalDate:         input.ArrivalDate, DepartureDate: input.DepartureDate,
 		Adults: input.Adults, Children: max(0, input.Children),
 		Status: models.StayConfirmed, Notes: core.TrimOptional(input.Notes),
 		RestrictionOverrideReason: core.TrimOptional(input.RestrictionOverrideReason), CreatedBy: createdBy,
@@ -261,11 +271,22 @@ func InsertStayAndNights(
 	if err := model.Create(ctx, &stay); err != nil {
 		return models.Stay{}, err
 	}
-
-	if err := writeStayChildren(ctx, prop, stay, unitID, plan.ID, guest.ID, quote, input.Remarks); err != nil {
+	if err := writeStayChildAges(ctx, stay.ID, input.ChildAges); err != nil {
 		return models.Stay{}, err
 	}
-	err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{"reference": stay.Reference, "free_stay_kind": stay.FreeStayKind, "owner_use_owner_id": stay.OwnerUseOwnerID})
+
+	if err := writeStayChildren(ctx, prop, stay, unitID, plan.ID, guest.ID, quote, input); err != nil {
+		return models.Stay{}, err
+	}
+	total := quote.Total
+	if input.OverrideTotal != nil {
+		total = *input.OverrideTotal
+	}
+	err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.created", "stay", stay.ID, map[string]any{
+		"reference": stay.Reference, "free_stay_kind": stay.FreeStayKind, "owner_use_owner_id": stay.OwnerUseOwnerID,
+		"market_segment_id": stay.MarketSegmentID, "sales_person_id": stay.SalesPersonID,
+		"override_total": input.OverrideTotal, "override_reason": core.TrimOptional(input.OverrideReason),
+		"arrival": stay.ArrivalDate.String(), "departure": stay.DepartureDate.String(), "booked_total": total.String()})
 	return stay, err
 }
 
@@ -276,13 +297,13 @@ func writeStayChildren(
 	unitID *int64,
 	planID, guestID int64,
 	quote inventory.StayQuote,
-	remarks map[models.RemarkKind]string,
+	input CreateStayInput,
 ) error {
 	sg := models.StayGuest{StayID: stay.ID, GuestID: guestID, IsPrimary: true}
 	if err := model.Create(ctx, &sg); err != nil {
 		return err
 	}
-	for _, qn := range quote.Nights {
+	for i, qn := range quote.Nights {
 		if stay.IsFree() {
 			qn = inventory.QuotedNight{Date: qn.Date, Amount: numeric.FromInt(0).Round(2)}
 		}
@@ -291,11 +312,12 @@ func writeStayChildren(
 			BaseAmount: qn.BaseAmount, ExtraAmount: qn.ExtraAmount,
 			SupplementAmount: qn.SupplementAmount, DiscountAmount: qn.DiscountAmount, Amount: qn.Amount,
 		}
+		applyGroupNightOverride(&night, input, i, len(quote.Nights))
 		if err := model.Create(ctx, &night); err != nil {
 			return err
 		}
 	}
-	for kind, body := range remarks {
+	for kind, body := range input.Remarks {
 		clean := strings.TrimSpace(body)
 		if !models.IsValidRemarkKind(kind) || clean == "" {
 			continue

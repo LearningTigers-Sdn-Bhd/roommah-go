@@ -78,11 +78,15 @@ type Stay struct {
 	Reference                 string       `json:"reference"`
 	ShortCode                 *string      `json:"short_code"`
 	GuestID                   int64        `json:"guest_id"`
+	StayGroupID               *int64       `json:"stay_group_id"`
+	DiscountID                *int64       `json:"discount_id"`
 	UnitTypeID                int64        `json:"unit_type_id"`
 	UnitID                    *int64       `json:"unit_id"`
 	Overbooked                bool         `json:"overbooked" db:",default"`
 	RatePlanID                int64        `json:"rate_plan_id"`
 	BookingSourceID           *int64       `json:"booking_source_id"`
+	MarketSegmentID           *int64       `json:"market_segment_id"`
+	SalesPersonID             *int64       `json:"sales_person_id"`
 	ExternalReference         *string      `json:"external_reference"`
 	ArrivalDate               date.Date    `json:"arrival_date"`
 	DepartureDate             date.Date    `json:"departure_date"`
@@ -105,5 +109,6 @@ type Stay struct {
 	Unit          *Unit          `json:"unit,omitzero" model:"belongs_to"`
 	RatePlan      *RatePlan      `json:"rate_plan,omitzero" model:"belongs_to"`
 	BookingSource *BookingSource `json:"booking_source,omitzero" model:"belongs_to"`
+	MarketSegment *MarketSegment `json:"market_segment,omitzero" model:"belongs_to"`
 	Nights        []StayNight    `json:"nights,omitzero" model:"has_many"`
 }

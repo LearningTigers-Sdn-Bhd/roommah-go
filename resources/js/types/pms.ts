@@ -63,6 +63,7 @@ export type UnitTypeSummary = {
 };
 
 export type RatePlanSummary = {
+    parent_rate_plan_id?: number | null;
     id: number;
     unit_type_id: number;
     name: string;
@@ -99,7 +100,10 @@ export type FolioRow = {
     amount: string;
     tags: BadgeData[];
     canReverse: boolean;
+    removesDiscount: boolean;
     reverseUrl: string | null;
+    addTaxUrl: string | null;
+    removeTaxUrl: string | null;
     paymentId: number | null;
     paymentMethod: string;
     refundableAmount: string | null;
@@ -141,6 +145,18 @@ export type FolioPermissions = {
     voidFolio: boolean;
     printInvoice: boolean;
     nightAudit: boolean;
+    discount: boolean;
+    discountOpen: boolean;
+    waiveTax: boolean;
+    lineTaxes: boolean;
+};
+
+export type FolioDiscountOption = {
+    id: number;
+    name: string;
+    type: 'percent' | 'fixed' | 'open';
+    value: string | null;
+    allow_override: boolean;
 };
 
 export type ChargeItemOption = {

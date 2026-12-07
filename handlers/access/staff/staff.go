@@ -59,6 +59,7 @@ func Index(r *web.Request) *web.Response {
 		"invitations": invitations,
 		"roles":       roles,
 		"inviteUrl":   fmt.Sprintf("/p/%s/settings/invitations", prop.Code),
+		"bulkUrl":     fmt.Sprintf("/p/%s/settings/staff/bulk", prop.Code),
 		"canManage":   guards.HasPermission(r, models.PermStaffManage),
 	})
 }

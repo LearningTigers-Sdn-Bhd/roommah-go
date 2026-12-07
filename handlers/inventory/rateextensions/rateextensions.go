@@ -22,7 +22,7 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, inventory.ErrRatePlanArchived) || errors.Is(err, inventory.ErrRateNothingToExtend) {
+		if errors.Is(err, inventory.ErrRatePlanArchived) || errors.Is(err, inventory.ErrRateNothingToExtend) || errors.Is(err, inventory.ErrDerivedRateHasNoOwnPrices) {
 			return web.Invalid("plan", err.Error())
 		}
 		return web.Fail(err)

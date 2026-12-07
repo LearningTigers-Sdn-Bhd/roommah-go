@@ -57,7 +57,7 @@ func postCurlecRefundAllocation(ctx context.Context, prop *models.Property, acto
 	if err != nil {
 		return err
 	}
-	if _, ok, err := FindRecordedPayment(ctx, prop.ID, folio.StayID, key); err != nil || ok {
+	if _, ok, err := recordedFolioPayment(ctx, prop.ID, folio, key); err != nil || ok {
 		return err
 	}
 	_, err = writeRefundLedger(ctx, prop, actor, folio, orig, nil, models.PaymentOnline, nil, RefundPaymentInput{

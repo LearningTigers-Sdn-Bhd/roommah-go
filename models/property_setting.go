@@ -78,6 +78,10 @@ func OwnerRevenueBaseOptions() []EnumOption {
 }
 
 type PropertySetting struct {
+	MigrationWindowDays              int                    `json:"migration_window_days" db:",default"`
+	AgentDepositPercent              int                    `json:"agent_deposit_percent" db:",default"`
+	AgentDepositHours                int                    `json:"agent_deposit_hours" db:",default"`
+	AgentFullPaymentDays             int                    `json:"agent_full_payment_days" db:",default"`
 	ID                               int64                  `json:"id"`
 	PropertyID                       int64                  `json:"property_id"`
 	TimeZone                         string                 `json:"time_zone" db:",default"`

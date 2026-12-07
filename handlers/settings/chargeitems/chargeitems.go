@@ -16,15 +16,16 @@ import (
 )
 
 type ChargeItemForm struct {
-	Name          string           `json:"name"`
-	Code          string           `json:"code" transform:"uppercase"`
-	Category      string           `json:"category"`
-	Description   *string          `json:"description"`
-	DefaultAmount *numeric.Decimal `json:"default_amount"`
-	ChargingUnit  string           `json:"charging_unit"`
-	AllowOverride bool             `json:"allow_override"`
-	AutoAdd       bool             `json:"auto_add"`
-	Active        bool             `json:"active"`
+	Name            string           `json:"name"`
+	Code            string           `json:"code" transform:"uppercase"`
+	Category        string           `json:"category"`
+	Description     *string          `json:"description"`
+	DefaultAmount   *numeric.Decimal `json:"default_amount"`
+	ChargingUnit    string           `json:"charging_unit"`
+	AllowOverride   bool             `json:"allow_override"`
+	AutoAdd         bool             `json:"auto_add"`
+	AutoAddChannels bool             `json:"auto_add_channels"`
+	Active          bool             `json:"active"`
 }
 
 func (f *ChargeItemForm) Rules() validation.Rules {
@@ -82,21 +83,22 @@ func toChargeItemInput(form ChargeItemForm) access.ChargeItemInput {
 		unit = models.ChargingPerItem
 	}
 	return access.ChargeItemInput{
-		Name:          form.Name,
-		Code:          form.Code,
-		Category:      cat,
-		Description:   form.Description,
-		DefaultAmount: form.DefaultAmount,
-		ChargingUnit:  unit,
-		AllowOverride: form.AllowOverride,
-		AutoAdd:       form.AutoAdd,
-		Active:        form.Active,
+		Name:            form.Name,
+		Code:            form.Code,
+		Category:        cat,
+		Description:     form.Description,
+		DefaultAmount:   form.DefaultAmount,
+		ChargingUnit:    unit,
+		AllowOverride:   form.AllowOverride,
+		AutoAdd:         form.AutoAdd,
+		AutoAddChannels: form.AutoAddChannels,
+		Active:          form.Active,
 	}
 }
 
 func mapChargeItemError(err error) *web.Response {
 	switch {
-	case errors.Is(err, access.ErrDuplicateCode):
+	case errors.Is(err, access.ErrDuplicateCode), errors.Is(err, access.ErrTransactionCodeFormat):
 		return web.Invalid("code", err.Error())
 	case errors.Is(err, access.ErrAutoAddNeedsPrice):
 		return web.Invalid("default_amount", err.Error())

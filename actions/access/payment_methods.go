@@ -84,7 +84,7 @@ func UpdatePaymentMethod(ctx context.Context, prop *models.Property, actor *mode
 		if err != nil {
 			return models.PaymentMethodConfig{}, err
 		}
-		tc, err := db.SelectOne[models.TransactionCode](ctx, "select * from transaction_codes where id = ? for update", pm.TransactionCodeID)
+		tc, err := lockTransactionCode(ctx, prop.ID, pm.TransactionCodeID)
 		if err != nil {
 			return models.PaymentMethodConfig{}, err
 		}

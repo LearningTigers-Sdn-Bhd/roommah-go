@@ -22,6 +22,7 @@ type form struct {
 	ShowRegistration *bool   `json:"show_registration_number"`
 	ShowTIN          *bool   `json:"show_tin"`
 	Footer           *string `json:"footer"`
+	PaymentNotes     *string `json:"payment_notes"`
 	InvoicePrefix    string  `json:"invoice_prefix"`
 	ReceiptPrefix    string  `json:"receipt_prefix"`
 	RefundPrefix     string  `json:"refund_prefix"`
@@ -35,6 +36,7 @@ func (f *form) Rules() validation.Rules {
 		rule.Field(&f.ShowRegistration, rule.Required),
 		rule.Field(&f.ShowTIN, rule.Required),
 		rule.Field(&f.Footer, rule.Max(500)),
+		rule.Field(&f.PaymentNotes, rule.Max(500)),
 		rule.Field(&f.InvoicePrefix, rule.Required, prefix),
 		rule.Field(&f.ReceiptPrefix, rule.Required, prefix),
 		rule.Field(&f.RefundPrefix, rule.Required, prefix),
@@ -75,6 +77,7 @@ func Update(r *web.Request) *web.Response {
 		before := s
 		s.ShowAddress, s.ShowContact, s.ShowRegistrationNumber, s.ShowTIN = *input.ShowAddress, *input.ShowContact, *input.ShowRegistration, *input.ShowTIN
 		s.Footer = core.TrimOptional(input.Footer)
+		s.PaymentNotes = core.TrimOptional(input.PaymentNotes)
 		s.InvoicePrefix, s.ReceiptPrefix, s.RefundPrefix = input.InvoicePrefix, input.ReceiptPrefix, input.RefundPrefix
 		if err := model.Save(ctx, &s); err != nil {
 			return err

@@ -21,6 +21,7 @@ const (
 	NotifDoorLockFailed          NotificationType = "door_lock_failed"
 	NotifGuestRequestOpened      NotificationType = "guest_request_opened"
 	NotifGuestRequestAssigned    NotificationType = "guest_request_assigned"
+	NotifOnlineRefundAttention   NotificationType = "online_refund_needs_attention"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -39,6 +40,7 @@ func AllNotificationTypes() []NotificationType {
 		NotifAccountingSyncFailed,
 		NotifGuestRequestOpened,
 		NotifGuestRequestAssigned,
+		NotifOnlineRefundAttention,
 	}
 }
 
@@ -83,6 +85,8 @@ func (t NotificationType) Label() string {
 		return "Bukku journal could not be pushed"
 	case NotifOnboardingReminder:
 		return "Property setup reminder"
+	case NotifOnlineRefundAttention:
+		return "Online refund needs attention"
 	default:
 		return string(t)
 	}
@@ -120,6 +124,8 @@ func (t NotificationType) Description() string {
 		return "Sent to property owners when setup has stalled."
 	case NotifDoorLockFailed:
 		return "Sent to staff with lock access when issuing or revoking a TTLock passcode fails."
+	case NotifOnlineRefundAttention:
+		return "Sent to staff who can refund when Curlec refuses an online refund."
 	default:
 		return ""
 	}

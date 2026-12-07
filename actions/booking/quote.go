@@ -145,7 +145,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 }
 
 func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationality string, price inventory.StayQuote) (numeric.Decimal, numeric.Decimal, error) {
-	rows, err := ledger.LoadEnabledTaxes(ctx, prop.ID)
+	rows, err := ledger.UnitRevenueTaxes(ctx, prop.ID)
 	if err != nil {
 		return numeric.Decimal{}, numeric.Decimal{}, err
 	}

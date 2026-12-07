@@ -1,7 +1,13 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { BookingChildAges } from '@/components/pms/stays/booking-child-ages';
+import { CompanySelect, type BookingCompanyOption } from '@/components/pms/stays/booking-company';
+import { BookingExtras } from '@/components/pms/stays/booking-extras';
+import { BookingGuestFields } from '@/components/pms/stays/booking-guest-fields';
+import type { AddOnOption } from '@/components/pms/stays/stay-add-ons';
 import { FreeStayFields, type StayOwnerOption } from '@/components/pms/stays/free-stay-fields';
+import { StayClassificationPicker } from '@/components/pms/stays/stay-classification';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,6 +17,11 @@ import { AppLayout } from '@/layouts/app-layout';
 import type { AuthShared, EnumOption, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
 
 type Props = {
+    guestMatchesUrl?: string;
+    companies: BookingCompanyOption[];
+    addOnOptions: AddOnOption[];
+    marketSegments: { id: number; name: string }[];
+    salesPeople: { id: number; name: string }[];
     stayKinds: EnumOption[];
     eligibleOwners: StayOwnerOption[];
     unitTypes: UnitTypeSummary[];
@@ -22,6 +33,11 @@ type Props = {
 };
 
 export default function Create({
+    guestMatchesUrl,
+    companies,
+    addOnOptions,
+    marketSegments,
+    salesPeople,
     unitTypes,
     units,
     ratePlans,
@@ -36,6 +52,8 @@ export default function Create({
     const [unitTypeId, setUnitTypeId] = useState(unitTypes[0] ? String(unitTypes[0].id) : '');
     const [unitId, setUnitId] = useState('');
     const [ratePlanId, setRatePlanId] = useState(ratePlans[0] ? String(ratePlans[0].id) : '');
+    const [childAges, setChildAges] = useState<string[]>([]);
+    const [extras, setExtras] = useState({ chosen: [] as number[], declined: [] as number[] });
 
     const unitTypeItems = unitTypes.map((ut) => ({ label: ut.name, value: String(ut.id) }));
     const unitItems = [
@@ -46,7 +64,10 @@ export default function Create({
     ];
     const ratePlanItems = ratePlans
         .filter((rp) => !unitTypeId || String(rp.unit_type_id) === unitTypeId)
-        .map((rp) => ({ label: `${rp.name} (${currency} ${rp.nightly_rate}/night)`, value: String(rp.id) }));
+        .map((rp) => ({
+            label: rp.parent_rate_plan_id ? rp.name : `${rp.name} (${currency} ${rp.nightly_rate}/night)`,
+            value: String(rp.id),
+        }));
 
     return (
         <AppLayout
@@ -66,9 +87,37 @@ export default function Create({
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Form action={storeUrl} method="post" className="flex flex-col gap-5">
+                    <Form
+                        action={storeUrl}
+                        method="post"
+                        className="flex flex-col gap-5"
+                        transform={(data) => ({
+                            ...data,
+                            child_ages: childAges.map(Number),
+                            children: childAges.length,
+                            add_ons: extras.chosen.map((id) => ({ charge_item_id: id })),
+                            declined_auto_add_ons: extras.declined,
+                        })}
+                    >
                         {({ errors, processing }) => (
                             <>
+                                {companies.length > 0 && <CompanySelect companies={companies} />}
+                                {errors.company_id && (
+                                    <p role="alert" className="text-sm text-destructive-foreground">
+                                        {errors.company_id}
+                                    </p>
+                                )}
+                                <BookingExtras
+                                    options={addOnOptions}
+                                    chosen={extras.chosen}
+                                    declined={extras.declined}
+                                    onChange={(chosen, declined) => setExtras({ chosen, declined })}
+                                />
+                                {errors.add_ons && (
+                                    <p role="alert" className="text-sm text-destructive-foreground">
+                                        {errors.add_ons}
+                                    </p>
+                                )}
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="flex flex-col gap-1.5">
                                         <Label>Unit type</Label>
@@ -146,6 +195,22 @@ export default function Create({
                                     owners={eligibleOwners}
                                     error={errors.owner_use_owner_id}
                                 />
+                                {marketSegments.length > 0 && (
+                                    <StayClassificationPicker
+                                        field="market_segment_id"
+                                        label="Market segment"
+                                        options={marketSegments}
+                                        error={errors.market_segment_id}
+                                    />
+                                )}
+                                {salesPeople.length > 0 && (
+                                    <StayClassificationPicker
+                                        field="sales_person_id"
+                                        label="Sales person"
+                                        options={salesPeople}
+                                        error={errors.sales_person_id}
+                                    />
+                                )}
                                 <div className="grid gap-4 sm:grid-cols-3">
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="arrival_date">Arrival</Label>
@@ -190,27 +255,11 @@ export default function Create({
                                         )}
                                     </div>
                                 </div>
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label htmlFor="guest_name">Guest name</Label>
-                                        <Input id="guest_name" name="guest_name" required placeholder="Farah Lim" />
-                                        {errors.guest_name && (
-                                            <p className="text-sm text-destructive-foreground">{errors.guest_name}</p>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label htmlFor="guest_email">Guest email (optional)</Label>
-                                        <Input
-                                            id="guest_email"
-                                            name="guest_email"
-                                            type="email"
-                                            placeholder="farah@example.com"
-                                        />
-                                        {errors.guest_email && (
-                                            <p className="text-sm text-destructive-foreground">{errors.guest_email}</p>
-                                        )}
-                                    </div>
-                                </div>
+                                <BookingChildAges ages={childAges} onChange={setChildAges} error={errors.child_ages} />
+                                <BookingGuestFields
+                                    matchesUrl={guestMatchesUrl}
+                                    error={errors.guest_name || errors.guest_email || errors.guest_phone}
+                                />
                                 <div className="flex justify-end gap-2">
                                     <Link href={indexUrl} className={buttonVariants({ variant: 'outline' })}>
                                         Cancel

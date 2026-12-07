@@ -62,7 +62,7 @@ func Store(r *web.Request) *web.Response {
 		AllowOtherMethod: guards.HasPermission(r, models.PermPaymentRefundOtherMethod),
 	})
 	if err != nil {
-		return mapRefundError(err)
+		return MapError(err)
 	}
 
 	if res.PendingGatewayRefund != nil {
@@ -73,7 +73,8 @@ func Store(r *web.Request) *web.Response {
 	return web.Redirect(fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID))
 }
 
-func mapRefundError(err error) *web.Response {
+// MapError turns a refund refusal into a form error on the field it concerns.
+func MapError(err error) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)

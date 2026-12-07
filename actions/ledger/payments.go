@@ -77,7 +77,7 @@ func QuotePayment(ctx context.Context, prop *models.Property, method *models.Pay
 		return PaymentQuoteResult{BillAmount: bill, Surcharge: zero, SurchargeTax: zero, TotalToCollect: bill}, nil
 	}
 
-	taxes, err := model.Query[models.Tax]().WhereEq("property_id", prop.ID).WhereEq("enabled", true).OrderBy("id").Get(ctx)
+	taxes, err := surchargeTaxes(ctx, prop.ID, method)
 	if err != nil {
 		return PaymentQuoteResult{}, err
 	}
@@ -315,4 +315,16 @@ func writeSurchargeLines(
 		}
 	}
 	return new(charge.ID), nil
+}
+
+// surchargeTaxes follows the method's surcharge charge item, or the FEE code when it has none.
+func surchargeTaxes(ctx context.Context, propertyID int64, method *models.PaymentMethodConfig) ([]models.Tax, error) {
+	if method.SurchargeChargeItemID == nil {
+		return ItemTaxes(ctx, propertyID, nil)
+	}
+	item, err := model.Query[models.ChargeItem]().WhereEq("property_id", propertyID).WhereEq("id", *method.SurchargeChargeItemID).First(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return ItemTaxes(ctx, propertyID, &item)
 }

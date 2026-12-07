@@ -2,6 +2,7 @@ package channels
 
 import (
 	"context"
+	"errors"
 	"sort"
 
 	"go.laravel.com/date"
@@ -108,11 +109,47 @@ func buildRestrictionDays(
 	for _, r := range dailyRows {
 		byDate[r.Date] = r
 	}
+	if plan.ParentRatePlanID != nil {
+		return buildDerivedRestrictionDays(ctx, extPropID, rpm, plan, ut, from, to, byDate)
+	}
 
 	var days []channex.RestrictionValue
 	for d := from; !d.After(to); d = d.AddDays(1) {
 		dr, hasDaily := byDate[d]
 		days = append(days, buildSingleRestrictionDay(extPropID, rpm, plan, ut, d, dr, hasDaily))
+	}
+	return days, nil
+}
+
+func buildDerivedRestrictionDays(ctx context.Context, extPropID string, rpm models.ChannelRatePlanMapping, plan models.RatePlan, ut models.UnitType, from, to date.Date, byDate map[date.Date]models.DailyRate) ([]channex.RestrictionValue, error) {
+	occupancies := []int{max(1, ut.BaseOccupancy)}
+	if rpm.SellMode == models.SellModePerPerson {
+		occupancies = make([]int, max(1, ut.MaxAdults))
+		for i := range occupancies {
+			occupancies[i] = i + 1
+		}
+	}
+	prices, err := inventory.QuoteDailyRateAmounts(ctx, plan, ut, from, to, occupancies)
+	if err != nil && !errors.Is(err, inventory.ErrRatePlanArchived) && !errors.Is(err, inventory.ErrRateUnitTypeNotLinked) {
+		return nil, err
+	}
+	days := make([]channex.RestrictionValue, 0, from.DaysUntil(to)+1)
+	for day := from; !day.After(to); day = day.AddDays(1) {
+		daily, ok := byDate[day]
+		daily.Amount = nil
+		plan.NightlyRate = prices[day][occupancies[0]]
+		value := buildSingleRestrictionDay(extPropID, rpm, plan, ut, day, daily, ok)
+		if len(value.Rates) != 0 {
+			for i, occupancy := range occupancies {
+				amount := prices[day][occupancy]
+				if amount.Sign() <= 0 {
+					value.StopSell, value.Rates = true, nil
+					break
+				}
+				value.Rates[i].Rate = amount.String()
+			}
+		}
+		days = append(days, value)
 	}
 	return days, nil
 }

@@ -27,12 +27,15 @@ var (
 )
 
 type StaySummary struct {
-	Stay            models.Stay         `json:"stay"`
-	Guests          []models.StayGuest  `json:"guests"`
-	Remarks         []models.StayRemark `json:"remarks"`
-	Nights          []models.StayNight  `json:"nights"`
-	TotalStayAmount numeric.Decimal     `json:"total_stay_amount"`
-	FolioBalance    numeric.Decimal     `json:"folio_balance"`
+	SalesPerson     *SalesPersonOption           `json:"sales_person"`
+	Stay            models.Stay                  `json:"stay"`
+	Guests          []models.StayGuest           `json:"guests"`
+	Remarks         []models.StayRemark          `json:"remarks"`
+	Nights          []models.StayNight           `json:"nights"`
+	TotalStayAmount numeric.Decimal              `json:"total_stay_amount"`
+	FolioBalance    numeric.Decimal              `json:"folio_balance"`
+	BankAccounts    []models.PropertyBankAccount `json:"bank_accounts"`
+	PaymentNotes    *string                      `json:"payment_notes"`
 }
 
 func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.User, stayID, primaryGuestID int64, guestIDs []int64) ([]models.StayGuest, error) {
@@ -51,7 +54,7 @@ func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.
 
 		unique := dedupeIDs(guestIDs, primaryGuestID)
 		for _, gid := range unique {
-			if _, err := model.Query[models.Guest]().WhereEq("id", gid).WhereEq("property_id", prop.ID).First(ctx); err != nil {
+			if _, err := model.Query[models.Guest]().WhereEq("id", gid).WhereEq("property_id", prop.ID).WhereNull("merged_into_id").First(ctx); err != nil {
 				return nil, err
 			}
 		}
@@ -132,7 +135,7 @@ func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.U
 	})
 }
 
-func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus) (models.Stay, error) {
+func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus, reasons ...string) (models.Stay, error) {
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
 		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
@@ -169,15 +172,27 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 		if err := model.Save(ctx, &stay); err != nil {
 			return models.Stay{}, err
 		}
+		if next == models.StayCheckedIn {
+			if err := postUndatedAddOns(ctx, prop, actor, stay); err != nil {
+				return models.Stay{}, err
+			}
+		}
 		if next == models.StayCheckedOut {
 			if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
 				return models.Stay{}, err
 			}
 		}
 
-		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, map[string]any{
+		details := map[string]any{
 			"from": prev, "to": next,
-		})
+		}
+		if next == models.StayCancelled || next == models.StayNoShow {
+			details, err = stayRemovalDetails(ctx, stay, details, reasons)
+			if err != nil {
+				return models.Stay{}, err
+			}
+		}
+		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, details)
 		return stay, err
 	})
 	if err != nil {
@@ -213,7 +228,7 @@ func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Propert
 func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) (StaySummary, error) {
 	stay, err := model.Query[models.Stay]().
 		WhereEq("id", stayID).WhereEq("property_id", prop.ID).
-		With("guest", "unit", "unit_type", "rate_plan", "booking_source").First(ctx)
+		With("guest", "unit", "unit_type", "rate_plan", "booking_source", "market_segment").First(ctx)
 	if err != nil {
 		return StaySummary{}, err
 	}
@@ -236,18 +251,34 @@ func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) 
 		total = total.Add(n.Amount).Round(2)
 	}
 
-	balance := numeric.MustParse("0.00")
-	folio, err := model.Query[models.Folio]().WhereEq("stay_id", stay.ID).WhereEq("property_id", prop.ID).Where("status", "<>", models.FolioVoided).First(ctx)
-	if err == nil {
-		if b, bErr := FolioBalance(ctx, folio.ID); bErr == nil {
-			balance = b
-		}
+	bankAccounts, err := core.AvailableBankAccounts(ctx, prop.ID)
+	if err != nil {
+		return StaySummary{}, err
 	}
-
+	printSettings, err := core.PropertyPrintSettings(ctx, prop.ID)
+	if err != nil {
+		return StaySummary{}, err
+	}
+	salesPerson, err := staySalesPerson(ctx, stay)
+	if err != nil {
+		return StaySummary{}, err
+	}
 	return StaySummary{
 		Stay: stay, Guests: guests, Remarks: remarks, Nights: nights,
-		TotalStayAmount: total, FolioBalance: balance,
+		TotalStayAmount: total, FolioBalance: staySummaryBalance(ctx, prop.ID, stay.ID),
+		BankAccounts: bankAccounts, PaymentNotes: printSettings.PaymentNotes, SalesPerson: salesPerson,
 	}, nil
+}
+
+func staySummaryBalance(ctx context.Context, propertyID, stayID int64) numeric.Decimal {
+	folio, err := model.Query[models.Folio]().WhereEq("stay_id", stayID).WhereEq("property_id", propertyID).
+		Where("status", "<>", models.FolioVoided).First(ctx)
+	if err == nil {
+		if balance, err := FolioBalance(ctx, folio.ID); err == nil {
+			return balance
+		}
+	}
+	return numeric.MustParse("0.00")
 }
 
 func dedupeIDs(ids []int64, primary int64) []int64 {

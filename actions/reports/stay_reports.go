@@ -24,7 +24,19 @@ func stayMovements(kind string) func(context.Context, *models.Property, Filters)
 			night = "report.from_date"
 		}
 		zone, _, _ := timestampRange(ctx, property.ID, f)
-		return table(ctx, "Reservation|Guest|Unit|Arrival|Departure|Checked in|Checked out|Status|#Adults|#Children|$Room total|$Paid|$Balance", `
+		columns := "Reservation|Guest|Unit|Arrival|Departure|Checked in|Checked out|Status|#Adults|#Children|$Room total|$Paid|$Balance"
+		var dimension, join string
+		if kind == "arrivals" && f.MarketSegment {
+			columns += "|Market segment"
+			dimension = ", m.name"
+			join = " left join market_segments m on m.id = s.market_segment_id and m.property_id = s.property_id"
+		}
+		if kind == "arrivals" && f.SalesPerson {
+			columns += "|Sales person"
+			dimension += ", sold_by.name"
+			join += " left join users sold_by on sold_by.id = s.sales_person_id"
+		}
+		return table(ctx, columns, `
 			with report as (select ?::bigint as property_id, ?::date as from_date, ?::text as zone),
 			bookings as (
 				select s.* from stays s
@@ -44,28 +56,37 @@ func stayMovements(kind string) func(context.Context, *models.Property, Filters)
 				to_char(s.checked_in_at at time zone report.zone, 'YYYY-MM-DD HH24:MI'),
 				to_char(s.checked_out_at at time zone report.zone, 'YYYY-MM-DD HH24:MI'),
 				initcap(replace(s.status,'_', ' ')), s.adults, s.children, coalesce(n.amount, 0),
-				coalesce(b.paid, 0), coalesce(b.balance, 0))::text
+				coalesce(b.paid, 0), coalesce(b.balance, 0)`+dimension+`)::text
 			from bookings s cross join report
 			join guests g on g.id = s.guest_id and g.property_id = s.property_id
 			left join stay_nights sn on sn.stay_id = s.id and sn.date = `+night+`
 			left join units u on u.id = coalesce(sn.unit_id, s.unit_id) and u.property_id = s.property_id
-			left join nights n on n.stay_id = s.id left join balances b on b.stay_id = s.id
+			left join nights n on n.stay_id = s.id left join balances b on b.stay_id = s.id `+join+`
 			order by `+order, property.ID, f.From, zone, f.From, f.To)
 	}
 }
 
 func bookingPerformance(ctx context.Context, property *models.Property, f Filters) ([]Section, error) {
 	_, from, to := timestampRange(ctx, property.ID, f)
-	return table(ctx, "Source|#Bookings|#Nights|#Guests|$Room total", `
+	heading, missing := "Source", "'Unspecified'"
+	join := "left join booking_sources dim on dim.id = b.booking_source_id and dim.property_id = b.property_id"
+	switch f.Group {
+	case "market-segment":
+		heading, missing = "Market segment", "'No market segment'"
+		join = "left join market_segments dim on dim.id = b.market_segment_id and dim.property_id = b.property_id"
+	case "sales-person":
+		heading, missing = "Sales person", "'No sales person'"
+		join = "left join users dim on dim.id = b.sales_person_id"
+	}
+	return table(ctx, heading+"|#Bookings|#Nights|#Guests|$Room total", `
 		with booked as (select * from stays where property_id = ? and created_at >= ? and created_at < ?
 			and not test_booking and status in ('confirmed','checked_in','checked_out')),
 		nights as (select n.stay_id, count(*) as nights, sum(n.amount) as total
 			from booked b join stay_nights n on n.stay_id = b.id group by n.stay_id)
-		select json_build_array(coalesce(bs.name, 'Unspecified'), count(*), coalesce(sum(n.nights), 0),
+		select json_build_array(coalesce(dim.name, `+missing+`), count(*), coalesce(sum(n.nights), 0),
 			sum(b.adults + b.children), coalesce(sum(n.total), 0))::text
-		from booked b left join nights n on n.stay_id = b.id
-		left join booking_sources bs on bs.id = b.booking_source_id and bs.property_id = b.property_id
-		group by bs.id, bs.name order by coalesce(bs.name, 'Unspecified'), bs.id
+		from booked b left join nights n on n.stay_id = b.id `+join+`
+		group by dim.id, dim.name order by coalesce(dim.name, `+missing+`), dim.id
 	`, property.ID, from, to)
 }
 

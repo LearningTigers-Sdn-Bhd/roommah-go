@@ -1,0 +1,101 @@
+package stays
+
+import (
+	"go.laravel.com/date"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"app/actions/ledger"
+	"app/guards"
+	"app/models"
+)
+
+type CreateQuery struct {
+	UnitID    int64  `json:"unit_id"`
+	Arrival   string `json:"arrival"`
+	Departure string `json:"departure"`
+}
+
+func Create(r *web.Request) *web.Response {
+	prop := guards.CurrentProperty(r)
+	q, _ := r.Query[CreateQuery]()
+	props, units, err := createStayOptions(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	arrival, departure := createStayDates(q, prop.BusinessDate)
+	prefillUnitID, prefillUnitTypeID := bookingPrefillUnit(q.UnitID, units)
+	props["guestMatchesUrl"] = guestMatchesURL(r, prop.Code)
+	props["stayKinds"] = models.StayKindOptions()
+	props["defaults"] = map[string]any{
+		"arrivalDate":   arrival.String(),
+		"departureDate": departure.String(),
+		"adults":        2,
+		"unitId":        prefillUnitID,
+		"unitTypeId":    prefillUnitTypeID,
+	}
+	props["storeUrl"] = "/p/" + prop.Code + "/stays"
+	props["indexUrl"] = "/p/" + prop.Code + "/stays"
+	return inertia.Render("Stays/Create", props)
+}
+
+func createStayOptions(r *web.Request, propertyID int64) (inertia.Props, []models.Unit, error) {
+	unitTypes, err := model.Query[models.UnitType]().WhereEq("property_id", propertyID).WhereNull("archived_at").OrderBy("id").Get(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	units, err := model.Query[models.Unit]().WhereEq("property_id", propertyID).WhereEq("status", models.UnitAvailable).OrderBy("name").Get(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	ratePlans, err := model.Query[models.RatePlan]().WhereEq("property_id", propertyID).WhereEq("active", true).OrderBy("id").Get(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	owners, err := stayOwnerOptions(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	segments, err := ledger.AvailableMarketSegments(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	salesPeople, err := ledger.AvailableSalesPeople(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	extras, err := ledger.StayAddOnOptions(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	companies, err := ledger.BookingCompanyOptions(r, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return inertia.Props{
+		"addOnOptions": extras, "companies": companies, "marketSegments": segments, "salesPeople": salesPeople,
+		"eligibleOwners": owners, "unitTypes": unitTypes, "units": units, "ratePlans": ratePlans,
+	}, units, nil
+}
+
+func createStayDates(q CreateQuery, businessDate date.Date) (date.Date, date.Date) {
+	arrival := businessDate
+	if parsed, err := date.Parse(q.Arrival); q.Arrival != "" && err == nil && !parsed.Before(businessDate) {
+		arrival = parsed
+	}
+	departure := arrival.AddDays(2)
+	if parsed, err := date.Parse(q.Departure); q.Departure != "" && err == nil && parsed.After(arrival) {
+		departure = parsed
+	}
+	return arrival, departure
+}
+
+func bookingPrefillUnit(unitID int64, units []models.Unit) (*int64, *int64) {
+	for _, u := range units {
+		if u.ID == unitID {
+			return new(u.ID), new(u.UnitTypeID)
+		}
+	}
+	return nil, nil
+}

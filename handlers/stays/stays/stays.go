@@ -23,22 +23,30 @@ import (
 )
 
 type StoreStay struct {
-	FreeStayKind              models.FreeStayKind `json:"free_stay_kind"`
-	OwnerUseOwnerID           *int64              `json:"owner_use_owner_id"`
-	UnitTypeID                int64               `json:"unit_type_id"`
-	UnitID                    *int64              `json:"unit_id"`
-	RatePlanID                int64               `json:"rate_plan_id"`
-	BookingSourceID           *int64              `json:"booking_source_id"`
-	ExternalReference         *string             `json:"external_reference"`
-	ArrivalDate               date.Date           `json:"arrival_date"`
-	DepartureDate             date.Date           `json:"departure_date"`
-	Adults                    int                 `json:"adults"`
-	Children                  int                 `json:"children"`
-	GuestName                 string              `json:"guest_name"`
-	GuestEmail                *string             `json:"guest_email" transform:"lowercase"`
-	GuestPhone                *string             `json:"guest_phone"`
-	Notes                     *string             `json:"notes"`
-	RestrictionOverrideReason *string             `json:"restriction_override_reason"`
+	FreeStayKind              models.FreeStayKind     `json:"free_stay_kind"`
+	OwnerUseOwnerID           *int64                  `json:"owner_use_owner_id"`
+	UnitTypeID                int64                   `json:"unit_type_id"`
+	UnitID                    *int64                  `json:"unit_id"`
+	RatePlanID                int64                   `json:"rate_plan_id"`
+	BookingSourceID           *int64                  `json:"booking_source_id"`
+	CompanyID                 *int64                  `json:"company_id"`
+	MarketSegmentID           *int64                  `json:"market_segment_id"`
+	SalesPersonID             *int64                  `json:"sales_person_id"`
+	ExternalReference         *string                 `json:"external_reference"`
+	ArrivalDate               date.Date               `json:"arrival_date"`
+	DepartureDate             date.Date               `json:"departure_date"`
+	Adults                    int                     `json:"adults"`
+	Children                  int                     `json:"children"`
+	ChildAges                 []int                   `json:"child_ages"`
+	AddOns                    []ledger.StayAddOnInput `json:"add_ons"`
+	DeclinedAutoAddOns        []int64                 `json:"declined_auto_add_ons"`
+	GuestName                 string                  `json:"guest_name"`
+	GuestID                   *int64                  `json:"guest_id"`
+	CreateGuestAnyway         bool                    `json:"create_guest_anyway"`
+	GuestEmail                *string                 `json:"guest_email" transform:"lowercase"`
+	GuestPhone                *string                 `json:"guest_phone"`
+	Notes                     *string                 `json:"notes"`
+	RestrictionOverrideReason *string                 `json:"restriction_override_reason"`
 }
 
 func (f *StoreStay) Rules() validation.Rules {
@@ -48,7 +56,7 @@ func (f *StoreStay) Rules() validation.Rules {
 		rule.Field(&f.ArrivalDate, rule.Required),
 		rule.Field(&f.DepartureDate, rule.Required),
 		rule.Field(&f.Adults, rule.Required, rule.Min(1)),
-		rule.Field(&f.GuestName, rule.Required, rule.Max(200)),
+		rule.Field(&f.GuestName, rule.Max(200)),
 		rule.Field(&f.GuestEmail, rule.Email, rule.Max(255)),
 		rule.Field(&f.GuestPhone, rule.Max(40)),
 		rule.Field(&f.Notes, rule.Max(2000)),
@@ -101,93 +109,17 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Stays/Index", inertia.Props{
-		"stays":     buildStaySummaries(prop.Code, stays),
-		"unitTypes": unitTypes,
-		"ratePlans": ratePlans,
-		"createUrl": "/p/" + prop.Code + "/stays/create",
-	})
-}
-
-type CreateQuery struct {
-	UnitID    int64  `json:"unit_id"`
-	Arrival   string `json:"arrival"`
-	Departure string `json:"departure"`
-}
-
-func Create(r *web.Request) *web.Response {
-	prop := guards.CurrentProperty(r)
-	q, _ := r.Query[CreateQuery]()
-
-	unitTypes, err := model.Query[models.UnitType]().
-		WhereEq("property_id", prop.ID).
-		WhereNull("archived_at").
-		OrderBy("id").
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
+	props := inertia.Props{
+		"stays":          buildStaySummaries(prop.Code, stays),
+		"unitTypes":      unitTypes,
+		"ratePlans":      ratePlans,
+		"createUrl":      "/p/" + prop.Code + "/stays/create",
+		"groupCreateUrl": "/p/" + prop.Code + "/stay-groups/create",
 	}
-
-	units, err := model.Query[models.Unit]().
-		WhereEq("property_id", prop.ID).
-		WhereEq("status", models.UnitAvailable).
-		OrderBy("name").
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
+	if guards.HasPermission(r, models.PermReservationsManage) && guards.HasPermission(r, models.PermFolioManual) {
+		props["importUrl"] = "/p/" + prop.Code + "/stays/import"
 	}
-
-	ratePlans, err := model.Query[models.RatePlan]().
-		WhereEq("property_id", prop.ID).
-		WhereEq("active", true).
-		OrderBy("id").
-		Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	arrival := prop.BusinessDate
-	if q.Arrival != "" {
-		if parsed, err := date.Parse(q.Arrival); err == nil && !parsed.Before(prop.BusinessDate) {
-			arrival = parsed
-		}
-	}
-	departure := arrival.AddDays(2)
-	if q.Departure != "" {
-		if parsed, err := date.Parse(q.Departure); err == nil && parsed.After(arrival) {
-			departure = parsed
-		}
-	}
-	prefillUnitID, prefillUnitTypeID := bookingPrefillUnit(q.UnitID, units)
-
-	owners, err := stayOwnerOptions(r, prop.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("Stays/Create", inertia.Props{
-		"stayKinds": models.StayKindOptions(), "eligibleOwners": owners,
-		"unitTypes": unitTypes,
-		"units":     units,
-		"ratePlans": ratePlans,
-		"defaults": map[string]any{
-			"arrivalDate":   arrival.String(),
-			"departureDate": departure.String(),
-			"adults":        2,
-			"unitId":        prefillUnitID,
-			"unitTypeId":    prefillUnitTypeID,
-		},
-		"storeUrl": "/p/" + prop.Code + "/stays",
-		"indexUrl": "/p/" + prop.Code + "/stays",
-	})
-}
-
-func bookingPrefillUnit(unitID int64, units []models.Unit) (*int64, *int64) {
-	for _, u := range units {
-		if u.ID == unitID {
-			return new(u.ID), new(u.UnitTypeID)
-		}
-	}
-	return nil, nil
+	return inertia.Render("Stays/Index", props)
 }
 
 func Show(r *web.Request) *web.Response {
@@ -212,6 +144,37 @@ func Show(r *web.Request) *web.Response {
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
 		"conciergeLinkUrl":        fmt.Sprintf("/p/%s/stays/%d/concierge-link", prop.Code, stayID),
+	}
+	if summary.Stay.StayGroupID != nil {
+		props["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, *summary.Stay.StayGroupID)
+	}
+	if err := paymentScheduleProps(r, prop, summary.Stay, props); err != nil {
+		return web.Fail(err)
+	}
+	addOns, err := ledger.StayAddOns(r, prop.ID, stayID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["addOns"] = addOns
+	if guards.HasPermission(r, models.PermReservationsManage) {
+		options, err := ledger.StayAddOnOptions(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["addOnOptions"] = options
+		props["addOnUrl"] = fmt.Sprintf("/p/%s/stays/%d/add-ons", prop.Code, stayID)
+		segments, err := ledger.AvailableMarketSegments(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["marketSegments"] = segments
+		props["marketSegmentUrl"] = fmt.Sprintf("/p/%s/stays/%d/market-segment", prop.Code, stayID)
+		salesPeople, err := ledger.AvailableSalesPeople(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["salesPeople"] = salesPeople
+		props["salesPersonUrl"] = fmt.Sprintf("/p/%s/stays/%d/sales-person", prop.Code, stayID)
 	}
 	if guards.HasPermission(r, models.PermLocksView) {
 		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {
@@ -257,6 +220,12 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if len(form.ChildAges) > 50 || (form.Children != 0 && form.Children != len(form.ChildAges)) {
+		return web.Invalid("child_ages", inventory.ErrChildAgesInvalid.Error())
+	}
+	if form.GuestID == nil && form.GuestName == "" {
+		return web.Invalid("guest_name", "Enter a guest name.")
+	}
 
 	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
 		FreeStayKind: form.FreeStayKind, OwnerUseOwnerID: form.OwnerUseOwnerID,
@@ -264,12 +233,20 @@ func Store(r *web.Request) *web.Response {
 		UnitID:                    form.UnitID,
 		RatePlanID:                form.RatePlanID,
 		BookingSourceID:           form.BookingSourceID,
+		CompanyID:                 form.CompanyID,
+		MarketSegmentID:           form.MarketSegmentID,
+		SalesPersonID:             form.SalesPersonID,
 		ExternalReference:         form.ExternalReference,
 		ArrivalDate:               form.ArrivalDate,
 		DepartureDate:             form.DepartureDate,
 		Adults:                    form.Adults,
-		Children:                  form.Children,
+		Children:                  len(form.ChildAges),
+		ChildAges:                 form.ChildAges,
+		AddOns:                    form.AddOns,
+		DeclinedAutoAddOns:        form.DeclinedAutoAddOns,
 		GuestName:                 form.GuestName,
+		GuestID:                   form.GuestID,
+		CreateGuestAnyway:         form.CreateGuestAnyway,
 		GuestEmail:                form.GuestEmail,
 		GuestPhone:                form.GuestPhone,
 		Notes:                     form.Notes,
@@ -286,6 +263,18 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
+	case errors.Is(err, ledger.ErrBookingCompany):
+		return web.Invalid("company_id", err.Error())
+	case errors.Is(err, ledger.ErrStayGuestUnavailable):
+		return web.Invalid("guest_name", err.Error())
+	case ledger.IsStayAddOnError(err):
+		return web.Invalid("add_ons", err.Error())
+	case errors.Is(err, ledger.ErrMarketSegmentUnavailable):
+		return web.Invalid("market_segment_id", err.Error())
+	case errors.Is(err, ledger.ErrSalesPersonUnavailable):
+		return web.Invalid("sales_person_id", err.Error())
+	case errors.Is(err, inventory.ErrChildAgesInvalid), errors.Is(err, inventory.ErrChildPriceMissing):
+		return web.Invalid("child_ages", err.Error())
 	case errors.Is(err, ledger.ErrOwnerUseOwner), errors.Is(err, ledger.ErrFreeStayKind):
 		return web.Invalid("owner_use_owner_id", err.Error())
 	case errors.Is(err, inventory.ErrInvalidStayDates):

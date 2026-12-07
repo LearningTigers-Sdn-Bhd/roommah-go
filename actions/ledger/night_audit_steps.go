@@ -221,7 +221,11 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 			}
 		}
 		plan.IsComplimentary = locked.IsFree()
-		quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children)
+		ages, err := StayChildAges(ctx, prop.ID, locked.ID)
+		if err != nil {
+			return err
+		}
+		quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children, ages...)
 		if err != nil {
 			return err
 		}

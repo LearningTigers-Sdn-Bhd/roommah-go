@@ -16,6 +16,7 @@ const (
 	PaymentEWallet      PaymentMethod = "e_wallet"
 	PaymentOnline       PaymentMethod = "online"
 	PaymentOtaCollected PaymentMethod = "ota_collected"
+	PaymentOldSystem    PaymentMethod = "old_system"
 )
 
 func (m PaymentMethod) Label() string {
@@ -32,6 +33,8 @@ func (m PaymentMethod) Label() string {
 		return "Online"
 	case PaymentOtaCollected:
 		return "OTA collected"
+	case PaymentOldSystem:
+		return "Old system"
 	default:
 		return string(m)
 	}

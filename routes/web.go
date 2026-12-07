@@ -15,6 +15,7 @@ import (
 	"app/handlers/access/deviceverificationresends"
 	"app/handlers/access/deviceverifications"
 	"app/handlers/access/invitations"
+	"app/handlers/access/othersessions"
 	"app/handlers/access/passwordresetlinks"
 	"app/handlers/access/passwordresets"
 	"app/handlers/access/recoverycodes"
@@ -51,7 +52,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	registerGuestPortalRoutes(route)
 	registerBookingWeb(route)
 
-	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}, guards.TouchSignInSession{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Middleware(guards.EnsurePlatformAdmin{}).Delete("/support/session", adminsupport.Destroy).Name("support.sessions.destroy")
 		registerAccountRoutes(route)
@@ -122,6 +123,7 @@ func registerAccountRoutes(route *routing.Router) {
 	route.Get("/account/password", accountpasswords.Edit).Name("account.password.edit")
 	route.Put("/account/password", accountpasswords.Update).Name("account.password.update")
 	route.Get("/account/security", accountsecurity.Edit).Name("account.security.edit")
+	route.Delete("/account/other-sessions", othersessions.Destroy).Name("account.other-sessions.destroy")
 	route.Post("/account/two-factor", twofactorsetup.Store).Name("account.two-factor.store")
 	route.Delete("/account/two-factor", twofactorsetup.Destroy).Name("account.two-factor.destroy")
 	route.Post("/account/two-factor/confirm", twofactorconfirmations.Store).Name("account.two-factor.confirm")

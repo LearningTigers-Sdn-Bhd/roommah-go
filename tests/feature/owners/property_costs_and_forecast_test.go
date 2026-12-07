@@ -51,7 +51,7 @@ func seedPostedNightForOwnerTest(
 	price := numeric.MustParse(nightlyPrice)
 	var folio models.Folio
 	if postLedger {
-		folio = models.Folio{PropertyID: prop.ID, StayID: stay.ID, Number: "F-" + stay.Reference, Status: models.FolioOpen}
+		folio = models.Folio{PropertyID: prop.ID, StayID: &stay.ID, Number: "F-" + stay.Reference, Status: models.FolioOpen}
 		if err := model.Create(ctx, &folio); err != nil {
 			t.Fatal(err)
 		}

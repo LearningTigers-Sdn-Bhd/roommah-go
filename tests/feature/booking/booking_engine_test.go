@@ -146,6 +146,7 @@ func TestBookingQuotesSplitTaxesAndRejectStaleAcceptance(t *testing.T) {
 		if err := model.Create(ctx, &tax); err != nil {
 			t.Fatal(err)
 		}
+		fixtures.LinkTax(t, client, fx.prop.ID, tax.ID, "unit_revenue")
 	}
 	input := fx.quoteInput()
 	input["nationality"] = "SG"

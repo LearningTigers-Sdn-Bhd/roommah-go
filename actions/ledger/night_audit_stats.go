@@ -156,6 +156,7 @@ func snapshotDailyRevenueTx(ctx context.Context, propertyID int64, d date.Date) 
 		select
 			case
 				when fl.kind = 'tax' then 'TAX'
+				when fl.kind = 'adjustment' then 'DISCOUNT'
 				when tc.code is not null then tc.code
 				when fl.source_type = 'stay_night' then 'ROOM'
 				else 'MANUAL'
@@ -168,7 +169,7 @@ func snapshotDailyRevenueTx(ctx context.Context, propertyID int64, d date.Date) 
 		left join charge_items ci on ci.id = fl.charge_item_id
 		left join transaction_codes tc on tc.id = ci.transaction_code_id
 		where f.property_id = ? and fl.posting_date = ?
-		  and fl.kind in ('charge', 'tax')
+		  and fl.kind in ('charge', 'tax', 'adjustment')
 		group by 1
 		order by 1
 	`, propertyID, d)

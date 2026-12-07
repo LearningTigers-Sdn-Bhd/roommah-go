@@ -170,7 +170,14 @@ func IsNightPosted(ctx context.Context, nightID int64) (bool, error) {
 }
 
 func correctChargedNight(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, night models.StayNight) error {
-	folio, err := lockActiveFolio(ctx, prop.ID, stay.ID)
+	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+		return err
+	}
+	posted, _, err := findPostedNight(ctx, prop.ID, stay.ID, night.ID)
+	if err != nil {
+		return err
+	}
+	folio, err := db.SelectOne[models.Folio](ctx, "select * from folios where property_id = ? and id = ? for update", prop.ID, posted.Folio.ID)
 	if err != nil {
 		return err
 	}
@@ -209,7 +216,11 @@ func correctChargedNight(ctx context.Context, prop *models.Property, actor *mode
 }
 
 func writeCorrectedNightLines(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, night models.StayNight, key string) error {
-	taxes, err := model.Query[models.Tax]().WhereEq("property_id", prop.ID).WhereEq("enabled", true).OrderBy("id").Get(ctx)
+	stay, err := model.Query[models.Stay]().WhereEq("property_id", prop.ID).WhereEq("id", night.StayID).First(ctx)
+	if err != nil {
+		return err
+	}
+	taxes, err := TaxesForStay(ctx, prop, stay)
 	if err != nil {
 		return err
 	}

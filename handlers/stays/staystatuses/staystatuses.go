@@ -18,11 +18,13 @@ import (
 
 type StatusForm struct {
 	Status models.StayStatus `json:"status"`
+	Reason string            `json:"reason"`
 }
 
 func (f *StatusForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Status, rule.Required),
+		rule.Field(&f.Reason, rule.Max(500)),
 	)
 }
 
@@ -36,7 +38,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := ledger.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status); err != nil {
+	if _, err := ledger.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status, form.Reason); err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 
+import { RateCalendarCellEditor, type RateCell } from '@/components/pms/rates/rate-calendar-cell';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
@@ -13,14 +14,23 @@ interface CalendarData {
         unit_type_name: string;
         availability: { date: string; available: number; booked: number }[];
         plans: {
+            derived: boolean;
             plan_id: number;
             plan_name: string;
-            cells: { date: string; amount: string | null; stop_sell: boolean }[];
+            cells: RateCell[];
         }[];
     }[];
 }
 
-export default function RateCalendar({ calendar }: { calendar: CalendarData }) {
+export default function RateCalendar({
+    calendar,
+    canManage,
+    updateUrl,
+}: {
+    calendar: CalendarData;
+    canManage: boolean;
+    updateUrl: string;
+}) {
     return (
         <AppLayout title="Rate calendar">
             <Head title="Rate calendar" />
@@ -48,10 +58,24 @@ export default function RateCalendar({ calendar }: { calendar: CalendarData }) {
                                     <TableRow key={`${group.unit_type_id}-${plan.plan_id}`}>
                                         <TableCell className="font-medium">
                                             {group.unit_type_name} · {plan.plan_name}
+                                            {plan.derived && ' · Derived'}
                                         </TableCell>
                                         {plan.cells.map((cell) => (
                                             <TableCell key={cell.date} className="tabular-nums">
-                                                {cell.stop_sell ? 'Stop' : (cell.amount ?? '—')}
+                                                {canManage ? (
+                                                    <RateCalendarCellEditor
+                                                        cell={cell}
+                                                        plan={plan.plan_name}
+                                                        planId={plan.plan_id}
+                                                        unitTypeId={group.unit_type_id}
+                                                        derived={plan.derived}
+                                                        action={updateUrl}
+                                                    />
+                                                ) : cell.stop_sell ? (
+                                                    'Stop'
+                                                ) : (
+                                                    (cell.amount ?? '—')
+                                                )}
                                             </TableCell>
                                         ))}
                                     </TableRow>

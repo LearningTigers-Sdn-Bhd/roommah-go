@@ -38,6 +38,9 @@ func InviteStaff(ctx context.Context, prop *models.Property, actor *models.User,
 		if err != nil {
 			return InviteResult{}, err
 		}
+		if err := lockStaffEmail(ctx, normalized); err != nil {
+			return InviteResult{}, err
+		}
 
 		exists, err := db.SelectOne[bool](ctx, "select exists(select 1 from users where lower(email) = ?)", normalized)
 		if err != nil {

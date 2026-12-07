@@ -2,6 +2,7 @@ package folios
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 
 	"go.laravel.com/db"
@@ -55,6 +56,10 @@ type folioPermissions struct {
 	VoidFolio         bool `json:"voidFolio"`
 	PrintInvoice      bool `json:"printInvoice"`
 	NightAudit        bool `json:"nightAudit"`
+	Discount          bool `json:"discount"`
+	DiscountOpen      bool `json:"discountOpen"`
+	WaiveTax          bool `json:"waiveTax"`
+	LineTaxes         bool `json:"lineTaxes"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -93,7 +98,11 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Stays/Folio", inertia.Props{
+	extra, err := ledgerEditProps(r, prop, stay.ID, perms, statement.IsOpen)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props := inertia.Props{
 		"einvoice":              invoice,
 		"stay":                  buildStayDetail(stay),
 		"folio":                 statement,
@@ -108,14 +117,19 @@ func Show(r *web.Request) *web.Response {
 			"index":         fmt.Sprintf("/p/%s/stays", prop.Code),
 			"postNight":     fmt.Sprintf("/p/%s/stays/%d/night-charges", prop.Code, stay.ID),
 			"postCharge":    fmt.Sprintf("/p/%s/stays/%d/charges", prop.Code, stay.ID),
+			"discountQuote": fmt.Sprintf("/p/%s/stays/%d/discount-quotes", prop.Code, stay.ID),
+			"applyDiscount": fmt.Sprintf("/p/%s/stays/%d/discounts", prop.Code, stay.ID),
 			"recordPayment": fmt.Sprintf("/p/%s/stays/%d/payments", prop.Code, stay.ID),
 			"curlecOrder":   fmt.Sprintf("/p/%s/stays/%d/curlec-orders", prop.Code, stay.ID),
 			"closeFolio":    fmt.Sprintf("/p/%s/stays/%d/folio-closures", prop.Code, stay.ID),
 			"voidFolio":     fmt.Sprintf("/p/%s/stays/%d/folio-voids", prop.Code, stay.ID),
 			"invoice":       fmt.Sprintf("/p/%s/stays/%d/invoice", prop.Code, stay.ID),
 			"nightAudit":    fmt.Sprintf("/p/%s/night-audit", prop.Code),
+			"creditRefund":  fmt.Sprintf("/p/%s/stays/%d/credit-refunds", prop.Code, stay.ID),
 		},
-	})
+	}
+	maps.Copy(props, extra)
+	return inertia.Render("Stays/Folio", props)
 }
 
 func resolveFolioPermissions(r *web.Request) folioPermissions {
@@ -130,6 +144,10 @@ func resolveFolioPermissions(r *web.Request) folioPermissions {
 		VoidFolio:         guards.HasPermission(r, models.PermFolioVoid),
 		PrintInvoice:      guards.HasPermission(r, models.PermFolioPrintVoucher),
 		NightAudit:        guards.HasPermission(r, models.PermNightAuditRun),
+		Discount:          guards.HasPermission(r, models.PermFolioDiscount),
+		DiscountOpen:      guards.HasPermission(r, models.PermFolioDiscountOpen),
+		WaiveTax:          guards.HasPermission(r, models.PermFolioWaiveTax),
+		LineTaxes:         guards.HasPermission(r, models.PermFolioManual),
 	}
 }
 
@@ -140,9 +158,16 @@ func applyPermissionsToStatement(stmt *ledger.FolioStatement, perms folioPermiss
 	stmt.CanVoid = stmt.CanVoid && perms.VoidFolio
 	stmt.CanPrintInvoice = stmt.CanPrintInvoice && perms.PrintInvoice
 	for i := range stmt.Rows {
-		stmt.Rows[i].CanReverse = stmt.Rows[i].CanReverse && perms.Reverse
+		allowed := perms.Reverse
+		if stmt.Rows[i].RemovesDiscount {
+			allowed = perms.Discount
+		}
+		stmt.Rows[i].CanReverse = stmt.Rows[i].CanReverse && allowed
 		stmt.Rows[i].CanRefund = stmt.Rows[i].CanRefund && perms.Refund
 		stmt.Rows[i].CanVoidPayment = stmt.Rows[i].CanVoidPayment && perms.Refund
+		if !perms.LineTaxes {
+			stmt.Rows[i].AddTaxURL, stmt.Rows[i].RemoveTaxURL = nil, nil
+		}
 	}
 }
 

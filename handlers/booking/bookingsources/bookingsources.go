@@ -40,7 +40,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Settings/BookingSources", inertia.Props{"sources": sources})
+	return inertia.Render("Settings/BookingSources", inertia.Props{"sources": sources, "marketSegmentsUrl": "/p/" + prop.Code + "/settings/market-segments"})
 }
 
 func Store(r *web.Request) *web.Response {

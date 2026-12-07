@@ -155,7 +155,7 @@ func collectInvoiceSections(
 			continue
 		}
 		switch l.Kind {
-		case models.TransactionCharge:
+		case models.TransactionCharge, models.TransactionAdjustment:
 			sub = sub.Add(l.Amount)
 			charges = append(charges, InvoiceLine{
 				ServiceDate: l.ServiceDate.String(), Description: l.Description,

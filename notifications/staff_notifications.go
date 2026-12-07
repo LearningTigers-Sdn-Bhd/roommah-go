@@ -89,3 +89,12 @@ type DoorLockFailed struct {
 func (n DoorLockFailed) Messages(_ *models.User) (notification.Messages, error) {
 	return n.mailMessage(), nil
 }
+
+type OnlineRefundNeedsAttention struct {
+	StayID *int64
+	StaffEventPayload
+}
+
+func (n OnlineRefundNeedsAttention) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}

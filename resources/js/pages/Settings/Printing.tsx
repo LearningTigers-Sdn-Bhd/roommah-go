@@ -20,7 +20,7 @@ const prefixes = [
 ] as const;
 
 type Settings = Record<(typeof switches)[number]['name'], boolean> &
-    Record<(typeof prefixes)[number]['name'], string> & { footer: string | null };
+    Record<(typeof prefixes)[number]['name'], string> & { footer: string | null; payment_notes: string | null };
 type Props = {
     property: { code: string; name: string };
     setting: Settings;
@@ -67,6 +67,21 @@ export default function Printing({ property, setting, header }: Props) {
                                             defaultValue={setting.footer ?? ''}
                                             className="rounded-md border bg-background p-2 text-sm"
                                         />
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor="payment-notes">Payment notes</Label>
+                                        <textarea
+                                            id="payment-notes"
+                                            name="payment_notes"
+                                            maxLength={500}
+                                            defaultValue={setting.payment_notes ?? ''}
+                                            className="rounded-md border bg-background p-2 text-sm"
+                                        />
+                                        {errors.payment_notes && (
+                                            <p role="alert" className="text-sm text-destructive-foreground">
+                                                {errors.payment_notes}
+                                            </p>
+                                        )}
                                     </div>
                                     <fieldset className="grid gap-3 sm:grid-cols-3">
                                         <legend className="mb-2 font-medium">Document numbers</legend>

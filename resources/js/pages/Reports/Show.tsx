@@ -10,6 +10,9 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/c
 import { AppLayout } from '@/layouts/app-layout';
 
 type Filters = {
+    tab?: string;
+    market_segment: boolean;
+    sales_person: boolean;
     from: string;
     to: string;
     group: string;
@@ -38,6 +41,9 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
     if (filters.search) search.set('search', filters.search);
     if (filters.staff) search.set('staff', String(filters.staff));
     if (filters.refunds) search.set('refunds', 'true');
+    if (filters.market_segment) search.set('market_segment', 'true');
+    if (filters.sales_person) search.set('sales_person', 'true');
+    if (filters.tab) search.set('tab', filters.tab);
     const filterQuery = search.toString();
     const content = (
         <div className="flex flex-col gap-4">
@@ -70,7 +76,9 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
             title={report.title}
             actions={
                 <>
-                    <ReportDownloads url={`${path}/export`} payload={filters} name={report.key} />
+                    {filters.tab !== 'overview' && (
+                        <ReportDownloads url={`${path}/export`} payload={filters} name={report.key} />
+                    )}
                     <Link
                         href={`${path}?${filterQuery}&print=true`}
                         className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -84,6 +92,7 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
             <Link className="w-fit text-sm text-primary underline underline-offset-4" href={baseUrl}>
                 All reports
             </Link>
+            {filters.tab && <RoomsOnBooksTabs path={path} filters={filters} />}
             <ReportFilters report={report} filters={filters} path={path} />
             {content}
             {pages > 1 && (
@@ -113,21 +122,57 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
     );
 }
 
+function RoomsOnBooksTabs({ path, filters }: { path: string; filters: Filters }) {
+    return (
+        <nav aria-label="Rooms on books" className="flex flex-wrap gap-2">
+            {[
+                ['overview', 'Overview'],
+                ['on-the-books', 'On the books'],
+                ['changes', 'Changes'],
+            ].map(([tab, label]) => {
+                const query = new URLSearchParams({ tab });
+                if ((tab === 'on-the-books') === (filters.tab === 'on-the-books')) {
+                    query.set('from', filters.from);
+                    query.set('to', filters.to);
+                }
+                return (
+                    <Link
+                        key={tab}
+                        href={`${path}?${query.toString()}`}
+                        aria-current={filters.tab === tab ? 'page' : undefined}
+                        className={buttonVariants({ size: 'sm', variant: filters.tab === tab ? 'secondary' : 'ghost' })}
+                    >
+                        {label}
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+}
+
 function ReportFilters({ report, filters, path }: { report: Report; filters: Filters; path: string }) {
     const payments = report.key === 'payments';
-    const grouping = payments
+    const performance = report.key === 'booking-performance';
+    const grouping = performance
         ? [
-              { value: 'method', label: 'By method' },
-              { value: 'staff', label: 'By staff' },
+              { value: 'source', label: 'Booking source' },
+              { value: 'market-segment', label: 'Market segment' },
+              { value: 'sales-person', label: 'Sales person' },
           ]
-        : [
-              { value: 'day', label: 'By day' },
-              { value: 'month', label: 'By month' },
-          ];
+        : payments
+          ? [
+                { value: 'method', label: 'By method' },
+                { value: 'staff', label: 'By staff' },
+            ]
+          : [
+                { value: 'day', label: 'By day' },
+                { value: 'month', label: 'By month' },
+            ];
     return (
         <Form method="get" action={path} className="flex flex-wrap items-end gap-3">
             {({ errors, processing }) => (
                 <>
+                    {filters.tab && <input type="hidden" name="tab" value={filters.tab} />}
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="report-from">{report.days === 1 ? 'Date' : 'From'}</Label>
                         <Input id="report-from" name="from" type="date" defaultValue={filters.from} required />
@@ -150,7 +195,7 @@ function ReportFilters({ report, filters, path }: { report: Report; filters: Fil
                             <Input id="report-search" name="search" defaultValue={filters.search} />
                         </div>
                     )}
-                    {(payments || ['revenue', 'daily-revenue', 'tax'].includes(report.key)) && (
+                    {(performance || payments || ['revenue', 'daily-revenue', 'tax'].includes(report.key)) && (
                         <div className="flex flex-col gap-1">
                             <Label htmlFor="report-group">Group totals</Label>
                             <Select name="group" items={grouping} defaultValue={filters.group || grouping[0].value}>
@@ -172,6 +217,28 @@ function ReportFilters({ report, filters, path }: { report: Report; filters: Fil
                             <input type="checkbox" name="refunds" value="true" defaultChecked={filters.refunds} />{' '}
                             Refunds only
                         </Label>
+                    )}
+                    {report.key === 'arrivals' && (
+                        <>
+                            <Label className="flex min-h-8 items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    name="market_segment"
+                                    value="true"
+                                    defaultChecked={filters.market_segment}
+                                />
+                                Include market segment
+                            </Label>
+                            <Label className="flex min-h-8 items-center gap-2">
+                                <input
+                                    type="checkbox"
+                                    name="sales_person"
+                                    value="true"
+                                    defaultChecked={filters.sales_person}
+                                />
+                                Include sales person
+                            </Label>
+                        </>
                     )}
                     <Button type="submit" size="sm" loading={processing}>
                         Apply

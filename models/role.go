@@ -18,6 +18,7 @@ const (
 	PermRatesOverride             Permission = "rates.override-restrictions"
 	PermGuestsView                Permission = "guests.view"
 	PermGuestsManage              Permission = "guests.manage"
+	PermGuestsMerge               Permission = "guests.merge"
 	PermGuestsViewDocuments       Permission = "guests.view-documents"
 	PermGuestsBlacklist           Permission = "guests.blacklist"
 	PermGuestsAnonymize           Permission = "guests.anonymize"
@@ -25,11 +26,16 @@ const (
 	PermReservationsManage        Permission = "reservations.manage"
 	PermReservationsChangePrice   Permission = "reservations.change-price"
 	PermFolioPostCharge           Permission = "folio.post-charge"
+	PermFolioManual               Permission = "folio.manual"
+	PermFolioTransfer             Permission = "folio.transfer"
 	PermFolioReverse              Permission = "folio.reverse"
 	PermFolioClose                Permission = "folio.close"
 	PermFolioReopen               Permission = "folio.reopen"
 	PermFolioPrintVoucher         Permission = "folio.print-voucher"
 	PermFolioVoid                 Permission = "folio.void"
+	PermFolioDiscount             Permission = "folio.discount"
+	PermFolioDiscountOpen         Permission = "folio.discount-open"
+	PermFolioWaiveTax             Permission = "folio.waive-tax"
 	PermPaymentRecord             Permission = "payment.record"
 	PermPaymentRefund             Permission = "payment.refund"
 	PermPaymentRefundOtherMethod  Permission = "payment.refund-other-method"
@@ -72,9 +78,9 @@ func AllPermissions() []Permission {
 		PermOnboardingManage, PermSettingsManage, PermStaffView, PermStaffManage, PermRolesManage,
 		PermUnitsView, PermUnitsManage, PermUnitsBlock,
 		PermRatesView, PermRatesManage, PermRatesOverride,
-		PermGuestsView, PermGuestsManage, PermGuestsViewDocuments, PermGuestsBlacklist, PermGuestsAnonymize,
+		PermGuestsView, PermGuestsManage, PermGuestsMerge, PermGuestsViewDocuments, PermGuestsBlacklist, PermGuestsAnonymize,
 		PermReservationsView, PermReservationsManage, PermReservationsChangePrice,
-		PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+		PermFolioPostCharge, PermFolioManual, PermFolioTransfer, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid, PermFolioDiscount, PermFolioDiscountOpen, PermFolioWaiveTax,
 		PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 		PermNightAuditRun, PermNightAuditForce,
 		PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
@@ -142,9 +148,9 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermSettingsManage, PermStaffView, PermStaffManage,
 			PermUnitsView, PermUnitsManage, PermUnitsBlock,
 			PermRatesView, PermRatesManage, PermRatesOverride,
-			PermGuestsView, PermGuestsManage, PermGuestsViewDocuments, PermGuestsBlacklist,
+			PermGuestsView, PermGuestsManage, PermGuestsMerge, PermGuestsViewDocuments, PermGuestsBlacklist,
 			PermReservationsView, PermReservationsManage, PermReservationsChangePrice,
-			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+			PermFolioPostCharge, PermFolioManual, PermFolioTransfer, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid, PermFolioDiscount, PermFolioDiscountOpen, PermFolioWaiveTax,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 			PermNightAuditRun, PermNightAuditForce,
 			PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
@@ -164,7 +170,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermUnitsView, PermUnitsBlock, PermRatesView,
 			PermGuestsView, PermGuestsManage, PermGuestsViewDocuments,
 			PermReservationsView, PermReservationsManage,
-			PermFolioPostCharge, PermFolioClose, PermFolioPrintVoucher,
+			PermFolioPostCharge, PermFolioClose, PermFolioPrintVoucher, PermFolioDiscount, PermFolioWaiveTax,
 			PermPaymentRecord, PermPaymentRefund, PermNightAuditRun,
 			PermCleaningView, PermCleaningUpdate, PermCleaningAssign, PermCleaningInspect,
 			PermNotificationsView,
@@ -177,7 +183,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 		return []Permission{
 			PermEInvoiceView, PermEInvoiceManage,
 			PermGuestsView, PermReservationsView, PermReservationsChangePrice,
-			PermFolioPostCharge, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid,
+			PermFolioPostCharge, PermFolioManual, PermFolioTransfer, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid, PermFolioDiscount, PermFolioDiscountOpen, PermFolioWaiveTax,
 			PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 			PermNotificationsView,
 			PermUnitOwnersView,

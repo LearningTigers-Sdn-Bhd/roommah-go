@@ -73,4 +73,7 @@ func TestCurlecRefundTimeoutStaysPendingAndRefusalFails(t *testing.T) {
 		t.Fatalf("expected ErrCurlecRefundFailed, got %v", err)
 	}
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"idempotency_key": "refused-1", "status": "failed"})
+	client.AssertDatabaseHas("staff_notifications", db.Values{"user_id": owner.ID, "notification_type": "online_refund_needs_attention",
+		"title": "Online refund of MYR 50.00 failed"})
+	client.AssertDatabaseCount("staff_notifications", 1)
 }

@@ -1,5 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
+import { type SignInSession, SignInSessionsCard } from '@/components/pms/account/sign-in-sessions-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +16,7 @@ interface SecurityProps {
     setupKey?: string;
     qrCodeDataUrl?: string;
     recoveryCodes?: string[];
+    sessions: SignInSession[];
 }
 
 export default function Security({
@@ -23,6 +25,7 @@ export default function Security({
     setupKey,
     qrCodeDataUrl,
     recoveryCodes,
+    sessions,
 }: SecurityProps) {
     const page = usePage<{ auth?: AuthShared }>();
     const Shell = page.props.auth?.user?.isUnitOwner ? OwnerLayout : AppLayout;
@@ -203,6 +206,7 @@ export default function Security({
                         )}
                     </CardContent>
                 </Card>
+                <SignInSessionsCard sessions={sessions} />
             </div>
         </Shell>
     );

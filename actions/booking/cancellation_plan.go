@@ -172,7 +172,7 @@ func priceCancellationLine(ctx context.Context, prop *models.Property, hold mode
 	if err != nil || fee.Sign() == 0 {
 		return err
 	}
-	taxes, err := ledger.TaxesForStay(ctx, prop, unit.Stay)
+	taxes, err := ledger.CancellationFeeTaxes(ctx, prop, unit.Stay)
 	if err != nil {
 		return err
 	}

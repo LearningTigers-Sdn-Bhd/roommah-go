@@ -15,16 +15,19 @@ import (
 )
 
 type query struct {
-	Format  string `json:"format"`
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Code    string `json:"code"`
-	Group   string `json:"group"`
-	Staff   int64  `json:"staff"`
-	Refunds bool   `json:"refunds"`
-	Search  string `json:"search"`
-	Page    int    `json:"page"`
-	Print   bool   `json:"print"`
+	Tab           string `json:"tab"`
+	MarketSegment bool   `json:"market_segment"`
+	SalesPerson   bool   `json:"sales_person"`
+	Format        string `json:"format"`
+	From          string `json:"from"`
+	To            string `json:"to"`
+	Code          string `json:"code"`
+	Group         string `json:"group"`
+	Staff         int64  `json:"staff"`
+	Refunds       bool   `json:"refunds"`
+	Search        string `json:"search"`
+	Page          int    `json:"page"`
+	Print         bool   `json:"print"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -57,7 +60,7 @@ func Show(r *web.Request) *web.Response {
 		pageSize = 25
 	}
 	page, pages := 1, 1
-	if !q.Print {
+	if !q.Print && result.Filters.Tab != reports.RoomBooksChanges {
 		page, pages = pageReport(&result, q.Page, pageSize)
 	}
 	return inertia.Render("Reports/Show", inertia.Props{
@@ -72,10 +75,17 @@ func Show(r *web.Request) *web.Response {
 
 func reportFilters(report reports.Report, p *models.Property, q query) (reports.Filters, error) {
 	start, end := p.BusinessDate, p.BusinessDate
+	var tab reports.RoomBooksTab
+	if report.Key == "rooms-on-books" {
+		tab = reports.ParseRoomBooksTab(q.Tab)
+		if tab == reports.RoomBooksGrid {
+			end = start.AddDays(14)
+		}
+	}
 	if report.Key == "night-audit-packet" {
 		start, end = start.AddDays(-1), end.AddDays(-1)
 	}
-	if report.Days == 366 && report.Category == "Revenue" {
+	if report.Days == 366 && report.Category == "Revenue" && report.Key != "rooms-on-books" {
 		start.Day = 1
 	}
 	if report.Key == "history-forecast" && q.From == "" && q.To == "" {
@@ -91,7 +101,14 @@ func reportFilters(report reports.Report, p *models.Property, q query) (reports.
 	if err != nil {
 		return reports.Filters{}, err
 	}
-	f := reports.Filters{From: from, To: to}
+	f := reports.Filters{From: from, To: to, Tab: tab}
+	if report.Key == "arrivals" {
+		f.MarketSegment = q.MarketSegment
+		f.SalesPerson = q.SalesPerson
+	}
+	if report.Key == "booking-performance" && (q.Group == "market-segment" || q.Group == "sales-person") {
+		f.Group = q.Group
+	}
 	if report.CodeFilter {
 		f.Code = strings.TrimSpace(q.Code)
 	}
@@ -137,6 +154,9 @@ func Store(r *web.Request) *web.Response {
 	f, err := reportFilters(report, property, q)
 	if err != nil {
 		return web.Invalid("from", err.Error())
+	}
+	if f.Tab == reports.RoomBooksOverview {
+		return web.Invalid("tab", "Choose On the books or Changes to export.")
 	}
 	result, err := reports.Build(r, property, report, f)
 	if err != nil {

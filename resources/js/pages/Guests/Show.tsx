@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
 
 import { GuestTaxDetails, type GuestTaxProps } from '@/components/pms/einvoice/guest-tax-details';
+import type { GuestMatch } from '@/components/pms/stays/booking-guest-fields';
+import { GuestDuplicates } from '@/components/pms/stays/guest-duplicates';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppLayout } from '@/layouts/app-layout';
@@ -16,7 +18,19 @@ interface GuestDetail {
     anonymized_at: string | null;
 }
 
-export default function GuestShow({ guest, taxDetails }: { guest: GuestDetail; taxDetails?: GuestTaxProps }) {
+export default function GuestShow({
+    guest,
+    taxDetails,
+    matches = [],
+    guestsUrl,
+    canMerge,
+}: {
+    guest: GuestDetail;
+    taxDetails?: GuestTaxProps;
+    matches?: GuestMatch[];
+    guestsUrl: string;
+    canMerge: boolean;
+}) {
     return (
         <AppLayout title={guest.name}>
             <Head title={guest.name} />
@@ -40,6 +54,7 @@ export default function GuestShow({ guest, taxDetails }: { guest: GuestDetail; t
                 </CardContent>
             </Card>
             {taxDetails && <GuestTaxDetails {...taxDetails} />}
+            <GuestDuplicates guestId={guest.id} matches={matches} guestsUrl={guestsUrl} canMerge={canMerge} />
         </AppLayout>
     );
 }

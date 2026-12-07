@@ -65,7 +65,11 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 			return NightChargeResult{}, ErrNightAfterBusinessDate
 		}
 
-		folio, err := FindOrCreateFolio(ctx, prop, &stay)
+		target, err := nightlyChargeRoutingKey(ctx, prop.ID)
+		if err != nil {
+			return NightChargeResult{}, err
+		}
+		folio, err := targetFolioForCharge(ctx, prop, stay, target)
 		if err != nil {
 			return NightChargeResult{}, err
 		}
@@ -121,7 +125,12 @@ func resolveNightToPost(ctx context.Context, stayID int64, nightDate *date.Date)
 
 func findPostedNight(ctx context.Context, propertyID, stayID, nightID int64) (NightChargeResult, bool, error) {
 	key := fmt.Sprintf("night:%d", nightID)
-	line, err := model.Query[models.FolioLine]().WhereEq("idempotency_key", key).First(ctx)
+	line, err := db.SelectOne[models.FolioLine](ctx, `
+		select l.* from folio_lines l join folios f on f.id = l.folio_id
+		join stay_nights n on n.id = l.source_id and l.source_type = 'stay_night'
+		join stays s on s.id = n.stay_id and s.property_id = f.property_id
+		where f.property_id = ? and s.id = ? and l.idempotency_key = ?
+	`, propertyID, stayID, key)
 	if db.IsNotFound(err) {
 		return NightChargeResult{}, false, nil
 	}
@@ -129,7 +138,7 @@ func findPostedNight(ctx context.Context, propertyID, stayID, nightID int64) (Ni
 		return NightChargeResult{}, false, err
 	}
 
-	folio, err := model.Query[models.Folio]().WhereEq("id", line.FolioID).WhereEq("property_id", propertyID).WhereEq("stay_id", stayID).First(ctx)
+	folio, err := model.Query[models.Folio]().WhereEq("id", line.FolioID).WhereEq("property_id", propertyID).First(ctx)
 	if err != nil {
 		return NightChargeResult{}, false, err
 	}

@@ -147,7 +147,7 @@ func seedReportTaxLine(t *testing.T, client *laraveltest.Client, prop models.Pro
 	ctx := client.Context()
 	f, err := model.Query[models.Folio]().WhereEq("stay_id", stay.ID).First(ctx)
 	if db.IsNotFound(err) {
-		f = models.Folio{PropertyID: prop.ID, StayID: stay.ID, Number: "F-" + stay.Reference, Status: models.FolioOpen}
+		f = models.Folio{PropertyID: prop.ID, StayID: &stay.ID, Number: "F-" + stay.Reference, Status: models.FolioOpen}
 		_ = model.Create(ctx, &f)
 	}
 	d := date.Date{Year: 2027, Month: 5, Day: 12}

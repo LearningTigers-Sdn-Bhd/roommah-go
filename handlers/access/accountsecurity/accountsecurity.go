@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
+	"app/guards"
 	"app/models"
 )
 
@@ -19,11 +20,16 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	recoveryCodes, _ := r.Session().Value[[]string](FlashRecoveryCodesKey)
+	sessions, err := access.OpenSignInSessions(r, user.ID, guards.CurrentSignInEventID(r))
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	props := inertia.Props{
 		"twoFactorEnabled": user.HasConfirmedTwoFactor(),
 		"twoFactorPending": user.HasPendingTwoFactor(),
 		"recoveryCodes":    recoveryCodes,
+		"sessions":         sessions,
 	}
 	if pending != nil {
 		props["setupKey"] = pending.SetupKey
