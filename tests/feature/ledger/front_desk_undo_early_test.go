@@ -77,19 +77,14 @@ func TestEarlyCheckOutPostsFeeRefundsCreditTrimsNightsAndRollsBackWhenUnsettled(
 	if _, err := db.Exec(client.Context(), "delete from taxes where property_id = ?", f.Prop.ID); err != nil {
 		t.Fatal(err)
 	}
-	tax := models.Tax{
-		PropertyID: f.Prop.ID, Name: "SST 8%", Code: "SST",
-		RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.00"), Enabled: true,
-	}
+	tax := models.Tax{PropertyID: f.Prop.ID, Name: "SST 8%", Code: "SST", RateType: models.TaxRatePercent, Rate: numeric.MustParse("8.00"), Enabled: true}
 	if err := model.Create(client.Context(), &tax); err != nil {
 		t.Fatal(err)
 	}
 	fixtures.LinkTax(t, client, f.Prop.ID, tax.ID, "early_departure_revenue")
-	if _, err := db.Exec(client.Context(), `
-		insert into unit_revenue_policies (property_id, policy_type, charge_type, charge_value, created_at, updated_at)
+	if _, err := db.Exec(client.Context(), `insert into unit_revenue_policies (property_id, policy_type, charge_type, charge_value, created_at, updated_at)
 		values (?, 'early_departure', 'fixed', 50.00, now(), now())
-		on conflict (property_id, policy_type) do update set charge_type = 'fixed', charge_value = 50.00
-	`, f.Prop.ID); err != nil {
+		on conflict (property_id, policy_type) do update set charge_type = 'fixed', charge_value = 50.00`, f.Prop.ID); err != nil {
 		t.Fatal(err)
 	}
 

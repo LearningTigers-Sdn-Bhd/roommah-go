@@ -141,6 +141,12 @@ func TestAssignMoveFromNightCrossTypeAndCheckInLastChanceAutoAssign(t *testing.T
 		"unit_id": otherUnit.ID, "from_night": futureIn.String(), "reason": "Complimentary upgrade",
 	}).AssertRedirect(base)
 	client.AssertDatabaseHas("stays", db.Values{"id": stay.ID, "unit_type_id": otherType.ID, "unit_id": otherUnit.ID})
+}
+
+func TestCheckInLastChanceAutoAssign(t *testing.T) {
+	client := tests.New(t)
+	f := fixtures.CreateStayFixture(client)
+	client = client.ActingAs(&f.User)
 
 	// Check-in on an unassigned stay auto-assigns as a last chance when auto_assign_units is on and a unit is free.
 	unassigned := fixtures.CreateBookedStay(t, f, f.Prop.BusinessDate.AddDays(10), f.Prop.BusinessDate.AddDays(12), client)
