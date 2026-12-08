@@ -469,7 +469,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (login, reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
-| Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | Done ([spec](specs/sign-in-sessions.md)). Trusted device list open |
+| Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | Done (sessions, sign out other devices, trusted device list and forget) — see [spec](specs/sign-in-sessions.md) |
 | Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | |
 
 ## Kiosk (in the reference product)

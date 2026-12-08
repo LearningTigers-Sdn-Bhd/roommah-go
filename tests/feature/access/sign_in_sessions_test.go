@@ -1,13 +1,16 @@
 package access_test
 
 import (
+	"fmt"
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions/access"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -43,4 +46,60 @@ func TestSignInSessionsListLogOutOthersAndSignOut(t *testing.T) {
 
 	client.Post("/logout", nil).AssertRedirect("/login")
 	client.AssertDatabaseMissing("sign_in_events", db.Values{"id": current.ID, "signed_out_at": nil})
+}
+
+func TestTrustedDevicesListForgetOwnAndBlockOtherUsers(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	prop := client.Create(factories.Property)
+	owner := client.Create(factories.OwnerOf(prop))
+	other := client.Create(factories.User)
+	now := date.Now(ctx)
+
+	curToken := "abcdefghijklmnopqrstuvwxyz0123456789ABCD"
+	otherToken := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcd"
+	expiredToken := "9999999999ABCDEFGHIJKLMNOPQRSTUVWXYZabcd"
+	foreignToken := "8888888888ABCDEFGHIJKLMNOPQRSTUVWXYZabcd"
+
+	curDev := models.UserTrustedDevice{
+		UserID: owner.ID, TokenHash: access.HashDeviceToken(curToken), DeviceName: new("Chrome on macOS"),
+		LastUsedAt: now, ExpiresAt: now.Add(30 * 24 * time.Hour),
+	}
+	secondDev := models.UserTrustedDevice{
+		UserID: owner.ID, TokenHash: access.HashDeviceToken(otherToken), DeviceName: new("Safari on iOS"),
+		LastUsedAt: now.Add(-time.Hour), ExpiresAt: now.Add(30 * 24 * time.Hour),
+	}
+	expiredDev := models.UserTrustedDevice{
+		UserID: owner.ID, TokenHash: access.HashDeviceToken(expiredToken), DeviceName: new("Old browser"),
+		LastUsedAt: now.Add(-100 * 24 * time.Hour), ExpiresAt: now.Add(-time.Hour),
+	}
+	foreignDev := models.UserTrustedDevice{
+		UserID: other.ID, TokenHash: access.HashDeviceToken(foreignToken), DeviceName: new("Other user laptop"),
+		LastUsedAt: now, ExpiresAt: now.Add(30 * 24 * time.Hour),
+	}
+	for _, dev := range []*models.UserTrustedDevice{&curDev, &secondDev, &expiredDev, &foreignDev} {
+		if err := model.Create(ctx, dev); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	authed := client.ActingAs(&owner).WithCookie(access.TrustedDeviceCookie, curToken)
+	authed.Get("/account/security").AssertOK().AssertInertia("Account/Security").
+		AssertProp("trustedDevices.0.deviceName", "Chrome on macOS").
+		AssertProp("trustedDevices.0.current", true).
+		AssertProp("trustedDevices.1.deviceName", "Safari on iOS").
+		AssertProp("trustedDevices.1.current", false)
+
+	// Another user's trusted device returns 404 and is not deleted.
+	authed.Delete(fmt.Sprintf("/account/trusted-devices/%d", foreignDev.ID)).AssertNotFound()
+	client.AssertDatabaseHas("user_trusted_devices", db.Values{"id": foreignDev.ID})
+
+	// Forgetting own device deletes it and redirects to security.
+	authed.Delete(fmt.Sprintf("/account/trusted-devices/%d", secondDev.ID)).AssertRedirect("/account/security")
+	client.AssertDatabaseMissing("user_trusted_devices", db.Values{"id": secondDev.ID})
+	client.AssertDatabaseHas("user_trusted_devices", db.Values{"id": curDev.ID})
+
+	// Forgetting the current device deletes it and expires the cookie.
+	authed.Delete(fmt.Sprintf("/account/trusted-devices/%d", curDev.ID)).AssertRedirect("/account/security")
+	client.AssertDatabaseMissing("user_trusted_devices", db.Values{"id": curDev.ID})
 }

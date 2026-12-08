@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"math/big"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"go.laravel.com/config"
@@ -145,4 +147,68 @@ func GenerateDeviceToken() (string, error) {
 func isNotFound(err error) bool {
 	var notFound *db.NotFoundError
 	return errors.As(err, &notFound)
+}
+
+type TrustedDeviceItem struct {
+	ID         int64     `json:"id"`
+	DeviceName string    `json:"deviceName"`
+	LastUsedAt time.Time `json:"lastUsedAt"`
+	ExpiresAt  time.Time `json:"expiresAt"`
+	Current    bool      `json:"current"`
+}
+
+func ListTrustedDevices(r *web.Request, user *models.User) ([]TrustedDeviceItem, error) {
+	rows, err := model.Query[models.UserTrustedDevice]().
+		WhereEq("user_id", user.ID).
+		Where("expires_at", ">", date.Now(r)).
+		OrderByDesc("last_used_at").
+		OrderByDesc("id").
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+	currentHash := ""
+	if token := TrustedDeviceToken(r); token != "" {
+		currentHash = HashDeviceToken(token)
+	}
+	items := make([]TrustedDeviceItem, 0, len(rows))
+	for _, row := range rows {
+		name := "Unknown device"
+		if row.DeviceName != nil && strings.TrimSpace(*row.DeviceName) != "" {
+			name = strings.TrimSpace(*row.DeviceName)
+		}
+		items = append(items, TrustedDeviceItem{
+			ID:         row.ID,
+			DeviceName: name,
+			LastUsedAt: row.LastUsedAt,
+			ExpiresAt:  row.ExpiresAt,
+			Current:    currentHash != "" && row.TokenHash == currentHash,
+		})
+	}
+	return items, nil
+}
+
+func ForgetTrustedDevice(ctx context.Context, userID, deviceID int64) error {
+	res, err := db.Exec(ctx, "delete from user_trusted_devices where id = ? and user_id = ?", deviceID, userID)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func ClearTrustedDeviceCookie() *http.Cookie {
+	c := cookie.New(TrustedDeviceCookie, "", -time.Hour)
+	c.Path = "/"
+	c.HttpOnly = true
+	c.Secure = true
+	c.SameSite = http.SameSiteLaxMode
+	c.MaxAge = -1
+	return c
 }

@@ -1,6 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
 import { type SignInSession, SignInSessionsCard } from '@/components/pms/account/sign-in-sessions-card';
+import { type TrustedDevice, TrustedDevicesCard } from '@/components/pms/account/trusted-devices-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +18,7 @@ interface SecurityProps {
     qrCodeDataUrl?: string;
     recoveryCodes?: string[];
     sessions: SignInSession[];
+    trustedDevices: TrustedDevice[];
 }
 
 export default function Security({
@@ -26,6 +28,7 @@ export default function Security({
     qrCodeDataUrl,
     recoveryCodes,
     sessions,
+    trustedDevices,
 }: SecurityProps) {
     const page = usePage<{ auth?: AuthShared }>();
     const Shell = page.props.auth?.user?.isUnitOwner ? OwnerLayout : AppLayout;
@@ -207,6 +210,7 @@ export default function Security({
                     </CardContent>
                 </Card>
                 <SignInSessionsCard sessions={sessions} />
+                <TrustedDevicesCard devices={trustedDevices} />
             </div>
         </Shell>
     );

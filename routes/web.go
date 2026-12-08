@@ -20,6 +20,7 @@ import (
 	"app/handlers/access/passwordresets"
 	"app/handlers/access/recoverycodes"
 	"app/handlers/access/sessions"
+	"app/handlers/access/trusteddevices"
 	"app/handlers/access/twofactorchallenges"
 	"app/handlers/access/twofactorconfirmations"
 	"app/handlers/access/twofactorsetup"
@@ -124,6 +125,7 @@ func registerAccountRoutes(route *routing.Router) {
 	route.Put("/account/password", accountpasswords.Update).Name("account.password.update")
 	route.Get("/account/security", accountsecurity.Edit).Name("account.security.edit")
 	route.Delete("/account/other-sessions", othersessions.Destroy).Name("account.other-sessions.destroy")
+	route.Delete("/account/trusted-devices/{device}", trusteddevices.Destroy).Name("account.trusted-devices.destroy")
 	route.Post("/account/two-factor", twofactorsetup.Store).Name("account.two-factor.store")
 	route.Delete("/account/two-factor", twofactorsetup.Destroy).Name("account.two-factor.destroy")
 	route.Post("/account/two-factor/confirm", twofactorconfirmations.Store).Name("account.two-factor.confirm")
