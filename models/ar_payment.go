@@ -24,3 +24,13 @@ type ArPayment struct {
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 }
+
+func (p ArPayment) DisplayNumber() string {
+	if p.ReceiptNumber != nil {
+		return *p.ReceiptNumber
+	}
+	if p.Reference != nil {
+		return "Old system · " + *p.Reference
+	}
+	return "Old system"
+}

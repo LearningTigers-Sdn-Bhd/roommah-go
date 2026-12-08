@@ -199,7 +199,7 @@ func loadFolioFormOptions(r *web.Request, propertyID int64, perms folioPermissio
 			return nil, nil, nil, err
 		}
 		for _, m := range rawMethods {
-			if m.Type == models.MethodDirectBill {
+			if m.Type == models.MethodDirectBill || m.Type == models.MethodOldSystem {
 				continue
 			}
 			opt := paymentMethodOption{ID: m.ID, Name: m.Name, Type: string(m.Type), RequiresReference: m.RequiresReference}

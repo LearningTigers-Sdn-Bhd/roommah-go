@@ -38,6 +38,7 @@ var malaysiaSystemCodes = []systemCodeDef{
 	{"ewallet_payment", "E_WALLET", "E-wallet", models.TransactionPayment, models.CatEWallet},
 	{"ota_collected_payment", "OTA_COLLECTED", "OTA collected", models.TransactionPayment, models.CatOtaCollected},
 	{"direct_bill_payment", "DIRECT_BILL", "City ledger", models.TransactionPayment, models.CatDirectBill},
+	{"old_system_payment", "OLD_SYSTEM", "Old system", models.TransactionPayment, models.CatOther},
 	{"refund", "REFUND", "Refund", models.TransactionPayment, models.CatRefund},
 	{"discount", "DISCOUNT", "Discount", models.TransactionAdjustment, models.CatDiscount},
 	{"adjustment", "ADJUSTMENT", "Adjustment", models.TransactionAdjustment, models.CatAdjustment},
@@ -148,6 +149,7 @@ func seedStarterPaymentMethods(ctx context.Context, propertyID int64, codes map[
 		{"ewallet_payment", models.MethodEWallet, true},
 		{"ota_collected_payment", models.MethodOtaCollected, true},
 		{"direct_bill_payment", models.MethodDirectBill, false},
+		{"old_system_payment", models.MethodOldSystem, false},
 	}
 
 	for pos, d := range defs {
@@ -178,7 +180,7 @@ func seedStarterPaymentMethods(ctx context.Context, propertyID int64, codes map[
 			return err
 		}
 		if !d.active {
-			if _, err := db.Exec(ctx, "update payment_methods set active = false where id = ?", pm.ID); err != nil {
+			if _, err := db.Exec(ctx, "update payment_methods set active = false where property_id = ? and id = ?", propertyID, pm.ID); err != nil {
 				return err
 			}
 		}

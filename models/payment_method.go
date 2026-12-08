@@ -15,6 +15,7 @@ const (
 	MethodEWallet      PaymentMethodType = "e_wallet"
 	MethodOtaCollected PaymentMethodType = "ota_collected"
 	MethodDirectBill   PaymentMethodType = "direct_bill"
+	MethodOldSystem    PaymentMethodType = "old_system"
 )
 
 func (t PaymentMethodType) Category() TransactionCategory {
@@ -41,7 +42,7 @@ func (t PaymentMethodType) AddableByStaff() bool {
 }
 
 func (t PaymentMethodType) RequiresReferenceByDefault() bool {
-	return t == MethodCard || t == MethodBankTransfer || t == MethodEWallet
+	return t == MethodCard || t == MethodBankTransfer || t == MethodEWallet || t == MethodOldSystem
 }
 
 func AddablePaymentMethodOptions() []EnumOption {

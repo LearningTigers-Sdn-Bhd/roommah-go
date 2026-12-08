@@ -195,7 +195,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | AR invoices, credit notes | `docs/15-city-ledger/02-ar-invoices.md` | Port | Done (folio settlement, credit notes, void and reopen, PDFs, and daily journal postings) — see [ar-invoices.md](specs/ar-invoices.md) |
 | AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Port | Done (record with a shared receipt series, allocate, reverse, void, reference warnings and receipt PDFs). See [ar-payments.md](specs/ar-payments.md). |
 | Credit control and reports | `docs/15-city-ledger/04-credit-control-and-reports.md` | Port | |
-| Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Port | |
+| Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Port | Done (manual import of unpaid invoices and credit on account). See [old-system-balances.md](specs/old-system-balances.md). |
 | Agent payment schedule and reminders | `docs/15-city-ledger/06-agent-payment-schedule.md` | Port | Done (agent bill, reminders, payments due report and manual release). See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
 
 ## 16 Registration

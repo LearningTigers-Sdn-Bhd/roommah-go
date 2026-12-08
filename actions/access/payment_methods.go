@@ -15,6 +15,7 @@ import (
 
 var (
 	ErrMethodTypeNotAddable = errors.New("only cash, card, bank transfer, and e-wallet methods can be added")
+	ErrOldSystemMethodFixed = errors.New("The Old system payment method is reserved for balance imports.")
 	ErrInvalidSurcharge     = errors.New("surcharge requires a positive value (<= 100 for percent) and an active charge item")
 )
 
@@ -83,6 +84,9 @@ func UpdatePaymentMethod(ctx context.Context, prop *models.Property, actor *mode
 		pm, err := db.SelectOne[models.PaymentMethodConfig](ctx, "select * from payment_methods where id = ? and property_id = ? for update", methodID, prop.ID)
 		if err != nil {
 			return models.PaymentMethodConfig{}, err
+		}
+		if pm.Type == models.MethodOldSystem {
+			return models.PaymentMethodConfig{}, ErrOldSystemMethodFixed
 		}
 		tc, err := lockTransactionCode(ctx, prop.ID, pm.TransactionCodeID)
 		if err != nil {

@@ -6,6 +6,7 @@ import { InvoiceCreditNotes } from '@/components/pms/city-ledger/invoice-credit-
 import { InvoiceAllocations, type Allocation } from '@/components/pms/city-ledger/invoice-allocations';
 import { InvoicePagination } from '@/components/pms/city-ledger/invoice-pagination';
 import { StatusBadge } from '@/components/pms/status-badge';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -30,6 +31,7 @@ type Invoice = {
     reason: string | null;
     status: string;
     status_badge: BadgeData;
+    migrated: boolean;
 };
 type Line = { id: number; service_date: string; description: string; amount: string; unit: string; guest: string };
 type Props = {
@@ -67,7 +69,7 @@ export default function Show({
     const url = `${cityUrl}/invoices/${invoice.id}`;
     const credits = creditNotes.filter((note) => note.status !== 'void').map((note) => note.number);
     const hasAllocations = Number(invoice.allocated_total) > 0;
-    const title = `${invoice.type_label} ${invoice.number}`;
+    const title = invoice.migrated ? `Old system · ${invoice.number}` : `${invoice.type_label} ${invoice.number}`;
     return (
         <AppLayout
             title={title}
@@ -112,7 +114,10 @@ export default function Show({
                             {invoice.company_name}
                         </Link>
                     </CardTitle>
-                    <StatusBadge badge={invoice.status_badge} />
+                    <div className="flex flex-wrap items-center gap-2">
+                        {invoice.migrated && <Badge variant="outline">Migrated</Badge>}
+                        <StatusBadge badge={invoice.status_badge} />
+                    </div>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3 text-sm tabular-nums">
                     <dl className="grid gap-3 sm:grid-cols-3">

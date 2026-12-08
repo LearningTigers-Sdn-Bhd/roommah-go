@@ -21,7 +21,7 @@ var (
 	ErrArPaymentReferenceTooLong  = errors.New("Use at most 100 characters for the payment reference.")
 	ErrArPaymentDateInFuture      = errors.New("The received date must be on or before the current business date.")
 	ErrArPaymentKeyInvalid        = errors.New("Enter a payment request key of at most 120 characters.")
-	ErrArPaymentKeyInUse          = errors.New("This payment request key belongs to another company.")
+	ErrArPaymentKeyInUse          = errors.New("This payment request key is already in use.")
 )
 
 type ArPaymentInput struct {
@@ -42,30 +42,48 @@ type ArPaymentResult struct {
 
 func RecordArPayment(ctx context.Context, prop *models.Property, actor *models.User, companyID int64, input ArPaymentInput) (ArPaymentResult, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (ArPaymentResult, error) {
-		if _, err := db.SelectOne[int64](ctx, "select id from companies where property_id = ? and id = ? for update", prop.ID, companyID); err != nil {
+		if _, err := lockArCompany(ctx, prop.ID, companyID); err != nil {
 			return ArPaymentResult{}, err
 		}
-		key := strings.TrimSpace(input.IdempotencyKey)
-		if key == "" || utf8.RuneCountInString(key) > 120 {
-			return ArPaymentResult{}, ErrArPaymentKeyInvalid
-		}
-		// A property-wide key can be submitted concurrently for different companies.
-		if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended(?, ?))", "ar-payment:"+key, prop.ID); err != nil {
+		key, existing, err := arPaymentRequest(ctx, prop.ID, companyID, input.IdempotencyKey)
+		if err != nil {
 			return ArPaymentResult{}, err
 		}
-		existing, err := db.SelectOne[models.ArPayment](ctx, "select * from ar_payments where property_id = ? and idempotency_key = ?", prop.ID, key)
-		if err == nil {
-			if existing.CompanyID != companyID {
+		if existing != nil {
+			if existing.ReceiptNumber == nil {
 				return ArPaymentResult{}, ErrArPaymentKeyInUse
 			}
-			return ArPaymentResult{Payment: existing, Replayed: true}, nil
-		}
-		if !db.IsNotFound(err) {
-			return ArPaymentResult{}, err
+			return ArPaymentResult{Payment: *existing, Replayed: true}, nil
 		}
 		input.IdempotencyKey = key
 		return recordArPaymentTx(ctx, prop, actor, companyID, input)
 	})
+}
+
+func lockArCompany(ctx context.Context, propertyID, companyID int64) (models.CompanyStatus, error) {
+	return db.SelectOne[models.CompanyStatus](ctx, "select status from companies where property_id = ? and id = ? for update", propertyID, companyID)
+}
+
+func arPaymentRequest(ctx context.Context, propertyID, companyID int64, rawKey string) (string, *models.ArPayment, error) {
+	key := strings.TrimSpace(rawKey)
+	if key == "" || utf8.RuneCountInString(key) > 120 {
+		return "", nil, ErrArPaymentKeyInvalid
+	}
+	// A property-wide key can be submitted concurrently for different companies.
+	if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended(?, ?))", "ar-payment:"+key, propertyID); err != nil {
+		return "", nil, err
+	}
+	existing, err := db.SelectOne[models.ArPayment](ctx, "select * from ar_payments where property_id = ? and idempotency_key = ?", propertyID, key)
+	if db.IsNotFound(err) {
+		return key, nil, nil
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	if existing.CompanyID != companyID {
+		return "", nil, ErrArPaymentKeyInUse
+	}
+	return key, &existing, nil
 }
 
 func recordArPaymentTx(ctx context.Context, prop *models.Property, actor *models.User, companyID int64, input ArPaymentInput) (ArPaymentResult, error) {

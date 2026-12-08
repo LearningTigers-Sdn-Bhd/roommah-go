@@ -102,15 +102,21 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	oldSystem, err := companyOldSystem(r, prop, company)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/CityLedger/Companies/Show", inertia.Props{
-		"tab":       "details",
-		"company":   BuildDetail(prop.Code, company),
-		"types":     models.CompanyTypeOptions(),
-		"markets":   models.CompanyMarketOptions(),
-		"countries": core.CountryOptions(),
-		"canManage": guards.HasPermission(r, models.PermCompanyManage),
-		"currency":  prop.Currency,
-		"urls":      CompanyURLs(prop.Code, company.ID),
+		"tab":             "details",
+		"company":         BuildDetail(prop.Code, company),
+		"types":           models.CompanyTypeOptions(),
+		"markets":         models.CompanyMarketOptions(),
+		"countries":       core.CountryOptions(),
+		"canManage":       guards.HasPermission(r, models.PermCompanyManage),
+		"currency":        prop.Currency,
+		"urls":            CompanyURLs(prop.Code, company.ID),
+		"canAddOldSystem": oldSystem != nil,
+		"oldSystem":       oldSystem,
 	})
 }
 

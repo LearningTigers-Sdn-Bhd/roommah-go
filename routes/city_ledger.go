@@ -19,6 +19,8 @@ import (
 	"app/handlers/cityledger/companyrates"
 	"app/handlers/cityledger/companyreactivations"
 	"app/handlers/cityledger/companysuspensions"
+	"app/handlers/cityledger/oldsystemcredits"
+	"app/handlers/cityledger/oldsysteminvoices"
 	"app/handlers/folio/cityledgersettlements"
 	"app/handlers/folio/groupfolioclosures"
 	"app/handlers/folio/groupfolioreversals"
@@ -29,6 +31,11 @@ import (
 func registerCityLedgerRoutes(route *routing.Router) {
 	registerArInvoiceRoutes(route)
 	registerArPaymentRoutes(route)
+	route.Middleware(guards.EnsurePropertyIsLive{}).Group(func(route *routing.Router) {
+		const oldSystem = "/finance/city-ledger/companies/{company}/old-system"
+		route.Post(oldSystem+"/invoices", oldsysteminvoices.Store).Name("finance.city-ledger.old-system.invoices.store")
+		route.Post(oldSystem+"/credits", oldsystemcredits.Store).Name("finance.city-ledger.old-system.credits.store")
+	})
 	route.Middleware(can(models.PermCompanyView)).Group(func(route *routing.Router) {
 		route.Get("/finance/city-ledger/companies", citycompanies.Index).Name("finance.city-ledger.companies.index")
 		route.Get("/finance/city-ledger/companies/{company}", citycompanies.Show).Name("finance.city-ledger.companies.show")
