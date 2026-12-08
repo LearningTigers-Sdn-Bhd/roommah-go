@@ -95,6 +95,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 84 | 2026-12-08 | "Only these companies" access works on any active nightly rate plan, not only derived plans | Matches the Estatell rate plan guide and its tested behaviour; the city ledger guide is out of date |
 | 85 | 2026-12-08 | A city-ledger settlement is a folio line with `source_type = 'city_ledger'` and `source_id` set to the AR invoice. No transaction-code column on folio lines. The daily journal includes these settlements and their reversals on every folio type, including master and third-party folios | Reuses the existing source pattern and keeps settlements in accounting |
 | 86 | 2026-12-08 | AR invoices ship before AR payments, credit control and billing sync. Until then the credit warning uses open AR invoices plus open folios. Paying a group check-out to the city ledger stays open until a spec defines it | Lets AR invoices merge on their own |
+| 87 | 2026-12-08 | Release units on an overdue agent booking cancels every confirmed unit of the booking in one transaction, reusing staff cancel. Checked-in units stay. The action shows only when a confirmed unit exists. Fees follow the Estatell test | Fits the existing one-stay cancel flow without partial releases |
+| 88 | 2026-12-08 | Agent payment reminders go to the company contact without a booking link until the company portal ships. The portal task adds the link | Reminders work now and do not wait for the portal |
 
 ## Open
 
