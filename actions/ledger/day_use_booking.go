@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/core"
 	"app/actions/inventory"
 	"app/models"
 )
@@ -65,7 +66,11 @@ func prepareDayUse(ctx context.Context, prop *models.Property, plan models.RateP
 	if err != nil {
 		return dayUseBooking{}, err
 	}
-	amount, err := inventory.QuoteDayUse(ctx, plan, input.UnitTypeID, input.ArrivalDate, start, (end-start)/60, input.OverrideTotal, late,
+	if plan.IsDayPackage() && input.OverrideTotal != nil && core.TrimOptional(input.OverrideReason) == nil {
+		return dayUseBooking{}, ErrReasonRequired
+	}
+	amount, err := inventory.QuoteDayUseWithParty(ctx, plan, input.UnitTypeID, input.ArrivalDate, start, (end-start)/60,
+		input.Adults, input.ChildAges, input.OverrideTotal, late,
 		input.AllowRestrictionOverride && input.RestrictionOverrideReason != nil && strings.TrimSpace(*input.RestrictionOverrideReason) != "")
 	if err != nil {
 		return dayUseBooking{}, err

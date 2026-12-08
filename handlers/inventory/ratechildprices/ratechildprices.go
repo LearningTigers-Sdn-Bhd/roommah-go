@@ -28,7 +28,7 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if plan.IsArchived() || plan.PricingBasis != models.PricingPerGuest || plan.ParentRatePlanID != nil {
+	if plan.IsArchived() || !plan.UsesChildPrices() || plan.ParentRatePlanID != nil {
 		return web.Abort(404)
 	}
 	groups, err := core.PropertyAgeGroups(r, prop.ID)

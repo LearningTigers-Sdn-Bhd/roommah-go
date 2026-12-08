@@ -1,5 +1,6 @@
 import { DayUseConversion, type DayUseConversionProps } from '@/components/pms/stays/day-use-conversion';
 import { DayUseActions, type DayUseAction } from '@/components/pms/stays/day-use-actions';
+import { ChangePackageParty } from '@/components/pms/stays/change-package-party';
 import { AgentBillCard, type AgentBill } from '@/components/pms/stays/agent-bill';
 import { Form, Head, Link } from '@inertiajs/react';
 
@@ -11,6 +12,12 @@ import { StayClassification } from '@/components/pms/stays/stay-classification';
 import { UpdateBookingCompany, type BookingCompanyOption } from '@/components/pms/stays/booking-company';
 import { ReservationPaymentSchedule, type PaymentSchedule } from '@/components/pms/stays/reservation-payment-schedule';
 import { StayAddOns } from '@/components/pms/stays/stay-add-ons';
+import {
+    StayPackageActivitiesCard,
+    StayPackageCard,
+    type StayPackageActivityRow,
+    type StayPackageCardProps,
+} from '@/components/pms/stays/stay-package-card';
 import type { ComponentProps } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -67,6 +74,9 @@ interface StaySummaryProps {
     marketSegmentUrl?: string;
     salesPeople?: { id: number; name: string }[];
     salesPersonUrl?: string;
+    packageParty?: ComponentProps<typeof ChangePackageParty>;
+    packageCard?: StayPackageCardProps | null;
+    packageActivities?: StayPackageActivityRow[];
 }
 
 export default function StayShow({
@@ -94,6 +104,9 @@ export default function StayShow({
     marketSegmentUrl,
     salesPeople = [],
     salesPersonUrl,
+    packageCard,
+    packageParty,
+    packageActivities = [],
 }: StaySummaryProps) {
     const { stay } = summary;
     return (
@@ -148,6 +161,7 @@ export default function StayShow({
                         {canManage && dayUseLabel && dayUseActions && (
                             <DayUseActions actions={dayUseActions} hours={dayUseLabel} />
                         )}
+                        {packageParty && <ChangePackageParty {...packageParty} />}
                         {dayUseConversion && <DayUseConversion {...dayUseConversion} />}
                         <span>Stay total: {summary.total_stay_amount}</span>
                         <span>Folio balance: {summary.folio_balance}</span>
@@ -170,6 +184,8 @@ export default function StayShow({
                     </CardContent>
                 </Card>
                 {doorPasscodes && <StayDoorPasscodesCard {...doorPasscodes} />}
+                {packageCard && <StayPackageCard card={packageCard} />}
+                <StayPackageActivitiesCard activities={packageActivities} />
                 {companyUrl && (
                     <UpdateBookingCompany
                         companyId={companyId}

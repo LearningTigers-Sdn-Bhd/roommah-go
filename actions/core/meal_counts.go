@@ -175,6 +175,7 @@ func stayMealInputs(stays []models.Stay, inclusionsByPlan map[int64][]models.Mea
 	for i, s := range stays {
 		inputs[i] = StayMealInput{
 			Status:        s.Status,
+			IsDayUse:      s.IsDayUse(),
 			TestBooking:   s.TestBooking,
 			ArrivalDate:   s.ArrivalDate,
 			DepartureDate: s.DepartureDate,

@@ -37,7 +37,16 @@ func createGroupMember(ctx context.Context, prop *models.Property, actor *models
 		return models.Stay{}, err
 	}
 	children := max(input.Children, len(input.ChildAges))
-	quote, err := inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, children, input.ChildAges...)
+	var quote inventory.StayQuote
+	if plan.IsPackage() {
+		quote, err = inventory.QuotePackageStayWithParty(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate,
+			input.Adults, children, input.ChildAges, input.packageParty)
+		if err == nil && input.OverrideTotal != nil && !plan.IsComplimentary {
+			quote, err = spreadPackageOverrideQuote(ctx, plan, quote, *input.OverrideTotal, input.Adults+children)
+		}
+	} else {
+		quote, err = inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, children, input.ChildAges...)
+	}
 	if err != nil {
 		return models.Stay{}, err
 	}

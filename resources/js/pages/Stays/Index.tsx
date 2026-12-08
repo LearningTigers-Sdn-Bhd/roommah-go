@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 
 import { StatusBadge } from '@/components/pms/status-badge';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,10 +15,19 @@ type Props = {
     ratePlans: RatePlanSummary[];
     createUrl: string;
     groupCreateUrl: string;
+    packageCreateUrl?: string;
     importUrl?: string;
 };
 
-export default function Index({ stays, unitTypes, ratePlans, createUrl, groupCreateUrl, importUrl }: Props) {
+export default function Index({
+    stays,
+    unitTypes,
+    ratePlans,
+    createUrl,
+    groupCreateUrl,
+    packageCreateUrl,
+    importUrl,
+}: Props) {
     const { props } = usePage<{ auth?: AuthShared }>();
     const currency = props.auth?.property?.currency ?? 'MYR';
 
@@ -34,6 +44,11 @@ export default function Index({ stays, unitTypes, ratePlans, createUrl, groupCre
                     <Link href={groupCreateUrl} className={buttonVariants({ variant: 'outline' })}>
                         New group booking
                     </Link>
+                    {packageCreateUrl && (
+                        <Link href={packageCreateUrl} className={buttonVariants({ variant: 'outline' })}>
+                            New package booking
+                        </Link>
+                    )}
                     <Link href={createUrl} className={buttonVariants()}>
                         <Plus className="size-4" />
                         New booking
@@ -104,7 +119,18 @@ export default function Index({ stays, unitTypes, ratePlans, createUrl, groupCre
                                 {stays.map((stay) => (
                                     <TableRow key={stay.id}>
                                         <TableCell className="font-mono text-xs">{stay.reference}</TableCell>
-                                        <TableCell className="font-medium">{stay.guestName}</TableCell>
+                                        <TableCell className="font-medium">
+                                            <div>{stay.guestName}</div>
+                                            {stay.packageTag && (
+                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                                    <Badge variant="secondary">Package</Badge>
+                                                    <span>{stay.packageTag.packageName}</span>
+                                                    {stay.packageTag.summaryLine && (
+                                                        <span>· {stay.packageTag.summaryLine}</span>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </TableCell>
                                         <TableCell>
                                             {stay.unitName} · {stay.unitTypeName}
                                         </TableCell>

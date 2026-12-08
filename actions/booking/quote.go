@@ -98,7 +98,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 		return BookingQuote{}, ErrBookingParty
 	}
 	plan, err := ledger.FindActiveRatePlan(ctx, prop.ID, kind.ID, planID)
-	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && (!plan.BookableOnline || plan.CompanyAccess != models.RatePlanEveryone)) {
+	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && (!plan.BookableOnline || plan.CompanyAccess != models.RatePlanEveryone || plan.IsDayPackage())) {
 		return BookingQuote{}, ErrBookingPlan
 	}
 	if err != nil {
@@ -186,6 +186,7 @@ func SearchBookingOffers(ctx context.Context, prop *models.Property, settings mo
 		join unit_types ut on ut.id = rt.unit_type_id and ut.property_id = rp.property_id
 		where rp.property_id = ? and rp.active and rp.archived_at is null
 			and rp.bookable_online and rp.company_access = 'everyone' and ut.archived_at is null
+			and not (rp.pricing_basis = 'package' and coalesce(rp.fixed_nights, 0) = 0)
 		order by ut.position, rp.position, rp.id, ut.id
 	`, prop.ID)
 	if err != nil {
@@ -213,5 +214,7 @@ type bookingRateChoice struct {
 func IsBookingOfferUnavailable(err error) bool {
 	return errors.Is(err, ErrBookingParty) || errors.Is(err, ErrBookingPlan) ||
 		errors.Is(err, inventory.ErrRestrictionBlocked) || errors.Is(err, inventory.ErrNoAvailability) ||
-		errors.Is(err, inventory.ErrRateMissing) || errors.Is(err, access.ErrInclusiveTaxExceedsAmount)
+		errors.Is(err, inventory.ErrRateMissing) || errors.Is(err, access.ErrInclusiveTaxExceedsAmount) ||
+		errors.Is(err, inventory.ErrStayLengthMismatch) || errors.Is(err, inventory.ErrPackagePriceMissing) ||
+		errors.Is(err, inventory.ErrPackageBelowInclusions) || errors.Is(err, inventory.ErrRateBelowInclusions)
 }

@@ -128,6 +128,9 @@ func buildCalendarGroups(
 	for _, ut := range unitTypes {
 		var planRows []RateCalendarPlanRow
 		for _, p := range plans {
+			if p.IsDayPackage() {
+				continue
+			}
 			linked, err := IsPlanLinkedToUnitType(ctx, p.ID, ut.ID)
 			if err != nil {
 				return nil, err
@@ -152,6 +155,19 @@ func buildCalendarGroups(
 }
 
 func buildCalendarPlanCells(ctx context.Context, plan models.RatePlan, unitType models.UnitType, dates []date.Date, rateMap map[calendarRateKey]models.DailyRate) ([]RateCalendarCell, error) {
+	if plan.IsPackage() {
+		cells := make([]RateCalendarCell, 0, len(dates))
+		for _, d := range dates {
+			r := rateMap[calendarRateKey{utID: unitType.ID, planID: plan.ID, day: d}]
+			amount, err := PackageCalendarAmount(ctx, plan, unitType.ID, d)
+			if err != nil && !errors.Is(err, ErrRatePlanArchived) && !errors.Is(err, ErrRateUnitTypeNotLinked) {
+				return nil, err
+			}
+			cells = append(cells, RateCalendarCell{Date: d, Amount: amount, MinStay: r.MinStay, MaxStay: r.MaxStay,
+				ClosedToArrival: r.ClosedToArrival, ClosedToDeparture: r.ClosedToDeparture, StopSell: r.StopSell})
+		}
+		return cells, nil
+	}
 	var inherited map[date.Date]map[int]numeric.Decimal
 	adults := calendarPriceOccupancy(plan, unitType)
 	if plan.ParentRatePlanID != nil {

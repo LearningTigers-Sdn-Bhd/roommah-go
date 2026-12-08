@@ -109,3 +109,49 @@ func AllocateCentsLargestRemainder(totalCents int64, buckets []WeightBucket) map
 
 	return out
 }
+
+// AllocateEvenCentsFloorToFirst divides total evenly across count parts, putting any leftover
+// cents onto the earliest parts (matching Brick\Money FloorToFirst).
+func AllocateEvenCentsFloorToFirst(total numeric.Decimal, count int) []numeric.Decimal {
+	if count <= 0 {
+		return nil
+	}
+	cents := DecimalToCents(total)
+	sign := int64(1)
+	if cents < 0 {
+		sign = -1
+		cents = -cents
+	}
+	base := cents / int64(count)
+	rem := cents % int64(count)
+	out := make([]numeric.Decimal, count)
+	for i := range count {
+		part := base
+		if int64(i) < rem {
+			part++
+		}
+		out[i] = CentsToDecimal(sign * part)
+	}
+	return out
+}
+
+// AllocateDecimalByWeights splits total across positive weights using largest-remainder allocation.
+func AllocateDecimalByWeights(total numeric.Decimal, weights []numeric.Decimal) []numeric.Decimal {
+	if len(weights) == 0 {
+		return nil
+	}
+	buckets := make([]WeightBucket, len(weights))
+	for i, w := range weights {
+		c := DecimalToCents(w)
+		if c < 1 {
+			c = 1
+		}
+		buckets[i] = WeightBucket{ID: int64(i), Weight: c}
+	}
+	allocated := AllocateCentsLargestRemainder(DecimalToCents(total), buckets)
+	out := make([]numeric.Decimal, len(weights))
+	for i := range weights {
+		out[i] = CentsToDecimal(allocated[int64(i)])
+	}
+	return out
+}

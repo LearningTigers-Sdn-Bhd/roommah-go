@@ -78,8 +78,11 @@ func CreateDerivedRatePlan(ctx context.Context, prop *models.Property, actor *mo
 		if err != nil {
 			return models.RatePlan{}, err
 		}
-		if err := checkRateParent(ctx, parent, parent.PricingBasis, unitTypeIDs); err != nil {
+		if err := checkRateParentForPlan(ctx, parent, parent.PricingBasis, parent.FixedNights, parent.PackageUnit, unitTypeIDs); err != nil {
 			return models.RatePlan{}, err
+		}
+		if parent.IsPackage() && adjustment.Kind != models.DeriveRatePercent {
+			return models.RatePlan{}, ErrRateDerivationInvalid
 		}
 		name = strings.TrimSpace(name)
 		taken, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).WhereEq("active", true).
@@ -90,7 +93,10 @@ func CreateDerivedRatePlan(ctx context.Context, prop *models.Property, actor *mo
 			}
 			return models.RatePlan{}, err
 		}
-		plan, err := CreateRatePlan(ctx, prop, actor, RatePlanInput{Name: name, PricingBasis: parent.PricingBasis, UnitTypeIDs: unitTypeIDs})
+		plan, err := CreateRatePlan(ctx, prop, actor, RatePlanInput{
+			Name: name, PricingBasis: parent.PricingBasis, UnitTypeIDs: unitTypeIDs,
+			Package: PackageRateSettings{FixedNights: parent.FixedNights, PackageUnit: parent.PackageUnit},
+		})
 		if err != nil {
 			return models.RatePlan{}, err
 		}
@@ -139,9 +145,18 @@ func clearStandalonePrices(ctx context.Context, propertyID, planID int64) (int64
 		where o.daily_rate_id = d.id and d.property_id = ? and d.rate_plan_id = ?`, propertyID, planID); err != nil {
 		return 0, err
 	}
+	pkgRes, err := db.Exec(ctx, `delete from package_prices where property_id = ? and rate_plan_id = ?`, propertyID, planID)
+	if err != nil {
+		return 0, err
+	}
+	pkgCleared, err := pkgRes.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
 	res, err := db.Exec(ctx, `update daily_rates set amount = null where property_id = ? and rate_plan_id = ? and amount is not null`, propertyID, planID)
 	if err != nil {
 		return 0, err
 	}
-	return res.RowsAffected()
+	dailyCleared, err := res.RowsAffected()
+	return dailyCleared + pkgCleared, err
 }

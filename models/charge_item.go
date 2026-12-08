@@ -16,6 +16,15 @@ const (
 	ChargingPerGuestNight ChargingUnit = "per_guest_night"
 )
 
+func IsValidChargingUnit(u ChargingUnit) bool {
+	switch u {
+	case ChargingPerItem, ChargingPerNight, ChargingPerStay, ChargingPerGuest, ChargingPerGuestNight:
+		return true
+	default:
+		return false
+	}
+}
+
 func ChargingUnitOptions() []EnumOption {
 	return []EnumOption{
 		{Value: string(ChargingPerItem), Label: "Per item"},

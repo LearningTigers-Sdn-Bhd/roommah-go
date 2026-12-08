@@ -66,6 +66,8 @@ export type UnitTypeSummary = {
 
 export type RatePlanSummary = {
     pricing_basis?: string;
+    fixed_nights?: number | null;
+    package_unit?: string | null;
     unit_type_ids?: number[];
     is_complimentary?: boolean;
     company_access?: string;
@@ -75,6 +77,11 @@ export type RatePlanSummary = {
     name: string;
     nightly_rate: string;
     active: boolean;
+};
+
+export type StayPackageTag = {
+    packageName: string;
+    summaryLine: string;
 };
 
 export type StaySummary = {
@@ -91,6 +98,7 @@ export type StaySummary = {
     adults: number;
     status: BadgeData;
     folioUrl: string;
+    packageTag?: StayPackageTag;
 };
 
 export type FolioRowTag = 'scheduled' | 'reversed' | 'reversal' | 'refund';

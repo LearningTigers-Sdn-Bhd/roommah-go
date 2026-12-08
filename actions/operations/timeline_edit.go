@@ -55,19 +55,21 @@ type TimelinePreview struct {
 }
 
 type timelinePlan struct {
-	stay         models.Stay
-	targetUnit   models.Unit
-	targetType   models.UnitType
-	plan         models.RatePlan
-	existing     map[date.Date]models.StayNight
-	kept         []models.StayNight
-	removed      []models.StayNight
-	added        []inventory.QuotedNight
-	restrictions []inventory.RestrictionViolation
-	oldTotal     numeric.Decimal
-	newTotal     numeric.Decimal
-	datesChanged bool
-	unitChanged  bool
+	stay          models.Stay
+	targetUnit    models.Unit
+	targetType    models.UnitType
+	plan          models.RatePlan
+	existing      map[date.Date]models.StayNight
+	kept          []models.StayNight
+	removed       []models.StayNight
+	added         []inventory.QuotedNight
+	packageNights []ledger.PackageDateNight
+	replaceAll    bool
+	restrictions  []inventory.RestrictionViolation
+	oldTotal      numeric.Decimal
+	newTotal      numeric.Decimal
+	datesChanged  bool
+	unitChanged   bool
 }
 
 func PreviewStayTimeline(ctx context.Context, prop *models.Property, stayID int64, input TimelineEditInput) (TimelinePreview, error) {
@@ -275,6 +277,9 @@ func buildTimelineDiff(
 		datesChanged: input.ArrivalDate != stay.ArrivalDate || input.DepartureDate != stay.DepartureDate,
 		unitChanged:  stay.UnitID == nil || targetUnit.ID != *stay.UnitID,
 	}
+	if plan.IsPackage() && tp.datesChanged {
+		return buildPackageTimelineDiff(ctx, tp, nights, input)
+	}
 	addedDates := partitionTimelineNights(&tp, nights, input.ArrivalDate, input.DepartureDate)
 
 	if len(addedDates) > 0 {
@@ -355,17 +360,6 @@ func quoteAddedTimelineNights(ctx context.Context, plan models.RatePlan, targetT
 	return added, nil
 }
 
-func sumTimelineTotal(kept []models.StayNight, added []inventory.QuotedNight) numeric.Decimal {
-	total := numeric.MustParse("0.00")
-	for _, n := range kept {
-		total = total.Add(n.Amount).Round(2)
-	}
-	for _, qn := range added {
-		total = total.Add(qn.Amount).Round(2)
-	}
-	return total
-}
-
 func applyTimelineNightChanges(ctx context.Context, tp timelinePlan) error {
 	if tp.unitChanged {
 		if err := ledger.EnsureNoLinkedStayExpenses(ctx, tp.stay.PropertyID, tp.stay.ID); err != nil {
@@ -394,5 +388,5 @@ func applyTimelineNightChanges(ctx context.Context, tp timelinePlan) error {
 			return err
 		}
 	}
-	return nil
+	return createTimelinePackageNights(ctx, tp)
 }

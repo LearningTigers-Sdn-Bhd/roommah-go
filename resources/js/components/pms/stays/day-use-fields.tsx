@@ -1,3 +1,4 @@
+import { DayUsePaymentFields } from '@/components/pms/stays/day-use-payment-fields';
 import { dayUsePlanOptions } from '@/components/pms/stays/day-use-plan-options';
 import { useEffect, useState } from 'react';
 
@@ -8,7 +9,13 @@ import type { RatePlanSummary, UnitSummary } from '@/types/pms';
 
 type Option = { value: string; label: string };
 type Offer = { hours: number; amount: string };
-type Preview = { offers?: Offer[]; units?: UnitSummary[]; error?: string; restricted?: boolean };
+type Preview = {
+    offers?: Offer[];
+    units?: UnitSummary[];
+    error?: string;
+    restricted?: boolean;
+    dayPackageQuote?: { total: string };
+};
 
 export function DayUseFields({
     url,
@@ -21,6 +28,8 @@ export function DayUseFields({
     walkInStatuses,
     paymentMethods,
     canOverrideRates,
+    adults,
+    childAges,
 }: {
     url: string;
     unitType: string;
@@ -32,8 +41,10 @@ export function DayUseFields({
     walkInStatuses: Option[];
     paymentMethods: Option[];
     canOverrideRates: boolean;
+    adults: string;
+    childAges: string[];
 }) {
-    const { entered, choices } = dayUsePlanOptions(plans, unitType);
+    const { entered, choices } = dayUsePlanOptions(plans, unitType, true);
     const options = choices.map((plan) => ({ label: plan.name, value: String(plan.id) }));
     const [walkIn, setWalkIn] = useState('');
     const [actualEnd, setActualEnd] = useState('');
@@ -44,6 +55,7 @@ export function DayUseFields({
     const [hours, setHours] = useState('');
     const [unit, setUnit] = useState('');
     const [preview, setPreview] = useState<Preview>({});
+    const dayPackage = choices.some((choice) => String(choice.id) === plan && choice.fixed_nights === 0);
     const manual = plan === String(entered?.id);
     const [restrictionOverride, setRestrictionOverride] = useState(false);
     const [override, setOverride] = useState(false);
@@ -60,7 +72,9 @@ export function DayUseFields({
             walk_in: String(Boolean(walkIn)),
             override_stop_sell: String(restrictionOverride),
             end_time: ended ? actualEnd : '',
+            adults,
         });
+        childAges.forEach((age, index) => params.append(`child_ages[${index}]`, age));
         fetch(`${url}?${params}`, { signal: controller.signal, headers: { Accept: 'application/json' } })
             .then((response) => {
                 if (!response.ok) throw new Error('Could not check day-use availability.');
@@ -71,7 +85,7 @@ export function DayUseFields({
                 if (!controller.signal.aborted) setPreview({ error: error.message });
             });
         return () => controller.abort();
-    }, [url, unitType, plan, day, start, hours, walkIn, ended, actualEnd, restrictionOverride]);
+    }, [url, unitType, plan, day, start, hours, walkIn, ended, actualEnd, restrictionOverride, adults, childAges]);
 
     function resetHours() {
         setHours('');
@@ -166,7 +180,7 @@ export function DayUseFields({
                         </span>
                     )}
                 </Label>
-            ) : manual ? (
+            ) : manual || dayPackage ? (
                 <div className="grid gap-1.5">
                     <Label htmlFor="hours">Hours</Label>
                     <Input
@@ -209,7 +223,12 @@ export function DayUseFields({
                 onChange={setUnit}
                 error={errors.unit_id}
             />
-            {!manual && plan && (
+            {dayPackage && preview.dayPackageQuote && (
+                <p className="tabular-nums">
+                    Package price {currency} {preview.dayPackageQuote.total}
+                </p>
+            )}
+            {!manual && plan && (!dayPackage || canOverrideRates) && (
                 <Label className="self-center">
                     <input type="checkbox" checked={override} onChange={(event) => setOverride(event.target.checked)} />
                     Override price
@@ -228,30 +247,12 @@ export function DayUseFields({
                     </div>
                     <div className="grid gap-1.5">
                         <Label htmlFor="override_reason">Price reason</Label>
-                        <Input id="override_reason" name="override_reason" maxLength={500} />
+                        <Input id="override_reason" name="override_reason" maxLength={500} required={dayPackage} />
+                        {errors.override_reason && <p role="alert">{errors.override_reason}</p>}
                     </div>
                 </>
             )}
-            {ended && (
-                <>
-                    <BookingSelect
-                        name="payment_method_id"
-                        label="Payment method"
-                        options={[{ value: '', label: 'Cash' }, ...paymentMethods]}
-                        error={errors.payment_method_id}
-                    />
-                    <Label className="grid gap-1.5">
-                        Payment reference
-                        <Input name="payment_reference" maxLength={255} />
-                        {errors.payment_reference && (
-                            <span role="alert" className="text-sm text-destructive-foreground">
-                                {errors.payment_reference}
-                            </span>
-                        )}
-                    </Label>
-                    <p className="text-sm text-muted-foreground">Save records full payment and checks out the guest.</p>
-                </>
-            )}
+            {ended && <DayUsePaymentFields paymentMethods={paymentMethods} errors={errors} />}
             {canOverrideRates && !manual && (preview.restricted || restrictionOverride) && (
                 <div className="grid gap-1.5">
                     <Label>
@@ -281,7 +282,7 @@ export function DayUseFields({
             {!preview.error && (hours || actualEnd) && preview.units?.length === 0 && (
                 <p className="text-sm text-muted-foreground">No units are free for these hours.</p>
             )}
-            {!preview.error && !manual && preview.offers?.length === 0 && (
+            {!preview.error && !manual && !dayPackage && preview.offers?.length === 0 && (
                 <p className="text-sm text-muted-foreground">No hours are priced for this start.</p>
             )}
         </div>

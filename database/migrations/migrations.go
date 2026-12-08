@@ -107,4 +107,7 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000140_add_day_use", Run: addDayUse},
 	{Name: "2026_12_08_000150_add_dorm_beds_and_pricing", Run: addDormBedsAndPricing},
 	{Name: "2026_12_08_000151_add_bed_stays_and_dorm_strategy", Run: addBedStaysAndDormStrategy},
+	{Name: "2026_12_08_000160_create_rate_plan_inclusions", Run: createRatePlanInclusions},
+	{Name: "2026_12_08_000161_create_package_pricing_tables", Run: createPackagePricingTables},
+	{Name: "2026_12_08_000162_create_package_activities_and_cross_property", Run: createPackageActivitiesAndCrossProperty},
 }

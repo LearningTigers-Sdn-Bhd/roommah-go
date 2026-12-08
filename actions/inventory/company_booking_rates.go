@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -21,6 +22,7 @@ type CompanyRate struct {
 	ID            int64                        `db:"id"`
 	Name          string                       `db:"name"`
 	PricingBasis  models.PricingBasis          `db:"pricing_basis"`
+	FixedNights   *int                         `db:"fixed_nights"`
 	CompanyAccess models.RatePlanCompanyAccess `db:"company_access"`
 	AtDesk        bool                         `db:"at_desk"`
 	InPortal      bool                         `db:"in_portal"`
@@ -32,7 +34,9 @@ func CompanyBookingRatePlans(ctx context.Context, propertyID int64, companyID *i
 	switch channel {
 	case CompanyRateDesk:
 	case CompanyRatePortal:
-		filter = func(rate CompanyRate) bool { return !rate.InPortal }
+		filter = func(rate CompanyRate) bool {
+			return !rate.InPortal || (rate.PricingBasis == models.PricingPackage && rate.FixedNights != nil && *rate.FixedNights == 0)
+		}
 	default:
 		return nil, fmt.Errorf("unknown company rate channel %q", channel)
 	}
@@ -55,7 +59,7 @@ func ConfiguredCompanyRatePlans(ctx context.Context, propertyID, companyID int64
 
 func companyRates(ctx context.Context, propertyID int64, companyID *int64, activeCompanyRequired bool) ([]CompanyRate, error) {
 	return db.Select[CompanyRate](ctx, `
-		select p.id, p.name, p.pricing_basis, p.company_access,
+		select p.id, p.name, p.pricing_basis, p.fixed_nights, p.company_access,
 			case p.company_access
 				when 'everyone' then true
 				when 'all' then p.company_at_desk
@@ -77,4 +81,20 @@ func companyRates(ctx context.Context, propertyID int64, companyID *int64, activ
 					and (p.company_access = 'all' or link.id is not null)))
 		order by p.position, p.id
 	`, companyID, propertyID, activeCompanyRequired)
+}
+
+var ErrPackageCompanyRate = errors.New("Choose a package rate available to this company or walk-in guest.")
+
+func CheckPackageDeskRate(ctx context.Context, plan models.RatePlan, companyID *int64) error {
+	if !plan.IsPackage() || plan.CompanyAccess == "" || plan.CompanyAccess == models.RatePlanEveryone {
+		return nil
+	}
+	rates, err := CompanyBookingRatePlans(ctx, plan.PropertyID, companyID, CompanyRateDesk)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(rates, func(rate CompanyRate) bool { return rate.ID == plan.ID }) {
+		return ErrPackageCompanyRate
+	}
+	return nil
 }

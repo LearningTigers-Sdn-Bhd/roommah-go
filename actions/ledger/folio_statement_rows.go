@@ -238,13 +238,13 @@ func formatLineText(l models.FolioLine, payment models.Payment, isPayment bool) 
 	return strings.Join(parts, " · "), &joined
 }
 
-func buildScheduledRows(nights []models.StayNight, taxes []models.Tax, postedKeys map[string]bool, floorDate *date.Date) ([]FolioRow, numeric.Decimal, int, *date.Date) {
+func buildScheduledRows(ctx context.Context, prop *models.Property, stay models.Stay, nights []models.StayNight, taxes []models.Tax, postedKeys map[string]bool, floorDate *date.Date) ([]FolioRow, numeric.Decimal, int, *date.Date) {
 	rows := []FolioRow{}
 	schedTotal := numeric.MustParse("0.00")
 	unposted := 0
 	var nextDate *date.Date
 
-	for _, n := range nights {
+	for i, n := range nights {
 		if postedKeys[fmt.Sprintf("night:%d", n.ID)] || (floorDate != nil && n.Date.Before(*floorDate)) {
 			continue
 		}
@@ -254,7 +254,7 @@ func buildScheduledRows(nights []models.StayNight, taxes []models.Tax, postedKey
 			nextDate = &d
 		}
 
-		nightRows, gross := scheduledRowsForNight(n, taxes)
+		nightRows, gross := scheduledNightRowsWithInclusions(ctx, prop, stay, n, i == 0, taxes)
 		rows = append(rows, nightRows...)
 		schedTotal = schedTotal.Add(gross)
 	}

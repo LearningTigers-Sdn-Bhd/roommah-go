@@ -1,15 +1,18 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { DayUseRateForm, type DayUsePlan } from '@/components/pms/rates/day-use-rate-form';
 import { DerivedRateCreate } from '@/components/pms/rates/derived-rate-create';
+import { PackagePlanForm, type PackagePlan } from '@/components/pms/rates/package-plan-form';
+import { RatePlanActions } from '@/components/pms/rates/rate-plan-actions';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
+import type { EnumOption } from '@/types/pms';
 
-interface RatePlanRow extends DayUsePlan {
+interface RatePlanRow extends DayUsePlan, PackagePlan {
     id: number;
     name: string;
     pricing_basis: string;
@@ -25,13 +28,30 @@ interface RatePlanRow extends DayUsePlan {
 type Props = {
     plans: RatePlanRow[];
     today: string;
-    dayUseBasis: { value: string; label: string };
+    dayUseBasis: EnumOption;
+    packageBasis: EnumOption;
+    packageUnitOptions: EnumOption[];
+    dropOutOptions: EnumOption[];
     unitTypes: { id: number; name: string; sell_unit?: 'unit' | 'bed' }[];
     followerTypes: Record<number, number[]> | null;
     listUrl: string;
     currency: string;
     canManage: boolean;
 };
+
+function rateSummary(plan: RatePlanRow, plans: RatePlanRow[], dayUseValue: string, pkgValue: string, currency: string) {
+    if (plan.pricing_basis === dayUseValue) return 'By duration';
+    if (plan.parent_rate_plan_id) {
+        const base = plans.find((p) => p.id === plan.parent_rate_plan_id)?.name ?? 'base plan';
+        const suffix = plan.derivation === 'percent' ? '%' : ` ${currency}`;
+        return `Follows ${base} · ${plan.derivation_value}${suffix}`;
+    }
+    if (plan.pricing_basis === pkgValue) {
+        const nights = plan.fixed_nights === 0 ? 'Day package' : `${plan.fixed_nights ?? 0} nights`;
+        return `${nights} · ${(plan.package_unit ?? 'per_guest').replaceAll('_', ' ')}`;
+    }
+    return plan.nightly_rate;
+}
 
 export default function RatePlans({
     plans,
@@ -42,16 +62,35 @@ export default function RatePlans({
     canManage,
     today,
     dayUseBasis,
+    packageBasis,
+    packageUnitOptions,
+    dropOutOptions,
 }: Props) {
     const [dayUseForm, setDayUseForm] = useState<{ plan?: RatePlanRow; pricing?: boolean } | null>(null);
+    const [packageForm, setPackageForm] = useState<{ plan?: RatePlanRow } | null>(null);
     const [parent, setParent] = useState<RatePlanRow | null>(null);
+    const nightlyPlans = plans.filter(
+        (p) =>
+            p.active &&
+            !p.archived_at &&
+            p.pricing_basis !== dayUseBasis.value &&
+            p.pricing_basis !== packageBasis.value,
+    );
+
     return (
         <AppLayout title="Rate plans">
             <Head title="Rate plans" />
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                     <CardTitle>Rate plans</CardTitle>
-                    {canManage && <Button onClick={() => setDayUseForm({})}>New day-use plan</Button>}
+                    {canManage && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="outline" onClick={() => setPackageForm({})}>
+                                New package plan
+                            </Button>
+                            <Button onClick={() => setDayUseForm({})}>New day-use plan</Button>
+                        </div>
+                    )}
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -79,11 +118,7 @@ export default function RatePlans({
                                         {plan.pricing_basis.replaceAll('_', ' ')}
                                     </TableCell>
                                     <TableCell className="tabular-nums">
-                                        {plan.pricing_basis === dayUseBasis.value
-                                            ? 'By duration'
-                                            : plan.parent_rate_plan_id
-                                              ? `Follows ${plans.find((p) => p.id === plan.parent_rate_plan_id)?.name ?? 'base plan'} · ${plan.derivation_value}${plan.derivation === 'percent' ? '%' : ` ${currency}`}`
-                                              : plan.nightly_rate}
+                                        {rateSummary(plan, plans, dayUseBasis.value, packageBasis.value, currency)}
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant={plan.archived_at || !plan.active ? 'secondary' : 'success'}>
@@ -92,80 +127,16 @@ export default function RatePlans({
                                     </TableCell>
                                     {canManage && (
                                         <TableCell>
-                                            {plan.active &&
-                                            !plan.archived_at &&
-                                            plan.pricing_basis === dayUseBasis.value ? (
-                                                <div className="flex gap-1">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        onClick={() => setDayUseForm({ plan })}
-                                                    >
-                                                        Details
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        onClick={() => setDayUseForm({ plan, pricing: true })}
-                                                    >
-                                                        Hour prices
-                                                    </Button>
-                                                </div>
-                                            ) : plan.active && !plan.archived_at ? (
-                                                <div className="flex flex-wrap gap-1">
-                                                    <Link
-                                                        href={`${listUrl}/${plan.id}/derivation`}
-                                                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                                                    >
-                                                        Pricing
-                                                    </Link>
-                                                    <Link
-                                                        href={`${listUrl}/${plan.id}/companies`}
-                                                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                                                    >
-                                                        Companies
-                                                    </Link>
-                                                    {plan.pricing_basis === 'per_guest' &&
-                                                        !plan.parent_rate_plan_id && (
-                                                            <Link
-                                                                href={`${listUrl}/${plan.id}/child-prices`}
-                                                                className={buttonVariants({
-                                                                    size: 'sm',
-                                                                    variant: 'ghost',
-                                                                })}
-                                                            >
-                                                                Child prices
-                                                            </Link>
-                                                        )}
-                                                    {!!followerTypes?.[plan.id]?.length && (
-                                                        <Button
-                                                            size="sm"
-                                                            variant="ghost"
-                                                            onClick={() => setParent(plan)}
-                                                        >
-                                                            Create derived plan
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <Form action={`${listUrl}/${plan.id}/archives`} method="delete">
-                                                    {({ errors }) => (
-                                                        <>
-                                                            <Button type="submit" size="sm" variant="ghost">
-                                                                Restore
-                                                            </Button>
-                                                            {errors.plan && (
-                                                                <p
-                                                                    role="alert"
-                                                                    className="text-sm text-destructive-foreground"
-                                                                >
-                                                                    {errors.plan}
-                                                                </p>
-                                                            )}
-                                                        </>
-                                                    )}
-                                                </Form>
-                                            )}
+                                            <RatePlanActions
+                                                plan={plan}
+                                                dayUseValue={dayUseBasis.value}
+                                                packageValue={packageBasis.value}
+                                                listUrl={listUrl}
+                                                hasFollowerTypes={!!followerTypes?.[plan.id]?.length}
+                                                onEditDayUse={(p, pricing) => setDayUseForm({ plan: p, pricing })}
+                                                onEditPackage={(p) => setPackageForm({ plan: p })}
+                                                onCreateDerived={(p) => setParent(p)}
+                                            />
                                         </TableCell>
                                     )}
                                 </TableRow>
@@ -184,6 +155,20 @@ export default function RatePlans({
                     basis={dayUseBasis.value}
                     currency={currency}
                     onClose={() => setDayUseForm(null)}
+                />
+            )}
+            {packageForm && (
+                <PackagePlanForm
+                    {...packageForm}
+                    unitTypes={unitTypes}
+                    linked={followerTypes?.[packageForm.plan?.id ?? 0] ?? []}
+                    extraPlans={nightlyPlans}
+                    unitOptions={packageUnitOptions}
+                    dropOutOptions={dropOutOptions}
+                    listUrl={listUrl}
+                    basis={packageBasis.value}
+                    currency={currency}
+                    onClose={() => setPackageForm(null)}
                 />
             )}
             {parent && (

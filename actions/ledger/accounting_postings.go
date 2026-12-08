@@ -46,7 +46,7 @@ func AccountingPostings(ctx context.Context, propertyID int64, postingDate date.
             from folio_lines l join folios f on f.id = l.folio_id
             left join stays s on s.id = f.stay_id and s.property_id = f.property_id
             left join folio_lines original on original.id = l.reversal_of_id and original.folio_id = l.folio_id
-            left join stay_nights sn on coalesce(original.source_type, l.source_type) = 'stay_night'
+            left join stay_nights sn on coalesce(original.source_type, l.source_type) in ('stay_night', 'stay_night_inclusion')
                 and sn.id = coalesce(original.source_id, l.source_id)
             left join stay_add_ons sa on coalesce(original.source_type, l.source_type) = 'stay_add_on'
                 and sa.id = coalesce(original.source_id, l.source_id)

@@ -2,7 +2,9 @@ package stays
 
 import (
 	"fmt"
+
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -77,6 +79,16 @@ func createStayOptions(r *web.Request, propertyID int64) (inertia.Props, []model
 	if err != nil {
 		return nil, nil, err
 	}
+	activities, err := db.Select[models.RatePlanActivity](r, `
+		select a.* from rate_plan_activities a
+		join rate_plans rp on rp.id = a.rate_plan_id and rp.property_id = a.property_id
+		join charge_items c on c.id = a.charge_item_id and c.property_id = a.property_id
+		where a.property_id = ? and a.active and rp.active and rp.archived_at is null and rp.fixed_nights > 0 and c.active
+		order by a.position, a.id
+	`, propertyID)
+	if err != nil {
+		return nil, nil, err
+	}
 	owners, err := stayOwnerOptions(r, propertyID)
 	if err != nil {
 		return nil, nil, err
@@ -99,7 +111,7 @@ func createStayOptions(r *web.Request, propertyID int64) (inertia.Props, []model
 	}
 	return inertia.Props{
 		"addOnOptions": extras, "companies": companies, "marketSegments": segments, "salesPeople": salesPeople,
-		"eligibleOwners": owners, "unitTypes": unitTypes, "units": units, "ratePlans": ratePlans,
+		"activityOptions": activities, "eligibleOwners": owners, "unitTypes": unitTypes, "units": units, "ratePlans": ratePlans,
 	}, units, nil
 }
 

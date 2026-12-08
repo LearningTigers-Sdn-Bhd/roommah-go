@@ -1,7 +1,6 @@
 package meals_test
 
 import (
-	"context"
 	"encoding/csv"
 	"fmt"
 	"slices"
@@ -11,12 +10,14 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/factory"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/numeric"
 
+	"app/actions/access"
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/actions/reports"
 	"app/database/factories"
 	"app/models"
-	"app/services"
 	"app/tests"
 	"app/tests/fixtures"
 )
@@ -51,19 +52,38 @@ func setupMealReportWorld(t *testing.T, client *laraveltest.Client) mealReportWo
 	dinner := client.Create(factories.MealPeriod.For("property", prop).State(func(_ *factory.Faker, p *models.MealPeriod) {
 		p.Name, p.StartsAt, p.EndsAt, p.Active = "Dinner", "19:00", "20:00", true
 	}))
-	// Include Breakfast twice to prove one period never counts a guest twice.
-	inclusions := map[int64][]models.MealInclusion{
-		plan.ID: {
-			core.NewMealInclusion(dinner, models.InclusionStartArrivalDay, models.InclusionEndNightBeforeDeparture),
-			core.NewMealInclusion(breakfast, models.InclusionStartDayAfterArrival, models.InclusionEndDepartureDay),
-			core.NewMealInclusion(breakfast, models.InclusionStartDayAfterArrival, models.InclusionEndDepartureDay),
-		},
+	if err := access.SeedCatalogues(client.Context(), &prop); err != nil {
+		t.Fatal(err)
 	}
-	services.From(client.Context()).MealInclusions = func(_ context.Context, propertyID int64) (map[int64][]models.MealInclusion, error) {
-		if propertyID == prop.ID {
-			return inclusions, nil
-		}
-		return nil, nil
+	breakfastItem, err := access.CreateChargeItem(client.Context(), &prop, &manager, access.ChargeItemInput{
+		Name:         "Breakfast",
+		Code:         "BFST",
+		Category:     models.CatFee,
+		ChargingUnit: models.ChargingPerGuestNight,
+		Active:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Include Breakfast twice to prove one period never counts a guest twice.
+	if _, err := inventory.SaveRatePlanInclusions(client.Context(), &prop, &manager, plan.ID, []inventory.InclusionInput{
+		{
+			ChargeItemID: breakfastItem.ID, MealPeriodID: new(dinner.ID), ChargingUnit: models.ChargingPerGuestNight,
+			Quantity: 1, AllocatedAmount: numeric.MustParse("30.00"),
+			StartsOn: models.InclusionStartArrivalDay, EndsOn: models.InclusionEndNightBeforeDeparture,
+		},
+		{
+			ChargeItemID: breakfastItem.ID, MealPeriodID: new(breakfast.ID), ChargingUnit: models.ChargingPerGuestNight,
+			Quantity: 1, AllocatedAmount: numeric.MustParse("25.00"),
+			StartsOn: models.InclusionStartDayAfterArrival, EndsOn: models.InclusionEndDepartureDay,
+		},
+		{
+			ChargeItemID: breakfastItem.ID, MealPeriodID: new(breakfast.ID), ChargingUnit: models.ChargingPerGuestNight,
+			Quantity: 1, AllocatedAmount: numeric.MustParse("25.00"),
+			StartsOn: models.InclusionStartDayAfterArrival, EndsOn: models.InclusionEndDepartureDay,
+		},
+	}); err != nil {
+		t.Fatal(err)
 	}
 	return mealReportWorld{
 		prop: prop, manager: manager, breakfast: breakfast, dinner: dinner,
@@ -257,5 +277,42 @@ func TestMealCountsTimeTrimmingAndDayUseExclusion(t *testing.T) {
 	counts := core.AggregateMealCounts(withDayUse, periods, d(2026, 10, 10), d(2026, 10, 10), false)
 	if len(counts) != 1 || counts[0].MealPeriodName != "Breakfast" || counts[0].Adults != 2 || counts[0].Guests != 2 {
 		t.Fatalf("expected only overnight stay (2 adults) to count, got %+v", counts)
+	}
+}
+
+func TestMealCountsReportExcludesDayUseStaysFromDatabase(t *testing.T) {
+	client := tests.New(t)
+	w := setupMealReportWorld(t, client)
+	w.addStay(client, models.StayConfirmed, d(2026, 10, 10), d(2026, 10, 11), 2, 0)
+	dayUseAmt := numeric.MustParse("120.00")
+	client.Create(factories.Stay.
+		For("property", w.prop).For("guest", w.guest).For("unit_type", w.unitType).For("unit", w.unit).For("rate_plan", w.plan).
+		State(func(_ *factory.Faker, s *models.Stay) {
+			s.StayType = models.StayDayUse
+			s.Status = models.StayConfirmed
+			s.ArrivalDate = d(2026, 10, 10)
+			s.DepartureDate = d(2026, 10, 10)
+			s.DayUseStart = new(600)
+			s.DayUseEnd = new(840)
+			s.DayUseAmount = &dayUseAmt
+			s.Adults = 4
+		}))
+
+	report, _ := reports.Find(reports.MealCountsKey)
+	res, err := reports.Build(client.Context(), &w.prop, report, reports.Filters{From: d(2026, 10, 10), To: d(2026, 10, 11)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{
+		{"2026-10-10", "Dinner", "2", "0", "2"},
+		{"2026-10-11", "Breakfast", "2", "0", "2"},
+	}
+	if len(res.Sections[0].Rows) != len(want) {
+		t.Fatalf("expected %d rows (excluding day use), got %v", len(want), res.Sections[0].Rows)
+	}
+	for i := range want {
+		if !slices.Equal(res.Sections[0].Rows[i], want[i]) {
+			t.Fatalf("row %d: got %v, want %v", i, res.Sections[0].Rows[i], want[i])
+		}
 	}
 }

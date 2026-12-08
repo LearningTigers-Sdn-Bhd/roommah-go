@@ -31,6 +31,9 @@ func ratePlanPriceSource(ctx context.Context, plan models.RatePlan, unitTypeID i
 	if parent.ID == plan.ID || parent.ParentRatePlanID != nil || parent.PricingBasis != plan.PricingBasis {
 		return parent, ErrRateParentInvalid
 	}
+	if plan.IsPackage() && (!equalIntPtr(parent.FixedNights, plan.FixedNights) || !equalPackageUnitPtr(parent.PackageUnit, plan.PackageUnit)) {
+		return parent, ErrRateParentInvalid
+	}
 	linked, err := IsPlanLinkedToUnitType(ctx, parent.ID, unitTypeID)
 	if err == nil && !linked {
 		return parent, ErrRateUnitTypeNotLinked

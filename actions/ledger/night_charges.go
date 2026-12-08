@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
-	"go.laravel.com/numeric"
 
 	"app/actions/access"
 	"app/models"
@@ -163,58 +162,29 @@ func findPostedNight(ctx context.Context, propertyID, stayID, nightID int64) (Ni
 	}
 
 	lines := append([]models.FolioLine{line}, children...)
+	incLines, err := db.Select[models.FolioLine](ctx, `
+		select fl.* from folio_lines fl
+		join folios f on f.id = fl.folio_id
+		where f.property_id = ? and fl.source_type = 'stay_night_inclusion' and fl.source_id = ?
+			and fl.parent_line_id is null and fl.reversal_of_id is null
+		order by fl.id asc
+	`, propertyID, nightID)
+	if err != nil {
+		return NightChargeResult{}, false, err
+	}
+	for _, inc := range incLines {
+		lines = append(lines, inc)
+		incKids, err := model.Query[models.FolioLine]().WhereEq("parent_line_id", inc.ID).OrderBy("id").Get(ctx)
+		if err != nil {
+			return NightChargeResult{}, false, err
+		}
+		lines = append(lines, incKids...)
+	}
 	return NightChargeResult{Folio: folio, Lines: lines, Replayed: true}, true, nil
 }
 
 func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, stay models.Stay, night models.StayNight) ([]models.FolioLine, error) {
-	taxes, err := TaxesForStay(ctx, prop, stay)
-	if err != nil {
-		return nil, err
-	}
-
-	if stay.IsFree() {
-		night.Amount = numeric.FromInt(0).Round(2)
-		taxes = nil
-	}
-	taxRes, err := access.CalculateTaxes(night.Amount, 1, taxes)
-	if err != nil {
-		return nil, err
-	}
-
-	plan, err := model.Find[models.RatePlan](ctx, night.RatePlanID)
-	if err != nil {
-		return nil, err
-	}
-
-	var userID *int64
-	if actor != nil {
-		userID = new(actor.ID)
-	}
-
-	sourceType := "stay_night"
-	nightKey := fmt.Sprintf("night:%d", night.ID)
-	charge := models.FolioLine{
-		FolioID:        folioID,
-		Kind:           models.TransactionCharge,
-		Description:    fmt.Sprintf("Nightly charge · %s", plan.Name),
-		Quantity:       1,
-		UnitAmount:     night.Amount.Round(2),
-		Amount:         taxRes.Net.Round(2),
-		PostingDate:    prop.BusinessDate,
-		ServiceDate:    night.Date,
-		SourceType:     &sourceType,
-		SourceID:       new(night.ID),
-		IdempotencyKey: nightKey,
-		UserID:         userID,
-	}
-	if err := model.Create(ctx, &charge); err != nil {
-		return nil, err
-	}
-	taxLines, err := writeNightTaxLines(ctx, prop, stay, folioID, charge.ID, night, nightKey, taxRes.Taxes, userID)
-	if err != nil {
-		return nil, err
-	}
-	return append([]models.FolioLine{charge}, taxLines...), nil
+	return writeNightWithInclusionsTx(ctx, prop, actor, folioID, stay, night, fmt.Sprintf("night:%d", night.ID), false)
 }
 
 func writeNightTaxLines(

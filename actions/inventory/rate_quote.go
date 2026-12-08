@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -63,8 +65,11 @@ func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType mod
 }
 
 func quoteStayInternal(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, goLive *date.Date, adults, children, beds int, childAges []int) (StayQuote, error) {
-	if plan.PricingBasis == models.PricingDayUse {
+	if plan.PricingBasis == models.PricingDayUse || plan.IsDayPackage() {
 		return StayQuote{}, ErrDayUsePlan
+	}
+	if plan.IsPackage() {
+		return QuotePackageStayWithParty(ctx, plan, unitType, arrival, departure, adults, children, childAges, nil)
 	}
 
 	if !departure.After(arrival) {
@@ -118,12 +123,27 @@ func quoteStayInternal(ctx context.Context, plan models.RatePlan, unitType model
 		nights = append(nights, applyRateDerivation(night, plan, party.adults, party.children, party.beds))
 	}
 
+	if err := ensureNightlyInclusionsFit(ctx, plan, nights, party.adults+party.children); err != nil {
+		return StayQuote{}, err
+	}
+
 	discounts, err := model.Query[models.RatePlanStayDiscount]().WhereEq("rate_plan_id", plan.ID).OrderBy("min_nights").Get(ctx)
 	if err != nil {
 		return StayQuote{}, err
 	}
 
 	return applyStayDiscounts(nights, discounts, discountUnitsForPlan(source.PricingBasis, party)), nil
+}
+
+func ensureNightlyInclusionsFit(ctx context.Context, plan models.RatePlan, nights []QuotedNight, guests int) error {
+	if plan.IsComplimentary {
+		return nil
+	}
+	inclusions, err := RatePlanInclusions(ctx, plan.PropertyID, plan.ID)
+	if err != nil {
+		return err
+	}
+	return CheckNightlyInclusions(nights, inclusions, guests)
 }
 
 func CheckRestrictions(ctx context.Context, planID, unitTypeID int64, arrival, departure date.Date) ([]RestrictionViolation, error) {
@@ -167,8 +187,33 @@ func CheckRestrictions(ctx context.Context, planID, unitTypeID int64, arrival, d
 	if r, ok := byDate[departure]; ok && r.ClosedToDeparture {
 		violations = append(violations, RestrictionViolation{Code: "closed_to_departure", Date: departure, Message: fmt.Sprintf("Closed to departure on %s", departure)})
 	}
+	if weekdayErr, err := checkArrivalWeekday(ctx, planID, arrival); err != nil {
+		return nil, err
+	} else if weekdayErr != nil {
+		violations = append(violations, *weekdayErr)
+	}
 
 	return violations, nil
+}
+
+func checkArrivalWeekday(ctx context.Context, planID int64, arrival date.Date) (*RestrictionViolation, error) {
+	allowed, err := PlanArrivalWeekdays(ctx, planID)
+	if err != nil || len(allowed) == 0 {
+		return nil, err
+	}
+	day := models.WeekdayForDate(arrival)
+	if slices.Contains(allowed, day) {
+		return nil, nil
+	}
+	labels := make([]string, len(allowed))
+	for i, w := range allowed {
+		labels[i] = w.Label()
+	}
+	return &RestrictionViolation{
+		Code:    "arrival_weekday",
+		Date:    arrival,
+		Message: fmt.Sprintf("Arrival on %s is not allowed. Allowed days: %s.", day.Label(), strings.Join(labels, ", ")),
+	}, nil
 }
 
 func loadStayDailyRates(ctx context.Context, planID, unitTypeID int64, arrival, departure date.Date) (map[date.Date]*models.DailyRate, map[int64]map[int]numeric.Decimal, bool, error) {

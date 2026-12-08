@@ -149,7 +149,7 @@ func buildPastStayInput(p storePayload) (ledger.PastStayInput, error) {
 	}
 	return ledger.PastStayInput{
 		CreateStayInput: ledger.CreateStayInput{
-			StayType: p.StayType, OverrideTotal: entered,
+			StayType: p.StayType, OverrideTotal: entered, OverrideReason: &p.Reason,
 			UnitTypeID: p.UnitTypeID, UnitID: p.UnitID, RatePlanID: p.RatePlanID,
 			BookingSourceID: p.BookingSourceID, ArrivalDate: arr, DepartureDate: dep,
 			Adults: adults, Children: p.Children, GuestID: p.GuestID, GuestName: p.GuestName,
@@ -169,7 +169,7 @@ func isPastStayInputError(err error) bool {
 		ledger.ErrDepartureAfterToday, ledger.ErrDepartureBeforeGoLive, ledger.ErrDepartureNotBeforeGoLive,
 		ledger.ErrPastStayModeInvalid, ledger.ErrOldFolioModeInvalid, ledger.ErrMigrationWindowClosed,
 		ledger.ErrOpeningAmount, ledger.ErrDayUsePastStatus, ledger.ErrDayUseEnd, ledger.ErrDayUseAction, ledger.ErrDayUseOptions,
-		inventory.ErrDayUsePrice, inventory.ErrDayUseAmount, inventory.ErrDayUsePlan, inventory.ErrDayUseBedType, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
+		inventory.ErrPackagePriceMissing, inventory.ErrPackageBelowInclusions, inventory.ErrDayUsePrice, inventory.ErrDayUseAmount, inventory.ErrDayUsePlan, inventory.ErrDayUseBedType, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
 		inventory.ErrInvalidStayDates, inventory.ErrUnitNotAvailable, inventory.ErrRateMissing,
 		inventory.ErrAdultsExceedUnitMax, inventory.ErrRateUnitTypeNotLinked,
 	} {

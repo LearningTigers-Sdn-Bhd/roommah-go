@@ -60,8 +60,12 @@ func reinstateDayUse(ctx context.Context, prop *models.Property, stay *models.St
 	if err != nil {
 		return err
 	}
-	amount, err := inventory.QuoteDayUse(ctx, plan, stay.UnitTypeID, stay.ArrivalDate, *stay.DayUseStart,
-		(*stay.DayUseEnd-*stay.DayUseStart)/60, nil, false, false)
+	ages, err := StayChildAges(ctx, prop.ID, stay.ID)
+	if err != nil {
+		return err
+	}
+	amount, err := inventory.QuoteDayUseWithParty(ctx, plan, stay.UnitTypeID, stay.ArrivalDate, *stay.DayUseStart,
+		(*stay.DayUseEnd-*stay.DayUseStart)/60, stay.Adults, ages, nil, false, false)
 	if err == nil {
 		stay.DayUseAmount = &amount
 	}
@@ -84,13 +88,40 @@ func postDayUse(ctx context.Context, prop *models.Property, actor *models.User, 
 	if err := requireChargeFolioOpen(ctx, prop.ID, folio); err != nil {
 		return err
 	}
+	blockAmt, incPostings, err := prepareDayUseSplitTx(ctx, prop, stay)
+	if err != nil {
+		return err
+	}
 	taxes, err := TaxesForStay(ctx, prop, stay)
 	if err != nil {
 		return err
 	}
-	_, err = writeFolioChargeLines(ctx, prop, actor, folio.ID, "stay_day_use", stay.ID, nil, stay.DayUseHoursLabel(),
-		1, *stay.DayUseAmount, stay.ArrivalDate, dayUseKey(stay.ID), taxes)
-	return err
+	key := dayUseKey(stay.ID)
+	if _, err := writeFolioChargeLines(ctx, prop, actor, folio.ID, "stay_day_use", stay.ID, nil, stay.DayUseHoursLabel(),
+		1, blockAmt, stay.ArrivalDate, key, taxes); err != nil {
+		return err
+	}
+	for _, inc := range incPostings {
+		incKey := fmt.Sprintf("%s:inc:%d", key, inc.line.InclusionID)
+		if _, err := writeFolioChargeLines(ctx, prop, actor, inc.folioID, "stay_day_use_inclusion", stay.ID,
+			&inc.item, inc.item.Name, 1, inc.line.Amount, stay.ArrivalDate, incKey, inc.taxes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func prepareDayUseSplitTx(ctx context.Context, prop *models.Property, stay models.Stay) (numeric.Decimal, []preparedInclusionPosting, error) {
+	inclusions, err := inventory.RatePlanInclusions(ctx, prop.ID, stay.RatePlanID)
+	if err != nil || len(inclusions) == 0 {
+		return *stay.DayUseAmount, nil, err
+	}
+	split, err := inventory.AllocateInclusions(*stay.DayUseAmount, inclusions, stay.Adults+stay.Children, true)
+	if err != nil {
+		return numeric.Decimal{}, nil, err
+	}
+	postings, err := resolveInclusionPostingsTx(ctx, prop, stay, split.Lines)
+	return split.Room, postings, err
 }
 
 func scheduledDayUse(ctx context.Context, prop *models.Property, stay models.Stay, posted map[string]bool) ([]FolioRow, numeric.Decimal, error) {
@@ -98,15 +129,33 @@ func scheduledDayUse(ctx context.Context, prop *models.Property, stay models.Sta
 	if !stay.IsDayUse() || stay.Status != models.StayConfirmed || posted[key] {
 		return nil, numeric.Decimal{}, nil
 	}
+	blockAmt, incPostings, err := prepareDayUseSplitTx(ctx, prop, stay)
+	if err != nil {
+		return nil, numeric.Decimal{}, err
+	}
 	taxes, err := TaxesForStay(ctx, prop, stay)
 	if err != nil {
 		return nil, numeric.Decimal{}, err
 	}
-	tax, err := access.CalculateTaxes(*stay.DayUseAmount, 1, taxes)
+	tax, err := access.CalculateTaxes(blockAmt, 1, taxes)
 	if err != nil {
 		return nil, numeric.Decimal{}, err
 	}
-	return scheduledChargeRows(key, stay.ArrivalDate, stay.DayUseHoursLabel(), tax), tax.Gross, nil
+	rows := scheduledChargeRows(key, stay.ArrivalDate, stay.DayUseHoursLabel(), tax)
+	gross := tax.Gross
+	for _, inc := range incPostings {
+		incKey := fmt.Sprintf("%s:inc:%d", key, inc.line.InclusionID)
+		if posted[incKey] {
+			continue
+		}
+		incTax, err := access.CalculateTaxes(inc.line.Amount, 1, inc.taxes)
+		if err != nil {
+			return nil, numeric.Decimal{}, err
+		}
+		rows = append(rows, scheduledChargeRows(incKey, stay.ArrivalDate, inc.item.Name, incTax)...)
+		gross = gross.Add(incTax.Gross)
+	}
+	return rows, gross.Round(2), nil
 }
 
 func previewDayUseMove(ctx context.Context, prop *models.Property, stay models.Stay) (UnitAssignmentPreview, error) {

@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
@@ -116,8 +117,19 @@ func publishStayGroupBookings(ctx context.Context, prop *models.Property, actor 
 }
 
 func createStayGroupMembers(ctx context.Context, prop *models.Property, actor *models.User, group models.StayGroup, guest models.Guest, input CreateStayGroupInput) ([]models.Stay, error) {
+	partyByPlan := make(map[int64]*inventory.QuoteParty)
+	for _, unit := range input.Units {
+		party := partyByPlan[unit.RatePlanID]
+		if party == nil {
+			party = &inventory.QuoteParty{}
+			partyByPlan[unit.RatePlanID] = party
+		}
+		party.Adults += unit.Adults
+		party.ChildAges = append(party.ChildAges, unit.ChildAges...)
+	}
 	stays := make([]models.Stay, 0, len(input.Units))
 	for i, unit := range input.Units {
+		unit.packageParty = partyByPlan[unit.RatePlanID]
 		lead := guest
 		if input.CompanyPortal && unit.GuestID != nil && *unit.GuestID != guest.ID {
 			var err error

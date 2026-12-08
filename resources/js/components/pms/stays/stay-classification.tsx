@@ -112,3 +112,34 @@ export function StayClassification({
         </div>
     );
 }
+
+export function BookingClassifications({
+    marketSegments,
+    salesPeople,
+    errors,
+}: {
+    marketSegments: { id: number; name: string }[];
+    salesPeople: { id: number; name: string }[];
+    errors: Record<string, string>;
+}) {
+    return (
+        <>
+            {marketSegments.length > 0 && (
+                <StayClassificationPicker
+                    field="market_segment_id"
+                    label="Market segment"
+                    options={marketSegments}
+                    error={errors.market_segment_id}
+                />
+            )}
+            {salesPeople.length > 0 && (
+                <StayClassificationPicker
+                    field="sales_person_id"
+                    label="Sales person"
+                    options={salesPeople}
+                    error={errors.sales_person_id}
+                />
+            )}
+        </>
+    );
+}

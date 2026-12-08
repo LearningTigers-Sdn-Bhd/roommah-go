@@ -89,7 +89,7 @@ func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *model
 	if err != nil {
 		return FolioStatement{}, err
 	}
-	schedRows, schedTotal, unpostedNights, nextNight := buildScheduledRows(nights, taxes, posted.keys, floorDate)
+	schedRows, schedTotal, unpostedNights, nextNight := buildScheduledRows(ctx, prop, *stay, nights, taxes, posted.keys, floorDate)
 	dayUseRows, dayUseTotal, err := scheduledDayUse(ctx, prop, *stay, posted.keys)
 	if err != nil {
 		return FolioStatement{}, err

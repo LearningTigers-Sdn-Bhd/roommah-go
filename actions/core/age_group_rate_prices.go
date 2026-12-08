@@ -16,11 +16,13 @@ func SeedPlanChildPrices(ctx context.Context, propertyID, planID int64) error {
 
 func seedNewAgeGroupPrices(ctx context.Context, propertyID, ageGroupID int64) error {
 	if _, err := db.Exec(ctx, `insert into rate_plan_child_prices (rate_plan_id, age_group_id, pricing)
-		select id, ?, 'free' from rate_plans where property_id = ? and pricing_basis = 'per_guest'
+		select id, ?, 'free' from rate_plans
+		where property_id = ? and (pricing_basis = 'per_guest' or (pricing_basis = 'package' and package_unit = 'per_guest'))
 		on conflict (rate_plan_id, age_group_id) do nothing`, ageGroupID, propertyID); err != nil {
 		return err
 	}
-	_, err := db.Exec(ctx, `update rate_plans set needs_child_price_review = true where property_id = ? and pricing_basis = 'per_guest'`, propertyID)
+	_, err := db.Exec(ctx, `update rate_plans set needs_child_price_review = true
+		where property_id = ? and (pricing_basis = 'per_guest' or (pricing_basis = 'package' and package_unit = 'per_guest'))`, propertyID)
 	return err
 }
 

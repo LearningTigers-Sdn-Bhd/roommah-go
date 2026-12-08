@@ -69,11 +69,40 @@ func DayUsePlanSells(plan models.RatePlan, start, hours int) bool {
 }
 
 func QuoteDayUse(ctx context.Context, plan models.RatePlan, unitTypeID int64, day date.Date, start, hours int, entered *numeric.Decimal, ignoreWindow, overrideStopSell bool) (numeric.Decimal, error) {
+	return QuoteDayUseWithParty(ctx, plan, unitTypeID, day, start, hours, 1, nil, entered, ignoreWindow, overrideStopSell)
+}
+
+func QuoteDayUseWithParty(ctx context.Context, plan models.RatePlan, unitTypeID int64, day date.Date, start, hours, adults int, childAges []int, entered *numeric.Decimal, ignoreWindow, overrideStopSell bool) (numeric.Decimal, error) {
 	if err := CheckDayUseUnitType(ctx, plan.PropertyID, unitTypeID); err != nil {
 		return numeric.Decimal{}, err
 	}
 	if entered != nil && !ValidDayUseAmount(*entered) {
 		return numeric.Decimal{}, ErrDayUseAmount
+	}
+	if plan.IsDayPackage() {
+		if !overrideStopSell {
+			if violations, err := CheckRestrictions(ctx, plan.ID, unitTypeID, day, day.AddDays(1)); err != nil {
+				return numeric.Decimal{}, err
+			} else if len(violations) != 0 {
+				return numeric.Decimal{}, ErrRestrictionBlocked
+			}
+		}
+		breakdown, err := QuoteDayPackage(ctx, plan, day, adults, childAges)
+		if err != nil {
+			return numeric.Decimal{}, err
+		}
+		amount := breakdown.Total
+		if entered != nil {
+			amount = entered.Round(2)
+		}
+		inclusions, err := RatePlanInclusions(ctx, plan.PropertyID, plan.ID)
+		if err != nil {
+			return numeric.Decimal{}, err
+		}
+		if amount.Cmp(InclusionTotal(inclusions, adults+len(childAges), true)) < 0 {
+			return numeric.Decimal{}, ErrPackageBelowInclusions
+		}
+		return amount, nil
 	}
 	if plan.PricingBasis != models.PricingDayUse {
 		if (plan.PricingBasis != models.PricingPerUnit && plan.PricingBasis != models.PricingPerGuest) || plan.CompanyAccess != models.RatePlanEveryone && plan.CompanyAccess != "" {

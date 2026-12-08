@@ -126,6 +126,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerUnitRoutes(route)
 		registerCleaningRoutes(route)
 		registerRateRoutes(route)
+		registerPackageRoutes(route)
 		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
 		registerIntegrationRoutes(route)

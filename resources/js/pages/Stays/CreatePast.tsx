@@ -69,8 +69,10 @@ export default function CreatePast({
     const chosenUnit = unitOptions.some((unit) => String(unit.id) === unitId)
         ? unitId
         : String(unitOptions[0]?.id ?? '');
-    const { entered, choices } = dayUsePlanOptions(ratePlans, chosenType);
-    const plans = dayUse ? choices : ratePlans.filter((plan) => plan.pricing_basis !== 'day_use');
+    const { entered, choices } = dayUsePlanOptions(ratePlans, chosenType, true);
+    const plans = dayUse
+        ? choices
+        : ratePlans.filter((plan) => plan.pricing_basis !== 'day_use' && plan.fixed_nights !== 0);
     const chosenPlan = plans.some((plan) => String(plan.id) === ratePlanId) ? ratePlanId : String(plans[0]?.id ?? '');
 
     const onSubmit = (e: FormEvent) => {

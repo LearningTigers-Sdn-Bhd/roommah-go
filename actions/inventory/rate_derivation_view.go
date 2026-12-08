@@ -3,6 +3,8 @@ package inventory
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -13,9 +15,10 @@ import (
 )
 
 type RateDerivationView struct {
-	Plan             models.RatePlan   `json:"plan"`
-	Parents          []models.RatePlan `json:"parents"`
-	CanCopyDiscounts bool              `json:"canCopyDiscounts"`
+	Plan               models.RatePlan   `json:"plan"`
+	Parents            []models.RatePlan `json:"parents"`
+	CanCopyDiscounts   bool              `json:"canCopyDiscounts"`
+	CannotFollowReason string            `json:"cannotFollowReason,omitempty"`
 }
 
 type DerivedPricePreview struct {
@@ -45,12 +48,23 @@ func RateDerivationOptions(ctx context.Context, propertyID, id int64) (RateDeriv
 		return view, err
 	}
 	for _, parent := range plans {
-		if err := checkRateParent(ctx, parent, plan.PricingBasis, unitIDs); errors.Is(err, ErrRateParentInvalid) {
+		if err := checkRateParentForPlan(ctx, parent, plan.PricingBasis, plan.FixedNights, plan.PackageUnit, unitIDs); errors.Is(err, ErrRateParentInvalid) {
 			continue
 		} else if err != nil {
 			return view, err
 		}
 		view.Parents = append(view.Parents, parent)
+	}
+	if len(view.Parents) == 0 && plan.IsPackage() && len(unitIDs) > 0 {
+		types, err := model.Query[models.UnitType]().WhereEq("property_id", propertyID).WhereIn("id", unitIDs).OrderBy("name").Get(ctx)
+		if err != nil {
+			return view, err
+		}
+		names := make([]string, len(types))
+		for i, t := range types {
+			names[i] = t.Name
+		}
+		view.CannotFollowReason = fmt.Sprintf("No other package with the same nights and charged unit sells %s.", strings.Join(names, ", "))
 	}
 	if plan.ParentRatePlanID != nil {
 		view.CanCopyDiscounts, err = parentDiscountsAvailable(ctx, plan.ID, *plan.ParentRatePlanID)
@@ -91,6 +105,18 @@ func previewDerivedUnit(ctx context.Context, plan models.RatePlan, unitType mode
 	parent, err := ratePlanPriceSource(ctx, plan, unitType.ID)
 	if err != nil {
 		return result, err
+	}
+	if plan.IsPackage() {
+		parentAmt, err := PackageCalendarAmount(ctx, parent, unitType.ID, day)
+		if err != nil {
+			return result, err
+		}
+		derivedAmt, err := PackageCalendarAmount(ctx, plan, unitType.ID, day)
+		if err != nil {
+			return result, err
+		}
+		result.Parent, result.Derived = parentAmt, derivedAmt
+		return result, nil
 	}
 	adults := calendarPriceOccupancy(plan, unitType)
 	base, err := QuoteDailyRateAmounts(ctx, parent, unitType, day, day, []int{adults})

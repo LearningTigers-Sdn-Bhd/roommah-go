@@ -25,6 +25,7 @@ var (
 
 type RatePlanInput struct {
 	DayUse           DayUseRateSettings
+	Package          PackageRateSettings
 	Name             string
 	Description      *string
 	PricingBasis     models.PricingBasis
@@ -97,13 +98,16 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		if err := applyDayUseRateSettings(&plan, input.DayUse); err != nil {
 			return models.RatePlan{}, err
 		}
+		if err := applyPackageRateSettings(ctx, &plan, input.Package, true); err != nil {
+			return models.RatePlan{}, err
+		}
 		if err := model.Create(ctx, &plan); err != nil {
 			return models.RatePlan{}, err
 		}
 		if err := syncRatePlanUnitTypes(ctx, plan.ID, input.UnitTypeIDs); err != nil {
 			return models.RatePlan{}, err
 		}
-		if plan.PricingBasis == models.PricingPerGuest {
+		if plan.UsesChildPrices() {
 			if err := core.SeedPlanChildPrices(ctx, prop.ID, plan.ID); err != nil {
 				return models.RatePlan{}, err
 			}
@@ -123,56 +127,21 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		if err != nil {
 			return models.RatePlan{}, err
 		}
-		if plan.IsArchived() {
-			return models.RatePlan{}, ErrRatePlanArchived
-		}
-		if input.PricingBasis != "" && !models.IsValidPricingBasis(input.PricingBasis) {
-			return models.RatePlan{}, ErrRatePlanPricingInvalid
-		}
-		if input.PricingBasis != "" && (input.PricingBasis == models.PricingDayUse) != (plan.PricingBasis == models.PricingDayUse) {
-			return models.RatePlan{}, ErrRatePlanPricingInvalid
-		}
-		if err := validateRatePlanLinks(ctx, plan, input.PricingBasis, input.UnitTypeIDs); err != nil {
+		if err := validateRatePlanUpdate(ctx, prop.ID, &plan, input); err != nil {
 			return models.RatePlan{}, err
 		}
-		if len(input.UnitTypeIDs) > 0 {
-			for _, utID := range input.UnitTypeIDs {
-				if err := ensureRatePlanUnitType(ctx, prop.ID, utID, plan.PricingBasis); err != nil {
-					return models.RatePlan{}, err
-				}
-			}
-			plan.UnitTypeID = input.UnitTypeIDs[0]
-			if err := syncRatePlanUnitTypes(ctx, plan.ID, input.UnitTypeIDs); err != nil {
-				return models.RatePlan{}, err
-			}
-		}
-
-		oldBasis := plan.PricingBasis
-		plan.Name = strings.TrimSpace(input.Name)
-		plan.Description = core.TrimOptional(input.Description)
-		if input.PricingBasis != "" {
-			plan.PricingBasis = input.PricingBasis
-		}
-		if plan.ParentRatePlanID == nil {
-			plan.NightlyRate = input.NightlyRate.Round(2)
-			plan.ExtraAdultAmount = input.ExtraAdultAmount.Round(2)
-			plan.ExtraChildAmount = input.ExtraChildAmount.Round(2)
-			plan.SingleSupplement = input.SingleSupplement.Round(2)
-		}
-		plan.IsComplimentary = input.IsComplimentary
-		if err := applyDayUseRateSettings(&plan, input.DayUse); err != nil {
+		oldUsesChild := plan.UsesChildPrices()
+		if err := applyRatePlanUpdates(ctx, &plan, input); err != nil {
 			return models.RatePlan{}, err
 		}
-
 		if err := model.Save(ctx, &plan); err != nil {
 			return models.RatePlan{}, err
 		}
-		if oldBasis != plan.PricingBasis && plan.PricingBasis == models.PricingPerGuest {
+		if !oldUsesChild && plan.UsesChildPrices() {
 			if err := core.SeedPlanChildPrices(ctx, prop.ID, plan.ID); err != nil {
 				return models.RatePlan{}, err
 			}
 		}
-
 		err = core.LogActivity(ctx, new(prop.ID), actor, "rate_plan.updated", "rate_plan", plan.ID, map[string]any{"name": plan.Name})
 		return plan, err
 	})
@@ -180,6 +149,51 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		notifyRatePlanPrices(ctx, prop.ID, plan.ID)
 	}
 	return plan, err
+}
+
+func validateRatePlanUpdate(ctx context.Context, propertyID int64, plan *models.RatePlan, input RatePlanInput) error {
+	if plan.IsArchived() {
+		return ErrRatePlanArchived
+	}
+	if input.PricingBasis != "" {
+		if !models.IsValidPricingBasis(input.PricingBasis) ||
+			(input.PricingBasis == models.PricingDayUse) != (plan.PricingBasis == models.PricingDayUse) ||
+			(input.PricingBasis == models.PricingPackage) != (plan.PricingBasis == models.PricingPackage) {
+			return ErrRatePlanPricingInvalid
+		}
+	}
+	if err := validateRatePlanLinks(ctx, *plan, input.PricingBasis, input.UnitTypeIDs); err != nil {
+		return err
+	}
+	if len(input.UnitTypeIDs) == 0 {
+		return nil
+	}
+	for _, utID := range input.UnitTypeIDs {
+		if err := ensureRatePlanUnitType(ctx, propertyID, utID, plan.PricingBasis); err != nil {
+			return err
+		}
+	}
+	plan.UnitTypeID = input.UnitTypeIDs[0]
+	return syncRatePlanUnitTypes(ctx, plan.ID, input.UnitTypeIDs)
+}
+
+func applyRatePlanUpdates(ctx context.Context, plan *models.RatePlan, input RatePlanInput) error {
+	plan.Name = strings.TrimSpace(input.Name)
+	plan.Description = core.TrimOptional(input.Description)
+	if input.PricingBasis != "" {
+		plan.PricingBasis = input.PricingBasis
+	}
+	if plan.ParentRatePlanID == nil {
+		plan.NightlyRate = input.NightlyRate.Round(2)
+		plan.ExtraAdultAmount = input.ExtraAdultAmount.Round(2)
+		plan.ExtraChildAmount = input.ExtraChildAmount.Round(2)
+		plan.SingleSupplement = input.SingleSupplement.Round(2)
+	}
+	plan.IsComplimentary = input.IsComplimentary
+	if err := applyDayUseRateSettings(plan, input.DayUse); err != nil {
+		return err
+	}
+	return applyPackageRateSettings(ctx, plan, input.Package, false)
 }
 
 func ArchiveRatePlan(ctx context.Context, prop *models.Property, actor *models.User, planID int64) (models.RatePlan, error) {

@@ -29,6 +29,9 @@ func validateRateDerivation(ctx context.Context, plan models.RatePlan, parentID 
 	if err := adjustment.validate(); err != nil {
 		return err
 	}
+	if plan.IsPackage() && adjustment.Kind != models.DeriveRatePercent {
+		return ErrRateDerivationInvalid
+	}
 	if parentID == plan.ID {
 		return ErrRateParentInvalid
 	}
@@ -47,12 +50,21 @@ func validateRateDerivation(ctx context.Context, plan models.RatePlan, parentID 
 	if err != nil {
 		return err
 	}
-	return checkRateParent(ctx, parent, plan.PricingBasis, unitIDs)
+	return checkRateParentForPlan(ctx, parent, plan.PricingBasis, plan.FixedNights, plan.PackageUnit, unitIDs)
 }
 
 func checkRateParent(ctx context.Context, parent models.RatePlan, basis models.PricingBasis, unitIDs []int64) error {
+	return checkRateParentForPlan(ctx, parent, basis, parent.FixedNights, parent.PackageUnit, unitIDs)
+}
+
+func checkRateParentForPlan(ctx context.Context, parent models.RatePlan, basis models.PricingBasis, fixedNights *int, pkgUnit *models.PackageUnit, unitIDs []int64) error {
 	if parent.PricingBasis == models.PricingDayUse || parent.ParentRatePlanID != nil || parent.IsArchived() || parent.PricingBasis != basis || len(unitIDs) == 0 {
 		return ErrRateParentInvalid
+	}
+	if basis == models.PricingPackage {
+		if !equalIntPtr(parent.FixedNights, fixedNights) || !equalPackageUnitPtr(parent.PackageUnit, pkgUnit) {
+			return ErrRateParentInvalid
+		}
 	}
 	parentTypes, err := RatePlanUnitTypeIDs(ctx, parent)
 	if err != nil {
@@ -64,6 +76,16 @@ func checkRateParent(ctx context.Context, parent models.RatePlan, basis models.P
 		}
 	}
 	return nil
+}
+
+func equalPackageUnitPtr(a, b *models.PackageUnit) bool {
+	if a == nil && b == nil {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	return *a == *b
 }
 
 func activeRateFollowers(ctx context.Context, propertyID, parentID int64) ([]models.RatePlan, error) {

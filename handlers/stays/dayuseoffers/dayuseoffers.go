@@ -24,6 +24,8 @@ type Query struct {
 	Date             date.Date `json:"date"`
 	StartTime        string    `json:"start_time"`
 	Hours            int       `json:"hours"`
+	Adults           int       `json:"adults"`
+	ChildAges        []int     `json:"child_ages"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -65,6 +67,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	offers := []inventory.DayUseOffer{}
+	var dayPackageQuote *inventory.PackageBreakdown
 	if plan.PricingBasis == models.PricingDayUse {
 		offers, err = inventory.DayUseOffers(r, plan, q.UnitTypeID, q.Date, start, late, q.OverrideStopSell && guards.HasPermission(r, models.PermRatesOverride))
 		if errors.Is(err, inventory.ErrRestrictionBlocked) {
@@ -73,6 +76,12 @@ func Index(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+	} else if plan.IsDayPackage() {
+		quote, err := dayPackageBreakdown(r, plan, q)
+		if err != nil {
+			return web.JSON(map[string]any{"error": err.Error(), "restricted": errors.Is(err, inventory.ErrRestrictionBlocked)})
+		}
+		dayPackageQuote = &quote
 	}
 	units := []models.Unit{}
 	if _, end, valid := ledger.DayUseBookingSlot(q.StartTime, q.Hours, q.EndTime, late); valid == nil {
@@ -81,5 +90,22 @@ func Index(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	return web.JSON(map[string]any{"offers": offers, "units": units})
+	return web.JSON(map[string]any{"offers": offers, "units": units, "dayPackageQuote": dayPackageQuote})
+}
+
+func dayPackageBreakdown(r *web.Request, plan models.RatePlan, q Query) (inventory.PackageBreakdown, error) {
+	if !q.OverrideStopSell || !guards.HasPermission(r, models.PermRatesOverride) {
+		violations, err := inventory.CheckRestrictions(r, plan.ID, q.UnitTypeID, q.Date, q.Date.AddDays(1))
+		if err != nil {
+			return inventory.PackageBreakdown{}, err
+		}
+		if len(violations) != 0 {
+			return inventory.PackageBreakdown{}, inventory.ErrRestrictionBlocked
+		}
+	}
+	adults := q.Adults
+	if adults < 1 {
+		adults = 2
+	}
+	return inventory.QuoteDayPackage(r, plan, q.Date, adults, q.ChildAges)
 }

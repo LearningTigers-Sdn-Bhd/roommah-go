@@ -10,7 +10,6 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
-	"app/actions/access"
 	"app/actions/core"
 	"app/models"
 )
@@ -185,20 +184,21 @@ func correctChargedNight(ctx context.Context, prop *models.Property, actor *mode
 		return ErrFolioNotOpen
 	}
 
-	// Reverse every live (unreversed) top-level charge line belonging to this stay_night.
+	// Reverse every live (unreversed) top-level charge line belonging to this stay_night (room + inclusions).
 	liveLines, err := db.Select[models.FolioLine](ctx, `
 		select fl.* from folio_lines fl
-		where fl.folio_id = ?
-		  and fl.source_type = 'stay_night' and fl.source_id = ?
+		join folios f on f.id = fl.folio_id
+		where f.property_id = ?
+		  and fl.source_type in ('stay_night', 'stay_night_inclusion') and fl.source_id = ?
 		  and fl.parent_line_id is null and fl.reversal_of_id is null
 		  and not exists (select 1 from folio_lines rev where rev.reversal_of_id = fl.id)
 		order by fl.id asc
-	`, folio.ID, night.ID)
+	`, prop.ID, night.ID)
 	if err != nil {
 		return err
 	}
 	for _, line := range liveLines {
-		if _, err := writeLineReversals(ctx, prop, actor, folio.ID, line); err != nil {
+		if _, err := writeLineReversals(ctx, prop, actor, line.FolioID, line); err != nil {
 			return err
 		}
 	}
@@ -212,67 +212,6 @@ func correctChargedNight(ctx context.Context, prop *models.Property, actor *mode
 	}
 
 	fixKey := fmt.Sprintf("night:%d:fix:%d", night.ID, priorFixes+1)
-	return writeCorrectedNightLines(ctx, prop, actor, folio.ID, night, fixKey)
-}
-
-func writeCorrectedNightLines(ctx context.Context, prop *models.Property, actor *models.User, folioID int64, night models.StayNight, key string) error {
-	stay, err := model.Query[models.Stay]().WhereEq("property_id", prop.ID).WhereEq("id", night.StayID).First(ctx)
-	if err != nil {
-		return err
-	}
-	taxes, err := TaxesForStay(ctx, prop, stay)
-	if err != nil {
-		return err
-	}
-	taxRes, err := access.CalculateTaxes(night.Amount, 1, taxes)
-	if err != nil {
-		return err
-	}
-	plan, err := model.Find[models.RatePlan](ctx, night.RatePlanID)
-	if err != nil {
-		return err
-	}
-
-	var userID *int64
-	if actor != nil {
-		userID = new(actor.ID)
-	}
-
-	sourceType := "stay_night"
-	desc := fmt.Sprintf("Nightly charge · %s · night of %s, corrected", plan.Name, night.Date.Format("2 Jan"))
-	charge := models.FolioLine{
-		FolioID: folioID, Kind: models.TransactionCharge, Description: desc,
-		Quantity: 1, UnitAmount: night.Amount.Round(2), Amount: taxRes.Net.Round(2),
-		PostingDate: prop.BusinessDate, ServiceDate: night.Date,
-		SourceType: &sourceType, SourceID: new(night.ID), IdempotencyKey: key, UserID: userID,
-	}
-	if err := model.Create(ctx, &charge); err != nil {
-		return err
-	}
-
-	guestTaxIDs, err := guestCollectedTaxIDs(ctx, prop, stay, folioID)
-	if err != nil {
-		return err
-	}
-	var unitFolioID int64
-	for _, comp := range taxRes.Taxes {
-		if comp.Amount.IsZero() && night.Amount.IsZero() {
-			continue
-		}
-		taxFolioID, err := resolveNightTaxFolioID(ctx, prop, stay, folioID, guestTaxIDs, comp.TaxID, &unitFolioID)
-		if err != nil {
-			return err
-		}
-		taxLine := models.FolioLine{
-			FolioID: taxFolioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
-			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
-			PostingDate: prop.BusinessDate, ServiceDate: night.Date,
-			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", key, comp.TaxID), UserID: userID,
-		}
-		if err := model.Create(ctx, &taxLine); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	_, err = writeNightWithInclusionsTx(ctx, prop, actor, folio.ID, stay, night, fixKey, true)
+	return err
 }

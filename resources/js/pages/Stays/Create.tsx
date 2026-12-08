@@ -1,4 +1,10 @@
-import { BookingDateField } from '@/components/pms/stays/booking-date-field';
+import {
+    PackageActivityFields,
+    packageActivityPicks,
+    type PackageActivityOption,
+} from '@/components/pms/stays/package-activity-fields';
+import { addBookingDays } from '@/lib/booking-dates';
+import { BookingDatesAndAdults } from '@/components/pms/stays/booking-dates-and-adults';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -11,11 +17,9 @@ import { BookingExtras } from '@/components/pms/stays/booking-extras';
 import { BookingGuestFields } from '@/components/pms/stays/booking-guest-fields';
 import type { AddOnOption } from '@/components/pms/stays/stay-add-ons';
 import { FreeStayFields, type StayOwnerOption } from '@/components/pms/stays/free-stay-fields';
-import { StayClassificationPicker } from '@/components/pms/stays/stay-classification';
+import { BookingClassifications } from '@/components/pms/stays/stay-classification';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
 import type { AuthShared, EnumOption, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
 
@@ -29,6 +33,7 @@ type Props = {
     stayKinds: EnumOption[];
     stayTypes?: EnumOption[];
     dayUseUrl?: string;
+    activityOptions: PackageActivityOption[] | null;
     businessDate?: string;
     canOverrideRates?: boolean;
     walkInStatuses?: EnumOption[];
@@ -58,6 +63,7 @@ export default function Create({
     stayKinds,
     stayTypes,
     dayUseUrl,
+    activityOptions,
     businessDate,
     canOverrideRates,
     walkInStatuses,
@@ -71,6 +77,10 @@ export default function Create({
     const dayUse = stayType === 'day_use';
     const [unitId, setUnitId] = useState('');
     const [ratePlanId, setRatePlanId] = useState(ratePlans[0] ? String(ratePlans[0].id) : '');
+    const [arrival, setArrival] = useState(defaults.arrivalDate);
+    const [departure, setDeparture] = useState(defaults.departureDate);
+    const [adults, setAdults] = useState(String(defaults.adults));
+    const [activitySelection, setActivitySelection] = useState<Record<number, boolean>>({});
     const [childAges, setChildAges] = useState<string[]>([]);
     const [extras, setExtras] = useState({ chosen: [] as number[], declined: [] as number[] });
 
@@ -85,11 +95,23 @@ export default function Create({
     ];
     const linkedPlans = ratePlans.filter((rp) => (rp.unit_type_ids ?? [rp.unit_type_id]).includes(Number(unitTypeId)));
     const ratePlanItems = linkedPlans
-        .filter((rp) => rp.pricing_basis !== 'day_use')
+        .filter((rp) => rp.pricing_basis !== 'day_use' && rp.fixed_nights !== 0)
         .map((rp) => ({
-            label: rp.parent_rate_plan_id ? rp.name : `${rp.name} (${currency} ${rp.nightly_rate}/night)`,
+            label:
+                rp.parent_rate_plan_id || rp.fixed_nights
+                    ? rp.name
+                    : `${rp.name} (${currency} ${rp.nightly_rate}/night)`,
             value: String(rp.id),
         }));
+
+    const selectedRateId = ratePlanItems.some((item) => item.value === ratePlanId)
+        ? ratePlanId
+        : ratePlanItems[0]?.value;
+    const fixedNights = linkedPlans.find((plan) => String(plan.id) === selectedRateId)?.fixed_nights;
+    const shownDeparture = fixedNights ? addBookingDays(arrival, fixedNights) : departure;
+    const activities = dayUse
+        ? []
+        : (activityOptions ?? []).filter((activity) => String(activity.rate_plan_id) === selectedRateId);
 
     return (
         <AppLayout
@@ -115,6 +137,12 @@ export default function Create({
                             ...data,
                             child_ages: childAges.map(Number),
                             children: childAges.length,
+                            package_activities: packageActivityPicks(
+                                activities,
+                                activitySelection,
+                                arrival,
+                                shownDeparture,
+                            ),
                             add_ons: extras.chosen.map((id) => ({ charge_item_id: id })),
                             declined_auto_add_ons: extras.declined,
                         })}
@@ -194,11 +222,7 @@ export default function Create({
                                             name="rate_plan_id"
                                             label="Rate plan"
                                             options={ratePlanItems}
-                                            value={
-                                                ratePlanItems.some((item) => item.value === ratePlanId)
-                                                    ? ratePlanId
-                                                    : ratePlanItems[0]?.value
-                                            }
+                                            value={selectedRateId}
                                             onChange={setRatePlanId}
                                             error={errors.rate_plan_id}
                                         />
@@ -210,22 +234,11 @@ export default function Create({
                                         />
                                     </>
                                 )}
-                                {marketSegments.length > 0 && (
-                                    <StayClassificationPicker
-                                        field="market_segment_id"
-                                        label="Market segment"
-                                        options={marketSegments}
-                                        error={errors.market_segment_id}
-                                    />
-                                )}
-                                {salesPeople.length > 0 && (
-                                    <StayClassificationPicker
-                                        field="sales_person_id"
-                                        label="Sales person"
-                                        options={salesPeople}
-                                        error={errors.sales_person_id}
-                                    />
-                                )}
+                                <BookingClassifications
+                                    marketSegments={marketSegments}
+                                    salesPeople={salesPeople}
+                                    errors={errors}
+                                />
                                 {dayUse && dayUseUrl && (
                                     <DayUseFields
                                         key={unitTypeId}
@@ -239,41 +252,29 @@ export default function Create({
                                         walkInStatuses={walkInStatuses ?? []}
                                         paymentMethods={walkInPaymentMethods ?? []}
                                         canOverrideRates={canOverrideRates ?? false}
+                                        adults={adults}
+                                        childAges={childAges}
                                     />
                                 )}
-                                <div className="grid gap-4 sm:grid-cols-3">
-                                    {!dayUse && (
-                                        <>
-                                            <BookingDateField
-                                                name="arrival_date"
-                                                label="Arrival"
-                                                defaultValue={defaults.arrivalDate}
-                                                error={errors.arrival_date}
-                                            />
-                                            <BookingDateField
-                                                name="departure_date"
-                                                label="Departure"
-                                                defaultValue={defaults.departureDate}
-                                                error={errors.departure_date}
-                                            />
-                                        </>
-                                    )}
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label htmlFor="adults">Adults</Label>
-                                        <Input
-                                            id="adults"
-                                            name="adults"
-                                            type="number"
-                                            min={bedType && !dayUse ? 0 : 1}
-                                            defaultValue={defaults.adults}
-                                            required
-                                        />
-                                        {errors.adults && (
-                                            <p className="text-sm text-destructive-foreground">{errors.adults}</p>
-                                        )}
-                                    </div>
-                                </div>
+                                <BookingDatesAndAdults
+                                    dayUse={dayUse}
+                                    bedType={bedType}
+                                    arrival={arrival}
+                                    departure={shownDeparture}
+                                    fixedDeparture={Boolean(fixedNights)}
+                                    adults={adults}
+                                    setArrival={setArrival}
+                                    setDeparture={setDeparture}
+                                    setAdults={setAdults}
+                                    errors={errors}
+                                />
                                 <BookingChildAges ages={childAges} onChange={setChildAges} error={errors.child_ages} />
+                                <PackageActivityFields
+                                    options={activities}
+                                    selection={activitySelection}
+                                    onChange={setActivitySelection}
+                                    error={errors.package_activities}
+                                />
                                 <BookingGuestFields
                                     matchesUrl={guestMatchesUrl}
                                     error={errors.guest_name || errors.guest_email || errors.guest_phone}

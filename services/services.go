@@ -48,8 +48,6 @@ type Services struct {
 	TTLockClientID     string
 	TTLockClientSecret string
 	TTLock             ttlock.Gateway
-
-	MealInclusions func(ctx context.Context, propertyID int64) (map[int64][]models.MealInclusion, error)
 }
 
 func New(env *config.Env, app *laravel.App) Services {

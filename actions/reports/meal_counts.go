@@ -8,8 +8,8 @@ import (
 	"go.laravel.com/date"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
-	"app/services"
 )
 
 const (
@@ -40,7 +40,7 @@ func MealCountsPresets(businessDate date.Date) []DatePreset {
 }
 
 func mealCountsReport(ctx context.Context, property *models.Property, f Filters) ([]Section, error) {
-	inclusionsByPlan, err := loadPropertyMealInclusions(ctx, property.ID)
+	inclusionsByPlan, err := inventory.PropertyMealInclusions(ctx, property.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -69,14 +69,6 @@ func mealCountsReport(ctx context.Context, property *models.Property, f Filters)
 		Rows:         rows,
 		EmptyMessage: emptyMessage,
 	}}, nil
-}
-
-func loadPropertyMealInclusions(ctx context.Context, propertyID int64) (map[int64][]models.MealInclusion, error) {
-	svc := services.From(ctx)
-	if svc == nil || svc.MealInclusions == nil {
-		return nil, nil
-	}
-	return svc.MealInclusions(ctx, propertyID)
 }
 
 func hasAnyMealInclusions(inclusionsByPlan map[int64][]models.MealInclusion) bool {

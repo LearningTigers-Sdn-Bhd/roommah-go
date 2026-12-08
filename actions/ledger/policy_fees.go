@@ -174,20 +174,34 @@ func policyStayAmounts(ctx context.Context, stay models.Stay) ([]models.StayNigh
 }
 
 // StayEarlyDepartureFee calculates the pre-tax early departure fee on unused nights (date >= newDeparture).
+// On a package plan, the unused package nights are the fee regardless of the property's policy.
 func StayEarlyDepartureFee(ctx context.Context, propertyID, stayID int64, newDeparture date.Date) (numeric.Decimal, error) {
+	stay, err := model.Query[models.Stay]().WhereEq("property_id", propertyID).WhereEq("id", stayID).With("rate_plan").First(ctx)
+	if err != nil {
+		return numeric.Decimal{}, err
+	}
+	unused, err := db.Select[models.StayNight](ctx, "select * from stay_nights where stay_id = ? and date >= ? order by date asc", stay.ID, newDeparture)
+	if err != nil {
+		return numeric.Decimal{}, err
+	}
+	if len(unused) == 0 {
+		return numeric.FromInt(0).Round(2), nil
+	}
+	if stay.RatePlan != nil && stay.RatePlan.IsPackage() {
+		var pkgUnused []models.StayNight
+		for _, n := range unused {
+			if n.RatePlanID == stay.RatePlanID {
+				pkgUnused = append(pkgUnused, n)
+			}
+		}
+		return sumStayNights(pkgUnused), nil
+	}
 	policy, err := model.Query[models.UnitRevenuePolicy]().WhereEq("property_id", propertyID).WhereEq("policy_type", models.PolicyEarlyDeparture).First(ctx)
 	if db.IsNotFound(err) {
 		return numeric.FromInt(0).Round(2), nil
 	}
 	if err != nil {
 		return numeric.Decimal{}, err
-	}
-	unused, err := db.Select[models.StayNight](ctx, "select * from stay_nights where stay_id = ? and date >= ? order by date asc", stayID, newDeparture)
-	if err != nil {
-		return numeric.Decimal{}, err
-	}
-	if len(unused) == 0 {
-		return numeric.FromInt(0).Round(2), nil
 	}
 	return CalculateUnitRevenuePolicyFee(policy, unused), nil
 }

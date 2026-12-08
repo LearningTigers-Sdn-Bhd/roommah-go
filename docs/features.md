@@ -103,7 +103,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Rate plans (archive, restore, reorder) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Rate plan company access | `docs/08-rates/01-rate-plans.md` | Core | Done — see [rate-plan-company-access.md](specs/rate-plan-company-access.md) |
 | Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, per bed, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) and [dorm-beds.md](specs/dorm-beds.md) |
+| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, per bed, occupancy prices, package) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md), [dorm-beds.md](specs/dorm-beds.md) and [packages.md](specs/packages.md) |
 | Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | Done — see [spec](specs/derived-rate-plans.md) |
 | Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
@@ -113,11 +113,11 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Inclusions | `docs/09-packages/01-inclusions.md` | Port | |
-| Package prices | `docs/09-packages/02-package-prices.md` | Port | |
-| Package activities | `docs/09-packages/03-package-activities.md` | Port | |
-| Cross-property packages | `docs/09-packages/04-cross-property-packages.md` | Port | |
-| Day packages | `docs/09-packages/05-day-packages.md` | Port | |
+| Inclusions | `docs/09-packages/01-inclusions.md` | Port | Done — see [packages.md](specs/packages.md) |
+| Package prices | `docs/09-packages/02-package-prices.md` | Port | Done — see [packages.md](specs/packages.md) |
+| Package activities | `docs/09-packages/03-package-activities.md` | Port | Done — see [packages.md](specs/packages.md) |
+| Cross-property packages | `docs/09-packages/04-cross-property-packages.md` | Port | Done — see [packages.md](specs/packages.md) |
+| Day packages | `docs/09-packages/05-day-packages.md` | Port | Done — see [packages.md](specs/packages.md) |
 
 ## 10 Availability
 

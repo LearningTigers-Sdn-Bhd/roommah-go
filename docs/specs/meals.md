@@ -23,14 +23,14 @@ Paths are relative to `../estatell/estatell/`.
 ## What changes for short-term rentals
 
 - Uses Roommah's `stays` table (one unit per stay) and the shared property reports screen and export pipeline (`Reports/Show.tsx` + `reportdownloads`).
-- Out of scope here: POS meal check-in (later phase) and packages/rate plan inclusions (handled by a later packages task). The entitlement resolver, inclusion window enums (`InclusionStart`, `InclusionEnd`), `models.MealInclusion`, `core.MealPlanLabel`, and `services.Services.MealInclusions` hook are built so the packages task plugs straight in without changing meal code.
+- Out of scope here: POS meal check-in (later phase). Rate plan meal inclusions are wired directly from `rate_plan_inclusions` via `inventory.PropertyMealInclusions` (see [packages.md](packages.md)), and `core.StayMealInput` passes each stay's `IsDayUse()` flag so day-use stays are excluded.
 - Boat arrival/departure time trimming is supported in `core.ResolveMealEntitlements` and `core.AggregateMealCounts` behind the `trimByTimes` flag, ready for the transportation/boats module.
 
 ## Decisions made
 
 1. **Time-of-day storage:** Store `meal_periods.starts_at` and `ends_at` as `varchar(5)` (`HH:MM`) with Postgres regex and `ends_at > starts_at` check constraints. This matches Roommah's existing `property_settings.check_in_time` and `check_out_time` columns, keeps lexicographic ordering identical in SQL and Go, and avoids `time` scan formatting mismatches. `MealCountsOnArrival` and `MealCountsOnDeparture` accept both `HH:MM` and `HH:MM:SS` strings by comparing the first 5 characters.
 2. **Action layer placement:** Place meal period CRUD, overlap checks, stateless entitlement resolution, meal plan label formatting, and meal count aggregation in `actions/core` (Layer 0), matching `property_age_groups.go`. Both `actions/ledger` (property default seeding and future night audit messages), `actions/inventory` (future packages/inclusions), and `actions/reports` (meal counts report) can import them without layer cycles.
-3. **Meal inclusion lookup before packages exist:** Expose an optional `MealInclusions func(ctx context.Context, propertyID int64) (map[int64][]models.MealInclusion, error)` hook on `services.Services`. When nil, properties have no meal inclusions yet and the Meal counts report shows its "No rate plan includes meals" empty state. Feature tests inject test inclusions via `services.From(client.Context()).MealInclusions` to exercise the full HTTP report and CSV/PDF export pipeline, and the packages task will wire the real `rate_plan_inclusions` query.
+3. **Meal inclusion lookup:** `actions/reports/meal_counts.go` loads each property's meal inclusions directly from `rate_plan_inclusions` via `inventory.PropertyMealInclusions`. When no rate plan has meal inclusions, the Meal counts report shows its "No rate plan includes meals" empty state. Feature tests create real `rate_plan_inclusions` rows to exercise the full HTTP report and CSV/PDF export pipeline.
 4. **Report catalog integration:** Register `meal-counts` in `reports.Catalog()` under the `Kitchen` category with a 31-day maximum range, server-generated quick date presets (`Today`, `Tomorrow`, `Next 7 days`, `This week`, `Next week`), optional `row_keys` filtering on CSV/PDF export, and custom `Section.EmptyMessage` support so the empty state distinguishes "No rate plan includes meals" from "No meals in these dates".
 
 ## Behaviour
@@ -112,6 +112,7 @@ Paths are relative to `../estatell/estatell/`.
 | `TestMealCountsReportRowsTotalsAndStatuses` | `MealCountsReportTest.php` | Oct 8–12 numbers (adults/children/total, dedupe, checked-out/confirmed/cancelled/no-show, inactive period) |
 | `TestMealCountsReportEmptyStatesAndExports` | `MealCountsReportTest.php` | Other property empty state, CSV & PDF selected `row_keys` totals (`4, 2, 6`) |
 | `TestMealCountsTimeTrimmingAndDayUseExclusion` | `MealCountsReportTest.php` | Boats time trimming (`20:30`/`06:30`) and day-use exclusion |
+| `TestMealCountsReportExcludesDayUseStaysFromDatabase` | `MealCountsReportTest.php` | Day-use stays excluded when reading stays + `rate_plan_inclusions` from the database |
 
 ## Open questions
 

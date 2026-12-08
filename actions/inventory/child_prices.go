@@ -42,7 +42,7 @@ func SaveChildPrices(ctx context.Context, propertyID, planID int64, actor *model
 		if err != nil {
 			return err
 		}
-		if plan.IsArchived() || plan.ParentRatePlanID != nil || plan.PricingBasis != models.PricingPerGuest {
+		if plan.IsArchived() || plan.ParentRatePlanID != nil || !plan.UsesChildPrices() {
 			return ErrChildPricePlan
 		}
 		groups, err := core.PropertyAgeGroups(ctx, propertyID)

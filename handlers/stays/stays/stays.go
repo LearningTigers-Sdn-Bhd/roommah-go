@@ -20,45 +20,45 @@ import (
 	"app/features"
 	"app/guards"
 	"app/models"
-	"app/services"
 )
 
 type StoreStay struct {
-	WalkInStatus              models.StayStatus       `json:"walk_in_status"`
-	EndTime                   string                  `json:"end_time"`
-	PaymentMethodID           *int64                  `json:"payment_method_id"`
-	PaymentReference          *string                 `json:"payment_reference"`
-	StayType                  models.StayType         `json:"stay_type"`
-	StartTime                 string                  `json:"start_time"`
-	Hours                     int                     `json:"hours"`
-	OverrideTotal             *numeric.Decimal        `json:"override_total"`
-	OverrideReason            *string                 `json:"override_reason"`
-	FreeStayKind              models.FreeStayKind     `json:"free_stay_kind"`
-	OwnerUseOwnerID           *int64                  `json:"owner_use_owner_id"`
-	UnitTypeID                int64                   `json:"unit_type_id"`
-	UnitID                    *int64                  `json:"unit_id"`
-	BedID                     *int64                  `json:"bed_id"`
-	RatePlanID                int64                   `json:"rate_plan_id"`
-	BookingSourceID           *int64                  `json:"booking_source_id"`
-	CreditOverrideReason      *string                 `json:"credit_override_reason"`
-	CompanyID                 *int64                  `json:"company_id"`
-	MarketSegmentID           *int64                  `json:"market_segment_id"`
-	SalesPersonID             *int64                  `json:"sales_person_id"`
-	ExternalReference         *string                 `json:"external_reference"`
-	ArrivalDate               date.Date               `json:"arrival_date"`
-	DepartureDate             date.Date               `json:"departure_date"`
-	Adults                    int                     `json:"adults"`
-	Children                  int                     `json:"children"`
-	ChildAges                 []int                   `json:"child_ages"`
-	AddOns                    []ledger.StayAddOnInput `json:"add_ons"`
-	DeclinedAutoAddOns        []int64                 `json:"declined_auto_add_ons"`
-	GuestName                 string                  `json:"guest_name"`
-	GuestID                   *int64                  `json:"guest_id"`
-	CreateGuestAnyway         bool                    `json:"create_guest_anyway"`
-	GuestEmail                *string                 `json:"guest_email" transform:"lowercase"`
-	GuestPhone                *string                 `json:"guest_phone"`
-	Notes                     *string                 `json:"notes"`
-	RestrictionOverrideReason *string                 `json:"restriction_override_reason"`
+	WalkInStatus              models.StayStatus                 `json:"walk_in_status"`
+	EndTime                   string                            `json:"end_time"`
+	PaymentMethodID           *int64                            `json:"payment_method_id"`
+	PaymentReference          *string                           `json:"payment_reference"`
+	StayType                  models.StayType                   `json:"stay_type"`
+	StartTime                 string                            `json:"start_time"`
+	Hours                     int                               `json:"hours"`
+	OverrideTotal             *numeric.Decimal                  `json:"override_total"`
+	OverrideReason            *string                           `json:"override_reason"`
+	FreeStayKind              models.FreeStayKind               `json:"free_stay_kind"`
+	OwnerUseOwnerID           *int64                            `json:"owner_use_owner_id"`
+	UnitTypeID                int64                             `json:"unit_type_id"`
+	UnitID                    *int64                            `json:"unit_id"`
+	BedID                     *int64                            `json:"bed_id"`
+	RatePlanID                int64                             `json:"rate_plan_id"`
+	BookingSourceID           *int64                            `json:"booking_source_id"`
+	CreditOverrideReason      *string                           `json:"credit_override_reason"`
+	CompanyID                 *int64                            `json:"company_id"`
+	MarketSegmentID           *int64                            `json:"market_segment_id"`
+	SalesPersonID             *int64                            `json:"sales_person_id"`
+	ExternalReference         *string                           `json:"external_reference"`
+	ArrivalDate               date.Date                         `json:"arrival_date"`
+	DepartureDate             date.Date                         `json:"departure_date"`
+	Adults                    int                               `json:"adults"`
+	Children                  int                               `json:"children"`
+	ChildAges                 []int                             `json:"child_ages"`
+	AddOns                    []ledger.StayAddOnInput           `json:"add_ons"`
+	PackageActivities         []ledger.StayPackageActivityInput `json:"package_activities"`
+	DeclinedAutoAddOns        []int64                           `json:"declined_auto_add_ons"`
+	GuestName                 string                            `json:"guest_name"`
+	GuestID                   *int64                            `json:"guest_id"`
+	CreateGuestAnyway         bool                              `json:"create_guest_anyway"`
+	GuestEmail                *string                           `json:"guest_email" transform:"lowercase"`
+	GuestPhone                *string                           `json:"guest_phone"`
+	Notes                     *string                           `json:"notes"`
+	RestrictionOverrideReason *string                           `json:"restriction_override_reason"`
 }
 
 func (f *StoreStay) Rules() validation.Rules {
@@ -78,19 +78,20 @@ func (f *StoreStay) Rules() validation.Rules {
 }
 
 type staySummary struct {
-	ID            int64        `json:"id"`
-	Reference     string       `json:"reference"`
-	GuestName     string       `json:"guestName"`
-	UnitName      string       `json:"unitName"`
-	UnitTypeName  string       `json:"unitTypeName"`
-	RatePlanName  string       `json:"ratePlanName"`
-	ArrivalDate   string       `json:"arrivalDate"`
-	DepartureDate string       `json:"departureDate"`
-	StayLabel     string       `json:"stayLabel"`
-	Nights        int          `json:"nights"`
-	Adults        int          `json:"adults"`
-	Status        models.Badge `json:"status"`
-	FolioURL      string       `json:"folioUrl"`
+	ID            int64                  `json:"id"`
+	Reference     string                 `json:"reference"`
+	GuestName     string                 `json:"guestName"`
+	UnitName      string                 `json:"unitName"`
+	UnitTypeName  string                 `json:"unitTypeName"`
+	RatePlanName  string                 `json:"ratePlanName"`
+	ArrivalDate   string                 `json:"arrivalDate"`
+	DepartureDate string                 `json:"departureDate"`
+	StayLabel     string                 `json:"stayLabel"`
+	Nights        int                    `json:"nights"`
+	Adults        int                    `json:"adults"`
+	Status        models.Badge           `json:"status"`
+	FolioURL      string                 `json:"folioUrl"`
+	PackageTag    *ledger.StayPackageTag `json:"packageTag,omitempty"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -124,12 +125,17 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	summaries := buildStaySummaries(prop.Code, stays)
+	if err := attachStayPackageTags(r, prop.ID, summaries); err != nil {
+		return web.Fail(err)
+	}
 	props := inertia.Props{
-		"stays":          buildStaySummaries(prop.Code, stays),
-		"unitTypes":      unitTypes,
-		"ratePlans":      ratePlans,
-		"createUrl":      "/p/" + prop.Code + "/stays/create",
-		"groupCreateUrl": "/p/" + prop.Code + "/stay-groups/create",
+		"stays":            summaries,
+		"unitTypes":        unitTypes,
+		"ratePlans":        ratePlans,
+		"createUrl":        "/p/" + prop.Code + "/stays/create",
+		"groupCreateUrl":   "/p/" + prop.Code + "/stay-groups/create",
+		"packageCreateUrl": "/p/" + prop.Code + "/stays/package",
 	}
 	if guards.HasPermission(r, models.PermReservationsManage) && guards.HasPermission(r, models.PermFolioManual) {
 		props["importUrl"] = "/p/" + prop.Code + "/stays/import"
@@ -179,25 +185,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	props["addOns"] = addOns
+	if err := attachStayPackageProps(r, prop, summary.Stay, props); err != nil {
+		return web.Fail(err)
+	}
 	if guards.HasPermission(r, models.PermReservationsManage) {
-		options, err := ledger.StayAddOnOptions(r, prop.ID)
-		if err != nil {
+		if err := attachManageStayProps(r, prop, stayID, props); err != nil {
 			return web.Fail(err)
 		}
-		props["addOnOptions"] = options
-		props["addOnUrl"] = fmt.Sprintf("/p/%s/stays/%d/add-ons", prop.Code, stayID)
-		segments, err := ledger.AvailableMarketSegments(r, prop.ID)
-		if err != nil {
-			return web.Fail(err)
-		}
-		props["marketSegments"] = segments
-		props["marketSegmentUrl"] = fmt.Sprintf("/p/%s/stays/%d/market-segment", prop.Code, stayID)
-		salesPeople, err := ledger.AvailableSalesPeople(r, prop.ID)
-		if err != nil {
-			return web.Fail(err)
-		}
-		props["salesPeople"] = salesPeople
-		props["salesPersonUrl"] = fmt.Sprintf("/p/%s/stays/%d/sales-person", prop.Code, stayID)
 	}
 	if guards.HasPermission(r, models.PermLocksView) {
 		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {
@@ -205,36 +199,6 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 	return inertia.Render("Stays/Show", props)
-}
-
-func loadStayPasscodeProps(r *web.Request, code string, propertyID, stayID int64) map[string]any {
-	rows, _ := model.Query[models.DoorPasscode]().
-		WhereEq("property_id", propertyID).WhereEq("stay_id", stayID).
-		With("door_lock").OrderByDesc("id").Get(r)
-	items := make([]map[string]any, len(rows))
-	for i, p := range rows {
-		lockName := ""
-		if p.DoorLock != nil {
-			lockName = p.DoorLock.Name
-		}
-		items[i] = map[string]any{
-			"id":        p.ID,
-			"lockName":  lockName,
-			"status":    p.Status.Badge(),
-			"startsAt":  p.StartsAt,
-			"endsAt":    p.EndsAt,
-			"error":     p.Error,
-			"hasCode":   p.CodeEncrypted != nil,
-			"revealUrl": fmt.Sprintf("/p/%s/stays/%d/passcodes/%d/reveal", code, stayID, p.ID),
-			"retryUrl":  fmt.Sprintf("/p/%s/settings/door-locks/passcodes/%d/retry", code, p.ID),
-		}
-	}
-	return map[string]any{
-		"items":            items,
-		"canManage":        guards.HasPermission(r, models.PermLocksManage),
-		"ttlockConfigured": services.From(r).TTLockConfigured(),
-		"syncUrl":          fmt.Sprintf("/p/%s/stays/%d/passcodes/sync", code, stayID),
-	}
 }
 
 func Store(r *web.Request) *web.Response {
@@ -261,8 +225,9 @@ func Store(r *web.Request) *web.Response {
 			}
 			walkIn = &ledger.DayUseWalkIn{Status: form.WalkInStatus, EndTime: form.EndTime, PaymentMethodID: form.PaymentMethodID, PaymentReference: form.PaymentReference}
 		}
-	} else {
-		form.OverrideTotal, form.OverrideReason = nil, nil
+	}
+	if resp := authorizeStayPriceOverride(r, prop.ID, &form); resp != nil {
+		return resp
 	}
 	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
 		StayType: form.StayType, StartTime: form.StartTime, Hours: form.Hours, DayUseWalkIn: walkIn,
@@ -283,6 +248,7 @@ func Store(r *web.Request) *web.Response {
 		Children:                  max(form.Children, len(form.ChildAges)),
 		ChildAges:                 form.ChildAges,
 		AddOns:                    form.AddOns,
+		PackageActivities:         form.PackageActivities,
 		DeclinedAutoAddOns:        form.DeclinedAutoAddOns,
 		GuestName:                 form.GuestName,
 		GuestID:                   form.GuestID,
@@ -309,6 +275,8 @@ func mapCreateStayError(err error) *web.Response {
 		return web.Invalid("start_time", err.Error())
 	case errors.Is(err, inventory.ErrDayUsePlan), errors.Is(err, inventory.ErrDayUsePrice), errors.Is(err, inventory.ErrDayUseWindow):
 		return web.Invalid("rate_plan_id", err.Error())
+	case errors.Is(err, ledger.ErrReasonRequired):
+		return web.Invalid("override_reason", err.Error())
 	case errors.Is(err, inventory.ErrDayUseAmount):
 		return web.Invalid("override_total", err.Error())
 	case errors.Is(err, ledger.ErrDayUseEnd):
@@ -360,6 +328,9 @@ func mapCreateStayError(err error) *web.Response {
 	case db.IsNotFound(err):
 		return web.Invalid("unit_type_id", "Unit type was not found for this property.")
 	default:
+		if resp := mapPackageCreateStayError(err); resp != nil {
+			return resp
+		}
 		return web.Fail(err)
 	}
 }
@@ -389,7 +360,7 @@ func buildStaySummaries(code string, stays []models.Stay) []staySummary {
 		}
 		if s.RatePlan != nil {
 			summary.RatePlanName = s.RatePlan.Name
-			if s.IsDayUse() && s.RatePlan.PricingBasis != models.PricingDayUse {
+			if s.IsDayUse() && s.RatePlan.PricingBasis != models.PricingDayUse && !s.RatePlan.IsDayPackage() {
 				summary.RatePlanName = "Entered price"
 			}
 		}

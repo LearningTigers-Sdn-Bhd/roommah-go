@@ -19,19 +19,23 @@ import (
 )
 
 type RatePlanForm struct {
-	DayUseMinHours   *int                `json:"day_use_min_hours"`
-	DayUseMaxHours   *int                `json:"day_use_max_hours"`
-	DayUseFrom       string              `json:"day_use_from"`
-	DayUseUntil      string              `json:"day_use_until"`
-	Name             string              `json:"name"`
-	Description      *string             `json:"description"`
-	PricingBasis     models.PricingBasis `json:"pricing_basis"`
-	NightlyRate      numeric.Decimal     `json:"nightly_rate"`
-	ExtraAdultAmount numeric.Decimal     `json:"extra_adult_amount"`
-	ExtraChildAmount numeric.Decimal     `json:"extra_child_amount"`
-	SingleSupplement numeric.Decimal     `json:"single_supplement"`
-	IsComplimentary  bool                `json:"is_complimentary"`
-	UnitTypeIDs      []int64             `json:"unit_type_ids"`
+	DayUseMinHours       *int                          `json:"day_use_min_hours"`
+	DayUseMaxHours       *int                          `json:"day_use_max_hours"`
+	DayUseFrom           string                        `json:"day_use_from"`
+	DayUseUntil          string                        `json:"day_use_until"`
+	FixedNights          *int                          `json:"fixed_nights"`
+	PackageUnit          *models.PackageUnit           `json:"package_unit"`
+	ExtraNightRatePlanID *int64                        `json:"extra_night_rate_plan_id"`
+	DropOutPricing       *models.PackageDropOutPricing `json:"drop_out_pricing"`
+	Name                 string                        `json:"name"`
+	Description          *string                       `json:"description"`
+	PricingBasis         models.PricingBasis           `json:"pricing_basis"`
+	NightlyRate          numeric.Decimal               `json:"nightly_rate"`
+	ExtraAdultAmount     numeric.Decimal               `json:"extra_adult_amount"`
+	ExtraChildAmount     numeric.Decimal               `json:"extra_child_amount"`
+	SingleSupplement     numeric.Decimal               `json:"single_supplement"`
+	IsComplimentary      bool                          `json:"is_complimentary"`
+	UnitTypeIDs          []int64                       `json:"unit_type_ids"`
 }
 
 func (f *RatePlanForm) Rules() validation.Rules {
@@ -60,14 +64,17 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Rates/Plans", inertia.Props{
-		"plans":         plans,
-		"dayUseBasis":   models.EnumOption{Value: string(models.PricingDayUse), Label: models.PricingDayUse.Label()},
-		"today":         prop.BusinessDate.String(),
-		"unitTypes":     types,
-		"canManage":     canManage,
-		"followerTypes": followerTypes,
-		"listUrl":       "/p/" + prop.Code + "/rates/plans",
-		"currency":      prop.Currency,
+		"plans":              plans,
+		"dayUseBasis":        models.EnumOption{Value: string(models.PricingDayUse), Label: models.PricingDayUse.Label()},
+		"packageBasis":       models.EnumOption{Value: string(models.PricingPackage), Label: models.PricingPackage.Label()},
+		"packageUnitOptions": models.PackageUnitOptions(),
+		"dropOutOptions":     models.PackageDropOutPricingOptions(),
+		"today":              prop.BusinessDate.String(),
+		"unitTypes":          types,
+		"canManage":          canManage,
+		"followerTypes":      followerTypes,
+		"listUrl":            "/p/" + prop.Code + "/rates/plans",
+		"currency":           prop.Currency,
 	})
 }
 
@@ -105,7 +112,11 @@ func Update(r *web.Request) *web.Response {
 
 func toRatePlanInput(form RatePlanForm) inventory.RatePlanInput {
 	return inventory.RatePlanInput{
-		DayUse:           inventory.DayUseRateSettings{MinHours: form.DayUseMinHours, MaxHours: form.DayUseMaxHours, SoldFrom: form.DayUseFrom, SoldUntil: form.DayUseUntil},
+		DayUse: inventory.DayUseRateSettings{MinHours: form.DayUseMinHours, MaxHours: form.DayUseMaxHours, SoldFrom: form.DayUseFrom, SoldUntil: form.DayUseUntil},
+		Package: inventory.PackageRateSettings{
+			FixedNights: form.FixedNights, PackageUnit: form.PackageUnit,
+			ExtraNightRatePlanID: form.ExtraNightRatePlanID, DropOutPricing: form.DropOutPricing,
+		},
 		Name:             form.Name,
 		Description:      form.Description,
 		PricingBasis:     form.PricingBasis,
@@ -125,6 +136,8 @@ func ratePlanErr(err error) *web.Response {
 	switch {
 	case errors.Is(err, inventory.ErrDayUseRateSettings):
 		return web.Invalid("day_use_min_hours", err.Error())
+	case errors.Is(err, inventory.ErrPackageRateSettings), errors.Is(err, inventory.ErrPackageNightsLocked):
+		return web.Invalid("fixed_nights", err.Error())
 	case errors.Is(err, inventory.ErrRatePlanPricingInvalid):
 		return web.Invalid("pricing_basis", err.Error())
 	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew), errors.Is(err, inventory.ErrDayUseBedType):

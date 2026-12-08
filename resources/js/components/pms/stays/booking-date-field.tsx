@@ -8,6 +8,7 @@ export function BookingDateField({
     defaultValue,
     onChange,
     error,
+    readOnly,
 }: {
     name: string;
     label: string;
@@ -15,6 +16,7 @@ export function BookingDateField({
     defaultValue?: string;
     onChange?: (value: string) => void;
     error?: string;
+    readOnly?: boolean;
 }) {
     return (
         <div className="grid gap-1.5">
@@ -26,6 +28,7 @@ export function BookingDateField({
                 defaultValue={defaultValue}
                 value={value}
                 onChange={(event) => onChange?.(event.target.value)}
+                readOnly={readOnly}
                 required
             />
             {error && (

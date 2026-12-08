@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
+import { FixPackagePrice } from '@/components/pms/night-audit/fix-package-price';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,6 +47,8 @@ type AuditExceptionRow = {
     stayId: number | null;
     type: string;
     message: string;
+    fixPriceUrl?: string;
+    fixPricePreviewUrl?: string;
 };
 
 type AuditHistoryRow = {
@@ -62,13 +65,14 @@ type AuditHistoryRow = {
 
 type Props = {
     businessDate: string;
+    currency: string;
     canForce: boolean;
     readiness: ReadinessReport;
     audits: AuditHistoryRow[];
     urls: { run: string };
 };
 
-export default function NightAuditIndex({ businessDate, canForce, readiness, audits, urls }: Props) {
+export default function NightAuditIndex({ businessDate, currency, canForce, readiness, audits, urls }: Props) {
     const [forced, setForced] = useState(false);
 
     return (
@@ -208,7 +212,16 @@ export default function NightAuditIndex({ businessDate, canForce, readiness, aud
                                                 <div className="flex flex-col gap-1 text-xs">
                                                     {row.exceptions.map((ex) => (
                                                         <div key={ex.id} className="text-destructive-foreground">
-                                                            {ex.type}: {ex.message}
+                                                            <p>
+                                                                {ex.type}: {ex.message}
+                                                            </p>
+                                                            {ex.fixPriceUrl && ex.fixPricePreviewUrl && (
+                                                                <FixPackagePrice
+                                                                    url={ex.fixPriceUrl}
+                                                                    previewUrl={ex.fixPricePreviewUrl}
+                                                                    currency={currency}
+                                                                />
+                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>

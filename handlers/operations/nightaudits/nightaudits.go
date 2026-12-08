@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/inventory"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -35,11 +36,13 @@ type auditStepRow struct {
 }
 
 type auditExceptionRow struct {
-	ID      int64  `json:"id"`
-	Step    string `json:"step"`
-	StayID  *int64 `json:"stayId"`
-	Type    string `json:"type"`
-	Message string `json:"message"`
+	ID                 int64  `json:"id"`
+	Step               string `json:"step"`
+	StayID             *int64 `json:"stayId"`
+	Type               string `json:"type"`
+	Message            string `json:"message"`
+	FixPricePreviewURL string `json:"fixPricePreviewUrl,omitempty"`
+	FixPriceURL        string `json:"fixPriceUrl,omitempty"`
 }
 
 type auditHistoryRow struct {
@@ -73,16 +76,17 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("NightAudit/Index", inertia.Props{
 		"businessDate": prop.BusinessDate.String(),
+		"currency":     prop.Currency,
 		"canForce":     guards.HasPermission(r, models.PermNightAuditForce),
 		"readiness":    readiness,
-		"audits":       mapAuditHistory(audits),
+		"audits":       mapAuditHistory(prop.Code, guards.HasPermission(r, models.PermReservationsManage), audits),
 		"urls": map[string]string{
 			"run": fmt.Sprintf("/p/%s/night-audit", prop.Code),
 		},
 	})
 }
 
-func mapAuditHistory(audits []models.NightAudit) []auditHistoryRow {
+func mapAuditHistory(code string, canFix bool, audits []models.NightAudit) []auditHistoryRow {
 	rows := make([]auditHistoryRow, 0, len(audits))
 	for _, a := range audits {
 		dateStr, reason := "", ""
@@ -101,9 +105,14 @@ func mapAuditHistory(audits []models.NightAudit) []auditHistoryRow {
 		}
 		exRows := make([]auditExceptionRow, 0, len(a.Exceptions))
 		for _, ex := range a.Exceptions {
-			exRows = append(exRows, auditExceptionRow{
+			row := auditExceptionRow{
 				ID: ex.ID, Step: ex.Step, StayID: ex.StayID, Type: ex.Type, Message: ex.Message,
-			})
+			}
+			if canFix && ex.Type == "room_charge" && ex.Message == inventory.ErrInclusionExceedsNightAmount.Error() && ex.ResolvedAt == nil {
+				row.FixPricePreviewURL = fmt.Sprintf("/p/%s/night-audit/exceptions/%d/fix-price/preview", code, ex.ID)
+				row.FixPriceURL = fmt.Sprintf("/p/%s/night-audit/exceptions/%d/fix-price", code, ex.ID)
+			}
+			exRows = append(exRows, row)
 		}
 		rows = append(rows, auditHistoryRow{
 			ID: a.ID, Date: dateStr, Trigger: string(a.Trigger), Status: string(a.Status),
