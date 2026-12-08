@@ -26,6 +26,11 @@ Paths are relative to `../estatell/estatell/`.
 - **Waive fee (`do_not_charge`):** skips posting the fee and requires a non-empty `reason`.
 - **Optimistic fee check (`expected_fee`):** refuses with `ErrPolicyFeeChanged` if the calculated pre-tax fee differs from what staff saw.
 
+### 2. Undo check-in and early check-out
+
+- **Undo check-in (`POST /p/{code}/stays/{stay}/undo-check-in`):** reverts a `checked_in` stay to `confirmed` and clears `checked_in_at` when checked in during the current open business date (`checked_in_at >= business_dates.opened_at`), no night has been posted, and a non-empty `reason` is provided. Keeps unit assignment, registration cards, and any posted folio lines/payments. Dispatches door-lock sync to revoke passcodes.
+- **Early check-out (`POST /p/{code}/stays/{stay}/early-check-out`):** shortens a `checked_in` stay's departure date to `prop.BusinessDate` (`arrival_date < business_date < departure_date`), posts any `early_departure` policy fee on unused nights (`early_departure:{stay}:{n}` + `early_departure_revenue` taxes, waivable with reason), deletes unposted unused nights (`date >= business_date`) and future unposted add-ons, optionally refunds remaining credit (`payment.refund`), requires the unit folio balance to reach `0.00` (closing the settled folio), creates a turnover cleaning task, and dispatches door-lock sync + receipt + ARI dirty. Any refusal rolls back the whole transaction so no fee or trimmed night is left on an in-house stay.
+
 ## Rules
 
 - Refunds and fees are immutable ledger lines, never edits.
@@ -43,6 +48,8 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | --- | --- |
 | `POST /p/{code}/stays/{stay}/cancel` | `staycancellations.Store` |
 | `POST /p/{code}/stays/{stay}/no-show` | `staynoshows.Store` |
+| `POST /p/{code}/stays/{stay}/undo-check-in` | `checkinundos.Store` |
+| `POST /p/{code}/stays/{stay}/early-check-out` | `earlycheckouts.Store` |
 
 ## Tests
 
@@ -51,3 +58,5 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | `TestStaffCancelPostsPolicyFeeTaxAndRefundsCredit` | `FrontDeskCancellationTest.php` | Fixed RM75.00 fee + 8% tax (RM6.00) = RM81.00 against RM200.00 advance -> RM119.00 refunded, unit released, nights kept, key `cancel:{stay}:1` |
 | `TestStaffCancelFreeWindowWaiveExpectedFeeAndAddOns` | `FrontDeskCancellationTest.php` | Free window posts nothing; `do_not_charge` requires reason; `expected_fee` mismatch refused; `remove_add_ons` removes unposted add-ons |
 | `TestStaffNoShowEnforcesArrivalDateAndPostsFee` | `FrontDeskCancellationTest.php` | Before arrival refused; on arrival posts RM60.00 no-show fee (`no_show:{stay}:1`), releases unit |
+| `TestUndoCheckInRevertsSameDayAndRefusesPostedNightOrNextBusinessDate` | `FrontDeskStayTest.php` | Reverts same-day check-in keeping unit and payment; refuses blank reason, posted night, and check-in before `business_dates.opened_at` |
+| `TestEarlyCheckOutPostsFeeRefundsCreditTrimsNightsAndRollsBackWhenUnsettled` | `FrontDeskStayTest.php` | RM50.00 + 8% (RM4.00) fee rolls back when unsettled; with RM100.00 advance refunds RM46.00, trims unused nights & add-ons, closes folio, creates cleaning task; refuses arrival-day early checkout |
