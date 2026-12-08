@@ -20,7 +20,7 @@
 ## Open
 
 - Send to City ledger after group check-out needs its own behaviour spec (decision 86).
-- Allocation-aware balance, allocation display and void guards (6d), full company credit controls (6e), and the billing sync queue (6h).
+- Full company credit controls (6e) and the billing sync queue (6h). [AR payments and allocation](ar-payments.md) adds allocation-aware balances, allocation history and invoice void guards.
 
 ## Source in Estatell
 

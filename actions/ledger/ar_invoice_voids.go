@@ -11,9 +11,10 @@ import (
 )
 
 var (
-	ErrArInvoiceNotVoidable = errors.New("Only an open invoice with no live credit notes can be voided. Void its credit notes first.")
-	ErrArInvoiceAlreadyVoid = errors.New("This AR document is already void.")
-	ErrNoLiveArInvoice      = errors.New("This folio has no live AR invoice to void. Reopen the folio to correct its lines.")
+	ErrArInvoiceNotVoidable    = errors.New("Only an open invoice with no live credit notes can be voided. Void its credit notes first.")
+	ErrArInvoiceHasAllocations = errors.New("Reverse all active allocations before voiding the invoice.")
+	ErrArInvoiceAlreadyVoid    = errors.New("This AR document is already void.")
+	ErrNoLiveArInvoice         = errors.New("This folio has no live AR invoice to void. Reopen the folio to correct its lines.")
 )
 
 func VoidArInvoice(ctx context.Context, prop *models.Property, actor *models.User, invoiceID int64) error {
@@ -44,6 +45,13 @@ func voidArDocumentTx(ctx context.Context, prop *models.Property, actor *models.
 			return err
 		}
 	} else {
+		active, err := hasActiveArAllocations(ctx, invoice)
+		if err != nil {
+			return err
+		}
+		if active {
+			return ErrArInvoiceHasAllocations
+		}
 		credits, err := arCreditTotal(ctx, invoice)
 		if err != nil {
 			return err
@@ -56,11 +64,11 @@ func voidArDocumentTx(ctx context.Context, prop *models.Property, actor *models.
 		return err
 	}
 	if invoice.Type == models.ArCreditNote {
-		credits, err := arCreditTotal(ctx, parent)
+		balance, err := arInvoiceBalance(ctx, parent)
 		if err != nil {
 			return err
 		}
-		if err := syncArInvoiceStatusTx(ctx, parent, parent.Amount.Add(credits)); err != nil {
+		if err := syncArInvoiceStatusTx(ctx, parent, balance); err != nil {
 			return err
 		}
 	}

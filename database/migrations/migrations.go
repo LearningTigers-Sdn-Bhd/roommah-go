@@ -96,4 +96,6 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000063_add_rate_plan_company_access", Run: addRatePlanCompanyAccess},
 	{Name: "2026_12_08_000066_create_agent_payment_reminders", Run: createAgentPaymentReminders},
 	{Name: "2026_12_08_000070_create_ar_invoices", Run: createArInvoices},
+	{Name: "2026_12_08_000080_create_ar_payments", Run: createArPayments},
+	{Name: "2026_12_08_000081_create_ar_allocations", Run: createArAllocations},
 }

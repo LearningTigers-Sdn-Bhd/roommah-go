@@ -9,6 +9,7 @@ export type CityLedgerFolio = {
     can_settle: boolean;
     einvoice_locked: boolean;
     credit_notes: string[];
+    has_allocations: boolean;
     warning: string;
 };
 
@@ -62,9 +63,10 @@ export function CityLedgerFolioActions({
                             : 'Void the AR invoice and return its balance to this folio.'
                     }
                     destructive
-                    blocked={cityLedger.einvoice_locked || hasCredits}
+                    blocked={cityLedger.einvoice_locked || hasCredits || cityLedger.has_allocations}
                 >
                     {hasCredits && <p>Void {cityLedger.credit_notes.join(', ')} on the invoice first.</p>}
+                    {cityLedger.has_allocations && <p>Reverse active allocations on the invoice first.</p>}
                 </ConfirmArAction>
             )}
             {canClose && folio.status === 'open' && Number(folio.balance) === 0 && (

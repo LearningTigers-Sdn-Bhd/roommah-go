@@ -83,6 +83,7 @@ export type CompanyUrls = {
     details: string;
     credit: string;
     rates: string;
+    payments: string;
     saveDetail: string;
     saveBill: string;
     saveCredit: string;

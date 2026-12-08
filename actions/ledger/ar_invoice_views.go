@@ -12,13 +12,14 @@ import (
 
 type ArInvoiceView struct {
 	models.ArInvoice
-	CompanyName  string           `json:"company_name"`
-	ParentNumber *string          `json:"parent_number"`
-	CreditTotal  numeric.Decimal  `json:"credit_total"`
-	Balance      *numeric.Decimal `json:"balance"`
-	StatusBadge  models.Badge     `json:"status_badge"`
-	TypeLabel    string           `json:"type_label"`
-	Overdue      bool             `json:"overdue"`
+	CompanyName    string           `json:"company_name"`
+	ParentNumber   *string          `json:"parent_number"`
+	AllocatedTotal numeric.Decimal  `json:"allocated_total"`
+	CreditTotal    numeric.Decimal  `json:"credit_total"`
+	Balance        *numeric.Decimal `json:"balance"`
+	StatusBadge    models.Badge     `json:"status_badge"`
+	TypeLabel      string           `json:"type_label"`
+	Overdue        bool             `json:"overdue"`
 }
 
 type ArInvoiceFilters struct {
@@ -28,12 +29,11 @@ type ArInvoiceFilters struct {
 }
 
 const arInvoiceViewSelect = `select a.*, c.name as company_name, parent.number as parent_number,
-	credits.total as credit_total,
-	case when a.type = 'invoice' then a.amount + credits.total end as balance
+	credits.total as credit_total, allocations.total as allocated_total,
+	case when a.type = 'invoice' then ` + arInvoiceBalanceExpression + ` end as balance
 	from ar_invoices a join companies c on c.property_id = a.property_id and c.id = a.company_id
 	left join ar_invoices parent on parent.property_id = a.property_id and parent.id = a.credit_for_invoice_id
-	cross join lateral (select coalesce(sum(n.amount),0.00) as total from ar_invoices n
-		where n.property_id = a.property_id and n.credit_for_invoice_id = a.id and n.status <> 'void') credits`
+	` + arInvoiceBalanceJoins
 
 func ArInvoiceIndex(ctx context.Context, prop *models.Property, filter ArInvoiceFilters, offset, limit int) ([]ArInvoiceView, error) {
 	search := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(filter.Search)) + "%"

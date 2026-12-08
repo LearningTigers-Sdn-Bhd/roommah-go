@@ -62,6 +62,10 @@ func invoiceDetail(r *web.Request, prop *models.Property, invoice ledger.ArInvoi
 	if err != nil {
 		return nil, err
 	}
+	allocations, err := ledger.ArInvoiceAllocations(r, prop.ID, invoice.ID)
+	if err != nil {
+		return nil, err
+	}
 	var folioURL string
 	if invoice.FolioID != nil && guards.HasPermission(r, models.PermReservationsView) {
 		folio, err := db.SelectOne[models.Folio](r, "select * from folios where property_id = ? and id = ?", prop.ID, *invoice.FolioID)
@@ -76,5 +80,6 @@ func invoiceDetail(r *web.Request, prop *models.Property, invoice ledger.ArInvoi
 		"canVoid":     invoice.Status != models.ArInvoiceVoid && guards.HasPermission(r, invoice.Type.VoidPermission()),
 		"canCredit":   invoice.Type == models.ArInvoiceSale && invoice.Status != models.ArInvoiceVoid && guards.HasPermission(r, models.PermCityLedgerCreditNote),
 		"canDownload": !invoice.Migrated,
+		"allocations": allocations, "canReverse": prop.Status == models.PropertyLive && guards.HasPermission(r, models.PermCityLedgerAllocate),
 	}, nil
 }
