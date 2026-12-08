@@ -15,11 +15,11 @@ type templateQuery struct {
 }
 
 var simpleHeaders = []string{
-	"name", "type", "market", "email", "phone", "credit_limit", "terms_days", "direct_billing",
+	"name", "type", "market", "email", "phone", "credit_limit", "terms_days", "direct_billing", "portal_email", "portal_cancel_cutoff_days",
 }
 
 var detailedHeaders = []string{
-	"name", "type", "market", "email", "phone", "credit_limit", "terms_days", "direct_billing",
+	"name", "type", "market", "email", "phone", "credit_limit", "terms_days", "direct_billing", "portal_email", "portal_cancel_cutoff_days",
 	"brn", "tin", "sst", "address_line1", "address_line2", "city", "postcode", "state", "country",
 }
 

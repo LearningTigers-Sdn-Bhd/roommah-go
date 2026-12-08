@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { PaymentProofReview, type ReviewProof, type ReviewMethod } from '@/components/pms/payment-proof-review';
 
 import { ConfirmArAction } from '@/components/pms/city-ledger/confirm-action';
 import { CityLedgerFolioActions, type CityLedgerFolio } from '@/components/pms/city-ledger/folio-actions';
@@ -13,6 +14,8 @@ import type { ComponentProps } from 'react';
 
 type Props = Pick<ComponentProps<typeof GroupFolioRouting>, 'folios' | 'rules' | 'codes' | 'stays' | 'canTransfer'> &
     Pick<ComponentProps<typeof NewThirdPartyFolio>, 'guests' | 'companies'> & {
+        paymentProofs?: ReviewProof[];
+        proofMethods?: ReviewMethod[];
         group: { name: string | null; reference: string };
         groupUrl: string;
         canRecordPayment: boolean;
@@ -30,6 +33,8 @@ type Props = Pick<ComponentProps<typeof GroupFolioRouting>, 'folios' | 'rules' |
 
 export default function Folios({
     group,
+    paymentProofs,
+    proofMethods,
     groupUrl,
     canTransfer,
     canRecordPayment,
@@ -61,6 +66,14 @@ export default function Folios({
             }
         >
             <Head title={`${title} folios`} />
+            <PaymentProofReview
+                title="Payment proofs"
+                base={groupUrl + '/payment-proofs'}
+                canReview={canRecordPayment}
+                proofs={paymentProofs}
+                methods={proofMethods}
+                currency={currency}
+            />
             {folios.map((folio) => (
                 <Card key={folio.id}>
                     <CardHeader>

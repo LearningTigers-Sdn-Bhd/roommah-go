@@ -25,6 +25,7 @@ var (
 )
 
 type RecordPaymentInput struct {
+	verifiedProof   bool
 	PaymentMethodID *int64
 	Purpose         models.PaymentPurpose
 	Amount          numeric.Decimal
@@ -171,7 +172,7 @@ func resolvePaymentMethod(ctx context.Context, propertyID int64, input RecordPay
 	if cfg.Type == models.MethodDirectBill || cfg.Type == models.MethodOldSystem {
 		return nil, "", "", ErrMethodNotAvailable
 	}
-	if cfg.RequiresReference && core.TrimOptional(input.Reference) == nil {
+	if cfg.RequiresReference && !input.verifiedProof && core.TrimOptional(input.Reference) == nil {
 		return nil, "", "", ErrReferenceRequired
 	}
 	return &cfg, models.PaymentMethod(cfg.Type), cfg.Name, nil

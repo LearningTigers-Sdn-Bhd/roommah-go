@@ -41,7 +41,7 @@ func Find(ctx context.Context, userID, groupID int64) (Scope, error) {
 			(coalesce(r.default_role='owner',false) or bool_or(coalesce(rp.permission='guests.view',false))) as guests
 		from properties p join property_memberships pm on pm.property_id=p.id
 		join roles r on r.id=pm.role_id and r.property_id=p.id
-		join users u on u.id=pm.user_id and u.deactivated_at is null and not u.is_unit_owner
+		join users u on u.id=pm.user_id and u.deactivated_at is null and not u.is_unit_owner and not u.is_company_user
 		left join role_permissions rp on rp.role_id=r.id and rp.permission in ('reports.view','reservations.view','guests.view')
 		where p.property_group_id=? and p.status='live' and pm.user_id=? and pm.deactivated_at is null
 		group by p.id,r.default_role order by p.name,p.id

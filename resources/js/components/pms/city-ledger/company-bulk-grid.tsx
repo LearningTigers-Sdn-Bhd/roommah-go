@@ -47,6 +47,8 @@ export function CompanyBulkGrid({
                         <TableHead className="min-w-32">Market</TableHead>
                         <TableHead className="min-w-44">Email</TableHead>
                         <TableHead className="min-w-36">Phone</TableHead>
+                        <TableHead className="min-w-44">Portal login email</TableHead>
+                        <TableHead className="min-w-32">Free cancellation days</TableHead>
                         <TableHead className="min-w-32">Credit limit ({currency})</TableHead>
                         <TableHead className="min-w-24">Terms (d)</TableHead>
                         <TableHead className="min-w-24">Direct bill</TableHead>
@@ -130,6 +132,24 @@ export function CompanyBulkGrid({
                                     disabled={locked}
                                     value={row.contact_phone}
                                     onChange={(e) => update(row.key, { contact_phone: e.target.value })}
+                                />
+                            </Cell>
+                            <Cell error={err(idx, 'portal_email', row)}>
+                                <Input
+                                    aria-label={`Row ${idx + 1} portal login email`}
+                                    type="email"
+                                    disabled={locked}
+                                    value={row.portal_email}
+                                    onChange={(e) => update(row.key, { portal_email: e.target.value })}
+                                />
+                            </Cell>
+                            <Cell error={err(idx, 'portal_cancel_cutoff_days', row)}>
+                                <Input
+                                    aria-label={`Row ${idx + 1} free cancellation days`}
+                                    inputMode="numeric"
+                                    disabled={locked}
+                                    value={row.portal_cancel_cutoff_days}
+                                    onChange={(e) => update(row.key, { portal_cancel_cutoff_days: e.target.value })}
                                 />
                             </Cell>
                             <Cell error={err(idx, 'credit_limit', row)}>

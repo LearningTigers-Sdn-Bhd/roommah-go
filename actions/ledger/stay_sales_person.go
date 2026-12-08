@@ -20,7 +20,7 @@ type SalesPersonOption struct {
 
 const availableStaffQuery = `from property_memberships m join users u on u.id = m.user_id
 	where m.property_id = ? and m.deactivated_at is null and u.deactivated_at is null
-	and not u.is_admin and not u.is_unit_owner`
+	and not u.is_admin and not u.is_unit_owner and not u.is_company_user`
 
 func AvailableSalesPeople(ctx context.Context, propertyID int64) ([]SalesPersonOption, error) {
 	return db.Select[SalesPersonOption](ctx, "select u.id, u.name "+availableStaffQuery+" order by lower(u.name), u.id", propertyID)

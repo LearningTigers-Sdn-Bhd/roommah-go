@@ -18,6 +18,12 @@ func RedirectAfterLogin(r *web.Request, user *models.User) *web.Response {
 	if user.IsAdmin {
 		return auth.RedirectIntended("/admin")
 	}
+	if user.IsCompanyUser {
+		if user.EmailVerifiedAt == nil {
+			return web.RedirectRoute("verification.notice")
+		}
+		return auth.RedirectIntended("/portal")
+	}
 	if user.IsUnitOwner {
 		return auth.RedirectIntended("/owner")
 	}

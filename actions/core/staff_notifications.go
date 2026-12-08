@@ -169,6 +169,7 @@ func ActiveStaffWithPermission(ctx context.Context, propertyID int64, perm model
 		where pm.property_id = ?
 		  and pm.deactivated_at is null
 		  and u.deactivated_at is null
+		  and not u.is_company_user
 		  and u.id <> ?
 		  and (r.default_role = 'owner' or rp.permission is not null)
 		order by u.id asc

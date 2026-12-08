@@ -20,7 +20,7 @@ type EnsurePropertyAccess struct{}
 
 func (EnsurePropertyAccess) Handle(r *web.Request, next web.Next) *web.Response {
 	user := models.CurrentUser(r)
-	if user == nil || !user.IsActive() || user.IsUnitOwner {
+	if user == nil || !user.IsActive() || user.IsUnitOwner || user.IsCompanyUser {
 		return web.Abort(http.StatusNotFound)
 	}
 
@@ -78,7 +78,7 @@ func resolvePropertyAccess(ctx context.Context, prop *models.Property, user *mod
 }
 
 func UserHasPropertyPermission(ctx context.Context, prop *models.Property, user *models.User, permission models.Permission) (bool, error) {
-	if user == nil || !user.IsActive() || user.IsUnitOwner {
+	if user == nil || !user.IsActive() || user.IsUnitOwner || user.IsCompanyUser {
 		return false, nil
 	}
 	permissions, _, allowed, err := resolvePropertyAccess(ctx, prop, user)

@@ -18,23 +18,25 @@ import (
 const MaxCompanyBulkRows = 200
 
 type CompanyBulkRow struct {
-	Name                  string `json:"name"`
-	Type                  string `json:"type"`
-	Market                string `json:"market"`
-	ContactEmail          string `json:"contact_email"`
-	ContactPhone          string `json:"contact_phone"`
-	CreditLimit           string `json:"credit_limit"`
-	PaymentTermsDays      string `json:"payment_terms_days"`
-	DirectBillEnabled     bool   `json:"direct_bill_enabled"`
-	BRN                   string `json:"brn"`
-	TIN                   string `json:"tin"`
-	SSTRegistrationNumber string `json:"sst_registration_number"`
-	BillingAddressLine1   string `json:"billing_address_line1"`
-	BillingAddressLine2   string `json:"billing_address_line2"`
-	BillingCity           string `json:"billing_city"`
-	BillingPostalCode     string `json:"billing_postal_code"`
-	BillingStateCode      string `json:"billing_state_code"`
-	BillingCountryCode    string `json:"billing_country_code"`
+	PortalEmail            string `json:"portal_email"`
+	PortalCancelCutoffDays string `json:"portal_cancel_cutoff_days"`
+	Name                   string `json:"name"`
+	Type                   string `json:"type"`
+	Market                 string `json:"market"`
+	ContactEmail           string `json:"contact_email"`
+	ContactPhone           string `json:"contact_phone"`
+	CreditLimit            string `json:"credit_limit"`
+	PaymentTermsDays       string `json:"payment_terms_days"`
+	DirectBillEnabled      bool   `json:"direct_bill_enabled"`
+	BRN                    string `json:"brn"`
+	TIN                    string `json:"tin"`
+	SSTRegistrationNumber  string `json:"sst_registration_number"`
+	BillingAddressLine1    string `json:"billing_address_line1"`
+	BillingAddressLine2    string `json:"billing_address_line2"`
+	BillingCity            string `json:"billing_city"`
+	BillingPostalCode      string `json:"billing_postal_code"`
+	BillingStateCode       string `json:"billing_state_code"`
+	BillingCountryCode     string `json:"billing_country_code"`
 }
 
 type InvalidCompanyRows struct {
@@ -46,13 +48,25 @@ func (e *InvalidCompanyRows) Error() string {
 }
 
 func BulkCreateCompanies(ctx context.Context, prop *models.Property, actor *models.User, rows []CompanyBulkRow) ([]models.Company, error) {
+	created, err := BulkCreateCompaniesWithPortal(ctx, prop, actor, rows)
+	if err != nil {
+		return nil, err
+	}
+	companies := make([]models.Company, 0, len(created))
+	for _, result := range created {
+		companies = append(companies, result.Company)
+	}
+	return companies, nil
+}
+
+func BulkCreateCompaniesWithPortal(ctx context.Context, prop *models.Property, actor *models.User, rows []CompanyBulkRow) ([]CompanyCreated, error) {
 	if len(rows) == 0 {
 		return nil, invalidCompanyField("rows", "Add at least one company.")
 	}
 	if len(rows) > MaxCompanyBulkRows {
 		return nil, invalidCompanyField("rows", fmt.Sprintf("Add at most %d companies at once.", MaxCompanyBulkRows))
 	}
-	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.Company, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) ([]CompanyCreated, error) {
 		existing, err := existingCompanyNamesTx(ctx, prop.ID)
 		if err != nil {
 			return nil, err
@@ -61,13 +75,25 @@ func BulkCreateCompanies(ctx context.Context, prop *models.Property, actor *mode
 		if len(errs) > 0 {
 			return nil, &InvalidCompanyRows{Fields: errs}
 		}
-		created := make([]models.Company, 0, len(prepared))
-		for _, company := range prepared {
+		logins, err := prepareBulkPortalLogins(ctx, rows)
+		if err != nil {
+			return nil, err
+		}
+		created := make([]CompanyCreated, 0, len(prepared))
+		for i, company := range prepared {
 			saved, err := insertCompanyTx(ctx, prop.ID, actor, company)
 			if err != nil {
 				return nil, err
 			}
-			created = append(created, saved)
+			if logins[i].email == nil && logins[i].cutoff == nil {
+				created = append(created, CompanyCreated{Company: saved})
+				continue
+			}
+			credential, err := setCompanyPortalTx(ctx, prop, actor, &saved, logins[i].email, logins[i].cutoff)
+			if err != nil {
+				return nil, bulkCompanyPortalError(i, err)
+			}
+			created = append(created, CompanyCreated{Company: saved, Credential: credential})
 		}
 		return created, nil
 	})

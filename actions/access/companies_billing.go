@@ -39,19 +39,23 @@ func UpdateCompanyBilling(ctx context.Context, prop *models.Property, actor *mod
 			return company, ErrCompanyManagedBilling
 		}
 		diff := newCompanyDiff()
-		diff.setOptString("brn", &company.BRN, core.TrimOptional(input.BRN))
-		diff.setOptString("tin", &company.TIN, core.TrimOptional(input.TIN))
-		diff.setOptString("sst_registration_number", &company.SSTRegistrationNumber, core.TrimOptional(input.SSTRegistrationNumber))
-		diff.setOptString("billing_address_line1", &company.BillingAddressLine1, core.TrimOptional(input.BillingAddressLine1))
-		diff.setOptString("billing_address_line2", &company.BillingAddressLine2, core.TrimOptional(input.BillingAddressLine2))
-		diff.setOptString("billing_city", &company.BillingCity, core.TrimOptional(input.BillingCity))
-		diff.setOptString("billing_state_code", &company.BillingStateCode, core.TrimOptional(input.BillingStateCode))
-		diff.setOptString("billing_postal_code", &company.BillingPostalCode, core.TrimOptional(input.BillingPostalCode))
-		diff.setOptString("billing_country_code", &company.BillingCountryCode, country)
+		applyCompanyBilling(&company, diff, input, country)
 		changed, err = saveCompanyDiffTx(ctx, prop.ID, actor, &company, diff)
 		return company, err
 	})
 	return updated, changed, err
+}
+
+func applyCompanyBilling(company *models.Company, diff *companyDiff, input CompanyBillingInput, country *string) {
+	diff.setOptString("brn", &company.BRN, core.TrimOptional(input.BRN))
+	diff.setOptString("tin", &company.TIN, core.TrimOptional(input.TIN))
+	diff.setOptString("sst_registration_number", &company.SSTRegistrationNumber, core.TrimOptional(input.SSTRegistrationNumber))
+	diff.setOptString("billing_address_line1", &company.BillingAddressLine1, core.TrimOptional(input.BillingAddressLine1))
+	diff.setOptString("billing_address_line2", &company.BillingAddressLine2, core.TrimOptional(input.BillingAddressLine2))
+	diff.setOptString("billing_city", &company.BillingCity, core.TrimOptional(input.BillingCity))
+	diff.setOptString("billing_state_code", &company.BillingStateCode, core.TrimOptional(input.BillingStateCode))
+	diff.setOptString("billing_postal_code", &company.BillingPostalCode, core.TrimOptional(input.BillingPostalCode))
+	diff.setOptString("billing_country_code", &company.BillingCountryCode, country)
 }
 
 func validateDetailsInput(countryCode string, input CompanyDetailsInput) (string, *string, *string, error) {

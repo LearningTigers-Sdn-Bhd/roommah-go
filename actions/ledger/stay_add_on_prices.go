@@ -11,7 +11,7 @@ import (
 	"app/models"
 )
 
-func resolveStayAddOnRows(ctx context.Context, prop *models.Property, stay models.Stay, item models.ChargeItem, input StayAddOnInput) ([]models.StayAddOn, error) {
+func resolveStayAddOnRows(ctx context.Context, prop *models.Property, stay models.Stay, item models.ChargeItem, input StayAddOnInput, childAges ...int) ([]models.StayAddOn, error) {
 	nightly := item.ChargingUnit == models.ChargingPerNight || item.ChargingUnit == models.ChargingPerGuestNight
 	dates, err := stayAddOnDates(core.PropertyToday(ctx, prop.ID), stay, input.ServiceDate, nightly)
 	if err != nil {
@@ -32,7 +32,7 @@ func resolveStayAddOnRows(ctx context.Context, prop *models.Property, stay model
 			rows[0].Quantity = *input.Quantity
 		}
 	case models.ChargingPerGuest, models.ChargingPerGuestNight:
-		rows, err = splitAddOnByAge(ctx, prop.ID, stay, item, row)
+		rows, err = splitAddOnByAge(ctx, prop.ID, stay, item, row, childAges)
 		if err != nil {
 			return nil, err
 		}
@@ -88,7 +88,7 @@ type addOnChildPrice struct {
 	Value      *numeric.Decimal
 }
 
-func splitAddOnByAge(ctx context.Context, propertyID int64, stay models.Stay, item models.ChargeItem, adult models.StayAddOn) ([]models.StayAddOn, error) {
+func splitAddOnByAge(ctx context.Context, propertyID int64, stay models.Stay, item models.ChargeItem, adult models.StayAddOn, ages []int) ([]models.StayAddOn, error) {
 	adult.Quantity = stay.Adults + stay.Children
 	rows := []models.StayAddOn{adult}
 	if stay.Children == 0 {
@@ -102,9 +102,11 @@ func splitAddOnByAge(ctx context.Context, propertyID int64, stay models.Stay, it
 	if err != nil || len(prices) == 0 {
 		return rows, err
 	}
-	ages, err := StayChildAges(ctx, propertyID, stay.ID)
-	if err != nil {
-		return nil, err
+	if ages == nil {
+		ages, err = StayChildAges(ctx, propertyID, stay.ID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, price := range prices {
 		var qty int

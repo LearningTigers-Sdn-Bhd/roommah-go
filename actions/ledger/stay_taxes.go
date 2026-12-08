@@ -59,12 +59,28 @@ func guestTaxes(ctx context.Context, prop *models.Property, stay models.Stay, ta
 			where u.booking_hold_id = h.id and u.property_id = h.property_id and u.stay_id = ?))
 	`, prop.ID, stay.ID, stay.ID)
 	if db.IsNotFound(err) {
-		return taxes, nil
+		return portalStayGuestTaxes(ctx, prop, stay, taxes)
 	}
 	if err != nil || foreign {
 		return taxes, err
 	}
 	return slices.DeleteFunc(taxes, func(tax models.Tax) bool { return tax.ForeignGuestsOnly }), nil
+}
+
+func portalStayGuestTaxes(ctx context.Context, prop *models.Property, stay models.Stay, taxes []models.Tax) ([]models.Tax, error) {
+	if stay.CreatedBy == nil {
+		return taxes, nil
+	}
+	nationality, err := db.SelectOne[*string](ctx, `select g.nationality_code from guests g
+		join users u on u.id = ? and u.is_company_user where g.property_id = ? and g.id = ?`,
+		*stay.CreatedBy, prop.ID, stay.GuestID)
+	if db.IsNotFound(err) {
+		return taxes, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return portalGuestTaxes(prop, nationality, taxes), nil
 }
 
 // UnitRevenueTaxes returns the enabled taxes linked to unit revenue (nightly charges).

@@ -1,6 +1,7 @@
 package ledger_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,8 @@ func TestSendAgentPaymentRemindersLifecycle(t *testing.T) {
 		return m.Kind == models.AgentReminderSchedule && email.HasTo(agentEmail) && len(m.Stages) == 2 &&
 			m.Stages[0].Amount == "500.00" && m.Stages[0].Due == "17 Oct 2026, 20:00" &&
 			m.Stages[1].Due == "20 Nov 2026, 23:59" && strings.Contains(email.Text, "Guest pays at the property") &&
-			!strings.Contains(email.Text, "/portal/")
+			strings.Contains(email.Text, "/portal/") &&
+			strings.Contains(email.Text, fmt.Sprintf("/bookings/%d/payments", group.ID))
 	})
 	emails.AssertSent(func(m mails.AgentPaymentReminder, _ *mail.Email) bool {
 		return m.Kind == models.AgentReminderOverdue && m.AmountDue == "500.00" && m.StageLabel == "Deposit 50%"

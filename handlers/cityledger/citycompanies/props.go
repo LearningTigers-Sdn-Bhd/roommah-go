@@ -109,17 +109,19 @@ func (c *CompanyDetail) LoadCredit(ctx context.Context, propertyID int64) error 
 func CompanyURLs(code string, companyID int64) map[string]string {
 	root := fmt.Sprintf("%s/%d", baseURL(code), companyID)
 	return map[string]string{
-		"index":      baseURL(code),
-		"details":    root,
-		"credit":     root + "/credit",
-		"rates":      root + "/rates",
-		"payments":   root + "/payments",
-		"statement":  root + "/statement",
-		"saveDetail": root + "/details",
-		"saveBill":   root + "/billing",
-		"saveCredit": root + "/credit",
-		"suspend":    root + "/suspend",
-		"reactivate": root + "/reactivate",
+		"index":        baseURL(code),
+		"details":      root,
+		"credit":       root + "/credit",
+		"rates":        root + "/rates",
+		"portal":       root + "/portal",
+		"payments":     root + "/payments",
+		"paymentSlips": root + "/payment-slips",
+		"statement":    root + "/statement",
+		"saveDetail":   root + "/details",
+		"saveBill":     root + "/billing",
+		"saveCredit":   root + "/credit",
+		"suspend":      root + "/suspend",
+		"reactivate":   root + "/reactivate",
 	}
 }
 

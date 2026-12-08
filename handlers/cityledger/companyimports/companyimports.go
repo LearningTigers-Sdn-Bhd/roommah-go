@@ -28,24 +28,26 @@ type importForm struct {
 }
 
 type previewRow struct {
-	Name                  string            `json:"name"`
-	Type                  string            `json:"type"`
-	Market                string            `json:"market"`
-	ContactEmail          string            `json:"contact_email"`
-	ContactPhone          string            `json:"contact_phone"`
-	CreditLimit           string            `json:"credit_limit"`
-	PaymentTermsDays      string            `json:"payment_terms_days"`
-	DirectBillEnabled     bool              `json:"direct_bill_enabled"`
-	BRN                   string            `json:"brn"`
-	TIN                   string            `json:"tin"`
-	SSTRegistrationNumber string            `json:"sst_registration_number"`
-	BillingAddressLine1   string            `json:"billing_address_line1"`
-	BillingAddressLine2   string            `json:"billing_address_line2"`
-	BillingCity           string            `json:"billing_city"`
-	BillingPostalCode     string            `json:"billing_postal_code"`
-	BillingStateCode      string            `json:"billing_state_code"`
-	BillingCountryCode    string            `json:"billing_country_code"`
-	Problems              map[string]string `json:"problems"`
+	PortalEmail            string            `json:"portal_email"`
+	PortalCancelCutoffDays string            `json:"portal_cancel_cutoff_days"`
+	Name                   string            `json:"name"`
+	Type                   string            `json:"type"`
+	Market                 string            `json:"market"`
+	ContactEmail           string            `json:"contact_email"`
+	ContactPhone           string            `json:"contact_phone"`
+	CreditLimit            string            `json:"credit_limit"`
+	PaymentTermsDays       string            `json:"payment_terms_days"`
+	DirectBillEnabled      bool              `json:"direct_bill_enabled"`
+	BRN                    string            `json:"brn"`
+	TIN                    string            `json:"tin"`
+	SSTRegistrationNumber  string            `json:"sst_registration_number"`
+	BillingAddressLine1    string            `json:"billing_address_line1"`
+	BillingAddressLine2    string            `json:"billing_address_line2"`
+	BillingCity            string            `json:"billing_city"`
+	BillingPostalCode      string            `json:"billing_postal_code"`
+	BillingStateCode       string            `json:"billing_state_code"`
+	BillingCountryCode     string            `json:"billing_country_code"`
+	Problems               map[string]string `json:"problems"`
 }
 
 func Store(r *web.Request) *web.Response {
@@ -152,21 +154,23 @@ func parsePreviewRow(fields []string, cols map[string]int) previewRow {
 	}
 	problems := map[string]string{}
 	row := previewRow{
-		Name:                  val("name"),
-		ContactEmail:          strings.ToLower(val("email")),
-		ContactPhone:          val("phone"),
-		CreditLimit:           val("credit_limit"),
-		PaymentTermsDays:      val("terms_days"),
-		DirectBillEnabled:     true,
-		BRN:                   val("brn"),
-		TIN:                   val("tin"),
-		SSTRegistrationNumber: val("sst"),
-		BillingAddressLine1:   val("address_line1"),
-		BillingAddressLine2:   val("address_line2"),
-		BillingCity:           val("city"),
-		BillingPostalCode:     val("postcode"),
-		BillingStateCode:      val("state"),
-		Problems:              problems,
+		PortalEmail:            strings.ToLower(val("portal_email")),
+		PortalCancelCutoffDays: val("portal_cancel_cutoff_days"),
+		Name:                   val("name"),
+		ContactEmail:           strings.ToLower(val("email")),
+		ContactPhone:           val("phone"),
+		CreditLimit:            val("credit_limit"),
+		PaymentTermsDays:       val("terms_days"),
+		DirectBillEnabled:      true,
+		BRN:                    val("brn"),
+		TIN:                    val("tin"),
+		SSTRegistrationNumber:  val("sst"),
+		BillingAddressLine1:    val("address_line1"),
+		BillingAddressLine2:    val("address_line2"),
+		BillingCity:            val("city"),
+		BillingPostalCode:      val("postcode"),
+		BillingStateCode:       val("state"),
+		Problems:               problems,
 	}
 	parseLenientFields(&row, val("type"), val("market"), val("direct_billing"), val("country"))
 	return row

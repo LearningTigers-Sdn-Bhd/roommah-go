@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { PaymentProofReview, type ReviewProof, type ReviewMethod } from '@/components/pms/payment-proof-review';
 
 import { CompanyLayout } from '@/components/pms/city-ledger/company-layout';
 import { ConfirmArAction } from '@/components/pms/city-ledger/confirm-action';
@@ -26,6 +27,8 @@ type Payment = {
 };
 
 type Props = {
+    paymentProofs?: ReviewProof[];
+    proofMethods?: ReviewMethod[];
     company: CompanyDetail;
     urls: CompanyUrls;
     payments: Payment[];
@@ -42,6 +45,8 @@ type Props = {
 
 export default function Payments({
     company,
+    paymentProofs,
+    proofMethods,
     urls,
     payments,
     balance,
@@ -56,6 +61,14 @@ export default function Payments({
 }: Props) {
     return (
         <CompanyLayout tab="payments" company={company} urls={urls} canManage={canManage}>
+            <PaymentProofReview
+                title="Payment slips"
+                base={urls.paymentSlips}
+                canReview={canRecord}
+                proofs={paymentProofs}
+                methods={proofMethods}
+                currency={currency}
+            />
             <Card>
                 <CardHeader className="flex flex-wrap items-center justify-between gap-3">
                     <div className="grid gap-1">

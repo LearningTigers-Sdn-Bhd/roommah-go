@@ -46,17 +46,27 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	created, err := access.BulkCreateCompanies(r, prop, models.CurrentUser(r), form.Rows)
+	created, err := access.BulkCreateCompaniesWithPortal(r, prop, models.CurrentUser(r), form.Rows)
 	if invalid, ok := errors.AsType[*access.InvalidCompanyRows](err); ok {
 		return web.InvalidErrors(invalid.Fields)
 	}
 	if err != nil {
 		return web.Fail(err)
 	}
+	path := "/p/" + prop.Code + "/finance/city-ledger/companies"
+	credentials := make([]*access.CompanyPortalCredential, 0)
+	for _, result := range created {
+		if result.Credential != nil {
+			credentials = append(credentials, result.Credential)
+		}
+	}
+	if len(credentials) > 0 || r.Header.Get("X-Roommah-Credential-Handoff") == "1" {
+		return web.JSON(map[string]any{"url": path, "credentials": credentials}).WithHeader("Cache-Control", "private, no-store")
+	}
 	label := fmt.Sprintf("%d companies added.", len(created))
 	if len(created) == 1 {
 		label = "1 company added."
 	}
 	inertia.Flash(r, "toast", label)
-	return web.Redirect("/p/" + prop.Code + "/finance/city-ledger/companies")
+	return web.Redirect(path)
 }

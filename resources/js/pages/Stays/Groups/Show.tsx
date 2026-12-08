@@ -20,6 +20,7 @@ type Props = GroupBookingOptions & {
     group: { id: number; name: string | null; reference: string; billing_mode: string; company_id: number | null };
     agentBill?: AgentBill | null;
     paymentSchedule: PaymentSchedule;
+    pendingPaymentProofs: number;
     bookerName: string;
     stays: {
         id: number;
@@ -111,6 +112,13 @@ export default function Show(props: Props) {
                     companies={props.companies}
                     url={`${props.groupUrl}/company`}
                 />
+            )}
+            {props.pendingPaymentProofs > 0 && (
+                <p className="text-sm">
+                    <Link href={props.groupUrl + '/folios'} className="text-primary hover:underline">
+                        Review payment proofs ({props.pendingPaymentProofs})
+                    </Link>
+                </p>
             )}
             <ReservationPaymentSchedule schedule={props.paymentSchedule} />
             <AgentBillCard bill={props.agentBill} />

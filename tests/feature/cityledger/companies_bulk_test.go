@@ -154,12 +154,12 @@ func TestBulkImportPreviewAndTemplates(t *testing.T) {
 
 	csvResp := staff.Get(base + "/bulk/template/csv?mode=simple").AssertOK().AssertDownload("companies-simple.csv")
 	headers, err := csv.NewReader(strings.NewReader(csvResp.Body)).Read()
-	if err != nil || len(headers) != 8 || headers[0] != "name" {
+	if err != nil || len(headers) != 10 || headers[0] != "name" {
 		t.Fatalf("unexpected simple csv headers: %v err=%v", headers, err)
 	}
 	detailedResp := staff.Get(base + "/bulk/template/csv?mode=detailed").AssertOK().AssertDownload("companies-detailed.csv")
 	dHeaders, err := csv.NewReader(strings.NewReader(detailedResp.Body)).Read()
-	if err != nil || len(dHeaders) != 17 || dHeaders[16] != "country" {
+	if err != nil || len(dHeaders) != 19 || dHeaders[18] != "country" {
 		t.Fatalf("unexpected detailed csv headers: %v err=%v", dHeaders, err)
 	}
 	staff.Get(base + "/bulk/template/xlsx?mode=detailed").AssertOK().AssertDownload("companies-detailed.xlsx")

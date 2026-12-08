@@ -33,6 +33,7 @@ import (
 func registerCityLedgerRoutes(route *routing.Router) {
 	registerArInvoiceRoutes(route)
 	registerArPaymentRoutes(route)
+	registerCompanyPortalStaffRoutes(route)
 	route.Middleware(guards.EnsurePropertyIsLive{}).Group(func(route *routing.Router) {
 		const oldSystem = "/finance/city-ledger/companies/{company}/old-system"
 		route.Post(oldSystem+"/invoices", oldsysteminvoices.Store).Name("finance.city-ledger.old-system.invoices.store")

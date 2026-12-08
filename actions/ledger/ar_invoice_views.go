@@ -53,6 +53,17 @@ func FindArInvoice(ctx context.Context, prop *models.Property, invoiceID int64) 
 	return invoice, err
 }
 
+func PortalArInvoices(ctx context.Context, propertyID, companyID int64, offset int) ([]ArInvoiceOutstanding, error) {
+	return db.Select[ArInvoiceOutstanding](ctx, "select a.*, "+arInvoiceBalanceExpression+" as balance from ar_invoices a "+
+		arInvoiceBalanceJoins+" where a.property_id = ? and a.company_id = ? and a.type = 'invoice' and a.status <> 'void' "+
+		"order by a.issued_on desc, a.id desc limit 51 offset ?", propertyID, companyID, offset)
+}
+
+func FindPortalArInvoice(ctx context.Context, prop *models.Property, companyID, invoiceID int64) (ArInvoiceView, error) {
+	return db.SelectOne[ArInvoiceView](ctx, arInvoiceViewSelect+
+		` where a.property_id = ? and a.company_id = ? and a.id = ? and a.status <> 'void'`, prop.ID, companyID, invoiceID)
+}
+
 func decorateArInvoice(prop *models.Property, doc *ArInvoiceView) {
 	doc.StatusBadge, doc.TypeLabel = doc.Status.Badge(), doc.Type.Label()
 	doc.Overdue = doc.Status == models.ArInvoiceOpen && doc.DueOn != nil && doc.DueOn.Before(prop.BusinessDate)

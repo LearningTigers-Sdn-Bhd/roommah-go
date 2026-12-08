@@ -14,6 +14,7 @@ type User struct {
 	PropertyID                 *int64     `json:"property_id"`
 	LastPropertyID             *int64     `json:"last_property_id"`
 	IsAdmin                    bool       `json:"is_admin" db:",default"`
+	IsCompanyUser              bool       `json:"is_company_user" db:",default"`
 	IsUnitOwner                bool       `json:"is_unit_owner" db:",default"`
 	Name                       string     `json:"name"`
 	Email                      string     `json:"email"`

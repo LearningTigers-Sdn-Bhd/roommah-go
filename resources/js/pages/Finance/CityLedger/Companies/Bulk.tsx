@@ -1,6 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
+import {
+    CompanyPortalCredentials,
+    type PortalCredential,
+} from '@/components/pms/city-ledger/company-portal-credential';
+import { JsonRequestError, jsonRequest } from '@/lib/json-request';
+
 import { CompanyBulkGrid } from '@/components/pms/city-ledger/company-bulk-grid';
 import {
     BULK_MODE_STORAGE_KEY,
@@ -36,6 +42,7 @@ export default function CompaniesBulk({ types, markets, modes, countries, maxRow
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [status, setStatus] = useState<{ text: string; failed: boolean } | null>(null);
     const [busy, setBusy] = useState(false);
+    const [handoff, setHandoff] = useState<{ credentials: PortalCredential[]; url: string } | null>(null);
 
     const hiddenCount = mode === 'simple' ? rows.filter(hasDetailedValues).length : 0;
 
@@ -68,25 +75,44 @@ export default function CompaniesBulk({ types, markets, modes, countries, maxRow
         }
     }
 
-    function submit() {
+    async function submit() {
         setBusy(true);
         setStatus(null);
         setErrors({});
-        router.post(
-            urls.store,
-            { rows: toBulkSubmitPayload(rows) },
-            {
-                onError: (errs) => {
-                    setErrors(errs);
-                    setStatus({ text: errs.rows ?? 'Fix the highlighted rows and try again.', failed: true });
+        try {
+            const result = await jsonRequest<{ url: string; credentials: PortalCredential[] }>(
+                urls.store,
+                'POST',
+                {
+                    rows: toBulkSubmitPayload(rows),
                 },
-                onFinish: () => setBusy(false),
-            },
-        );
+                { 'X-Roommah-Credential-Handoff': '1' },
+            );
+            if (result.credentials.length) setHandoff(result);
+            else router.visit(result.url);
+        } catch (error) {
+            if (error instanceof JsonRequestError) setErrors(error.fields);
+            setStatus({
+                text: error instanceof Error ? error.message : 'Fix the highlighted rows and try again.',
+                failed: true,
+            });
+        } finally {
+            setBusy(false);
+        }
     }
 
     return (
         <AppLayout title="Bulk add companies">
+            {handoff && (
+                <CompanyPortalCredentials
+                    credentials={handoff.credentials}
+                    onClose={() => {
+                        const url = handoff.url;
+                        setHandoff(null);
+                        router.visit(url);
+                    }}
+                />
+            )}
             <Head title="Bulk add companies" />
             <div className="grid gap-4">
                 {status && (

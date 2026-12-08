@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
+	"net/http"
 
 	"app/models"
 )
@@ -15,6 +16,9 @@ func (RequireTemporaryPasswordChange) Handle(r *web.Request, next web.Next) *web
 	user := models.CurrentUser(r)
 	if user == nil || !user.MustChangePassword || user.TemporaryPasswordExpiresAt == nil || r.RouteIs("logout") {
 		return next(r)
+	}
+	if user.IsCompanyUser && r.Is("p", "p/*", "g", "g/*", "admin", "admin/*", "partner", "partner/*", "owner", "owner/*") {
+		return web.Abort(http.StatusNotFound)
 	}
 	if !user.TemporaryPasswordExpiresAt.After(date.Now(r)) {
 		if err := auth.Logout(r); err != nil {
