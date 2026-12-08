@@ -3,11 +3,10 @@
 **Scope:** Port (from [features.md](../features.md) — sections 14, 23 and Decision 77)
 **Status:** Draft
 
-## Open questions
+## Decisions
 
-1. **Temporary password handling for company portal logins:** Estatell stores a recoverable `users.temporary_password` so staff can click **Copy message** on the Company › Portal tab anytime until the company changes its password. Roommah's security rule (`docs/specs/staff-bulk-create.md`, `models/user.go`) never stores recoverable passwords in the database — only the bcrypt hash, returning the plaintext password **once** in the immediate create/reset response with `Cache-Control: private, no-store`.
-   - **Recommended for Roommah:** Keep Roommah's zero-recoverable-password rule. Creating a new portal login (Add sheet, Portal tab, Bulk add) or clicking **Reset password** returns the temporary password once in the response for immediate copy/CSV/XLSX handoff (never persisted as recoverable text); to share again later, staff click **Reset password** (which generates a fresh 14-day temp password, guarded by `must_change_password` and single-property link). Please confirm before building 6g.
-2. **Rate plan company access scope:** Rate plan company access (`rate_plans.company_access`: `everyone`/`all`/`selected`, `company_market`, `company_at_desk`, `company_in_portal`, and `company_rate_plans`) is required for the portal to filter visible rate plans and for the Company › Rates tab. Confirm whether to build rate plan company access at the start of 6g (recommended) or as a separate prerequisite slice.
+1. Temporary passwords are returned once on create or reset, with `Cache-Control: private, no-store`, and never stored in recoverable form. To share again, staff reset the password (decision 80).
+2. Rate plan company access is a separate task (`rate-plan-company-access`) built before this one. This spec assumes it exists (decision 81).
 
 ## Source in Estatell
 

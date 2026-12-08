@@ -3,13 +3,10 @@
 **Scope:** Port (from [features.md](../features.md))
 **Status:** Draft
 
-## Open questions
+## Decisions
 
-1. **AR invoice voiding and folio reopen (noted in `docs/features.md` line 177):** Confirm Estatell's rule for Roommah:
-   - An Open AR invoice with **no active allocations** and **no non-void credit notes** can be voided (`VoidArInvoice`).
-   - Voiding an AR invoice leaves the folio untouched on its own; **Void invoice and reopen** on the folio voids the AR invoice, reopens the folio, and posts an immutable reversal line for the `DIRECT_BILL` line so the balance returns to the folio and settling again reuses the folio's invoice number with a new `city-ledger:{folio_id}:{n}` key.
-   - If the folio is held by an active LHDN MyInvois submission (`einvoice_folio_lock`), **Void invoice and reopen** is refused and staff must issue a credit note instead.
-2. **Credit note document numbering (Decision 22):** Confirm `CN-{CODE}-00001` via `core.NextFinancialDocumentNumber` (adding a configurable `credit_note_prefix` defaulting to `CN` on `property_print_settings`, matching `INV`, `RCP`, `RFN`).
+1. AR invoice voiding and Void invoice and reopen follow the rules this spec describes, including the refusal while a MyInvois submission locks the folio (decision 78).
+2. Credit notes are numbered `CN-{CODE}-00001` via `core.NextFinancialDocumentNumber`, with a `credit_note_prefix` print setting defaulting to `CN` (decision 79).
 
 ## Source in Estatell
 

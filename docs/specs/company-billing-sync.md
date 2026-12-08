@@ -3,10 +3,10 @@
 **Scope:** Port (from [features.md](../features.md) — section 26)
 **Status:** Draft
 
-## Open questions
+## Decisions
 
-1. **Bukku-only provider scope:** Estatell supports both QNE and Bukku for company billing sync (`AccountingProvider::Qne`, `AccountingProvider::Bukku`). Roommah's daily journal accounting integration (Decision 62, [commissions-einvoice-accounting.md](commissions-einvoice-accounting.md), `integrations/bukku/`) implements **Bukku only**. Confirm that 6h implements Bukku only (keeping `provider` column defaulting to `'bukku'` so future providers stay non-breaking).
-2. **Bukku customer code prefix:** Estatell creates customers with code `EST-{company_id}`. Confirm using `RMH-{company_id}` for Roommah (matching Decision 8: own brand, no Estatell references).
+1. Bukku only, with a `provider` column defaulting to `bukku` (decision 82).
+2. Bukku customer code `RMH-{company_id}` (decision 83).
 
 ## Source in Estatell
 
