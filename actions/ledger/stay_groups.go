@@ -21,6 +21,7 @@ var (
 )
 
 type CreateStayGroupInput struct {
+	CompanyPortal        bool
 	BookerID             int64
 	Name                 *string
 	BillingMode          models.BillingMode
@@ -40,7 +41,11 @@ func (e *GroupUnitError) Error() string { return fmt.Sprintf("Unit %d: %s", e.In
 func (e *GroupUnitError) Unwrap() error { return e.Err }
 
 func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.User, input CreateStayGroupInput) (models.StayGroup, error) {
-	if len(input.Units) == 0 || len(input.Units) > 50 {
+	limit := 50
+	if input.CompanyPortal {
+		limit = 99
+	}
+	if len(input.Units) == 0 || len(input.Units) > limit {
 		return models.StayGroup{}, ErrGroupUnitsRequired
 	}
 	if !input.BillingMode.Valid() {
@@ -59,12 +64,9 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 		if err != nil {
 			return group, err
 		}
-		for i, unit := range input.Units {
-			stay, err := createGroupMember(ctx, prop, actor, group, guest, unit)
-			if err != nil {
-				return group, &GroupUnitError{Index: i, Err: err}
-			}
-			stays = append(stays, stay)
+		stays, err = createStayGroupMembers(ctx, prop, actor, group, guest, input)
+		if err != nil {
+			return group, err
 		}
 		if group.CompanyID != nil {
 			if err := checkNewGroupCredit(ctx, prop, actor, group, input.CreditOverrideReason); err != nil {
@@ -77,15 +79,49 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 		if err := syncGroupRouting(ctx, prop, group); err != nil {
 			return group, err
 		}
+		if input.CompanyPortal {
+			if err := routePortalAddOns(ctx, prop, actor, group); err != nil {
+				return group, err
+			}
+		}
 		return group, core.LogActivity(ctx, &prop.ID, actor, "reservation.group_created", "stay_group", group.ID, nil)
 	})
 	if err != nil {
 		return models.StayGroup{}, err
 	}
+	if input.CompanyPortal {
+		err = db.AfterCommit(ctx, func(ctx context.Context) error {
+			for _, stay := range stays {
+				publishStaffBooking(ctx, prop, actor, stay)
+			}
+			return nil
+		})
+		return group, err
+	}
 	for _, stay := range stays {
 		publishStaffBooking(ctx, prop, actor, stay)
 	}
 	return group, nil
+}
+
+func createStayGroupMembers(ctx context.Context, prop *models.Property, actor *models.User, group models.StayGroup, guest models.Guest, input CreateStayGroupInput) ([]models.Stay, error) {
+	stays := make([]models.Stay, 0, len(input.Units))
+	for i, unit := range input.Units {
+		lead := guest
+		if input.CompanyPortal && unit.GuestID != nil && *unit.GuestID != guest.ID {
+			var err error
+			lead, err = findGroupBooker(ctx, prop.ID, *unit.GuestID)
+			if err != nil {
+				return nil, err
+			}
+		}
+		stay, err := createGroupMember(ctx, prop, actor, group, lead, unit)
+		if err != nil {
+			return nil, &GroupUnitError{Index: i, Err: err}
+		}
+		stays = append(stays, stay)
+	}
+	return stays, nil
 }
 
 func lockGroupUnitTypes(ctx context.Context, propertyID int64, units []CreateStayInput) error {

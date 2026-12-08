@@ -49,7 +49,8 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 		},
-		Views: resources.Views,
+		Views:  resources.Views,
+		Errors: web.Errors{DontFlash: []string{"id_number", "lines.*.guests.*.id_number"}},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
@@ -75,11 +76,12 @@ func registerApplication(registrar *laravel.Registrar) error {
 }
 
 type authUserProp struct {
-	ID          int64  `json:"id"`
-	Name        string `json:"name"`
-	Email       string `json:"email"`
-	IsAdmin     bool   `json:"isAdmin"`
-	IsUnitOwner bool   `json:"isUnitOwner"`
+	ID            int64  `json:"id"`
+	Name          string `json:"name"`
+	Email         string `json:"email"`
+	IsAdmin       bool   `json:"isAdmin"`
+	IsCompanyUser bool   `json:"isCompanyUser"`
+	IsUnitOwner   bool   `json:"isUnitOwner"`
 }
 
 type authPropertyProp struct {
@@ -122,11 +124,12 @@ func share(r *web.Request) (inertia.Props, error) {
 
 	authData := map[string]any{
 		"user": authUserProp{
-			ID:          user.ID,
-			Name:        user.Name,
-			Email:       user.Email,
-			IsAdmin:     user.IsAdmin,
-			IsUnitOwner: user.IsUnitOwner,
+			ID:            user.ID,
+			Name:          user.Name,
+			Email:         user.Email,
+			IsAdmin:       user.IsAdmin,
+			IsUnitOwner:   user.IsUnitOwner,
+			IsCompanyUser: user.IsCompanyUser,
 		},
 		"property": nil,
 		"nav":      []navItemProp{},

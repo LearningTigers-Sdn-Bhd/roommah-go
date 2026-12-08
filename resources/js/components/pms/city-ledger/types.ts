@@ -67,6 +67,8 @@ export type AgentPaymentDefaults = {
 };
 
 export type CompanyBulkRow = {
+    portal_email: string;
+    portal_cancel_cutoff_days: string;
     key: number;
     name: string;
     type: string;
@@ -93,7 +95,9 @@ export type CompanyUrls = {
     details: string;
     credit: string;
     rates: string;
+    portal: string;
     payments: string;
+    paymentSlips: string;
     statement: string;
     saveDetail: string;
     saveBill: string;

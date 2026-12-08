@@ -26,6 +26,10 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return cityledger.RespondError("invoice", err)
 	}
+	return Download(r, prop, invoice)
+}
+
+func Download(r *web.Request, prop *models.Property, invoice ledger.ArInvoiceView) *web.Response {
 	if invoice.Migrated {
 		return web.Abort(http.StatusNotFound)
 	}

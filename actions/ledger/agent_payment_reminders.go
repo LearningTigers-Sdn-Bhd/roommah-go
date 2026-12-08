@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/config"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -73,6 +74,7 @@ func remindAgent(ctx context.Context, prop *models.Property, booking AgentPaymen
 	}
 
 	message := agentReminderMessage(prop, booking, *schedule.Bill, schedule, stage, amount)
+	message.BookingURL = fmt.Sprintf("%s/portal/%s/bookings/%d/payments", strings.TrimRight(config.From(ctx).App.URL, "/"), prop.Code, group.ID)
 	reminder := models.AgentPaymentReminder{
 		PropertyID: prop.ID, StayGroupID: group.ID, SentAt: date.Now(ctx),
 		Stage: models.AgentReminderAll, Kind: models.AgentReminderSchedule,

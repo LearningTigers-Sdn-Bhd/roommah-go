@@ -20,8 +20,8 @@ import (
 )
 
 var (
-	ErrBookingDates = errors.New("Choose arrival within the next six months and a stay of 1 to 30 nights.")
-	ErrBookingParty = errors.New("This unit type cannot accommodate your party. Choose another unit type or change the number of guests.")
+	ErrBookingDates = inventory.ErrOnlineStayDates
+	ErrBookingParty = inventory.ErrOnlineStayParty
 	ErrBookingPlan  = errors.New("This rate is not available online. Search again for an available rate.")
 )
 
@@ -69,15 +69,7 @@ func bookingToday(ctx context.Context, propertyID int64) date.Date {
 }
 
 func ValidateBookingSearch(ctx context.Context, prop *models.Property, search BookingSearch) error {
-	today := bookingToday(ctx, prop.ID)
-	if search.Arrival.Before(today) || search.Arrival.After(today.AddMonths(6)) ||
-		!search.Departure.After(search.Arrival) || search.Arrival.DaysUntil(search.Departure) > 30 {
-		return ErrBookingDates
-	}
-	if search.Adults < 1 || search.Adults > 50 || search.Children < 0 || search.Children > 50 {
-		return ErrBookingParty
-	}
-	return nil
+	return inventory.ValidateOnlineStay(bookingToday(ctx, prop.ID), search.Arrival, search.Departure, search.Adults, search.Children)
 }
 
 func QuoteBooking(ctx context.Context, prop *models.Property, settings models.BookingWebsiteSetting, search BookingSearch, unitTypeID, planID int64) (BookingQuote, error) {

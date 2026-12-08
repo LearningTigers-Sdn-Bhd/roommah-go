@@ -75,3 +75,11 @@ func (d GuestIdentityDocument) HasFrontScan() bool {
 func (d GuestIdentityDocument) HasBackScan() bool {
 	return d.BackScanPath != nil && *d.BackScanPath != ""
 }
+
+func IdentityDocumentOptions() []EnumOption {
+	return []EnumOption{
+		{Value: string(DocMyKad), Label: DocMyKad.Label()},
+		{Value: string(DocPassport), Label: DocPassport.Label()},
+		{Value: string(DocOther), Label: DocOther.Label()},
+	}
+}

@@ -48,7 +48,11 @@ func writeGroupPayment(ctx context.Context, prop *models.Property, actor *models
 	if err != nil {
 		return PaymentResult{}, err
 	}
-	quote, err := QuotePayment(ctx, prop, cfg, input.Amount)
+	pricingMethod := cfg
+	if input.verifiedProof {
+		pricingMethod = nil
+	}
+	quote, err := QuotePayment(ctx, prop, pricingMethod, input.Amount)
 	if err != nil {
 		return PaymentResult{}, err
 	}

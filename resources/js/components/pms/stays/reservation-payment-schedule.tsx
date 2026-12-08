@@ -5,7 +5,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { AuthShared } from '@/types/pms';
 
 export type PaymentSchedule = {
-    stages: { kind: string; label: string; amount: string; due_at: string; status: 'paid' | 'due' | 'overdue' }[];
+    stages: {
+        kind: string;
+        label: string;
+        amount: string;
+        due_at: string;
+        status: 'paid' | 'due' | 'overdue' | 'proof';
+        status_label: string;
+    }[];
     total: string;
     paid: string;
     left_to_pay: string;
@@ -43,7 +50,7 @@ export function ReservationPaymentSchedule({ schedule }: { schedule?: PaymentSch
                                           : 'secondary'
                                 }
                             >
-                                {stage.status}
+                                {stage.status_label}
                             </Badge>
                         </div>
                     </div>

@@ -27,7 +27,7 @@ func SupportTargets(ctx context.Context, propertyID int64) ([]SupportStaff, erro
 	return db.Select[SupportStaff](ctx, `
 		select u.id,u.name,u.email from users u join property_memberships m on m.user_id=u.id
 		where m.property_id=? and m.deactivated_at is null and u.deactivated_at is null
-			and not u.is_admin and not u.is_unit_owner and not u.must_change_password
+			and not u.is_admin and not u.is_unit_owner and not u.is_company_user and not u.must_change_password
 		order by u.name,u.id
 	`, propertyID)
 }
@@ -36,7 +36,7 @@ func SupportUser(ctx context.Context, propertyID, staffID int64) (models.User, e
 	return db.SelectOne[models.User](ctx, `
 		select u.* from users u join property_memberships m on m.user_id=u.id
 		where m.property_id=? and u.id=? and m.deactivated_at is null and u.deactivated_at is null
-			and not u.is_admin and not u.is_unit_owner and not u.must_change_password
+			and not u.is_admin and not u.is_unit_owner and not u.is_company_user and not u.must_change_password
 	`, propertyID, staffID)
 }
 

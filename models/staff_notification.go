@@ -5,23 +5,27 @@ import "time"
 type NotificationType string
 
 const (
-	NotifSupportCorrection       NotificationType = "support_money_correction"
-	NotifAccountingSyncFailed    NotificationType = "accounting_sync_failed"
-	NotifOnboardingReminder      NotificationType = "onboarding_reminder"
-	NotifBookingCreated          NotificationType = "booking_created"
-	NotifCleaningAssigned        NotificationType = "cleaning_assigned"
-	NotifUnitNeedsMaintenance    NotificationType = "unit_needs_maintenance"
-	NotifPreCheckInCompleted     NotificationType = "pre_check_in_completed"
-	NotifNightAuditCompleted     NotificationType = "night_audit_completed"
-	NotifChannelBookingReceived  NotificationType = "channel_booking_received"
-	NotifChannelBookingCancelled NotificationType = "channel_booking_cancelled"
-	NotifNearbyPlaceRemoved      NotificationType = "nearby_place_removed"
-	NotifChannelOverbooking      NotificationType = "channel_overbooking"
-	NotifChannelAlert            NotificationType = "channel_alert"
-	NotifDoorLockFailed          NotificationType = "door_lock_failed"
-	NotifGuestRequestOpened      NotificationType = "guest_request_opened"
-	NotifGuestRequestAssigned    NotificationType = "guest_request_assigned"
-	NotifOnlineRefundAttention   NotificationType = "online_refund_needs_attention"
+	NotifPortalBookingCreated        NotificationType = "portal_booking_created"
+	NotifPortalBookingCancelled      NotificationType = "portal_booking_cancelled"
+	NotifPortalCancellationRequested NotificationType = "portal_cancellation_requested"
+	NotifPaymentSlipReceived         NotificationType = "payment_slip_received"
+	NotifSupportCorrection           NotificationType = "support_money_correction"
+	NotifAccountingSyncFailed        NotificationType = "accounting_sync_failed"
+	NotifOnboardingReminder          NotificationType = "onboarding_reminder"
+	NotifBookingCreated              NotificationType = "booking_created"
+	NotifCleaningAssigned            NotificationType = "cleaning_assigned"
+	NotifUnitNeedsMaintenance        NotificationType = "unit_needs_maintenance"
+	NotifPreCheckInCompleted         NotificationType = "pre_check_in_completed"
+	NotifNightAuditCompleted         NotificationType = "night_audit_completed"
+	NotifChannelBookingReceived      NotificationType = "channel_booking_received"
+	NotifChannelBookingCancelled     NotificationType = "channel_booking_cancelled"
+	NotifNearbyPlaceRemoved          NotificationType = "nearby_place_removed"
+	NotifChannelOverbooking          NotificationType = "channel_overbooking"
+	NotifChannelAlert                NotificationType = "channel_alert"
+	NotifDoorLockFailed              NotificationType = "door_lock_failed"
+	NotifGuestRequestOpened          NotificationType = "guest_request_opened"
+	NotifGuestRequestAssigned        NotificationType = "guest_request_assigned"
+	NotifOnlineRefundAttention       NotificationType = "online_refund_needs_attention"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -55,6 +59,14 @@ func IsValidNotificationType(t NotificationType) bool {
 
 func (t NotificationType) Label() string {
 	switch t {
+	case NotifPortalBookingCreated:
+		return "Company booked a stay"
+	case NotifPortalBookingCancelled:
+		return "Company cancelled a booking"
+	case NotifPortalCancellationRequested:
+		return "Company requested cancellation"
+	case NotifPaymentSlipReceived:
+		return "Company submitted a payment slip"
 	case NotifGuestRequestOpened:
 		return "Guest submitted a request"
 	case NotifGuestRequestAssigned:

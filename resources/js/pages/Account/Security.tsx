@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
 import { OwnerLayout } from '@/layouts/owner-layout';
+import { PortalLayout } from '@/layouts/portal-layout';
 import type { AuthShared } from '@/types/pms';
 
 interface SecurityProps {
@@ -31,7 +32,8 @@ export default function Security({
     trustedDevices,
 }: SecurityProps) {
     const page = usePage<{ auth?: AuthShared }>();
-    const Shell = page.props.auth?.user?.isUnitOwner ? OwnerLayout : AppLayout;
+    const user = page.props.auth?.user;
+    const Shell = user?.isCompanyUser ? PortalLayout : user?.isUnitOwner ? OwnerLayout : AppLayout;
     return (
         <Shell title="Account security">
             <Head title="Account security" />

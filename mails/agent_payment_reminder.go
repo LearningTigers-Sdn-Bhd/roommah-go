@@ -12,6 +12,7 @@ import (
 type AgentPaymentReminder struct {
 	Kind         models.AgentReminderKind
 	PropertyName string
+	BookingURL   string
 	Reference    string
 	Currency     string
 	Arrival      string
@@ -50,6 +51,9 @@ func (m AgentPaymentReminder) Build() mail.Message {
 	}
 	writeAgentBillLines(&body, "You pay", m.AgentLines)
 	writeAgentBillLines(&body, "Guest pays at the property", m.GuestLines)
+	if m.BookingURL != "" {
+		fmt.Fprintf(&body, "\nView your booking and upload payment proof: %s\n", m.BookingURL)
+	}
 	return mail.Message{Subject: subject + " · " + m.Reference, Text: body.String()}
 }
 

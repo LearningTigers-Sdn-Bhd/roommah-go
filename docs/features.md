@@ -158,7 +158,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Market segments | `docs/12-reservations/15-market-segments.md` | Port | Done — see [spec](specs/market-segments.md) |
 | Remarks | `docs/12-reservations/16-remarks.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Payment schedule | `app/Actions/Reservations/SetReservationPaymentSchedule.php` | Port | Done — see [spec](specs/reservation-payment-schedules.md) |
-| Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Port | Goes with city ledger |
+| Reservation company link | `app/Actions/Reservations/UpdateReservationCompany.php` | Port | Done. Staff assignment and portal bookings use the property’s company and credit rules. See [spec](specs/company-portal.md). |
 
 ## 13 Folio
 
@@ -183,7 +183,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Phase 6, with the company portal (decision 77) |
+| Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Done. Portal upload and staff review for booking proofs and account slips. See [spec](specs/company-portal.md). |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | Done ([spec](specs/folio-credit-refunds.md)) |
 | Security deposits | — | New (new suggested, phase 11) | Damage deposit hold and release |
 
@@ -298,7 +298,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Company portal (book, cancel, payment slips, details) | `docs/23-company-portal/01-company-portal.md`, `app/Actions/Portal/` | Port | Goes with city ledger |
+| Company portal (book, cancel, payment slips, details) | `docs/23-company-portal/01-company-portal.md`, `app/Actions/Portal/` | Port | Done. Company logins, bookings, details, statements, and payment proofs. See [spec](specs/company-portal.md). |
 
 ## 24 Transportation and boats
 

@@ -25,6 +25,7 @@ var (
 )
 
 type ArPaymentInput struct {
+	verifiedProof   bool
 	PaymentMethodID int64
 	Amount          string
 	ReceivedOn      date.Date
@@ -128,7 +129,7 @@ func prepareArPayment(ctx context.Context, prop *models.Property, actor *models.
 		return models.ArPayment{}, ErrAmountInvalid
 	}
 	reference := trimmedArPaymentText(input.Reference)
-	if method.RequiresReference && reference == nil {
+	if method.RequiresReference && !input.verifiedProof && reference == nil {
 		return models.ArPayment{}, ErrArPaymentReferenceRequired
 	}
 	if reference != nil && utf8.RuneCountInString(*reference) > 100 {

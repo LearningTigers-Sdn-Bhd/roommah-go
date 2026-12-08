@@ -11,6 +11,20 @@ const (
 
 const (
 	PaymentStagePaid    PaymentStageStatus = "paid"
+	PaymentStageProof   PaymentStageStatus = "proof"
 	PaymentStageDue     PaymentStageStatus = "due"
 	PaymentStageOverdue PaymentStageStatus = "overdue"
 )
+
+func (s PaymentStageStatus) Label() string {
+	switch s {
+	case PaymentStagePaid:
+		return "Paid"
+	case PaymentStageProof:
+		return "Proof received"
+	case PaymentStageOverdue:
+		return "Overdue"
+	default:
+		return "Due"
+	}
+}

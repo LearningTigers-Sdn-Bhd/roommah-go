@@ -19,7 +19,7 @@ import {
 import { AppLayout } from '@/layouts/app-layout';
 
 type Props = {
-    tab: 'details' | 'credit' | 'rates' | 'payments' | 'statement';
+    tab: 'details' | 'credit' | 'rates' | 'portal' | 'payments' | 'statement';
     company: CompanyDetail;
     canManage: boolean;
     urls: CompanyUrls;
@@ -90,6 +90,7 @@ export function CompanyLayout({ tab, company, canManage, urls, moreActions, chil
                         ['details', 'Details'],
                         ['credit', 'Credit'],
                         ['rates', 'Rates'],
+                        ['portal', 'Portal'],
                         ['payments', 'Payments'],
                         ['statement', 'Statement'],
                     ] as const

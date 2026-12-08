@@ -25,6 +25,7 @@ export type AuthShared = {
         email: string;
         isAdmin?: boolean;
         isUnitOwner?: boolean;
+        isCompanyUser?: boolean;
     } | null;
     property: {
         code: string;

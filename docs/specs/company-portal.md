@@ -1,12 +1,24 @@
 # Company portal and payment proofs (6g)
 
 **Scope:** Port (from [features.md](../features.md) — sections 14, 23 and Decision 77)
-**Status:** Draft
+**Status:** Implemented
 
 ## Decisions
 
 1. Temporary passwords are returned once on create or reset, with `Cache-Control: private, no-store`, and never stored in recoverable form. To share again, staff reset the password (decision 80).
 2. [Rate plan company access](rate-plan-company-access.md) supplies the schema, Company › Rates tab, and booking eligibility filter (decision 81).
+
+## Decisions made
+
+- Keep existing kindless users and property deletion behaviour. The database enforces mutual exclusion across five account kinds.
+- Add a unique property and ID index to bank accounts for the property-scoped foreign key from payment proofs. An invoice-linked slip also uses the company in its foreign key.
+- Use Roommah's existing sign-in, forced password change and password hashing. Return new credentials directly in the successful response and generate the copy or CSV handoff in the browser. Pending links appear on the dashboard and send email.
+- Reuse the staff group booking engine, nightly rate quote and charge routing. The portal requires a named lead guest for each unit and caps the entire booking at 99 units, matching the reference guest limit. Automatic add-ons follow their transaction-code routing rules. The quoted total follows Estatell’s nightly prices and auto-add items. The booking bill applies taxes using each unit’s own lead guest.
+- Keep a booking proof attached to the company that held the booking when it was submitted. The portal checks the historical login link before serving the proof, and staff review refuses acceptance after the booking moves to another company.
+- Post a verified transfer for the exact amount received, through the existing group payment or AR payment action. A payment already received has no checkout surcharge and keeps the optional reference supplied by the company.
+- Roommah's private local disk holds proofs. Staff see proof counts on the group and review proofs in its folios. Portal payment slips that become AR payments can be opened from the Payments tab.
+- Staff notifications use the existing inbox and mail delivery. Agent reminders link straight to the booking's Payments tab (decision 88).
+
 
 ## Source in Estatell
 
@@ -25,8 +37,8 @@ Paths are relative to `../estatell/estatell/`.
 
 - **Phase-ordered omissions:** Estatell's portal includes dorm beds (Phase 7), packages (Phase 7), and boats/transfers (Phase 10). In Phase 6g, Roommah's portal supports nightly unit-type bookings (with Roommah's existing child prices, auto-add charge items, stay discounts, and multi-unit `stay_groups`) and omits dorm beds, packages, boats, and transfers until those phases land.
 - **Clashes with `AGENTS.md` / Roommah conventions and how Roommah resolves them:**
-  1. **Zero recoverable temporary passwords:** See Open Question 1 above. Never add a plaintext/recoverable `temporary_password` column to `users`; match `staff-bulk-create.md`.
-  2. **Five mutually exclusive user kinds:** Roommah's `users` table already enforces exclusivity among `admin`, `staff` (`property_id`), `partner` (`partner_id`), and `unit_owner` (`is_unit_owner`). Adding `is_company_user` updates the Postgres `CHECK` constraint so `num_nonnulls(property_id, partner_id) + is_admin::int + is_unit_owner::int + is_company_user::int = 1`. Also update `actions/access/login_redirect.go` (`is_company_user -> /portal`) and ensure support sessions, staff queries, and owner-portal guards exclude `is_company_user`.
+  1. **Zero recoverable temporary passwords:** Follow `staff-bulk-create.md` and return the password only in the response that creates it.
+  2. **Five mutually exclusive user kinds:** Roommah's `users` table already enforces exclusivity among `admin`, `staff` (`property_id`), `partner` (`partner_id`), and `unit_owner` (`is_unit_owner`). Adding `is_company_user` updates the Postgres `CHECK` constraint so `num_nonnulls(property_id, partner_id) + is_admin::int + is_unit_owner::int + is_company_user::int <= 1`. Also update `actions/access/login_redirect.go` (`is_company_user -> /portal`) and ensure support sessions, staff queries, and owner-portal guards exclude `is_company_user`.
   3. **Private file storage (no Spatie Media Library):** Payment proof uploads (JPG, PNG, WEBP, PDF up to 10 MB) are stored on Roommah's private storage disk (`private/payment-proofs/{property_id}/{uuid}.{ext}`) using `go.laravel.com/storage` and streamed only through authorization-checked handlers (matching `guest_identity_documents` and `registration_cards`).
   4. **Idempotent payment acceptance:** Accepting a booking proof calls `RecordPayment` with `idempotency_key = "proof:{id}"` (purpose Advance); accepting a company payment slip calls `RecordArPayment` with `idempotency_key = "slip:{id}"`. Proof rows themselves are never payments — the ledger remains the single source of truth.
   5. **Specific portal error messages:** Portal booking refusals use clear, actionable messages without leaking internal codes or other properties/companies.
@@ -131,7 +143,7 @@ Exact reference numbers from `PaymentProofTest.php` and `PaymentSlipTest.php`:
 | `property_id` | `bigint` | `not null references properties(id)` |
 | `stay_group_id` | `bigint` | `nullable`, FK `(property_id, stay_group_id) references stay_groups(property_id, id)` |
 | `company_id` | `bigint` | `nullable`, FK `(property_id, company_id) references companies(property_id, id)` |
-| `ar_invoice_id` | `bigint` | `nullable`, FK `(property_id, ar_invoice_id) references ar_invoices(property_id, id)` |
+| `ar_invoice_id` | `bigint` | `nullable`, FK `(property_id, company_id, ar_invoice_id) references ar_invoices(property_id, company_id, id)` |
 | `bank_account_id` | `bigint` | `nullable`, FK `(property_id, bank_account_id) references property_bank_accounts(property_id, id)` |
 | `uploaded_by` | `bigint` | `not null references users(id)` |
 | `amount` | `numeric(12,2)` | `not null check (amount > 0)` |
@@ -196,6 +208,6 @@ Estatell React references: `resources/js/pages/portal/...`, `resources/js/layout
 | --- | --- | --- |
 | `TestCompanyPortalLoginLifecycle` | `CompanyPortalLoginTest.php`, `SetCompanyPortalLoginTest.php` | Create login, invite existing company user, resend, reset rules, revoke on clear, refuse staff/deactivated/duplicate/suspended |
 | `TestPortalAccessLinksAndDashboards` | `EnsurePortalAccessTest.php`, `CompanyLinkActionsTest.php`, `PortalDashboardTest.php`, `PortalPropertyDashboardTest.php` | Accept/decline link, 404 for unlinked/non-live property, stats & arrivals, suspended read-only |
-| `TestPortalBookingOffersCreateGuestsAndCancel` | `PortalOffersTest.php`, `PortalBookingCreateTest.php`, `PortalBookingsTest.php` | Rate plan visibility + market filtering, price-changed guard, credit limit refusal, guest edit & sharer capacity, free cancel before cutoff vs request after cutoff |
-| `TestPortalCompanyDetailsAndStatements` | `PortalCompanyTest.php`, `PortalStatementsTest.php` | `profile_managed_by_company` toggle, statement tabs, void docs hidden (404), cross-company 404 |
-| `TestPaymentProofsAndCompanySlips` | `PaymentProofTest.php`, `PaymentSlipTest.php` | Booking proof upload/accept/reject (`200.00`, `80.00`), bank account rules, invoiced booking slip fills target invoice first (`200.00` + `50.00`), account slip summary (`500.00`, `300.00`, `-200.00` credit), permissions & 404 isolation |
+| `TestPortalOffersBookingGuestsAndCancel`, `TestPortalCancellationRequestAfterCutoffIsIdempotent` | `PortalOffersTest.php`, `PortalBookingCreateTest.php`, `PortalBookingsTest.php` | Rate plan visibility + market filtering, price-changed guard, credit limit refusal, guest edit & sharer capacity, free cancel before cutoff vs request after cutoff |
+| `TestPortalCompanyDetailsAndVoidDocuments` | `PortalCompanyTest.php`, `PortalStatementsTest.php` | `profile_managed_by_company` toggle, statement tabs, void docs hidden (404), cross-company 404 |
+| `TestBookingProofsPostAdvanceOnceAndRemainOutsideAr`, `TestInvoicedBookingSlipAllocatesToBookingFirst`, `TestAccountSlipBalancesAndBankAccounts`, `TestProofUploadRejectAndFileIsolation` | `PaymentProofTest.php`, `PaymentSlipTest.php` | Booking proof upload/accept/reject (`200.00`, `80.00`), bank account rules, invoiced booking slip fills target invoice first (`200.00` + `50.00`), account slip summary (`500.00`, `300.00`, `-200.00` credit), permissions & 404 isolation |

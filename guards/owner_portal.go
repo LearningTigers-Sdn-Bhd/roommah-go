@@ -20,7 +20,7 @@ type EnsureUnitOwnerPortal struct{}
 
 func (EnsureUnitOwnerPortal) Handle(r *web.Request, next web.Next) *web.Response {
 	user := models.CurrentUser(r)
-	if user == nil || !user.IsActive() || !user.IsUnitOwner {
+	if user == nil || !user.IsActive() || !user.IsUnitOwner || user.IsCompanyUser {
 		return web.Abort(http.StatusNotFound)
 	}
 
@@ -31,7 +31,7 @@ type EnsureUnitOwnerProperty struct{}
 
 func (EnsureUnitOwnerProperty) Handle(r *web.Request, next web.Next) *web.Response {
 	user := models.CurrentUser(r)
-	if user == nil || !user.IsActive() || !user.IsUnitOwner {
+	if user == nil || !user.IsActive() || !user.IsUnitOwner || user.IsCompanyUser {
 		return web.Abort(http.StatusNotFound)
 	}
 

@@ -51,10 +51,24 @@ func Show(r *web.Request) *web.Response {
 	options["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, groupID)
 	options["canTransfer"] = guards.HasPermission(r, models.PermFolioTransfer)
 	options["canRecordPayment"] = guards.HasPermission(r, models.PermPaymentRecord)
+	proofs, methods, err := paymentProofReview(r, prop, groupID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	options["paymentProofs"], options["proofMethods"] = proofs, methods
 	if err := addCityLedgerOptions(r, prop, folios, options); err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Stays/Groups/Folios", options)
+}
+
+func paymentProofReview(r *web.Request, prop *models.Property, groupID int64) ([]models.PaymentProof, []models.PaymentMethodConfig, error) {
+	proofs, err := ledger.PaymentProofs(r, ledger.PaymentProofScope{PropertyID: prop.ID, GroupID: groupID})
+	if err != nil || len(proofs) == 0 || !guards.HasPermission(r, models.PermPaymentRecord) {
+		return proofs, nil, err
+	}
+	methods, err := ledger.PaymentProofMethods(r, prop.ID)
+	return proofs, methods, err
 }
 
 func addCityLedgerOptions(r *web.Request, prop *models.Property, folios []ledger.GroupFolioView, options inertia.Props) error {

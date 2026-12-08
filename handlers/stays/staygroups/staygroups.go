@@ -90,6 +90,12 @@ func Show(r *web.Request) *web.Response {
 	}
 	props["agentBill"] = schedule.Bill
 	props["paymentSchedule"] = schedule
+	pending, err := db.SelectOne[int](r, `select count(*) from payment_proofs where property_id = ?
+		and stay_group_id = ? and status = ?`, prop.ID, group.ID, models.PaymentProofSubmitted)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["pendingPaymentProofs"] = pending
 	return inertia.Render("Stays/Groups/Show", props)
 }
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -14,11 +15,12 @@ import (
 )
 
 type PaymentStage struct {
-	Kind   models.PaymentStageKind   `json:"kind"`
-	Label  string                    `json:"label"`
-	Amount numeric.Decimal           `json:"amount"`
-	DueAt  time.Time                 `json:"due_at"`
-	Status models.PaymentStageStatus `json:"status"`
+	Kind        models.PaymentStageKind   `json:"kind"`
+	Label       string                    `json:"label"`
+	Amount      numeric.Decimal           `json:"amount"`
+	DueAt       time.Time                 `json:"due_at"`
+	StatusLabel string                    `json:"status_label"`
+	Status      models.PaymentStageStatus `json:"status"`
 }
 
 type ReservationPaymentSchedule struct {
@@ -49,7 +51,23 @@ func ViewReservationPaymentSchedule(ctx context.Context, prop *models.Property, 
 		}
 		if !channel {
 			view = paymentScheduleFromBill(ctx, prop, group, bill)
+			pending, err := db.SelectOne[bool](ctx, `select exists(select 1 from payment_proofs
+				where property_id = ? and stay_group_id = ? and status = ?)`, prop.ID, group.ID, models.PaymentProofSubmitted)
+			if err != nil {
+				return view, err
+			}
+			if pending {
+				for i := range view.Stages {
+					if view.Stages[i].Status != models.PaymentStagePaid {
+						view.Stages[i].Status = models.PaymentStageProof
+						break
+					}
+				}
+			}
 		}
+	}
+	for i := range view.Stages {
+		view.Stages[i].StatusLabel = view.Stages[i].Status.Label()
 	}
 	view.Bill = &bill
 	return view, nil

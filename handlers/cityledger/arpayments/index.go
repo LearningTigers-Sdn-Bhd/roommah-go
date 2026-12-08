@@ -39,6 +39,17 @@ func Index(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+	proofs, err := ledger.PaymentProofs(r, ledger.PaymentProofScope{PropertyID: prop.ID, CompanyID: companyID})
+	if err != nil {
+		return web.Fail(err)
+	}
+	var proofMethods []models.PaymentMethodConfig
+	if canRecord && len(proofs) > 0 {
+		proofMethods, err = ledger.PaymentProofMethods(r, prop.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
 	detail := citycompanies.BuildDetail(prop.Code, company)
 	if err := detail.LoadCredit(r, prop.ID); err != nil {
 		return web.Fail(err)
@@ -48,6 +59,7 @@ func Index(r *web.Request) *web.Response {
 		"payments": payments[:min(pageSize, len(payments))], "balance": balance.Round(2),
 		"page": page, "more": len(payments) > pageSize, "methods": methods,
 		"currency": prop.Currency, "businessDate": prop.BusinessDate,
+		"paymentProofs": proofs, "proofMethods": proofMethods,
 		"canManage": guards.HasPermission(r, models.PermCompanyManage), "canRecord": canRecord,
 		"canAllocate": prop.Status == models.PropertyLive && guards.HasPermission(r, models.PermCityLedgerAllocate),
 	})
