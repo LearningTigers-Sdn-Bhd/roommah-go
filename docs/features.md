@@ -224,7 +224,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Check-in and check-out (walk-in, collect, refund, undo, early, overdue) | `docs/18-front-desk/01-check-in-and-check-out.md` | Adapt | Done (daily operations lists, check-in/check-out, undo check-in, and atomic early check-out with policy fees and refunds) — see [operations.md](specs/operations.md) and [front-desk-operations.md](specs/front-desk-operations.md) |
-| Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | |
+| Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | Done (units only, no beds: per-night assignment/move, cross-type whole-stay move, auto-assign priority order on booking and check-in) — see [front-desk-operations.md](specs/front-desk-operations.md) |
 | Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Done (multi-unit stay view calendar with grouping, filters, rates, occupancy footer) — see [operations.md](specs/operations.md) |
 | Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | Done (business-date tiles, audit alert, 7-night occupancy, prioritized to-do list) — see [operations.md](specs/operations.md) |
 | Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | |

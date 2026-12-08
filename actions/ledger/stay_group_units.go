@@ -39,13 +39,13 @@ func createGroupMember(ctx context.Context, prop *models.Property, actor *models
 	if err != nil {
 		return models.Stay{}, err
 	}
-	unit, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
+	unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
 	if err != nil {
 		return models.Stay{}, err
 	}
 	input.StayGroupID = &group.ID
 	input.Children = len(input.ChildAges)
-	stay, err := InsertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
+	stay, err := InsertStayAndNights(ctx, prop, actor, unitType, unitID, plan, guest, quote, input)
 	if err != nil {
 		return stay, err
 	}

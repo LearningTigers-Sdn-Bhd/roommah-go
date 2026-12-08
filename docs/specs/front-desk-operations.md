@@ -31,6 +31,13 @@ Paths are relative to `../estatell/estatell/`.
 - **Undo check-in (`POST /p/{code}/stays/{stay}/undo-check-in`):** reverts a `checked_in` stay to `confirmed` and clears `checked_in_at` when checked in during the current open business date (`checked_in_at >= business_dates.opened_at`), no night has been posted, and a non-empty `reason` is provided. Keeps unit assignment, registration cards, and any posted folio lines/payments. Dispatches door-lock sync to revoke passcodes.
 - **Early check-out (`POST /p/{code}/stays/{stay}/early-check-out`):** shortens a `checked_in` stay's departure date to `prop.BusinessDate` (`arrival_date < business_date < departure_date`), posts any `early_departure` policy fee on unused nights (`early_departure:{stay}:{n}` + `early_departure_revenue` taxes, waivable with reason), deletes unposted unused nights (`date >= business_date`) and future unposted add-ons, optionally refunds remaining credit (`payment.refund`), requires the unit folio balance to reach `0.00` (closing the settled folio), creates a turnover cleaning task, and dispatches door-lock sync + receipt + ARI dirty. Any refusal rolls back the whole transaction so no fee or trimmed night is left on an in-house stay.
 
+### 3. Unit assignment and auto-assign
+
+- **Auto-assign priority:** free available units of the stay's `unit_type_id` ordered by: linked `door_locks` first (even if dirty, so guests get a PIN-enabled unit), then `clean`/`inspected` before `dirty`, then `unit_groups.position`, then `units.position`, then `units.id`.
+- **On booking save:** respects `property_settings.auto_assign_units` (default on). A staff-picked unit always wins. When type availability exists across split units but no single unit is free for the whole stay (or when `auto_assign_units` is off), the stay saves unassigned (`unit_id = null`) rather than failing.
+- **Last-chance on check-in:** checking in an unassigned stay attempts auto-assign when `auto_assign_units` is on.
+- **Assign / Move unit (`GET/POST /p/{code}/stays/{stay}/unit-assignment` and `POST /p/{code}/stays/{stay}/auto-assign`):** locks stay and unit types in ID order. First assignment (target `from_night` has no unit yet) makes reason optional; moving an assigned stay requires a reason. Earlier nights keep their previous unit. Changing unit type requires `from_night == arrival_date` (whole stay) and keeps booked night prices. Dispatches door-lock sync (and ARI dirty on unit-type change).
+
 ## Rules
 
 - Refunds and fees are immutable ledger lines, never edits.
@@ -50,6 +57,9 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | `POST /p/{code}/stays/{stay}/no-show` | `staynoshows.Store` |
 | `POST /p/{code}/stays/{stay}/undo-check-in` | `checkinundos.Store` |
 | `POST /p/{code}/stays/{stay}/early-check-out` | `earlycheckouts.Store` |
+| `GET /p/{code}/stays/{stay}/unit-assignment` | `unitassignments.Show` |
+| `POST /p/{code}/stays/{stay}/unit-assignment` | `unitassignments.Store` |
+| `POST /p/{code}/stays/{stay}/auto-assign` | `unitautoassigns.Store` |
 
 ## Tests
 
@@ -60,3 +70,5 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | `TestStaffNoShowEnforcesArrivalDateAndPostsFee` | `FrontDeskCancellationTest.php` | Before arrival refused; on arrival posts RM60.00 no-show fee (`no_show:{stay}:1`), releases unit |
 | `TestUndoCheckInRevertsSameDayAndRefusesPostedNightOrNextBusinessDate` | `FrontDeskStayTest.php` | Reverts same-day check-in keeping unit and payment; refuses blank reason, posted night, and check-in before `business_dates.opened_at` |
 | `TestEarlyCheckOutPostsFeeRefundsCreditTrimsNightsAndRollsBackWhenUnsettled` | `FrontDeskStayTest.php` | RM50.00 + 8% (RM4.00) fee rolls back when unsettled; with RM100.00 advance refunds RM46.00, trims unused nights & add-ons, closes folio, creates cleaning task; refuses arrival-day early checkout |
+| `TestAutoAssignPrefersDoorLockThenCleanThenGroupAndUnitPosition` | `AutoAssignBookedUnitTest.php` | Door-lock unit beats clean unlocked; clean beats dirty; `auto_assign_units=false` leaves unassigned; `POST /auto-assign` assigns |
+| `TestAssignMoveFromNightCrossTypeAndCheckInLastChanceAutoAssign` | `AutoAssignBookedUnitTest.php`, `FrontDeskRoomMoveTest.php` | Split availability saves unassigned; mid-stay move requires reason and preserves earlier nights; cross-type requires whole stay; check-in auto-assigns unassigned stay |

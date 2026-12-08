@@ -89,7 +89,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, err
 		}
 
-		unit, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
+		unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
 		if err != nil {
 			return models.Stay{}, err
 		}
@@ -98,7 +98,7 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 			return models.Stay{}, err
 		}
 
-		stay, err := InsertStayAndNights(ctx, prop, actor, unitType, &unit.ID, plan, guest, quote, input)
+		stay, err := InsertStayAndNights(ctx, prop, actor, unitType, unitID, plan, guest, quote, input)
 		if err != nil {
 			return stay, err
 		}
@@ -191,36 +191,44 @@ func CheckStayRestrictions(ctx context.Context, planID, unitTypeID int64, input 
 	return inventory.ErrRestrictionBlocked
 }
 
-func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requested *int64, arrival, departure date.Date) (models.Unit, error) {
+func pickUnitForStay(ctx context.Context, propertyID, unitTypeID int64, requested *int64, arrival, departure date.Date) (*int64, error) {
 	if requested != nil {
 		unit, err := model.Query[models.Unit]().
 			WhereEq("id", *requested).WhereEq("property_id", propertyID).
 			WhereEq("unit_type_id", unitTypeID).WhereEq("status", models.UnitAvailable).
 			WhereNull("archived_at").First(ctx)
 		if db.IsNotFound(err) {
-			return models.Unit{}, inventory.ErrUnitNotAvailable
+			return nil, inventory.ErrUnitNotAvailable
 		}
 		if err != nil {
-			return models.Unit{}, err
+			return nil, err
 		}
 		free, err := inventory.IsUnitFree(ctx, propertyID, unit.ID, arrival, departure)
 		if err != nil {
-			return models.Unit{}, err
+			return nil, err
 		}
 		if !free {
-			return models.Unit{}, inventory.ErrUnitNotAvailable
+			return nil, inventory.ErrUnitNotAvailable
 		}
-		return unit, nil
+		return new(unit.ID), nil
 	}
 
-	freeUnits, err := inventory.FreeUnits(ctx, propertyID, unitTypeID, arrival, departure)
+	avail, err := inventory.UnitTypeAvailability(ctx, propertyID, []int64{unitTypeID}, arrival, departure)
 	if err != nil {
-		return models.Unit{}, err
+		return nil, err
 	}
-	if len(freeUnits) == 0 {
-		return models.Unit{}, inventory.ErrNoAvailability
+	if inventory.AvailableForStay(avail[unitTypeID]) <= 0 {
+		return nil, inventory.ErrNoAvailability
 	}
-	return freeUnits[0], nil
+	autoOn, err := autoAssignUnitsEnabled(ctx, propertyID)
+	if err != nil || !autoOn {
+		return nil, err
+	}
+	freeUnits, err := inventory.FreeUnitsInAutoAssignOrder(ctx, propertyID, unitTypeID, 0, arrival, departure)
+	if err != nil || len(freeUnits) == 0 {
+		return nil, err
+	}
+	return new(freeUnits[0].ID), nil
 }
 
 func InsertStayAndNights(

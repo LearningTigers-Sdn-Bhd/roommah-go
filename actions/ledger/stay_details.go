@@ -146,7 +146,21 @@ func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *mod
 		}
 
 		if next == models.StayCheckedIn && stay.UnitID == nil {
-			return models.Stay{}, inventory.ErrUnitNotAvailable
+			autoOn, err := autoAssignUnitsEnabled(ctx, prop.ID)
+			if err != nil {
+				return models.Stay{}, err
+			}
+			if autoOn {
+				assigned, err := autoAssignLockedStayTx(ctx, prop, actor, stay)
+				if err == nil {
+					stay = assigned
+				} else if !errors.Is(err, ErrNoFreeUnit) {
+					return models.Stay{}, err
+				}
+			}
+			if stay.UnitID == nil {
+				return models.Stay{}, inventory.ErrUnitNotAvailable
+			}
 		}
 		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
 			free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)

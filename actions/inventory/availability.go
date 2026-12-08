@@ -69,6 +69,53 @@ func FreeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, a
 	return units, nil
 }
 
+// FreeUnitsInAutoAssignOrder returns units of unitTypeID free for [arrival, departure) (excluding excludeStayID),
+// ordered like Estatell AutoAssignRooms: door-lock-linked first, then clean/inspected before dirty, then unit group position, then unit position.
+func FreeUnitsInAutoAssignOrder(ctx context.Context, propertyID, unitTypeID, excludeStayID int64, arrival, departure date.Date) ([]models.Unit, error) {
+	if !departure.After(arrival) {
+		return []models.Unit{}, nil
+	}
+	lastNight := departure.AddDays(-1)
+	units, err := db.Select[models.Unit](ctx, `
+		select u.*
+		from units u
+		left join unit_groups ug on ug.id = u.unit_group_id
+		where u.property_id = ?
+			and u.unit_type_id = ?
+			and u.status = 'available'
+			and u.archived_at is null
+			and not exists (
+				select 1 from stay_nights sn
+				join stays s on s.id = sn.stay_id
+				where sn.unit_id = u.id and s.id <> ?
+					and sn.date >= ? and sn.date < ?
+					and s.status in ('confirmed', 'checked_in', 'checked_out')
+			)
+			and not exists (
+				select 1 from unit_blocks ub
+				where ub.property_id = u.property_id and ub.unit_id = u.id
+					and ub.completed_at is null and ub.starts_on <= ? and ub.ends_on >= ?
+			)
+			and not exists (
+				select 1 from booking_held_inventory bh
+				where bh.property_id = u.property_id and bh.unit_id = u.id
+					and bh.status = 'held' and bh.expires_at > ?
+					and bh.arrival_date < ? and bh.departure_date > ?
+			)
+		order by
+			exists (select 1 from door_locks dl where dl.unit_id = u.id) desc,
+			case when u.housekeeping_status = 'dirty' then 1 else 0 end asc,
+			ug.position is null asc,
+			ug.position asc,
+			u.position asc,
+			u.id asc
+	`, propertyID, unitTypeID, excludeStayID, arrival, departure, lastNight, arrival, date.Now(ctx), departure, arrival)
+	if err != nil {
+		return nil, fmt.Errorf("query auto-assign free units: %w", err)
+	}
+	return units, nil
+}
+
 func IsUnitFree(ctx context.Context, propertyID, unitID int64, arrival, departure date.Date) (bool, error) {
 	return IsUnitFreeExcludingStay(ctx, propertyID, unitID, 0, arrival, departure)
 }

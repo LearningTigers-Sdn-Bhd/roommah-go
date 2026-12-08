@@ -119,6 +119,8 @@ import (
 	"app/handlers/stays/staysummaries"
 	"app/handlers/stays/staytimelinepreviews"
 	"app/handlers/stays/staytimelines"
+	"app/handlers/stays/unitassignments"
+	"app/handlers/stays/unitautoassigns"
 	"app/models"
 )
 
@@ -292,6 +294,9 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/no-show", staynoshows.Store).Name("stays.no-show.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/undo-check-in", checkinundos.Store).Name("stays.undo-check-in.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/early-check-out", earlycheckouts.Store).Name("stays.early-check-out.store")
+	route.Middleware(can(models.PermReservationsManage)).Get("/stays/{stay}/unit-assignment", unitassignments.Show).Name("stays.unit-assignment.show")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/unit-assignment", unitassignments.Store).Name("stays.unit-assignment.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/auto-assign", unitautoassigns.Store).Name("stays.auto-assign.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")
