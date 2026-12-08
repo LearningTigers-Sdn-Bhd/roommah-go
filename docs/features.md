@@ -61,7 +61,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Core Phase 3a types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`) — see [operations.md](specs/operations.md). Phase 5 adds `online_refund_needs_attention` ([spec](specs/folio-credit-refunds.md)). Agent payment reminders follow the Phase 6 agent schedules row |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Ongoing (ships with each module): core types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`, `online_refund_needs_attention`, plus check-in & checkout receipt guest emails) — see [operations.md](specs/operations.md) and [folio-credit-refunds.md](specs/folio-credit-refunds.md). Agent payment reminders follow the City Ledger module |
 | Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
 | Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
 | Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |
@@ -495,7 +495,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | Routing (property code in URLs) | `docs/routing.md` | Core | |
 | Design system | `DESIGN.md`, `docs/design-system.md` | Core | Self-hosted Geist and Geist Mono, sidebar and permission-filtered property switcher — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Deployment and demo environment | `docs/deployment/` | Core | |
-| Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Each follows its module |
+| Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Ongoing (ships with each module): night audit, channel sync, booking expiry, onboarding reminders, sign-in log retention, and online refund checks are wired with their respective modules |
 | Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | |
 
 ## the reference product code folders
