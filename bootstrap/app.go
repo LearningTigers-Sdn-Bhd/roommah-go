@@ -69,6 +69,9 @@ func Options() laravel.Options {
 }
 
 func registerApplication(registrar *laravel.Registrar) error {
+	if env := registrar.Config().App.Env; env == "local" || env == "demo" {
+		registrar.Seeders(seeders.AdminSeeder(registrar.Env().String("ADMIN_EMAIL", ""), registrar.Env().String("ADMIN_PASSWORD", "")))
+	}
 	if registrar.Config().App.Env == "demo" {
 		registrar.Seeders(seeders.DemoSeeder(registrar.Env().String("DEMO_PASSWORD", "")))
 	}
