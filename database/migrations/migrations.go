@@ -89,4 +89,5 @@ var All = []db.Migration{
 	{Name: "2026_12_07_000056_add_folio_legacy_numbers", Run: addFolioLegacyNumbers},
 	{Name: "2026_12_07_000057_add_sign_in_session_times", Run: addSignInSessionTimes},
 	{Name: "2026_12_07_000058_add_online_refund_alerts", Run: addOnlineRefundAlerts},
+	{Name: "2026_12_08_000059_expand_companies_for_city_ledger", Run: expandCompaniesForCityLedger},
 }

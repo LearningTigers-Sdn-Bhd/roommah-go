@@ -46,7 +46,7 @@ func writeSheet(w io.Writer, rows [][]string) error {
 	for i, row := range rows {
 		fmt.Fprintf(&sheet, `<row r="%d">`, i+1)
 		for j, value := range row {
-			fmt.Fprintf(&sheet, `<c r="%c%d" t="inlineStr"><is><t xml:space="preserve">`, 'A'+j, i+1)
+			fmt.Fprintf(&sheet, `<c r="%s%d" t="inlineStr"><is><t xml:space="preserve">`, columnLetters(j), i+1)
 			if err := xml.EscapeText(&sheet, []byte(value)); err != nil {
 				return err
 			}
@@ -57,4 +57,12 @@ func writeSheet(w io.Writer, rows [][]string) error {
 	sheet.WriteString(`</sheetData></worksheet>`)
 	_, err := sheet.WriteTo(w)
 	return err
+}
+
+func columnLetters(index int) string {
+	var out []byte
+	for n := index; n >= 0; n = n/26 - 1 {
+		out = append([]byte{byte('A' + n%26)}, out...)
+	}
+	return string(out)
 }

@@ -140,6 +140,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerIntegrationRoutes(route)
 		registerUnitOwnerRoutes(route)
 		registerFinanceRoutes(route)
+		registerCityLedgerRoutes(route)
 		registerPropertyPayoutRoutes(route)
 		registerEInvoiceRoutes(route)
 		registerAccountingRoutes(route)

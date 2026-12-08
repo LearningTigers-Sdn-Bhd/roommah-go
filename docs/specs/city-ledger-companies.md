@@ -1,7 +1,7 @@
 # City ledger companies (6a)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Building
+**Status:** Done
 
 ## Open questions
 
@@ -133,7 +133,7 @@ Additional constraints:
 | Bulk add page | `GET /p/{code}/finance/city-ledger/companies/bulk` | `company.manage` |
 | Bulk add submit | `POST /p/{code}/finance/city-ledger/companies/bulk` | `company.manage` |
 | Bulk import preview | `POST /p/{code}/finance/city-ledger/companies/import` | `company.manage` |
-| Bulk import template | `GET /p/{code}/finance/city-ledger/companies/import-template.{format}` | `company.manage` |
+| Bulk import template | `GET /p/{code}/finance/city-ledger/companies/bulk/template/{format}` | `company.manage` |
 | Company Details tab | `GET /p/{code}/finance/city-ledger/companies/{company}` | `company.view` |
 | Company Credit tab | `GET /p/{code}/finance/city-ledger/companies/{company}/credit` | `company.view` |
 | Save Details | `PUT /p/{code}/finance/city-ledger/companies/{company}/details` | `company.manage` |
