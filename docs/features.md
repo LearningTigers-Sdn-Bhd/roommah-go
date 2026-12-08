@@ -93,8 +93,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Meal periods | `docs/07-meals/01-meal-periods.md` | Port | Rare for rentals |
-| Meal entitlements | `docs/07-meals/02-meal-entitlements.md` | Port | |
+| Meal periods | `docs/07-meals/01-meal-periods.md` | Port | Done — see [meals.md](specs/meals.md) |
+| Meal entitlements | `docs/07-meals/02-meal-entitlements.md` | Port | Done — see [meals.md](specs/meals.md) |
 
 ## 08 Rates
 
@@ -290,7 +290,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | Done: Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Done: Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Agent payments due | `app/Services/Reports/AgentPaymentsReport.php` | Port | Done. See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
-| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | Each follows its module |
+| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | Meal counts done — see [meals.md](specs/meals.md); facility bookings, boat and transfer manifests follow their modules |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Done: Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 

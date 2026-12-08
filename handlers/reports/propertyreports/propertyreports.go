@@ -16,19 +16,20 @@ import (
 )
 
 type query struct {
-	Tab           string `json:"tab"`
-	MarketSegment bool   `json:"market_segment"`
-	SalesPerson   bool   `json:"sales_person"`
-	Format        string `json:"format"`
-	From          string `json:"from"`
-	To            string `json:"to"`
-	Code          string `json:"code"`
-	Group         string `json:"group"`
-	Staff         int64  `json:"staff"`
-	Refunds       bool   `json:"refunds"`
-	Search        string `json:"search"`
-	Page          int    `json:"page"`
-	Print         bool   `json:"print"`
+	Tab           string   `json:"tab"`
+	MarketSegment bool     `json:"market_segment"`
+	SalesPerson   bool     `json:"sales_person"`
+	Format        string   `json:"format"`
+	From          string   `json:"from"`
+	To            string   `json:"to"`
+	Code          string   `json:"code"`
+	Group         string   `json:"group"`
+	Staff         int64    `json:"staff"`
+	Refunds       bool     `json:"refunds"`
+	Search        string   `json:"search"`
+	Page          int      `json:"page"`
+	Print         bool     `json:"print"`
+	RowKeys       []string `json:"row_keys"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -74,14 +75,18 @@ func Show(r *web.Request) *web.Response {
 	if !q.Print && result.Filters.Tab != reports.RoomBooksChanges {
 		page, pages = reports.PaginateSections(result.Sections, q.Page, pageSize)
 	}
-	return inertia.Render("Reports/Show", inertia.Props{
+	props := inertia.Props{
 		"result":       result,
 		"baseUrl":      "/p/" + property.Code + "/reports",
 		"propertyName": property.Name,
 		"page":         page,
 		"pages":        pages,
 		"print":        q.Print,
-	})
+	}
+	if report.Key == reports.MealCountsKey {
+		props["presets"] = reports.MealCountsPresets(property.BusinessDate)
+	}
+	return inertia.Render("Reports/Show", props)
 }
 
 func reportFilters(report reports.Report, p *models.Property, q query) (reports.Filters, error) {
@@ -134,6 +139,9 @@ func reportFilters(report reports.Report, p *models.Property, q query) (reports.
 	}
 	if q.Group == "month" && report.Category == "Revenue" {
 		f.Group = "month"
+	}
+	if report.Key == reports.MealCountsKey && len(q.RowKeys) > 0 {
+		f.RowKeys = q.RowKeys
 	}
 	return f, nil
 }
