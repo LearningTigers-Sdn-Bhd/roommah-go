@@ -4,6 +4,11 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/guards"
+	"app/handlers/cityledger/arcreditnotes"
+	"app/handlers/cityledger/arinvoicepdfs"
+	"app/handlers/cityledger/arinvoices"
+	"app/handlers/cityledger/arinvoicevoids"
 	"app/handlers/cityledger/citycompanies"
 	"app/handlers/cityledger/companybilling"
 	"app/handlers/cityledger/companybulk"
@@ -14,10 +19,15 @@ import (
 	"app/handlers/cityledger/companyrates"
 	"app/handlers/cityledger/companyreactivations"
 	"app/handlers/cityledger/companysuspensions"
+	"app/handlers/folio/cityledgersettlements"
+	"app/handlers/folio/groupfolioclosures"
+	"app/handlers/folio/groupfolioreversals"
+	"app/handlers/folio/invoicevoids"
 	"app/models"
 )
 
 func registerCityLedgerRoutes(route *routing.Router) {
+	registerArInvoiceRoutes(route)
 	route.Middleware(can(models.PermCompanyView)).Group(func(route *routing.Router) {
 		route.Get("/finance/city-ledger/companies", citycompanies.Index).Name("finance.city-ledger.companies.index")
 		route.Get("/finance/city-ledger/companies/{company}", citycompanies.Show).Name("finance.city-ledger.companies.show")
@@ -36,5 +46,23 @@ func registerCityLedgerRoutes(route *routing.Router) {
 		route.Put("/finance/city-ledger/companies/{company}/credit", companycredit.Update).Name("finance.city-ledger.companies.credit.update")
 		route.Post("/finance/city-ledger/companies/{company}/suspend", companysuspensions.Store).Name("finance.city-ledger.companies.suspend")
 		route.Post("/finance/city-ledger/companies/{company}/reactivate", companyreactivations.Store).Name("finance.city-ledger.companies.reactivate")
+	})
+}
+
+func registerArInvoiceRoutes(route *routing.Router) {
+	const invoices = "/finance/city-ledger/invoices"
+	route.Middleware(can(models.PermCompanyView)).Group(func(route *routing.Router) {
+		route.Get(invoices, arinvoices.Index).Name("finance.city-ledger.invoices.index")
+		route.Get(invoices+"/{invoice}", arinvoices.Show).Name("finance.city-ledger.invoices.show")
+		route.Get(invoices+"/{invoice}/pdf", arinvoicepdfs.Show).Name("finance.city-ledger.invoices.pdf")
+	})
+	route.Middleware(guards.EnsurePropertyIsLive{}).Group(func(route *routing.Router) {
+		route.Middleware(can(models.PermCityLedgerCreditNote)).Post(invoices+"/{invoice}/credit-notes", arcreditnotes.Store).Name("finance.city-ledger.credit-notes.store")
+		route.Post(invoices+"/{invoice}/void", arinvoicevoids.Store).Name("finance.city-ledger.invoice-voids.store")
+		route.Middleware(can(models.PermCityLedgerInvoice)).Post("/folios/{folio}/city-ledger", cityledgersettlements.Store).Name("folios.city-ledger.store")
+		route.Middleware(can(models.PermCityLedgerInvoice)).Post("/folios/{folio}/void-invoice", invoicevoids.Store).Name("folios.invoice-voids.store")
+		route.Middleware(can(models.PermFolioClose)).Post("/folios/{folio}/closure", groupfolioclosures.Store).Name("folios.closure.store")
+		route.Middleware(can(models.PermFolioReopen)).Delete("/folios/{folio}/closure", groupfolioclosures.Destroy).Name("folios.closure.destroy")
+		route.Middleware(can(models.PermFolioReverse)).Post("/folios/{folio}/lines/{line}/reversal", groupfolioreversals.Store).Name("folios.line-reversals.store")
 	})
 }

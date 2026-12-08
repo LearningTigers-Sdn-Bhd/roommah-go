@@ -81,8 +81,8 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 		if err != nil {
 			return NightChargeResult{}, err
 		}
-		if folio.Status != models.FolioOpen {
-			return NightChargeResult{}, ErrFolioNotOpen
+		if err := requireChargeFolioOpen(ctx, prop.ID, folio); err != nil {
+			return NightChargeResult{}, err
 		}
 
 		lines, err := writeNightChargeLines(ctx, prop, actor, folio.ID, stay, night)

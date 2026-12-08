@@ -51,7 +51,31 @@ func Show(r *web.Request) *web.Response {
 	options["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, groupID)
 	options["canTransfer"] = guards.HasPermission(r, models.PermFolioTransfer)
 	options["canRecordPayment"] = guards.HasPermission(r, models.PermPaymentRecord)
+	if err := addCityLedgerOptions(r, prop, folios, options); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Stays/Groups/Folios", options)
+}
+
+func addCityLedgerOptions(r *web.Request, prop *models.Property, folios []ledger.GroupFolioView, options inertia.Props) error {
+	cityFolios, err := ledger.CityLedgerFolioViews(r, prop, folios)
+	if err != nil {
+		return err
+	}
+	canInvoice := guards.HasPermission(r, models.PermCityLedgerInvoice)
+	if !canInvoice {
+		for id, folio := range cityFolios {
+			folio.Warning = ""
+			cityFolios[id] = folio
+		}
+	}
+	options["cityLedgerFolios"], options["propertyCode"], options["currency"] = cityFolios, prop.Code, prop.Currency
+	options["canInvoice"] = canInvoice
+	options["canViewInvoice"] = guards.HasPermission(r, models.PermCompanyView)
+	options["canCloseFolio"] = guards.HasPermission(r, models.PermFolioClose)
+	options["canReopenFolio"] = guards.HasPermission(r, models.PermFolioReopen)
+	options["canReverseFolio"] = guards.HasPermission(r, models.PermFolioReverse)
+	return nil
 }
 
 func Store(r *web.Request) *web.Response {

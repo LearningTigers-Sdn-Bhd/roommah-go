@@ -74,20 +74,9 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 }
 
 func closeLockedFolioTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio) (models.Folio, error) {
-	if folio.Status != models.FolioOpen {
-		return models.Folio{}, ErrFolioNotOpen
-	}
-
-	hasPendingRefund, err := db.SelectOne[bool](
-		ctx, "select exists(select 1 from gateway_refund_allocations r join payments p on p.id = r.payment_id and p.property_id = r.property_id where p.folio_id = ? and r.status = 'pending')", folio.ID,
-	)
-	if err != nil {
+	if err := checkFolioCanClose(ctx, prop, folio); err != nil {
 		return models.Folio{}, err
 	}
-	if hasPendingRefund {
-		return models.Folio{}, ErrOnlineRefundPending
-	}
-
 	balance, err := FolioBalance(ctx, folio.ID)
 	if err != nil {
 		return models.Folio{}, err
@@ -96,12 +85,8 @@ func closeLockedFolioTx(ctx context.Context, prop *models.Property, actor *model
 		return models.Folio{}, ErrBalanceNotZero
 	}
 
-	if folio.InvoiceNumber == nil {
-		inv, err := core.NextFinancialDocumentNumber(ctx, prop, "invoices")
-		if err != nil {
-			return models.Folio{}, err
-		}
-		folio.InvoiceNumber = &inv
+	if err := assignFolioInvoiceNumber(ctx, prop, &folio); err != nil {
+		return models.Folio{}, err
 	}
 
 	now := date.Now(ctx)
@@ -129,6 +114,17 @@ func closeLockedFolioTx(ctx context.Context, prop *models.Property, actor *model
 		// After commit: an e-invoice or accounting listener must never undo the close.
 		return event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
 	})
+}
+
+func assignFolioInvoiceNumber(ctx context.Context, prop *models.Property, folio *models.Folio) error {
+	if folio.InvoiceNumber != nil {
+		return nil
+	}
+	number, err := core.NextFinancialDocumentNumber(ctx, prop, "invoices")
+	if err == nil {
+		folio.InvoiceNumber = &number
+	}
+	return err
 }
 
 func VoidFolio(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, reason string) (models.Folio, error) {
@@ -209,27 +205,7 @@ func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User,
 		if err != nil {
 			return models.Folio{}, err
 		}
-		if folio.Status != models.FolioClosed {
-			return models.Folio{}, ErrFolioNotClosed
-		}
-
-		held, err := FolioHasEInvoice(ctx, prop.ID, folio.ID)
-		if err != nil {
-			return models.Folio{}, err
-		}
-		if held {
-			return models.Folio{}, ErrFolioHasEInvoice
-		}
-
-		folio.Status = models.FolioOpen
-		folio.ClosedAt = nil
-		folio.ClosedBy = nil
-		if err := model.Save(ctx, &folio); err != nil {
-			return models.Folio{}, err
-		}
-
-		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.reopened", "folio", folio.ID, map[string]any{"number": folio.Number})
-		return folio, err
+		return reopenLockedFolioTx(ctx, prop, actor, folio)
 	})
 }
 

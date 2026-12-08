@@ -95,4 +95,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000062_expand_companies_for_city_ledger", Run: expandCompaniesForCityLedger},
 	{Name: "2026_12_08_000063_add_rate_plan_company_access", Run: addRatePlanCompanyAccess},
 	{Name: "2026_12_08_000066_create_agent_payment_reminders", Run: createAgentPaymentReminders},
+	{Name: "2026_12_08_000070_create_ar_invoices", Run: createArInvoices},
 }

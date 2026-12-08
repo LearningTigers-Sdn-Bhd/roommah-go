@@ -20,6 +20,8 @@ export type RoutingFolio = {
         posting_date: string;
         unit_amount: string;
         quantity: number;
+        source_type: string | null;
+        reversal_of_id: number | null;
     }[];
     movable_line_ids: number[];
     undoable_tax_line_ids?: number[];

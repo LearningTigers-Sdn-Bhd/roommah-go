@@ -1,12 +1,26 @@
 # AR invoices and credit notes (6c)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Draft
+**Status:** Implemented
 
 ## Decisions
 
 1. AR invoice voiding and Void invoice and reopen follow the rules this spec describes, including the refusal while a MyInvois submission locks the folio (decision 78).
 2. Credit notes are numbered `CN-{CODE}-00001` via `core.NextFinancialDocumentNumber`, with a `credit_note_prefix` print setting defaulting to `CN` (decision 79).
+
+## Decisions made
+
+- A settlement line identifies its AR invoice with `source_type = 'city_ledger'` and `source_id = ar_invoices.id`. Its reversal keeps the same source and points to the original line. The daily journal maps both to the property's `DIRECT_BILL` transaction code, including on Master and Third-party folios (decision 85).
+- This release calculates the warning from outstanding AR and positive open folio balances. Allocation-aware balances and void checks, full credit control, and the billing sync queue follow in 6d, 6e and 6h (decision 86).
+- The invoice is inserted inside the settlement transaction before its folio line so the immutable line can carry the invoice ID. Readers see both when the transaction commits. The settlement line also marks which folio lines were present at issue time, including for a void invoice after reissue. The detail page retains charge reversals in ledger order. PDFs omit reversed pairs.
+- AR writes require the property's current `business_dates` row and reject a missing row, as in Estatell. Roommah's general ledger date guard still handles auditing and closed dates.
+- After a standalone invoice void, staff can reopen the folio. The old settlement line must be reversed before the folio can close or settle again. The combined action reverses it automatically.
+- The Group folios page holds the actions for Master and Third-party folios. The AR detail page handles credit notes. PDFs use Roommah's existing print settings and always show the amount in words. A non-migrated invoice with no folio keeps Estatell's summary-only PDF.
+
+## Open
+
+- Send to City ledger after group check-out needs its own behaviour spec (decision 86).
+- Allocation-aware balance, allocation display and void guards (6d), full company credit controls (6e), and the billing sync queue (6h).
 
 ## Source in Estatell
 
@@ -35,7 +49,7 @@ Paths are relative to `../estatell/estatell/`.
 - **Clashes with `AGENTS.md` and how Roommah resolves them:**
   1. **Immutable ledger vs `ar_invoices.status` updates:** Estatell updates `ar_invoices.status` between `open`, `settled`, and `void` (`SyncArInvoiceStatus`). In Roommah:
      - All financial and identity columns on `ar_invoices` (`property_id`, `company_id`, `folio_id`, `credit_for_invoice_id`, `type`, `number`, `issued_on`, `due_on`, `amount`, `reason`, `migrated`, `created_by`) are **strictly immutable** after insert, enforced by a Postgres `BEFORE UPDATE OR DELETE` trigger (no deletes; no edits to money, company, folio, or dates).
-     - `paid_amount` and `outstanding_amount` are **never stored**; invoice balance is always computed as `amount + sum(non-void credit notes) - sum(active allocations)`.
+     - `paid_amount` and `outstanding_amount` are **never stored**. This release computes balance as `amount + sum(non-void credit notes)`. Once 6d ships, subtract active allocations as well.
      - `status` (`open`, `settled`, `void`) is allowed to transition only via locked ledger actions (`open <-> settled` synced from exact zero balance inside the transaction; `open -> void` terminal, never un-voided), preserving partial unique indexes `WHERE status <> 'void'`.
   2. **Closed/auditing business date guard (Decision 27):** All writes (`SettleToCityLedger`, `IssueCreditNote`, `VoidInvoiceAndReopen`) call `EnsureBusinessDateOpen`, refusing both `closed` and `auditing` business dates.
   3. **Document numbering (Decision 22):** AR invoices reuse `folios.invoice_number` (`INV-{CODE}-00001`). Credit notes draw from `core.NextFinancialDocumentNumber(ctx, prop, "credit_notes")` (`CN-{CODE}-00001`).
@@ -45,7 +59,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Dependencies and Roommah files touched
 
-- **Depends on:** 6a (`city-ledger-companies.md`), existing folio/routing/close/reopen in `actions/ledger/`. Coordinates with 6d (`ar_allocations` block voiding and reduce balance), 6e (`CreditCheck` supplies the non-blocking over-limit warning on Settle), and 6h (`QueueCompanyBillingSync`).
+- **Depends on:** 6a (`city-ledger-companies.md`) and the folio, routing, and business date actions in `actions/ledger/`. The subsequent AR payments, credit control and billing sync releases build on these invoices.
 - **Touches:**
   - `database/migrations/` (create `ar_invoices` with immutability trigger, grant `city-ledger.invoice` and `city-ledger.credit-note`, add `credit_note_prefix` to `property_print_settings`) and `database/migrations/migrations.go`
   - `models/ar_invoice.go`, `models/role.go`, `models/property_print_setting.go`
@@ -65,24 +79,24 @@ Paths are relative to `../estatell/estatell/`.
    - Confirmation names the company and amount. If the company is over its credit limit, displays an informational alert (`"{Company} is over its credit limit by {CUR} {overBy}. The invoice is still issued."`) with no override reason.
    - In one transaction under a `FOR UPDATE` lock on the folio:
      1. Validates all preconditions before any write (returns refusal without writing/logging if any fails).
-     2. Posts one negative `DIRECT_BILL` payment-kind `folio_lines` row for `-balance` on the open business date, with `idempotency_key = "city-ledger:{folio_id}:{n}"` where `n = 1 + count(non-reversal DIRECT_BILL lines on folio)`. No `payments` row and no receipt number are created.
-     3. Closes the folio (issuing `folios.invoice_number` if null).
-     4. Creates the `ar_invoices` row (`type = 'invoice'`, `status = 'open'`, `number = folio.invoice_number`, `issued_on = business_date`, `due_on = issued_on + payment_terms_days` or `issued_on` if null, `amount = balance`), logs `ar_invoice.created` on the company, and queues company billing sync (6h).
+     2. Assigns `folios.invoice_number` if null and inserts the open invoice with that number, the business date as `issued_on`, payment terms added to `due_on` (same day if null), and the folio balance as `amount`.
+     3. Posts one negative payment-kind `folio_lines` row for `-balance` on the open business date. It uses `source_type = 'city_ledger'`, `source_id = invoice.id`, and `idempotency_key = "city-ledger:{folio_id}:{n}"`, where `n` is one plus the number of earlier settlement lines. It creates no guest payment or receipt.
+     4. Closes the folio and logs `ar_invoice.created` on the company.
 2. **Reopen guard & late charges:**
    - `ReopenFolio` refuses any folio with a non-void AR invoice (`folio_has_ar_invoice`).
    - Late charges after settlement cannot post to the settled folio; staff create a third-party folio for the company, route/post the charge, and settle it as a separate AR invoice.
 3. **Issue credit note (`city-ledger.credit-note`):**
-   - Dialog on the AR invoice page (shown on every non-void invoice; explains blocking active allocations when balance is `0.00` or amount exceeds balance).
-   - Creates a negative `ar_invoices` row (`type = 'credit_note'`, `credit_for_invoice_id = invoice.id`, `folio_id = null`, `due_on = null`, `amount = -credit`, `status = 'settled'`, `reason = required`, `number = CN-...`), updates the parent invoice to `settled` when its balance reaches `0.00`, logs `ar_invoice.credit_note_issued` on the company, and queues billing sync.
+   - Dialog on the AR invoice page (shown on every non-void invoice), with the remaining balance and any credit notes that explain a zero balance.
+   - Creates a negative `ar_invoices` row (`type = 'credit_note'`, `credit_for_invoice_id = invoice.id`, `folio_id = null`, `due_on = null`, `amount = -credit`, `status = 'settled'`, `reason = required`, `number = CN-...`), updates the parent invoice to `settled` when its balance reaches `0.00`, and logs `ar_invoice.credit_note_issued` on the company.
 4. **Void AR invoice or credit note (`city-ledger.invoice` for invoice, `city-ledger.credit-note` for credit note):**
-   - Invoice: allowed only when `status = 'open'`, zero non-void credit notes, and zero active allocations. Sets `status = 'void'`, freeing its number and `folio_id` partial unique indexes. Does not touch the folio.
+   - Invoice: allowed only when `status = 'open'` and there are no live credit notes. The allocation check follows with 6d. Setting `status = 'void'` frees its number and `folio_id` partial unique indexes and leaves the folio closed.
    - Credit note: sets `status = 'void'`. If parent invoice was `settled` and its calculated balance is now `> 0.00`, returns parent to `open`.
-   - Logs `ar_invoice.voided` on the company and queues billing sync.
+   - Logs `ar_invoice.voided` on the company.
 5. **Void invoice and reopen (on settled folio):**
-   - In one transaction: verifies no active MyInvois lock, voids the live AR invoice (refusing if credit notes or active allocations exist and listing them in the dialog), reopens the folio, and inserts a reversal line (`reversal_of_id`) for the `DIRECT_BILL` line so the folio balance returns to owed. Settling again creates a new AR invoice with the same `invoice_number` and key `city-ledger:{folio_id}:2`.
+   - In one transaction: verifies no active MyInvois lock, voids the live AR invoice (refusing if live credit notes exist and listing them in the dialog), reopens the folio, and inserts a reversal line (`reversal_of_id`) for the settlement so the folio balance returns to owed. Settling again creates a new AR invoice with the same `invoice_number` and key `city-ledger:{folio_id}:2`.
 6. **Invoices list, detail page, and PDF (`company.view`):**
    - List (`GET .../finance/city-ledger/invoices`): newest first, search by number or company, filter by type and status. Overdue Open invoices (`business_date > due_on`) highlight due date in danger tone.
-   - Detail (`GET .../finance/city-ledger/invoices/{invoice}`): header, totals (amount, credit notes, balance), read-only folio lines (excluding `DIRECT_BILL` lines and their reversals, matched by transaction code), credit notes list, allocations list (6d), Download PDF, Issue credit note, Void.
+   - Detail (`GET .../finance/city-ledger/invoices/{invoice}`): header, totals (amount, credit notes, balance), read-only folio lines (excluding settlement lines and their reversals by `source_type`), credit notes list, Download PDF, Issue credit note, Void. Allocation details follow in 6d.
    - PDF (`GET .../invoices/{invoice}/pdf`): on-demand `gopdf` document with letterhead, `Bill to` (printing country only when street/postcode/city set), grouped unit/guest lines, tax summary, "Paid at the property" pre-settlement guest payments, **Amount due** (`ar_invoices.amount`), amount in words, property bank accounts & payment notes. Void documents are stamped `VOID`. Migrated invoices (no folio) return `404` on PDF (see 6f).
 
 ## Rules
@@ -116,7 +130,7 @@ Exact reference numbers from `SettleToCityLedgerTest.php` and `ArCreditNoteTest.
 | `property_id` | `bigint` | `not null references properties(id)` |
 | `company_id` | `bigint` | `not null`, FK `(property_id, company_id) references companies(property_id, id)` |
 | `folio_id` | `bigint` | `nullable`, FK `(property_id, folio_id) references folios(property_id, id)` |
-| `credit_for_invoice_id` | `bigint` | `nullable references ar_invoices(id)` |
+| `credit_for_invoice_id` | `bigint` | `nullable`, FK `(property_id, company_id, credit_for_invoice_id)` references the corresponding invoice identity |
 | `type` | `varchar(20)` | `not null check (type in ('invoice', 'credit_note'))` |
 | `number` | `varchar(60)` | `not null` |
 | `issued_on` | `date` | `not null` |
@@ -163,6 +177,6 @@ Estatell React references: `resources/js/pages/finance/city-ledger/invoices/inde
 | Roommah test (`tests/feature/cityledger/`) | Estatell test | Case |
 | --- | --- | --- |
 | `TestSettleToCityLedgerFlow` | `SettleToCityLedgerTest.php` | RM 100.00 settle, `DIRECT_BILL` line `-100.00`, key `city-ledger:{id}:1`, 30d & null terms, ThirdParty while in-house, over-limit settle allowed with warning |
-| `TestSettleToCityLedgerRefusalsAndReopen` | `SettleToCityLedgerTest.php` | All 8 refusals write nothing; reopen blocked by live AR invoice and allowed after void; void-and-reopen + RM 20.00 charge -> RM 120.00 re-settle with same number & key `:2` |
-| `TestIssueAndVoidCreditNotes` | `ArCreditNoteTest.php` | RM 500.00 invoice -> RM 100.00 partial credit (balance 400.00); RM 200.00 + RM 300.00 settles; invalid credit refusals; void credit note reopens invoice; invoice void blocked by credit note or allocation |
+| `TestSettleToCityLedgerRefusalsAndReopen`, `TestVoidInvoiceAndReopenThenSettleAgain` | `SettleToCityLedgerTest.php` | Refusals write nothing; live AR blocks reopen; void-and-reopen plus RM 20.00 charge leads to RM 120.00 re-settle with the same number and key `:2` |
+| `TestIssueAndVoidCreditNotes` | `ArCreditNoteTest.php` | RM 500.00 invoice -> RM 100.00 partial credit (balance 400.00); RM 200.00 + RM 300.00 settles; invalid credit refusals; void credit note reopens invoice; invoice void blocked by live credit notes |
 | `TestArInvoicePagesAndPdf` | `ArInvoicePagesTest.php`, `ArInvoicePdfTest.php` | List/show/PDF props, permissions, cross-property 404, VOID stamp, pre-settlement guest payments shown as Paid at property, `DIRECT_BILL` excluded from lines |

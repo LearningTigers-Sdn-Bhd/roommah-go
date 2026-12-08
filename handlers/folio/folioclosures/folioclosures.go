@@ -51,7 +51,7 @@ func Destroy(r *web.Request) *web.Response {
 		switch {
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
-		case errors.Is(err, ledger.ErrFolioNotClosed), errors.Is(err, ledger.ErrFolioHasEInvoice):
+		case errors.Is(err, ledger.ErrFolioNotClosed), errors.Is(err, ledger.ErrFolioHasEInvoice), errors.Is(err, ledger.ErrFolioHasArInvoice):
 			return web.Invalid("folio", err.Error())
 		default:
 			return web.Fail(err)

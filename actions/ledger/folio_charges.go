@@ -97,8 +97,8 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 		if err != nil {
 			return ManualChargeResult{}, err
 		}
-		if folio.Status != models.FolioOpen {
-			return ManualChargeResult{}, ErrFolioNotOpen
+		if err := requireChargeFolioOpen(ctx, prop.ID, folio); err != nil {
+			return ManualChargeResult{}, err
 		}
 
 		taxes := input.TaxOverride

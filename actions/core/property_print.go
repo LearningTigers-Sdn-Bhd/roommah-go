@@ -25,7 +25,7 @@ func PropertyPrintSettings(ctx context.Context, propertyID int64) (models.Proper
 	settings, err := model.Query[models.PropertyPrintSetting]().WhereEq("property_id", propertyID).First(ctx)
 	if db.IsNotFound(err) {
 		return models.PropertyPrintSetting{PropertyID: propertyID, ShowAddress: true, ShowContact: true, ShowRegistrationNumber: true,
-			InvoicePrefix: "INV", ReceiptPrefix: "RCP", RefundPrefix: "RFN"}, nil
+			InvoicePrefix: "INV", ReceiptPrefix: "RCP", RefundPrefix: "RFN", CreditNotePrefix: "CN"}, nil
 	}
 	return settings, err
 }
@@ -81,6 +81,8 @@ func NextFinancialDocumentNumber(ctx context.Context, prop *models.Property, kin
 		prefix = settings.ReceiptPrefix
 	case "refunds":
 		prefix = settings.RefundPrefix
+	case "credit_notes":
+		prefix = settings.CreditNotePrefix
 	default:
 		return "", fmt.Errorf("unrecognised financial document kind %q", kind)
 	}

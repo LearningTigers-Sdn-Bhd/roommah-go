@@ -58,6 +58,19 @@ func saveReservationCompany(ctx context.Context, prop *models.Property, actor *m
 		return err
 	}
 	if distinctCompany(group.CompanyID, companyID) {
+		master, err := findGroupMaster(ctx, prop.ID, group.ID)
+		if err != nil && !db.IsNotFound(err) {
+			return err
+		}
+		if master.ID != 0 {
+			hasInvoice, err := FolioHasArInvoice(ctx, prop.ID, master.ID)
+			if err != nil {
+				return err
+			}
+			if hasInvoice {
+				return ErrMasterHasArInvoice
+			}
+		}
 		if err := guardMasterMoney(ctx, prop, group.ID); err != nil {
 			return err
 		}
