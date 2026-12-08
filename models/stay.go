@@ -89,6 +89,8 @@ type Stay struct {
 	DiscountID                *int64           `json:"discount_id"`
 	UnitTypeID                int64            `json:"unit_type_id"`
 	UnitID                    *int64           `json:"unit_id"`
+	BedID                     *int64           `json:"bed_id"`
+	WholeUnitID               *int64           `json:"whole_unit_id"`
 	Overbooked                bool             `json:"overbooked" db:",default"`
 	RatePlanID                int64            `json:"rate_plan_id"`
 	BookingSourceID           *int64           `json:"booking_source_id"`
@@ -97,7 +99,7 @@ type Stay struct {
 	ExternalReference         *string          `json:"external_reference"`
 	ArrivalDate               date.Date        `json:"arrival_date"`
 	DepartureDate             date.Date        `json:"departure_date"`
-	Adults                    int              `json:"adults" db:",default"`
+	Adults                    int              `json:"adults"`
 	Children                  int              `json:"children" db:",default"`
 	Status                    StayStatus       `json:"status" db:",default"`
 	LateArrivalExpected       bool             `json:"late_arrival_expected"`
@@ -114,6 +116,8 @@ type Stay struct {
 	Guest         *Guest         `json:"guest,omitzero" model:"belongs_to"`
 	UnitType      *UnitType      `json:"unit_type,omitzero" model:"belongs_to"`
 	Unit          *Unit          `json:"unit,omitzero" model:"belongs_to"`
+	Bed           *Bed           `json:"bed,omitzero" model:"belongs_to"`
+	WholeUnit     *Unit          `json:"whole_unit,omitzero" model:"belongs_to" fk:"whole_unit_id"`
 	RatePlan      *RatePlan      `json:"rate_plan,omitzero" model:"belongs_to"`
 	BookingSource *BookingSource `json:"booking_source,omitzero" model:"belongs_to"`
 	MarketSegment *MarketSegment `json:"market_segment,omitzero" model:"belongs_to"`

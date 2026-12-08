@@ -21,9 +21,14 @@ type UnitForm struct {
 	UnitTypeID                int64                   `json:"unit_type_id"`
 	RatePlanID                int64                   `json:"rate_plan_id"`
 	UnitID                    *int64                  `json:"unit_id"`
+	BedID                     *int64                  `json:"bed_id"`
+	WholeUnitID               *int64                  `json:"whole_unit_id"`
+	Beds                      int                     `json:"beds"`
+	BedIDs                    []int64                 `json:"bed_ids"`
 	ArrivalDate               date.Date               `json:"arrival_date"`
 	DepartureDate             date.Date               `json:"departure_date"`
 	Adults                    int                     `json:"adults"`
+	Children                  int                     `json:"children"`
 	ChildAges                 []int                   `json:"child_ages"`
 	AddOns                    []ledger.StayAddOnInput `json:"add_ons"`
 	DeclinedAutoAddOns        []int64                 `json:"declined_auto_add_ons"`
@@ -37,7 +42,9 @@ type UnitForm struct {
 func (f UnitForm) Input(r *web.Request) ledger.CreateStayInput {
 	return ledger.CreateStayInput{
 		UnitTypeID: f.UnitTypeID, RatePlanID: f.RatePlanID, UnitID: f.UnitID,
-		ArrivalDate: f.ArrivalDate, DepartureDate: f.DepartureDate, Adults: f.Adults, ChildAges: f.ChildAges,
+		BedID: f.BedID, WholeUnitID: f.WholeUnitID, Beds: f.Beds, BedIDs: f.BedIDs,
+		ArrivalDate: f.ArrivalDate, DepartureDate: f.DepartureDate,
+		Adults: f.Adults, Children: f.Children, ChildAges: f.ChildAges,
 		AddOns: f.AddOns, DeclinedAutoAddOns: f.DeclinedAutoAddOns,
 		DiscountID: f.DiscountID, OverrideTotal: f.OverrideTotal, OverrideReason: f.OverrideReason,
 		LateArrivalExpected: f.LateArrivalExpected, RestrictionOverrideReason: f.RestrictionOverrideReason,
@@ -66,6 +73,9 @@ func invalidGroup(err error) *web.Response {
 	case errors.As(err, &unit):
 		if db.IsNotFound(unit.Err) {
 			unit.Err = inventory.ErrRatePlanMismatch
+		}
+		if errors.Is(unit.Err, ledger.ErrWholeUnitNotFound) || errors.Is(unit.Err, ledger.ErrWholeUnitNotFree) {
+			return web.Invalid("whole_unit_id", unit.Err.Error())
 		}
 		return web.Invalid("units", unit.Error())
 	case errors.Is(err, ledger.ErrGroupBookerInvalid):

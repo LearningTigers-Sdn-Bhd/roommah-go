@@ -3,7 +3,6 @@ package channels
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -142,13 +141,10 @@ func syncChannexUnitTypes(ctx context.Context, propID, cpID int64, extPropID str
 	}
 	out := make(map[int64]string, len(types))
 	for _, ut := range types {
-		count := max(1, counts[ut.ID])
-		in := channex.RoomTypeInput{
-			PropertyID: extPropID, Title: ut.Name, CountOfRooms: count,
-			OccAdults: max(1, ut.MaxAdults), OccChildren: max(0, ut.MaxChildren),
-			OccInfants: 0, DefaultOccupancy: min(max(1, ut.BaseOccupancy), max(1, ut.MaxAdults)),
-			RoomKind: "room",
+		if ut.IsBedType() && counts[ut.ID] == 0 {
+			continue
 		}
+		in := ChannelRoomTypePayload(ctx, extPropID, ut, counts[ut.ID])
 		existing, findErr := model.Query[models.ChannelUnitTypeMapping]().
 			WhereEq("channel_property_id", cpID).WhereEq("unit_type_id", ut.ID).First(ctx)
 		if findErr == nil {
@@ -193,6 +189,13 @@ func syncChannexRatePlans(
 			if err != nil || !linked {
 				continue
 			}
+			capRes, capErr := CheckChannelPairCapability(ctx, ut, plan)
+			if capErr != nil {
+				return capErr
+			}
+			if !capRes.Supported {
+				continue
+			}
 			if err := syncSingleChannexRatePlan(ctx, prop, cpID, extPropID, extRT, ut, plan, gw); err != nil {
 				return err
 			}
@@ -210,14 +213,7 @@ func syncSingleChannexRatePlan(
 	plan models.RatePlan,
 	gw channex.Gateway,
 ) error {
-	sellMode := determineSellMode(plan, ut)
-	options := buildRatePlanOptions(sellMode, max(1, ut.MaxAdults))
-	in := channex.RatePlanInput{
-		PropertyID: extPropID, RoomTypeID: extRT,
-		Title: fmt.Sprintf("%s · %s", plan.Name, ut.Name), Currency: prop.Currency,
-		SellMode: string(sellMode), RateMode: "manual",
-		ChildrenFee: plan.ExtraChildAmount.Round(2).String(), InfantFee: "0.00", Options: options,
-	}
+	in, sellMode := ChannelRatePlanPayload(ctx, extPropID, extRT, prop.Currency, ut, plan)
 	existing, err := model.Query[models.ChannelRatePlanMapping]().
 		WhereEq("channel_property_id", cpID).WhereEq("rate_plan_id", plan.ID).WhereEq("unit_type_id", ut.ID).First(ctx)
 	if err == nil {
@@ -239,6 +235,9 @@ func syncSingleChannexRatePlan(
 }
 
 func determineSellMode(plan models.RatePlan, ut models.UnitType) models.ChannelSellMode {
+	if ut.IsBedType() || plan.PricingBasis == models.PricingPerBed {
+		return models.SellModePerRoom
+	}
 	if plan.PricingBasis == models.PricingPerGuest {
 		return models.SellModePerPerson
 	}

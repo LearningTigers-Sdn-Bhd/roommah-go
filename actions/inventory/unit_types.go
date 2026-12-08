@@ -7,9 +7,11 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
 	"app/actions/core"
+	"app/features"
 	"app/models"
 )
 
@@ -17,10 +19,13 @@ var (
 	ErrUnitTypeNameTaken     = errors.New("an active unit type with this name already exists")
 	ErrUnitTypeArchived      = errors.New("archived unit types are read-only; restore it first")
 	ErrUnitTypeHasFutureStay = errors.New("cannot archive a unit type with upcoming or in-house stays")
+	ErrSellUnitInvalid       = errors.New("choose a valid sell unit")
+	ErrSellUnitImmutable     = errors.New("selling mode is fixed when a unit type is created")
 )
 
 type UnitTypeInput struct {
 	Name           string
+	SellUnit       models.SellUnit
 	Description    *string
 	MaxAdults      int
 	MaxChildren    int
@@ -32,6 +37,22 @@ type UnitTypeInput struct {
 
 func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.User, input UnitTypeInput) (models.UnitType, error) {
 	name := strings.TrimSpace(input.Name)
+	sellUnit := input.SellUnit
+	if sellUnit == "" {
+		sellUnit = models.SellUnitUnit
+	}
+	if !sellUnit.Valid() {
+		return models.UnitType{}, ErrSellUnitInvalid
+	}
+	if sellUnit == models.SellUnitBed {
+		active, err := feature.For(prop).Active(ctx, features.BedRoomTypes)
+		if err != nil {
+			return models.UnitType{}, err
+		}
+		if !active {
+			return models.UnitType{}, ErrBedFeatureInactive
+		}
+	}
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.UnitType, error) {
 		if taken, err := unitTypeNameTaken(ctx, prop.ID, name, 0); err != nil || taken {
 			if err != nil {
@@ -48,6 +69,7 @@ func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		ut := models.UnitType{
 			PropertyID:     prop.ID,
 			Name:           name,
+			SellUnit:       sellUnit,
 			Description:    core.TrimOptional(input.Description),
 			MaxAdults:      max(1, input.MaxAdults),
 			MaxChildren:    max(0, input.MaxChildren),
@@ -77,6 +99,9 @@ func UpdateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 		if ut.IsArchived() {
 			return models.UnitType{}, ErrUnitTypeArchived
+		}
+		if input.SellUnit != "" && input.SellUnit != ut.SellUnit {
+			return models.UnitType{}, ErrSellUnitImmutable
 		}
 		if taken, err := unitTypeNameTaken(ctx, prop.ID, name, ut.ID); err != nil || taken {
 			if err != nil {

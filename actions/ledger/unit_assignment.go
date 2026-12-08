@@ -106,8 +106,12 @@ func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *m
 	if stay.Status != models.StayConfirmed && stay.Status != models.StayCheckedIn {
 		return models.Stay{}, ErrUnitAssignmentClosed
 	}
-	if _, err := LockUnitType(ctx, prop.ID, stay.UnitTypeID); err != nil {
+	ut, err := LockUnitType(ctx, prop.ID, stay.UnitTypeID)
+	if err != nil {
 		return models.Stay{}, err
+	}
+	if ut.IsBedType() {
+		return autoAssignBedLockedStayTx(ctx, prop, actor, stay)
 	}
 	free, err := inventory.FreeUnitsInAutoAssignOrder(ctx, prop.ID, stay.UnitTypeID, stay.ID, stay.ArrivalDate, stay.DepartureDate)
 	if err != nil {
@@ -203,7 +207,7 @@ func validateUnitAssignmentTx(ctx context.Context, prop *models.Property, stay m
 		if from != stay.ArrivalDate {
 			return nil, false, ErrWholeStayRequired
 		}
-		if _, err := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).WhereEq("id", target.UnitTypeID).WhereNull("archived_at").First(ctx); err != nil {
+		if _, err := model.Query[models.UnitType]().WhereEq("property_id", prop.ID).WhereEq("id", target.UnitTypeID).WhereEq("sell_unit", models.SellUnitUnit).WhereNull("archived_at").First(ctx); err != nil {
 			return nil, false, inventory.ErrUnitNotAvailable
 		}
 	} else if allNightsHaveUnit(nights, target.ID) {

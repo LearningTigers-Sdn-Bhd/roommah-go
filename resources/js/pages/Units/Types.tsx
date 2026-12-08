@@ -8,13 +8,15 @@ import { AppLayout } from '@/layouts/app-layout';
 interface UnitTypeRow {
     id: number;
     name: string;
+    sell_unit?: string;
     max_adults: number;
     max_children: number;
     base_occupancy: number;
     archived_at: string | null;
 }
 
-export default function UnitTypes({ unitTypes }: { unitTypes: UnitTypeRow[] }) {
+export default function UnitTypes({ unitTypes, bedsEnabled }: { unitTypes: UnitTypeRow[]; bedsEnabled?: boolean }) {
+    const showSellUnit = Boolean(bedsEnabled || unitTypes.some((u) => u.sell_unit === 'bed'));
     return (
         <AppLayout title="Unit types">
             <Head title="Unit types" />
@@ -27,6 +29,7 @@ export default function UnitTypes({ unitTypes }: { unitTypes: UnitTypeRow[] }) {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Name</TableHead>
+                                {showSellUnit && <TableHead>Sold as</TableHead>}
                                 <TableHead>Included guests</TableHead>
                                 <TableHead>Capacity</TableHead>
                                 <TableHead>Status</TableHead>
@@ -36,6 +39,13 @@ export default function UnitTypes({ unitTypes }: { unitTypes: UnitTypeRow[] }) {
                             {unitTypes.map((item) => (
                                 <TableRow key={item.id}>
                                     <TableCell className="font-medium">{item.name}</TableCell>
+                                    {showSellUnit && (
+                                        <TableCell>
+                                            <Badge variant="outline">
+                                                {item.sell_unit === 'bed' ? 'Per bed' : 'Whole unit'}
+                                            </Badge>
+                                        </TableCell>
+                                    )}
                                     <TableCell className="tabular-nums">{item.base_occupancy}</TableCell>
                                     <TableCell className="tabular-nums">
                                         {item.max_adults} adults · {item.max_children} children

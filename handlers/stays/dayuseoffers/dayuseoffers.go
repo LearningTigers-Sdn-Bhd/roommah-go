@@ -55,6 +55,15 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := inventory.CheckDayUseUnitType(r, prop.ID, q.UnitTypeID); err != nil {
+		if db.IsNotFound(err) {
+			return web.Abort(http.StatusNotFound)
+		}
+		if errors.Is(err, inventory.ErrDayUseBedType) {
+			return web.Invalid("unit_type_id", err.Error())
+		}
+		return web.Fail(err)
+	}
 	offers := []inventory.DayUseOffer{}
 	if plan.PricingBasis == models.PricingDayUse {
 		offers, err = inventory.DayUseOffers(r, plan, q.UnitTypeID, q.Date, start, late, q.OverrideStopSell && guards.HasPermission(r, models.PermRatesOverride))

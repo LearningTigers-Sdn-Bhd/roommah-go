@@ -20,7 +20,8 @@ func FreeDayUseUnits(ctx context.Context, propertyID, unitTypeID int64, day date
 			from properties p left join property_settings ps on ps.property_id = p.id
 			where p.id = ?
 		)
-		select u.* from units u cross join slot d
+		select u.* from units u join unit_types ut on ut.id = u.unit_type_id and ut.sell_unit = 'unit'
+		cross join slot d
 		where u.property_id = ? and u.unit_type_id = ? and u.status = 'available' and u.archived_at is null
 			and not exists (
 				select 1 from unit_blocks b where b.property_id = u.property_id and b.unit_id = u.id
@@ -34,13 +35,15 @@ func FreeDayUseUnits(ctx context.Context, propertyID, unitTypeID int64, day date
 			)
 			and not exists (
 				select 1 from stay_nights n join stays s on s.id = n.stay_id
-				where s.property_id = u.property_id and n.unit_id = u.id and s.id <> d.except_stay
+				left join beds b on b.id = n.bed_id
+				where s.property_id = u.property_id and (n.unit_id = u.id or b.unit_id = u.id) and s.id <> d.except_stay
 					and s.status in ('confirmed', 'checked_in', 'checked_out')
 					and ((n.date = d.day and d.check_in < time '00:00' + make_interval(mins => d.ends))
 						or (n.date = d.day - 1 and time '00:00' + make_interval(mins => d.starts) < d.check_out)
 						or (n.date = d.day and exists (
-							select 1 from stay_nights prev where prev.stay_id = n.stay_id
-								and prev.unit_id = u.id and prev.date = d.day - 1
+							select 1 from stay_nights prev left join beds pb on pb.id = prev.bed_id
+							where prev.stay_id = n.stay_id and prev.date = d.day - 1
+								and (prev.unit_id = u.id or pb.unit_id = u.id)
 						)))
 			)
 			and not exists (

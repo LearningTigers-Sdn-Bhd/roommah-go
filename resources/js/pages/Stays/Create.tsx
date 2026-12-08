@@ -74,7 +74,9 @@ export default function Create({
     const [childAges, setChildAges] = useState<string[]>([]);
     const [extras, setExtras] = useState({ chosen: [] as number[], declined: [] as number[] });
 
-    const unitTypeItems = unitTypes.map((ut) => ({ label: ut.name, value: String(ut.id) }));
+    const dayUseTypes = unitTypes.filter((ut) => ut.sell_unit !== 'bed');
+    const unitTypeItems = (dayUse ? dayUseTypes : unitTypes).map((ut) => ({ label: ut.name, value: String(ut.id) }));
+    const bedType = unitTypes.some((ut) => String(ut.id) === unitTypeId && ut.sell_unit === 'bed');
     const unitItems = [
         { label: 'Auto-assign first available unit', value: '' },
         ...units
@@ -119,7 +121,7 @@ export default function Create({
                     >
                         {({ errors, processing }) => (
                             <>
-                                {stayTypes && dayUseUrl && unitTypes.length > 0 && (
+                                {stayTypes && dayUseUrl && dayUseTypes.length > 0 && (
                                     <BookingSelect
                                         name="stay_type"
                                         label="Stay type"
@@ -127,6 +129,11 @@ export default function Create({
                                         value={stayType}
                                         onChange={(value) => {
                                             setStayType(value);
+                                            if (value === 'day_use' && bedType) {
+                                                setUnitTypeId(String(dayUseTypes[0].id));
+                                                setUnitId('');
+                                                setRatePlanId('');
+                                            }
                                             setExtras({ chosen: [], declined: [] });
                                         }}
                                         error={errors.stay_type}
@@ -257,7 +264,7 @@ export default function Create({
                                             id="adults"
                                             name="adults"
                                             type="number"
-                                            min={1}
+                                            min={bedType && !dayUse ? 0 : 1}
                                             defaultValue={defaults.adults}
                                             required
                                         />

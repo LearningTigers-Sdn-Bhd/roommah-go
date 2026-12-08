@@ -21,12 +21,15 @@ import (
 )
 
 type parsedChannexRoom struct {
-	RoomTypeID string
-	RatePlanID string
-	Amount     numeric.Decimal
-	Days       map[date.Date]numeric.Decimal
-	Adults     int
-	Children   int
+	RoomTypeID   string
+	RatePlanID   string
+	Amount       numeric.Decimal
+	Days         map[date.Date]numeric.Decimal
+	Adults       int
+	Children     int
+	ChildrenOnly int
+	Infants      int
+	Guests       []parsedChannexGuest
 }
 
 type parsedChannexRevision struct {
@@ -299,7 +302,9 @@ func parseChannexRooms(attrs map[string]any) []parsedChannexRoom {
 		}
 		occ, _ := rm["occupancy"].(map[string]any)
 		adults := max(1, intField(occ, "adults"))
-		children := max(0, intField(occ, "children")+intField(occ, "infants"))
+		childrenOnly := max(0, intField(occ, "children"))
+		infants := max(0, intField(occ, "infants"))
+		children := childrenOnly + infants
 		days := map[date.Date]numeric.Decimal{}
 		if rawDays, ok := rm["days"].(map[string]any); ok {
 			for k, v := range rawDays {
@@ -308,13 +313,26 @@ func parseChannexRooms(attrs map[string]any) []parsedChannexRoom {
 				}
 			}
 		}
+		var guests []parsedChannexGuest
+		if rawGuests, ok := rm["guests"].([]any); ok {
+			for _, g := range rawGuests {
+				if gm, ok := g.(map[string]any); ok {
+					guests = append(guests, parsedChannexGuest{
+						Name: strField(gm, "name"), Surname: strField(gm, "surname"),
+					})
+				}
+			}
+		}
 		rooms = append(rooms, parsedChannexRoom{
-			RoomTypeID: strField(rm, "room_type_id"),
-			RatePlanID: strField(rm, "rate_plan_id"),
-			Amount:     parseDecimalField(rm["amount"]),
-			Days:       days,
-			Adults:     adults,
-			Children:   children,
+			RoomTypeID:   strField(rm, "room_type_id"),
+			RatePlanID:   strField(rm, "rate_plan_id"),
+			Amount:       parseDecimalField(rm["amount"]),
+			Days:         days,
+			Adults:       adults,
+			Children:     children,
+			ChildrenOnly: childrenOnly,
+			Infants:      infants,
+			Guests:       guests,
 		})
 	}
 	return rooms

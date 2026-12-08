@@ -104,26 +104,7 @@ type stayReadinessRow struct {
 
 func collectAuditBlockers(ctx context.Context, prop *models.Property, d date.Date) ([]AuditReadinessItem, error) {
 	items := []AuditReadinessItem{}
-
-	// Blocker 1: CheckedIn stay with a night on D whose unit is archived or blocked on D.
-	unavailRows, err := db.Select[stayReadinessRow](ctx, `
-		select distinct s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
-		from stays s
-		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
-		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
-		where s.property_id = ?
-		  and s.status = 'checked_in'
-		  and (
-			u.archived_at is not null
-			or exists (
-				select 1 from unit_blocks ub
-				where ub.unit_id = u.id and ub.completed_at is null
-				  and ub.starts_on <= ? and ub.ends_on >= ?
-			)
-		  )
-		order by s.id asc
-	`, d, prop.ID, d, d)
+	unavailRows, err := queryUnavailableInHouseRows(ctx, prop.ID, d)
 	if err != nil {
 		return nil, err
 	}
@@ -132,20 +113,7 @@ func collectAuditBlockers(ctx context.Context, prop *models.Property, d date.Dat
 			fmt.Sprintf("%s is archived or blocked on %s.", r.UnitName, d.String()),
 			"Reassign or unblock the unit before running the audit."))
 	}
-
-	// Blocker 2: CheckedIn stay with an unposted night on D whose active folio is Closed.
-	closedFolioRows, err := db.Select[stayReadinessRow](ctx, `
-		select distinct s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
-		from stays s
-		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
-		join folios f on f.stay_id = s.id and f.status = 'closed'
-		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
-		where s.property_id = ?
-		  and s.status = 'checked_in'
-		  and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
-		order by s.id asc
-	`, d, prop.ID)
+	closedFolioRows, err := queryClosedInHouseFolioRows(ctx, prop.ID, d)
 	if err != nil {
 		return nil, err
 	}
@@ -154,8 +122,61 @@ func collectAuditBlockers(ctx context.Context, prop *models.Property, d date.Dat
 			fmt.Sprintf("%s has a closed folio so tonight's charge cannot post.", r.UnitName),
 			"Reopen the folio before running the audit."))
 	}
-
 	return items, nil
+}
+
+func queryUnavailableInHouseRows(ctx context.Context, propertyID int64, d date.Date) ([]stayReadinessRow, error) {
+	return db.Select[stayReadinessRow](ctx, `
+		select distinct s.id, s.reference, g.name as guest_name,
+			coalesce(u.name, bu.name || ' · ' || b.label, 'Unassigned') as unit_name,
+			s.arrival_date, s.departure_date
+		from stays s
+		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
+		join guests g on g.id = s.guest_id
+		left join units u on u.id = s.unit_id
+		left join beds b on b.id = s.bed_id
+		left join units bu on bu.id = b.unit_id
+		where s.property_id = ?
+		  and s.status = 'checked_in'
+		  and (
+			(u.id is not null and (
+				u.archived_at is not null
+				or exists (
+					select 1 from unit_blocks ub
+					where ub.unit_id = u.id and ub.completed_at is null
+					  and ub.starts_on <= ? and ub.ends_on >= ?
+				)
+			))
+			or (b.id is not null and (
+				b.archived_at is not null or bu.archived_at is not null
+				or exists (
+					select 1 from unit_blocks ub
+					where ub.unit_id = bu.id and (ub.bed_id is null or ub.bed_id = b.id)
+					  and ub.completed_at is null and ub.starts_on <= ? and ub.ends_on >= ?
+				)
+			))
+		  )
+		order by s.id asc
+	`, d, propertyID, d, d, d, d)
+}
+
+func queryClosedInHouseFolioRows(ctx context.Context, propertyID int64, d date.Date) ([]stayReadinessRow, error) {
+	return db.Select[stayReadinessRow](ctx, `
+		select distinct s.id, s.reference, g.name as guest_name,
+			coalesce(u.name, bu.name || ' · ' || b.label, 'Unassigned') as unit_name,
+			s.arrival_date, s.departure_date
+		from stays s
+		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
+		join folios f on f.stay_id = s.id and f.status = 'closed'
+		join guests g on g.id = s.guest_id
+		left join units u on u.id = s.unit_id
+		left join beds b on b.id = s.bed_id
+		left join units bu on bu.id = b.unit_id
+		where s.property_id = ?
+		  and s.status = 'checked_in'
+		  and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
+		order by s.id asc
+	`, d, propertyID)
 }
 
 func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Date) ([]AuditReadinessItem, error) {
@@ -163,10 +184,14 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 
 	// Warning 1: Confirmed arrivals on or before D with late_arrival_expected off.
 	arrivals, err := db.Select[stayReadinessRow](ctx, `
-		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
+		select s.id, s.reference, g.name as guest_name,
+			coalesce(u.name, bu.name || ' · ' || b.label, 'Unassigned') as unit_name,
+			s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
 		from stays s
 		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
+		left join units u on u.id = s.unit_id
+		left join beds b on b.id = s.bed_id
+		left join units bu on bu.id = b.unit_id
 		where s.property_id = ? and s.status = 'confirmed'
 		  and s.arrival_date <= ? and s.late_arrival_expected = false
 		order by s.arrival_date asc, s.id asc
@@ -182,10 +207,14 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 
 	// Warning 2: CheckedIn departures on or before D.
 	departures, err := db.Select[stayReadinessRow](ctx, `
-		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
+		select s.id, s.reference, g.name as guest_name,
+			coalesce(u.name, bu.name || ' · ' || b.label, 'Unassigned') as unit_name,
+			s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
 		from stays s
 		join guests g on g.id = s.guest_id
-		join units u on u.id = s.unit_id
+		left join units u on u.id = s.unit_id
+		left join beds b on b.id = s.bed_id
+		left join units bu on bu.id = b.unit_id
 		where s.property_id = ? and s.status = 'checked_in' and s.departure_date <= ?
 		order by s.departure_date asc, s.id asc
 	`, prop.ID, d)

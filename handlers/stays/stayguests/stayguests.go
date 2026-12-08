@@ -37,7 +37,7 @@ func Update(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, ledger.ErrStayGuestsEmpty) {
+		if errors.Is(err, ledger.ErrStayGuestsEmpty) || errors.Is(err, ledger.ErrBedUnitFull) {
 			return web.Invalid("guest_ids", err.Error())
 		}
 		return web.Fail(err)

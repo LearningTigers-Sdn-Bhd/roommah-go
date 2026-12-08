@@ -274,6 +274,7 @@ func releaseStayUnitTx(ctx context.Context, stay *models.Stay) (*int64, error) {
 		return released, nil
 	}
 	stay.UnitID = nil
-	_, err := db.Exec(ctx, "update stay_nights set unit_id = null where stay_id = ?", stay.ID)
+	stay.BedID = nil
+	_, err := db.Exec(ctx, "update stay_nights set unit_id = null, bed_id = null where stay_id = ?", stay.ID)
 	return released, err
 }

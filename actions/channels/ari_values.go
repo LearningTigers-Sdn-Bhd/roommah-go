@@ -123,7 +123,9 @@ func buildRestrictionDays(
 
 func buildDerivedRestrictionDays(ctx context.Context, extPropID string, rpm models.ChannelRatePlanMapping, plan models.RatePlan, ut models.UnitType, from, to date.Date, byDate map[date.Date]models.DailyRate) ([]channex.RestrictionValue, error) {
 	occupancies := []int{max(1, ut.BaseOccupancy)}
-	if rpm.SellMode == models.SellModePerPerson {
+	if ut.IsBedType() || plan.PricingBasis == models.PricingPerBed {
+		occupancies = []int{1}
+	} else if rpm.SellMode == models.SellModePerPerson {
 		occupancies = make([]int, max(1, ut.MaxAdults))
 		for i := range occupancies {
 			occupancies[i] = i + 1

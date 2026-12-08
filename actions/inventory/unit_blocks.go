@@ -31,6 +31,7 @@ var (
 
 type UnitBlockInput struct {
 	UnitID   int64
+	BedID    *int64
 	Reason   models.UnitBlockReason
 	StartsOn date.Date
 	EndsOn   date.Date
@@ -55,7 +56,10 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		if err := lockUnitTypeRow(ctx, prop.ID, unit.UnitTypeID); err != nil {
 			return models.UnitBlock{}, err
 		}
-		if err := checkBlockClashes(ctx, prop.ID, unit.ID, input.StartsOn, input.EndsOn, 0); err != nil {
+		if err := validateBlockBed(ctx, prop.ID, unit, input.BedID); err != nil {
+			return models.UnitBlock{}, err
+		}
+		if err := checkBlockClashes(ctx, prop.ID, unit.ID, input.BedID, input.StartsOn, input.EndsOn, 0); err != nil {
 			return models.UnitBlock{}, err
 		}
 
@@ -67,6 +71,7 @@ func CreateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		block := models.UnitBlock{
 			PropertyID: prop.ID,
 			UnitID:     unit.ID,
+			BedID:      input.BedID,
 			Reason:     input.Reason,
 			StartsOn:   input.StartsOn,
 			EndsOn:     input.EndsOn,
@@ -120,7 +125,7 @@ func UpdateUnitBlock(ctx context.Context, prop *models.Property, actor *models.U
 		if err := validateBlockFields(prop, input.Reason, input.StartsOn, input.EndsOn, input.Notes, !inProgress); err != nil {
 			return models.UnitBlock{}, err
 		}
-		if err := checkBlockClashes(ctx, prop.ID, block.UnitID, input.StartsOn, input.EndsOn, block.ID); err != nil {
+		if err := checkBlockClashes(ctx, prop.ID, block.UnitID, block.BedID, input.StartsOn, input.EndsOn, block.ID); err != nil {
 			return models.UnitBlock{}, err
 		}
 
@@ -168,8 +173,14 @@ func EndUnitBlock(ctx context.Context, prop *models.Property, actor *models.User
 			return models.UnitBlock{}, err
 		}
 
-		if _, err := db.Exec(ctx, "update units set housekeeping_status = ?, updated_at = ? where id = ? and property_id = ?", status, now, block.UnitID, prop.ID); err != nil {
-			return models.UnitBlock{}, err
+		if block.BedID != nil {
+			if _, err := db.Exec(ctx, "update beds set housekeeping_status = ?, updated_at = ? where id = ? and unit_id = ?", status, now, *block.BedID, block.UnitID); err != nil {
+				return models.UnitBlock{}, err
+			}
+		} else {
+			if _, err := db.Exec(ctx, "update units set housekeeping_status = ?, updated_at = ? where id = ? and property_id = ?", status, now, block.UnitID, prop.ID); err != nil {
+				return models.UnitBlock{}, err
+			}
 		}
 
 		err = core.LogActivity(ctx, new(prop.ID), actor, "unit_block.ended", "unit_block", block.ID, map[string]any{"housekeeping_status": status})
@@ -228,41 +239,90 @@ func validateBlockFields(prop *models.Property, reason models.UnitBlockReason, s
 	return nil
 }
 
-func checkBlockClashes(ctx context.Context, propertyID, unitID int64, startsOn, endsOn date.Date, ignoreBlockID int64) error {
-	overlapsBlock, err := db.SelectOne[bool](ctx, `
-		select exists(
-			select 1 from unit_blocks
-			where property_id = ? and unit_id = ? and completed_at is null
-			  and id <> ? and starts_on <= ? and ends_on >= ?
-		)
-	`, propertyID, unitID, ignoreBlockID, endsOn, startsOn)
+func validateBlockBed(ctx context.Context, propertyID int64, unit models.Unit, bedID *int64) error {
+	if bedID == nil {
+		return nil
+	}
+	ut, err := model.Query[models.UnitType]().WhereEq("id", unit.UnitTypeID).WhereEq("property_id", propertyID).First(ctx)
+	if err != nil {
+		return err
+	}
+	if !ut.IsBedType() {
+		return ErrBedUnitNotDorm
+	}
+	bed, err := model.Query[models.Bed]().WhereEq("id", *bedID).WhereEq("unit_id", unit.ID).WhereNull("archived_at").First(ctx)
+	if db.IsNotFound(err) || (err == nil && bed.IsArchived()) {
+		return ErrBedNotAvailable
+	}
+	return err
+}
+
+func checkBlockClashes(ctx context.Context, propertyID, unitID int64, bedID *int64, startsOn, endsOn date.Date, ignoreBlockID int64) error {
+	overlapsBlock, err := blockOverlapsExisting(ctx, propertyID, unitID, bedID, startsOn, endsOn, ignoreBlockID)
 	if err != nil {
 		return err
 	}
 	if overlapsBlock {
 		return ErrBlockOverlap
 	}
-
-	overlapsStay, err := db.SelectOne[bool](ctx, `
-		select exists(
-			select 1 from stay_nights sn
-			join stays s on s.id = sn.stay_id
-			where s.property_id = ? and sn.unit_id = ?
-			  and sn.date >= ? and sn.date <= ?
-			  and s.status in ('confirmed', 'checked_in', 'checked_out')
-            union all
-            select 1 from stays s where s.property_id = ? and s.unit_id = ? and s.stay_type = 'day_use'
-                and s.arrival_date between ? and ? and s.status in ('confirmed', 'checked_in')
-        )
-    `, propertyID, unitID, startsOn, endsOn, propertyID, unitID, startsOn, endsOn)
+	overlapsStay, err := blockOverlapsStay(ctx, propertyID, unitID, bedID, startsOn, endsOn)
 	if err != nil {
 		return err
 	}
 	if overlapsStay {
 		return ErrBlockHasStay
 	}
-
 	return nil
+}
+
+func blockOverlapsExisting(ctx context.Context, propertyID, unitID int64, bedID *int64, startsOn, endsOn date.Date, ignoreBlockID int64) (bool, error) {
+	if bedID == nil {
+		return db.SelectOne[bool](ctx, `
+			select exists(
+				select 1 from unit_blocks
+				where property_id = ? and unit_id = ? and completed_at is null
+				  and id <> ? and starts_on <= ? and ends_on >= ?
+			)
+		`, propertyID, unitID, ignoreBlockID, endsOn, startsOn)
+	}
+	return db.SelectOne[bool](ctx, `
+		select exists(
+			select 1 from unit_blocks
+			where property_id = ? and unit_id = ? and (bed_id is null or bed_id = ?) and completed_at is null
+			  and id <> ? and starts_on <= ? and ends_on >= ?
+		)
+	`, propertyID, unitID, *bedID, ignoreBlockID, endsOn, startsOn)
+}
+
+func blockOverlapsStay(ctx context.Context, propertyID, unitID int64, bedID *int64, startsOn, endsOn date.Date) (bool, error) {
+	if bedID == nil {
+		return db.SelectOne[bool](ctx, `
+			select exists(
+				select 1 from stay_nights sn
+				join stays s on s.id = sn.stay_id
+				where s.property_id = ?
+				  and (sn.unit_id = ? or sn.bed_id in (select id from beds where unit_id = ?))
+				  and sn.date >= ? and sn.date <= ?
+				  and s.status in ('confirmed', 'checked_in', 'checked_out')
+                union all
+                select 1 from stays s where s.property_id = ? and s.unit_id = ? and s.stay_type = 'day_use'
+                    and s.arrival_date between ? and ? and s.status in ('confirmed', 'checked_in')
+			)
+		`, propertyID, unitID, unitID, startsOn, endsOn, propertyID, unitID, startsOn, endsOn)
+	}
+	return db.SelectOne[bool](ctx, `
+		select exists(
+			select 1 from stay_nights sn
+			join stays s on s.id = sn.stay_id
+			where s.property_id = ?
+			  and (sn.unit_id = ? or sn.bed_id = ?)
+			  and sn.date >= ? and sn.date <= ?
+			  and s.status in ('confirmed', 'checked_in', 'checked_out')
+                union all
+                select 1 from stays s where s.property_id = ? and s.unit_id = ? and s.stay_type = 'day_use'
+                    and s.arrival_date between ? and ? and s.status in ('confirmed', 'checked_in')
+		)
+	`, propertyID, unitID, *bedID, startsOn, endsOn, propertyID, unitID, startsOn, endsOn)
 }
 
 // lockUnitTypeRow takes the same lock CreateStay takes, so a block and a booking for the same unit type

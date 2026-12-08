@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/inventory"
+	"app/features"
 	"app/guards"
 	"app/models"
 )
@@ -49,11 +51,26 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	beds, err := inventory.PropertyBeds(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	bedPrefixes, err := inventory.PropertyBedPrefixes(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	bedsEnabled, _ := feature.For(prop).Active(r, features.BedRoomTypes)
+
 	return inertia.Render("Units/Index", inertia.Props{
-		"units":     items,
-		"unitTypes": types,
-		"groups":    groups,
-		"canManage": guards.HasPermission(r, models.PermUnitsManage),
+		"units":       items,
+		"unitTypes":   types,
+		"groups":      groups,
+		"beds":        beds,
+		"bedPrefixes": bedPrefixes,
+		"bedLimit":    inventory.MaxGeneratedBeds,
+		"bedsEnabled": bedsEnabled,
+		"baseUrl":     "/p/" + prop.Code,
+		"canManage":   guards.HasPermission(r, models.PermUnitsManage),
 	})
 }
 
@@ -108,7 +125,8 @@ func unitError(err error) *web.Response {
 		return web.Invalid("name", err.Error())
 	case errors.Is(err, inventory.ErrUnitHasAssignedFuture),
 		errors.Is(err, inventory.ErrUnitTypeInactiveForNew),
-		errors.Is(err, inventory.ErrUnitArchivedReadOnly):
+		errors.Is(err, inventory.ErrUnitArchivedReadOnly),
+		errors.Is(err, inventory.ErrUnitHasBedsCannotSellUnit):
 		return web.Invalid("unit_type_id", err.Error())
 	default:
 		return web.Fail(err)

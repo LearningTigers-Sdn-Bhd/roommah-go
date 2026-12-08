@@ -28,11 +28,12 @@ func MediaDiskOptions() []EnumOption {
 }
 
 type PlatformSetting struct {
-	ID                      int64     `json:"id"`
-	RequireGoLiveApproval   bool      `json:"require_go_live_approval" db:",default"`
-	MediaDisk               MediaDisk `json:"media_disk" db:",default"`
-	AIBookingWebsiteEnabled bool      `json:"ai_booking_website_enabled" db:",default"`
-	AIStaffHelperEnabled    bool      `json:"ai_staff_helper_enabled" db:",default"`
-	CreatedAt               time.Time `json:"created_at"`
-	UpdatedAt               time.Time `json:"updated_at"`
+	ID                      int64        `json:"id"`
+	RequireGoLiveApproval   bool         `json:"require_go_live_approval" db:",default"`
+	MediaDisk               MediaDisk    `json:"media_disk" db:",default"`
+	AIBookingWebsiteEnabled bool         `json:"ai_booking_website_enabled" db:",default"`
+	AIStaffHelperEnabled    bool         `json:"ai_staff_helper_enabled" db:",default"`
+	DefaultDormStrategy     DormStrategy `json:"default_dorm_strategy" db:",default"`
+	CreatedAt               time.Time    `json:"created_at"`
+	UpdatedAt               time.Time    `json:"updated_at"`
 }

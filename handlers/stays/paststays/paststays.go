@@ -169,7 +169,7 @@ func isPastStayInputError(err error) bool {
 		ledger.ErrDepartureAfterToday, ledger.ErrDepartureBeforeGoLive, ledger.ErrDepartureNotBeforeGoLive,
 		ledger.ErrPastStayModeInvalid, ledger.ErrOldFolioModeInvalid, ledger.ErrMigrationWindowClosed,
 		ledger.ErrOpeningAmount, ledger.ErrDayUsePastStatus, ledger.ErrDayUseEnd, ledger.ErrDayUseAction, ledger.ErrDayUseOptions,
-		inventory.ErrDayUsePrice, inventory.ErrDayUseAmount, inventory.ErrDayUsePlan, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
+		inventory.ErrDayUsePrice, inventory.ErrDayUseAmount, inventory.ErrDayUsePlan, inventory.ErrDayUseBedType, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
 		inventory.ErrInvalidStayDates, inventory.ErrUnitNotAvailable, inventory.ErrRateMissing,
 		inventory.ErrAdultsExceedUnitMax, inventory.ErrRateUnitTypeNotLinked,
 	} {

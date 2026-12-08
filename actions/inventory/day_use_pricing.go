@@ -13,11 +13,12 @@ import (
 )
 
 var (
-	ErrDayUseTimes  = errors.New("Choose a start on the hour or half hour and whole hours ending before midnight.")
-	ErrDayUseWindow = errors.New("This block is outside the hours sold by the day-use plan.")
-	ErrDayUsePrice  = errors.New("This plan has no price for the selected date and hours.")
-	ErrDayUseAmount = errors.New("Enter a price between 0.00 and 9999999999.99 with up to two decimals.")
-	ErrDayUsePlan   = errors.New("Choose a day-use plan or enter a price on a public nightly plan.")
+	ErrDayUseTimes   = errors.New("Choose a start on the hour or half hour and whole hours ending before midnight.")
+	ErrDayUseWindow  = errors.New("This block is outside the hours sold by the day-use plan.")
+	ErrDayUsePrice   = errors.New("This plan has no price for the selected date and hours.")
+	ErrDayUseAmount  = errors.New("Enter a price between 0.00 and 9999999999.99 with up to two decimals.")
+	ErrDayUsePlan    = errors.New("Choose a day-use plan or enter a price on a public nightly plan.")
+	ErrDayUseBedType = errors.New("Choose a unit type sold as a whole unit for day use.")
 )
 
 type DayUseOffer struct {
@@ -26,6 +27,13 @@ type DayUseOffer struct {
 }
 
 func DayUseOffers(ctx context.Context, plan models.RatePlan, unitTypeID int64, day date.Date, start int, ignoreWindow, overrideStopSell bool) ([]DayUseOffer, error) {
+	if err := CheckDayUseUnitType(ctx, plan.PropertyID, unitTypeID); err != nil {
+		return nil, err
+	}
+	return dayUseOffers(ctx, plan, unitTypeID, day, start, ignoreWindow, overrideStopSell)
+}
+
+func dayUseOffers(ctx context.Context, plan models.RatePlan, unitTypeID int64, day date.Date, start int, ignoreWindow, overrideStopSell bool) ([]DayUseOffer, error) {
 	if plan.PricingBasis != models.PricingDayUse || plan.IsArchived() {
 		return nil, ErrDayUsePlan
 	}
@@ -61,6 +69,9 @@ func DayUsePlanSells(plan models.RatePlan, start, hours int) bool {
 }
 
 func QuoteDayUse(ctx context.Context, plan models.RatePlan, unitTypeID int64, day date.Date, start, hours int, entered *numeric.Decimal, ignoreWindow, overrideStopSell bool) (numeric.Decimal, error) {
+	if err := CheckDayUseUnitType(ctx, plan.PropertyID, unitTypeID); err != nil {
+		return numeric.Decimal{}, err
+	}
 	if entered != nil && !ValidDayUseAmount(*entered) {
 		return numeric.Decimal{}, ErrDayUseAmount
 	}
@@ -76,7 +87,7 @@ func QuoteDayUse(ctx context.Context, plan models.RatePlan, unitTypeID int64, da
 	if !ignoreWindow && !DayUsePlanSells(plan, start, hours) {
 		return numeric.Decimal{}, ErrDayUseWindow
 	}
-	offers, err := DayUseOffers(ctx, plan, unitTypeID, day, start, ignoreWindow, overrideStopSell)
+	offers, err := dayUseOffers(ctx, plan, unitTypeID, day, start, ignoreWindow, overrideStopSell)
 	if err != nil {
 		return numeric.Decimal{}, err
 	}
@@ -89,6 +100,17 @@ func QuoteDayUse(ctx context.Context, plan models.RatePlan, unitTypeID int64, da
 		}
 	}
 	return numeric.Decimal{}, ErrDayUsePrice
+}
+
+func CheckDayUseUnitType(ctx context.Context, propertyID, unitTypeID int64) error {
+	sellUnit, err := db.SelectOne[models.SellUnit](ctx, "select sell_unit from unit_types where property_id = ? and id = ?", propertyID, unitTypeID)
+	if err != nil {
+		return err
+	}
+	if sellUnit == models.SellUnitBed {
+		return ErrDayUseBedType
+	}
+	return nil
 }
 
 func ValidDayUseAmount(amount numeric.Decimal) bool {

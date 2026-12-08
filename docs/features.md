@@ -72,7 +72,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Room types → unit types, photos, amenities | `docs/05-rooms/01-room-types.md` | Core | Done (unit types CRUD, archive/restore) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Rooms and room groups → units and groups | `docs/05-rooms/02-rooms-and-groups.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Beds (dorms), bed room types (Flag `BedRoomTypes`) | `docs/05-rooms/03-beds.md` | Port | Hostel feature. Useful only for room-share listings |
+| Beds (dorms), bed room types (Flag `BedRoomTypes`) | `docs/05-rooms/03-beds.md` | Port | Done — see [dorm-beds.md](specs/dorm-beds.md) |
 | Room blocks and statuses (out of order, owner block) | `docs/05-rooms/04-room-blocks-and-statuses.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 06 Catalogues
@@ -103,7 +103,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Rate plans (archive, restore, reorder) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Rate plan company access | `docs/08-rates/01-rate-plans.md` | Core | Done — see [rate-plan-company-access.md](specs/rate-plan-company-access.md) |
 | Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, per bed, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) and [dorm-beds.md](specs/dorm-beds.md) |
 | Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | Done — see [spec](specs/derived-rate-plans.md) |
 | Rate calendar and bulk rates | `app/Actions/Rates/SaveRateCalendarChanges.php`, `SaveBulkRates.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Length-of-stay discounts (weekly, monthly) | `app/Actions/Rates/SaveRatePlanStayDiscounts.php` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
@@ -142,14 +142,14 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Reservation shape | `docs/12-reservations/01-reservation-shape.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Group bookings | `docs/12-reservations/02-group-bookings.md` | Port | Done — see [spec](specs/group-bookings.md) |
-| Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Port | Goes with beds |
+| Bed bookings | `docs/12-reservations/03-bed-bookings.md` | Port | Done — see [dorm-beds.md](specs/dorm-beds.md) |
 | Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | Done — see [spec](specs/reservation-add-ons.md) |
 | Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
 | Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Day use | `docs/12-reservations/10-day-use.md` | Port | Done ([spec](specs/day-use.md)) |
+| Day use | `docs/12-reservations/10-day-use.md` | Port | Done for whole-unit selling ([spec](specs/day-use.md)) |
 | Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | Built (`docs/specs/past-and-migrated-stays.md`): `PostMissedNights` (and late-arrival catch-up), `ErrNightBeforeGoLive`, `QuoteStayWithGoLive` (0.00 fallback before go-live), `CreatePastStay`, `CreateMigratedStay`, `CreateOldStay` (closed folio without invoice number), `/stays/{past,migrated,old}` routes and page |
 | Sales person | `docs/12-reservations/12-sales-person.md` | Port | Done — see [spec](specs/reservation-sales-person.md) |
@@ -241,7 +241,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Done (turnover board with departure/audit task creation, cleaner My tasks view, clean/inspect workflow) — see [operations.md](specs/operations.md) |
 | Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | |
 | Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [operations.md](specs/operations.md) |
-| Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Port | |
+| Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Port | Done — see [dorm-beds.md](specs/dorm-beds.md) |
 | Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | |
 | Cleaner mobile app with checklist and photos | — | New (new suggested, phase 11) | |
 
@@ -261,7 +261,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, graceful off when keys missing) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | Done (queued structure sync + unit type/rate plan/OTA mappings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
-| Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Port | |
+| Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Port | Done (`BedAsUnit`; `NativeDorm` gated pending staging verification) — see [dorm-beds.md](specs/dorm-beds.md) |
 | ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | Done (outbox, coalesced debounced flush, 500-day full sync, 429/5xx backoff) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Booking ingestion (revisions, idempotent) | `docs/21-channels/05-booking-ingestion.md` | Core | Done (HMAC-SHA256 webhook, idempotent/out-of-order revisions, unassigned overbookings, immutable ledger repricing) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Staging verification | `docs/21-channels/06-staging-verification.md` | Core | Ready for staging credentials |

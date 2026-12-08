@@ -19,6 +19,7 @@ import (
 
 type BlockForm struct {
 	UnitID   int64                  `json:"unit_id"`
+	BedID    *int64                 `json:"bed_id"`
 	Reason   models.UnitBlockReason `json:"reason"`
 	StartsOn date.Date              `json:"starts_on"`
 	EndsOn   date.Date              `json:"ends_on"`
@@ -59,6 +60,7 @@ func Store(r *web.Request) *web.Response {
 	prop := guards.CurrentProperty(r)
 	_, err = inventory.CreateUnitBlock(r, prop, models.CurrentUser(r), inventory.UnitBlockInput{
 		UnitID:   form.UnitID,
+		BedID:    form.BedID,
 		Reason:   form.Reason,
 		StartsOn: form.StartsOn,
 		EndsOn:   form.EndsOn,
@@ -116,6 +118,8 @@ func blockError(err error) *web.Response {
 		return web.Invalid("notes", err.Error())
 	case errors.Is(err, inventory.ErrBlockReasonInvalid):
 		return web.Invalid("reason", err.Error())
+	case errors.Is(err, inventory.ErrBedUnitNotDorm), errors.Is(err, inventory.ErrBedNotAvailable):
+		return web.Invalid("bed_id", err.Error())
 	case errors.Is(err, inventory.ErrBlockPastStart),
 		errors.Is(err, inventory.ErrBlockInvalidRange),
 		errors.Is(err, inventory.ErrBlockStartLocked),

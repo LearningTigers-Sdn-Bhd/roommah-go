@@ -39,6 +39,9 @@ func DayUseSlot(clock string, hours int) (int, int, error) {
 }
 
 func prepareDayUse(ctx context.Context, prop *models.Property, plan models.RatePlan, input CreateStayInput, actualEnd string, late bool) (dayUseBooking, error) {
+	if input.BedID != nil || input.WholeUnitID != nil {
+		return dayUseBooking{}, inventory.ErrDayUseBedType
+	}
 	if actualEnd == "" && input.ArrivalDate.Before(prop.BusinessDate) {
 		return dayUseBooking{}, ErrDayUseDate
 	}
@@ -62,12 +65,15 @@ func prepareDayUse(ctx context.Context, prop *models.Property, plan models.RateP
 	if err != nil {
 		return dayUseBooking{}, err
 	}
+	amount, err := inventory.QuoteDayUse(ctx, plan, input.UnitTypeID, input.ArrivalDate, start, (end-start)/60, input.OverrideTotal, late,
+		input.AllowRestrictionOverride && input.RestrictionOverrideReason != nil && strings.TrimSpace(*input.RestrictionOverrideReason) != "")
+	if err != nil {
+		return dayUseBooking{}, err
+	}
 	if err := requireFreeDayUseUnit(ctx, prop.ID, input.UnitTypeID, *input.UnitID, input.ArrivalDate, start, end, 0); err != nil {
 		return dayUseBooking{}, err
 	}
-	amount, err := inventory.QuoteDayUse(ctx, plan, input.UnitTypeID, input.ArrivalDate, start, (end-start)/60, input.OverrideTotal, late,
-		input.AllowRestrictionOverride && input.RestrictionOverrideReason != nil && strings.TrimSpace(*input.RestrictionOverrideReason) != "")
-	return dayUseBooking{start: start, end: end, amount: amount}, err
+	return dayUseBooking{start: start, end: end, amount: amount}, nil
 }
 
 func DayUseBookingSlot(clock string, hours int, actualEnd string, late bool) (int, int, error) {
@@ -91,8 +97,8 @@ func DayUseBookingSlot(clock string, hours int, actualEnd string, late bool) (in
 }
 
 func requireFreeDayUseUnit(ctx context.Context, propertyID, unitTypeID, unitID int64, day date.Date, start, end int, exceptStayID int64) error {
-	// The caller holds the unit type lock shared by nightly booking, holds and maintenance.
-	_, err := db.SelectOne[int64](ctx, "select id from units where property_id = ? and id = ?", propertyID, unitID)
+	// Lock the unit as well as its type so it cannot change types during booking.
+	_, err := db.SelectOne[int64](ctx, "select id from units where property_id = ? and id = ? for update", propertyID, unitID)
 	if err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ type StayNight struct {
 	StayID           int64            `json:"stay_id"`
 	Date             date.Date        `json:"date"`
 	UnitID           *int64           `json:"unit_id"`
+	BedID            *int64           `json:"bed_id"`
 	RatePlanID       int64            `json:"rate_plan_id"`
 	BaseAmount       numeric.Decimal  `json:"base_amount"`
 	ExtraAmount      numeric.Decimal  `json:"extra_amount" db:",default"`
@@ -21,5 +22,6 @@ type StayNight struct {
 
 	Stay     *Stay     `json:"stay,omitzero" model:"belongs_to"`
 	Unit     *Unit     `json:"unit,omitzero" model:"belongs_to"`
+	Bed      *Bed      `json:"bed,omitzero" model:"belongs_to"`
 	RatePlan *RatePlan `json:"rate_plan,omitzero" model:"belongs_to"`
 }

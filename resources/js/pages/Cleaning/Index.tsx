@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 
 import type { CleaningTaskRowData } from '@/components/pms/cleaning/cleaning-task-row';
 import { CleaningTaskRow } from '@/components/pms/cleaning/cleaning-task-row';
+import type { CleaningDormUnitData } from '@/components/pms/cleaning/dorm-beds-card';
+import { DormBedsCard } from '@/components/pms/cleaning/dorm-beds-card';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +29,7 @@ type Props = {
             myCount: number;
         };
         tasks: CleaningTaskRowData[];
+        dormUnits?: CleaningDormUnitData[];
         cleaners: { id: number; name: string }[];
         units: { id: number; name: string }[];
     };
@@ -227,6 +230,8 @@ export default function CleaningIndex({ board, canUpdate, canAssign, baseUrl }: 
                     )}
                 </CardContent>
             </Card>
+
+            <DormBedsCard dormUnits={board.dormUnits ?? []} />
         </AppLayout>
     );
 }

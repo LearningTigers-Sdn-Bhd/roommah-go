@@ -1,12 +1,14 @@
 package stays
 
 import (
+	"errors"
 	"fmt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"net/http"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/guards"
 	"go.laravel.com/web"
 
@@ -85,6 +87,12 @@ func dayUseConversionProps(r *web.Request, prop *models.Property, stay models.St
 		stay.ArrivalDate != prop.BusinessDate || core.PropertyToday(r, prop.ID) != prop.BusinessDate ||
 		!guards.HasPermission(r, models.PermReservationsManage) {
 		return nil, nil
+	}
+	if err := inventory.CheckDayUseUnitType(r, prop.ID, stay.UnitTypeID); err != nil {
+		if errors.Is(err, inventory.ErrDayUseBedType) {
+			return nil, nil
+		}
+		return nil, err
 	}
 	now := date.Now(r).In(core.PropertyLocation(r, prop.ID))
 	plans, err := db.Select[models.RatePlan](r, `

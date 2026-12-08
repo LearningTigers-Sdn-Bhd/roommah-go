@@ -37,6 +37,7 @@ type StoreStay struct {
 	OwnerUseOwnerID           *int64                  `json:"owner_use_owner_id"`
 	UnitTypeID                int64                   `json:"unit_type_id"`
 	UnitID                    *int64                  `json:"unit_id"`
+	BedID                     *int64                  `json:"bed_id"`
 	RatePlanID                int64                   `json:"rate_plan_id"`
 	BookingSourceID           *int64                  `json:"booking_source_id"`
 	CreditOverrideReason      *string                 `json:"credit_override_reason"`
@@ -68,7 +69,7 @@ func (f *StoreStay) Rules() validation.Rules {
 		rule.Field(&f.ArrivalDate, rule.Required),
 		rule.Field(&f.OverrideReason, rule.Max(500)),
 		rule.Field(&f.PaymentReference, rule.Max(255)),
-		rule.Field(&f.Adults, rule.Required, rule.Min(1)),
+		rule.Field(&f.Adults, rule.Min(0)),
 		rule.Field(&f.GuestName, rule.Max(200)),
 		rule.Field(&f.GuestEmail, rule.Email, rule.Max(255)),
 		rule.Field(&f.GuestPhone, rule.Max(40)),
@@ -269,6 +270,7 @@ func Store(r *web.Request) *web.Response {
 		FreeStayKind: form.FreeStayKind, OwnerUseOwnerID: form.OwnerUseOwnerID,
 		UnitTypeID:      form.UnitTypeID,
 		UnitID:          form.UnitID,
+		BedID:           form.BedID,
 		RatePlanID:      form.RatePlanID,
 		BookingSourceID: form.BookingSourceID,
 		CompanyID:       form.CompanyID, CreditOverrideReason: form.CreditOverrideReason,
@@ -278,7 +280,7 @@ func Store(r *web.Request) *web.Response {
 		ArrivalDate:               form.ArrivalDate,
 		DepartureDate:             form.DepartureDate,
 		Adults:                    form.Adults,
-		Children:                  len(form.ChildAges),
+		Children:                  max(form.Children, len(form.ChildAges)),
 		ChildAges:                 form.ChildAges,
 		AddOns:                    form.AddOns,
 		DeclinedAutoAddOns:        form.DeclinedAutoAddOns,
@@ -301,6 +303,8 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
+	case errors.Is(err, inventory.ErrDayUseBedType):
+		return web.Invalid("unit_type_id", err.Error())
 	case errors.Is(err, inventory.ErrDayUseTimes):
 		return web.Invalid("start_time", err.Error())
 	case errors.Is(err, inventory.ErrDayUsePlan), errors.Is(err, inventory.ErrDayUsePrice), errors.Is(err, inventory.ErrDayUseWindow):
@@ -339,7 +343,7 @@ func mapCreateStayError(err error) *web.Response {
 		return web.Invalid("owner_use_owner_id", err.Error())
 	case errors.Is(err, inventory.ErrInvalidStayDates):
 		return web.Invalid("departure_date", err.Error())
-	case errors.Is(err, inventory.ErrAdultsExceedUnitMax):
+	case errors.Is(err, inventory.ErrAdultsExceedUnitMax), errors.Is(err, inventory.ErrStayAdultsInvalid):
 		return web.Invalid("adults", err.Error())
 	case errors.Is(err, inventory.ErrRatePlanMismatch), errors.Is(err, inventory.ErrRateMissing), errors.Is(err, inventory.ErrRestrictionBlocked):
 		return web.Invalid("rate_plan_id", err.Error())
@@ -349,6 +353,8 @@ func mapCreateStayError(err error) *web.Response {
 		return web.Invalid("booking_source_id", err.Error())
 	case errors.Is(err, inventory.ErrUnitNotAvailable):
 		return web.Invalid("unit_id", err.Error())
+	case errors.Is(err, inventory.ErrBedNotAvailable):
+		return web.Invalid("bed_id", err.Error())
 	case errors.Is(err, inventory.ErrNoAvailability):
 		return web.Invalid("unit_type_id", err.Error())
 	case db.IsNotFound(err):

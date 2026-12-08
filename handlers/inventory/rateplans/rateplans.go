@@ -127,7 +127,7 @@ func ratePlanErr(err error) *web.Response {
 		return web.Invalid("day_use_min_hours", err.Error())
 	case errors.Is(err, inventory.ErrRatePlanPricingInvalid):
 		return web.Invalid("pricing_basis", err.Error())
-	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew):
+	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew), errors.Is(err, inventory.ErrDayUseBedType):
 		return web.Invalid("unit_type_ids", err.Error())
 	case errors.Is(err, inventory.ErrRateParentInvalid), errors.Is(err, inventory.ErrRatePlanHasFollowers):
 		return web.Invalid("unit_type_ids", err.Error())

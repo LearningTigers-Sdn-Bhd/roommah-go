@@ -23,15 +23,13 @@ func applyChannexRevisionTx(
 	rev *models.ChannelBookingRevision,
 	parsed parsedChannexRevision,
 ) (models.Stay, int64, []dateSpan, error) {
-	// shortcut: one stay per booking. A multi-unit booking fails loudly (unacknowledged, alert, staff notified)
-	// instead of importing only its first unit. Add one stay per room if hosts take multi-unit OTA bookings.
-	if parsed.Kind != models.RevisionCancelled && len(parsed.Rooms) > 1 {
-		return models.Stay{}, 0, nil, fmt.Errorf("this booking has %d units; Roommah imports one unit per booking, so add the stays by hand", len(parsed.Rooms))
-	}
 	switch parsed.Kind {
 	case models.RevisionCancelled:
 		return applyChannexCancelTx(ctx, prop, rev, parsed)
 	case models.RevisionModified:
+		if len(parsed.Rooms) > 1 {
+			return models.Stay{}, 0, nil, fmt.Errorf("this booking has %d units; Roommah imports one unit per booking, so add the stays by hand", len(parsed.Rooms))
+		}
 		return applyChannexModifyTx(ctx, prop, rev, parsed)
 	default:
 		return applyChannexNewTx(ctx, prop, rev, parsed)
@@ -57,6 +55,17 @@ func applyChannexNewTx(
 		return models.Stay{}, 0, nil, errors.New("booking revision is missing valid dates or rooms")
 	}
 
+	expanded, isDorm, err := ExpandDormChannexRooms(ctx, prop, rev, parsed.Rooms)
+	if err != nil {
+		return models.Stay{}, 0, nil, err
+	}
+	if isDorm {
+		return applyChannexNewDormTx(ctx, prop, rev, parsed, expanded)
+	}
+	if len(parsed.Rooms) > 1 {
+		return models.Stay{}, 0, nil, fmt.Errorf("this booking has %d units; Roommah imports one unit per booking, so add the stays by hand", len(parsed.Rooms))
+	}
+
 	room := parsed.Rooms[0]
 	rpm, err := resolveChannelRatePlanMapping(ctx, prop, rev, room)
 	if err != nil {
@@ -75,18 +84,10 @@ func applyChannexNewTx(
 		return models.Stay{}, 0, nil, err
 	}
 
-	freeUnits, err := inventory.FreeUnits(ctx, prop.ID, rpm.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
+	assignedUnitID, overbooked, err := pickChannelUnitTx(ctx, prop.ID, rpm.UnitTypeID, parsed.ArrivalDate, parsed.DepartureDate)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
 	}
-	var assignedUnitID *int64
-	overbooked := false
-	if len(freeUnits) > 0 {
-		assignedUnitID = new(freeUnits[0].ID)
-	} else {
-		overbooked = true
-	}
-
 	stay, err := createChannelStayRow(ctx, prop, rpm, source.ID, guest.ID, assignedUnitID, overbooked, parsed, room)
 	if err != nil {
 		return models.Stay{}, 0, nil, err
@@ -97,14 +98,29 @@ func applyChannexNewTx(
 	if err := postOTACollectedPaymentTx(ctx, prop, stay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}
-	if overbooked {
-		payload, _ := json.Marshal(map[string]any{"stay_id": stay.ID, "reference": stay.Reference, "ota": parsed.OTAName})
-		_ = RecordChannelAlert(ctx, prop.ID, rev.ChannelPropertyID, models.AlertOverbooking, new(rev.ExternalBookingID), new(rev.RevisionID), string(payload))
-		_ = NotifyChannelOverbooking(ctx, prop, stay, parsed.OTAName)
-	} else {
-		_ = NotifyChannelBookingReceived(ctx, prop, stay, parsed.OTAName)
-	}
+	notifyNewChannelStay(ctx, prop, rev, stay, overbooked, parsed.OTAName)
 	return stay, stay.UnitTypeID, []dateSpan{{from: stay.ArrivalDate, to: stay.DepartureDate.AddDays(-1)}}, nil
+}
+
+func pickChannelUnitTx(ctx context.Context, propertyID, unitTypeID int64, arrival, departure date.Date) (*int64, bool, error) {
+	freeUnits, err := inventory.FreeUnits(ctx, propertyID, unitTypeID, arrival, departure)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(freeUnits) > 0 {
+		return new(freeUnits[0].ID), false, nil
+	}
+	return nil, true, nil
+}
+
+func notifyNewChannelStay(ctx context.Context, prop *models.Property, rev *models.ChannelBookingRevision, stay models.Stay, overbooked bool, otaName string) {
+	if overbooked {
+		payload, _ := json.Marshal(map[string]any{"stay_id": stay.ID, "reference": stay.Reference, "ota": otaName})
+		_ = RecordChannelAlert(ctx, prop.ID, rev.ChannelPropertyID, models.AlertOverbooking, new(rev.ExternalBookingID), new(rev.RevisionID), string(payload))
+		_ = NotifyChannelOverbooking(ctx, prop, stay, otaName)
+		return
+	}
+	_ = NotifyChannelBookingReceived(ctx, prop, stay, otaName)
 }
 
 func applyChannexModifyTx(
@@ -194,6 +210,12 @@ func applyChannexCancelTx(
 	stay.Overbooked = false
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, 0, nil, err
+	}
+	if stay.StayGroupID != nil && stay.BedID != nil {
+		_, _ = db.Exec(ctx, `
+			update stays set status = 'cancelled', cancelled_at = ?, overbooked = false, updated_at = ?
+			where property_id = ? and stay_group_id = ? and id <> ? and status <> 'cancelled'
+		`, now, now, prop.ID, *stay.StayGroupID, stay.ID)
 	}
 	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_cancelled", "stay", stay.ID, map[string]any{
 		"from": prev, "revision_id": rev.RevisionID,

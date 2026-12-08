@@ -30,6 +30,9 @@ type ManualCleaningTaskInput struct {
 }
 
 func CreateTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, stay models.Stay) error {
+	if stay.BedID != nil {
+		return createBedTurnoverTaskFromCheckout(ctx, prop, stay)
+	}
 	if stay.UnitID == nil {
 		return nil
 	}
@@ -57,6 +60,42 @@ func CreateTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, 
 		) values (?, ?, ?, ?, 'departure', 'pending', ?, ?, now(), now())
 		on conflict (property_id, idempotency_key) where idempotency_key is not null do nothing
 	`, prop.ID, unitID, stay.ID, prop.BusinessDate, sameDayArrival, key)
+	return err
+}
+
+func createBedTurnoverTaskFromCheckout(ctx context.Context, prop *models.Property, stay models.Stay) error {
+	bed, err := db.SelectOne[models.Bed](ctx, `
+		select b.* from beds b join units u on u.id = b.unit_id
+		where b.id = ? and u.property_id = ?
+	`, *stay.BedID, prop.ID)
+	if err != nil {
+		return err
+	}
+	now := date.Now(ctx)
+	if _, err := db.Exec(ctx, "update beds set housekeeping_status = 'dirty', status_changed_at = ?, updated_at = ? where id = ?", now, now, bed.ID); err != nil {
+		return err
+	}
+	if err := SyncDormUnitStatusTx(ctx, prop.ID, bed.UnitID); err != nil {
+		return err
+	}
+	sameDayArrival, err := db.SelectOne[bool](ctx, `
+		select exists(
+			select 1 from stays
+			where property_id = ? and bed_id = ? and id <> ?
+			  and arrival_date = ? and status = 'confirmed'
+		)
+	`, prop.ID, bed.ID, stay.ID, prop.BusinessDate)
+	if err != nil {
+		return err
+	}
+	key := fmt.Sprintf("checkout:%d", stay.ID)
+	_, err = db.Exec(ctx, `
+		insert into cleaning_tasks (
+			property_id, unit_id, stay_id, scheduled_date, trigger_source,
+			status, is_priority, idempotency_key, created_at, updated_at
+		) values (?, ?, ?, ?, 'departure', 'pending', ?, ?, now(), now())
+		on conflict (property_id, idempotency_key) where idempotency_key is not null do nothing
+	`, prop.ID, bed.UnitID, stay.ID, prop.BusinessDate, sameDayArrival, key)
 	return err
 }
 
@@ -179,6 +218,9 @@ func UpdateCleaningTaskStatus(ctx context.Context, prop *models.Property, actor 
 			string(next.HousekeepingEquivalent()), task.UnitID, prop.ID); err != nil {
 			return models.CleaningTask{}, err
 		}
+		if err := setActiveDormBedsStatusTx(ctx, task.UnitID, next.HousekeepingEquivalent(), actor, date.Now(ctx)); err != nil {
+			return models.CleaningTask{}, err
+		}
 
 		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.status_changed", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "from": prev, "to": next,
@@ -296,7 +338,7 @@ func isUnitBlockedOnDate(ctx context.Context, propertyID, unitID int64, d date.D
 	return db.SelectOne[bool](ctx, `
 		select exists(
 			select 1 from unit_blocks
-			where property_id = ? and unit_id = ? and completed_at is null
+			where property_id = ? and unit_id = ? and bed_id is null and completed_at is null
 			  and starts_on <= ? and ends_on >= ?
 		)
 	`, propertyID, unitID, d, d)

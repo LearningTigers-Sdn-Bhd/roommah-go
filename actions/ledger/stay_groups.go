@@ -60,6 +60,14 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 		if err := lockGroupUnitTypes(ctx, prop.ID, input.Units); err != nil {
 			return models.StayGroup{}, err
 		}
+		expandedUnits, err := expandGroupUnitInputsTx(ctx, prop, input.Units)
+		if err != nil {
+			return models.StayGroup{}, err
+		}
+		if len(expandedUnits) == 0 || len(expandedUnits) > limit {
+			return models.StayGroup{}, ErrGroupUnitsRequired
+		}
+		input.Units = expandedUnits
 		group, err := insertStayGroup(ctx, prop, input)
 		if err != nil {
 			return group, err
@@ -89,19 +97,22 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 	if err != nil {
 		return models.StayGroup{}, err
 	}
-	if input.CompanyPortal {
-		err = db.AfterCommit(ctx, func(ctx context.Context) error {
+	return group, publishStayGroupBookings(ctx, prop, actor, stays, input.CompanyPortal)
+}
+
+func publishStayGroupBookings(ctx context.Context, prop *models.Property, actor *models.User, stays []models.Stay, afterCommit bool) error {
+	if afterCommit {
+		return db.AfterCommit(ctx, func(ctx context.Context) error {
 			for _, stay := range stays {
 				publishStaffBooking(ctx, prop, actor, stay)
 			}
 			return nil
 		})
-		return group, err
 	}
 	for _, stay := range stays {
 		publishStaffBooking(ctx, prop, actor, stay)
 	}
-	return group, nil
+	return nil
 }
 
 func createStayGroupMembers(ctx context.Context, prop *models.Property, actor *models.User, group models.StayGroup, guest models.Guest, input CreateStayGroupInput) ([]models.Stay, error) {

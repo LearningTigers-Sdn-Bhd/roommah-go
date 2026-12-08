@@ -49,7 +49,7 @@ func CheckOutAsDayUse(ctx context.Context, prop *models.Property, actor *models.
 }
 
 func checkOutAsDayUseTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, input DayUseConversionInput) (models.Stay, error) {
-	if stay.IsDayUse() || stay.Status != models.StayCheckedIn || stay.UnitID == nil || stay.ArrivalDate != prop.BusinessDate {
+	if stay.IsDayUse() || stay.Status != models.StayCheckedIn || stay.UnitID == nil || stay.BedID != nil || stay.ArrivalDate != prop.BusinessDate {
 		return stay, ErrDayUseConversion
 	}
 	if core.PropertyToday(ctx, prop.ID) != prop.BusinessDate {

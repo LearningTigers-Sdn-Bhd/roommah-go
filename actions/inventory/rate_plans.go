@@ -43,6 +43,16 @@ type StayDiscountInput struct {
 	FromNight    int
 }
 
+func ensureRatePlanUnitType(ctx context.Context, propertyID, unitTypeID int64, basis models.PricingBasis) error {
+	if err := ensureActiveUnitType(ctx, propertyID, unitTypeID); err != nil {
+		return err
+	}
+	if basis == models.PricingDayUse {
+		return CheckDayUseUnitType(ctx, propertyID, unitTypeID)
+	}
+	return nil
+}
+
 func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.User, input RatePlanInput) (models.RatePlan, error) {
 	basis := input.PricingBasis
 	if basis == "" {
@@ -60,7 +70,7 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.RatePlan{}, err
 		}
 		for _, utID := range input.UnitTypeIDs {
-			if err := ensureActiveUnitType(ctx, prop.ID, utID); err != nil {
+			if err := ensureRatePlanUnitType(ctx, prop.ID, utID, basis); err != nil {
 				return models.RatePlan{}, err
 			}
 		}
@@ -127,7 +137,7 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		}
 		if len(input.UnitTypeIDs) > 0 {
 			for _, utID := range input.UnitTypeIDs {
-				if err := ensureActiveUnitType(ctx, prop.ID, utID); err != nil {
+				if err := ensureRatePlanUnitType(ctx, prop.ID, utID, plan.PricingBasis); err != nil {
 					return models.RatePlan{}, err
 				}
 			}

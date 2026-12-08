@@ -58,6 +58,7 @@ export type UnitSummary = {
 export type UnitTypeSummary = {
     id: number;
     name: string;
+    sell_unit?: 'unit' | 'bed';
     max_adults: number;
     base_occupancy: number;
     units?: UnitSummary[];

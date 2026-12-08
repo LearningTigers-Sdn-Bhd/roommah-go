@@ -16,6 +16,7 @@ import (
 var (
 	ErrRateMissing       = errors.New("no nightly rate is configured for one or more nights of this stay")
 	ErrStayAdultsInvalid = errors.New("at least one adult is required")
+	ErrStayBedsInvalid   = errors.New("at least one bed is required")
 )
 
 type QuotedNight struct {
@@ -43,8 +44,25 @@ func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitTy
 	return QuoteStayWithGoLive(ctx, plan, unitType, arrival, departure, nil, adults, children, childAges...)
 }
 
+// QuoteBeds prices a per-bed stay for beds beds (at least 1).
+func QuoteBeds(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, beds int) (StayQuote, error) {
+	if beds < 1 {
+		return StayQuote{}, ErrStayBedsInvalid
+	}
+	return quoteStayInternal(ctx, plan, unitType, arrival, departure, nil, 1, 0, beds, nil)
+}
+
+// IsChildBed reports whether a party represents a child occupying their own dorm bed (0 adults, 1 child on a bed unit type).
+func IsChildBed(unitType models.UnitType, adults, children int) bool {
+	return unitType.IsBedType() && adults == 0 && children == 1
+}
+
 // QuoteStayWithGoLive prices a stay, allowing missing daily rates before goLive to fall back to 0.00 (never charged).
 func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, goLive *date.Date, adults, children int, childAges ...int) (StayQuote, error) {
+	return quoteStayInternal(ctx, plan, unitType, arrival, departure, goLive, adults, children, 1, childAges)
+}
+
+func quoteStayInternal(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, goLive *date.Date, adults, children, beds int, childAges []int) (StayQuote, error) {
 	if plan.PricingBasis == models.PricingDayUse {
 		return StayQuote{}, ErrDayUsePlan
 	}
@@ -52,8 +70,11 @@ func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType mod
 	if !departure.After(arrival) {
 		return StayQuote{}, ErrInvalidStayDates
 	}
-	if adults < 1 {
+	if adults < 1 && !IsChildBed(unitType, adults, children) {
 		return StayQuote{}, ErrStayAdultsInvalid
+	}
+	if plan.PricingBasis == models.PricingPerBed && beds < 1 {
+		return StayQuote{}, ErrStayBedsInvalid
 	}
 	if plan.IsArchived() {
 		return StayQuote{}, ErrRatePlanArchived
@@ -74,6 +95,7 @@ func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType mod
 	if err != nil {
 		return StayQuote{}, err
 	}
+	party.beds = max(1, beds)
 	if party.adults > adults && party.adults > unitType.MaxAdults {
 		return StayQuote{}, ErrAdultsExceedUnitMax
 	}
@@ -93,7 +115,7 @@ func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType mod
 		if err != nil {
 			return StayQuote{}, err
 		}
-		nights = append(nights, applyRateDerivation(night, plan, party.adults, party.children))
+		nights = append(nights, applyRateDerivation(night, plan, party.adults, party.children, party.beds))
 	}
 
 	discounts, err := model.Query[models.RatePlanStayDiscount]().WhereEq("rate_plan_id", plan.ID).OrderBy("min_nights").Get(ctx)
@@ -101,7 +123,7 @@ func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType mod
 		return StayQuote{}, err
 	}
 
-	return applyStayDiscounts(nights, discounts), nil
+	return applyStayDiscounts(nights, discounts, discountUnitsForPlan(source.PricingBasis, party)), nil
 }
 
 func CheckRestrictions(ctx context.Context, planID, unitTypeID int64, arrival, departure date.Date) ([]RestrictionViolation, error) {
@@ -215,7 +237,12 @@ func priceSingleNight(
 	var base, extra, supplement numeric.Decimal
 	supplement = zero
 
-	if plan.PricingBasis == models.PricingPerGuest {
+	switch plan.PricingBasis {
+	case models.PricingPerBed:
+		beds := max(1, party.beds)
+		base = baseRate.Mul(numeric.FromInt(int64(beds))).Round(2)
+		extra = zero
+	case models.PricingPerGuest:
 		if occPrice, ok := occ[adults]; ok {
 			base = occPrice.Round(2)
 		} else {
@@ -225,7 +252,7 @@ func priceSingleNight(
 			}
 		}
 		extra = childExtra
-	} else {
+	default:
 		if occPrice, ok := occ[adults]; ok {
 			base = occPrice.Round(2)
 			extra = childExtra
@@ -248,7 +275,14 @@ func priceSingleNight(
 	}, nil
 }
 
-func applyStayDiscounts(nights []QuotedNight, rules []models.RatePlanStayDiscount) StayQuote {
+func discountUnitsForPlan(basis models.PricingBasis, party rateQuoteParty) int {
+	if basis == models.PricingPerBed {
+		return max(1, party.beds)
+	}
+	return 1
+}
+
+func applyStayDiscounts(nights []QuotedNight, rules []models.RatePlanStayDiscount, discountUnits int) StayQuote {
 	stayLen := len(nights)
 	var active *models.RatePlanStayDiscount
 	for i := range rules {
@@ -258,6 +292,7 @@ func applyStayDiscounts(nights []QuotedNight, rules []models.RatePlanStayDiscoun
 	}
 
 	hundred := numeric.FromInt(100)
+	units := numeric.FromInt(int64(max(1, discountUnits)))
 	totalDisc := numeric.MustParse("0.00")
 	totalAmt := numeric.MustParse("0.00")
 
@@ -268,7 +303,7 @@ func applyStayDiscounts(nights []QuotedNight, rules []models.RatePlanStayDiscoun
 			if active.DiscountType == models.StayDiscountPercent {
 				disc = preTotal.Mul(active.Value).Div(hundred, 2)
 			} else {
-				disc = active.Value.Round(2)
+				disc = active.Value.Mul(units).Round(2)
 			}
 			if disc.Cmp(preTotal) > 0 {
 				disc = preTotal

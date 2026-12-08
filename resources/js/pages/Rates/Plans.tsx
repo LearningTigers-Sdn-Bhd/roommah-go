@@ -26,7 +26,7 @@ type Props = {
     plans: RatePlanRow[];
     today: string;
     dayUseBasis: { value: string; label: string };
-    unitTypes: { id: number; name: string }[];
+    unitTypes: { id: number; name: string; sell_unit?: 'unit' | 'bed' }[];
     followerTypes: Record<number, number[]> | null;
     listUrl: string;
     currency: string;
@@ -177,7 +177,7 @@ export default function RatePlans({
             {dayUseForm && (
                 <DayUseRateForm
                     {...dayUseForm}
-                    unitTypes={unitTypes}
+                    unitTypes={unitTypes.filter((unitType) => unitType.sell_unit !== 'bed')}
                     linked={followerTypes?.[dayUseForm.plan?.id ?? 0] ?? []}
                     listUrl={listUrl}
                     today={today}

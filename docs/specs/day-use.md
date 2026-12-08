@@ -30,6 +30,7 @@ For a walk-in on the business date, staff can save a guest as in house or alread
 - A four-hour price of MYR 100.00 has MYR 8.00 tax when DAY_USE has 8% SST. Tourism tax is absent by default. An override of MYR 80.00 keeps the hours and unit rules and survives reinstatement. Entered price supports MYR 150.00 or an explicit MYR 0.00.
 - Check-in posts the block to the normal unit revenue destination with key `dayuse:{stay_id}`. Scheduled charges use the same tax and routing logic. Dated one-off extras post at check-in. Nightly extras and automatic extensions do not apply.
 - Day use consumes no nightly inventory. An overnight arrival, departure or stay-through can still conflict with the block on a specific unit. Maintenance blocks and active holds also apply.
+- Day-use bookings and rate plans are available for whole-unit selling. A day-use booking requires at least one adult.
 - Night audit reports missed arrivals and overdue departures. Day use contributes no room nights, nightly revenue, ADR or RevPAR.
 
 ## Data

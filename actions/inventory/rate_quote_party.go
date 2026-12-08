@@ -13,6 +13,7 @@ import (
 type rateQuoteParty struct {
 	adults          int
 	children        int
+	beds            int
 	pricedChildren  []models.RatePlanChildPrice
 	sharesWithChild bool
 }

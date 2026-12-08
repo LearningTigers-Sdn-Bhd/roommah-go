@@ -41,7 +41,7 @@ func FreeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, a
 				select 1
 				from stay_nights sn
 				join stays s on s.id = sn.stay_id
-				where sn.unit_id = u.id
+				where (sn.unit_id = u.id or sn.bed_id in (select id from beds where unit_id = u.id))
 					and sn.date >= ?
 					and sn.date < ?
 					and s.status in ('confirmed', 'checked_in', 'checked_out')
@@ -90,7 +90,8 @@ func FreeUnitsInAutoAssignOrder(ctx context.Context, propertyID, unitTypeID, exc
 			and not exists (
 				select 1 from stay_nights sn
 				join stays s on s.id = sn.stay_id
-				where sn.unit_id = u.id and s.id <> ?
+				where (sn.unit_id = u.id or sn.bed_id in (select id from beds where unit_id = u.id))
+					and s.id <> ?
 					and sn.date >= ? and sn.date < ?
 					and s.status in ('confirmed', 'checked_in', 'checked_out')
 			)
@@ -134,12 +135,12 @@ func IsUnitFreeExcludingStay(ctx context.Context, propertyID, unitID, excludeSta
 		from stay_nights sn
 		join stays s on s.id = sn.stay_id
 		where s.property_id = ?
-			and sn.unit_id = ?
+			and (sn.unit_id = ? or sn.bed_id in (select id from beds where unit_id = ?))
 			and s.id <> ?
 			and sn.date >= ?
 			and sn.date < ?
 			and s.status in ('confirmed', 'checked_in', 'checked_out')
-	`, propertyID, unitID, excludeStayID, arrival, departure)
+	`, propertyID, unitID, unitID, excludeStayID, arrival, departure)
 	if err != nil {
 		return false, fmt.Errorf("check unit availability: %w", err)
 	}
@@ -246,18 +247,34 @@ func CountActiveUnitsByType(ctx context.Context, propertyID int64) (map[int64]in
 		UnitTypeID int64 `db:"unit_type_id"`
 		Count      int   `db:"count"`
 	}
-	rows, err := db.Select[row](ctx, `
-		select unit_type_id, count(*)::int as count
-		from units
-		where property_id = ? and status = 'available' and archived_at is null
-		group by unit_type_id
+	unitRows, err := db.Select[row](ctx, `
+		select u.unit_type_id, count(*)::int as count
+		from units u
+		join unit_types ut on ut.id = u.unit_type_id
+		where u.property_id = ? and u.status = 'available' and u.archived_at is null and ut.sell_unit = 'unit'
+		group by u.unit_type_id
+	`, propertyID)
+	if err != nil {
+		return nil, err
+	}
+	bedRows, err := db.Select[row](ctx, `
+		select u.unit_type_id, count(*)::int as count
+		from beds b
+		join units u on u.id = b.unit_id
+		join unit_types ut on ut.id = u.unit_type_id
+		where u.property_id = ? and u.status = 'available' and u.archived_at is null
+			and b.archived_at is null and ut.sell_unit = 'bed'
+		group by u.unit_type_id
 	`, propertyID)
 	if err != nil {
 		return nil, err
 	}
 
-	totals := make(map[int64]int, len(rows))
-	for _, r := range rows {
+	totals := make(map[int64]int, len(unitRows)+len(bedRows))
+	for _, r := range unitRows {
+		totals[r.UnitTypeID] = r.Count
+	}
+	for _, r := range bedRows {
 		totals[r.UnitTypeID] = r.Count
 	}
 	return totals, nil
@@ -275,7 +292,10 @@ func loadBlockedUnitCounts(ctx context.Context, propertyID int64, arrival, depar
 		select u.unit_type_id, ub.unit_id, ub.starts_on, ub.ends_on
 		from unit_blocks ub
 		join units u on u.id = ub.unit_id
+		join unit_types ut on ut.id = u.unit_type_id
 		where ub.property_id = ?
+			and ut.sell_unit = 'unit'
+			and ub.bed_id is null
 			and ub.completed_at is null
 			and u.status = 'available'
 			and u.archived_at is null
@@ -288,14 +308,7 @@ func loadBlockedUnitCounts(ctx context.Context, propertyID int64, arrival, depar
 
 	seen := map[typeDateKey]map[int64]bool{}
 	for _, r := range rows {
-		start := r.StartsOn
-		if start.Before(arrival) {
-			start = arrival
-		}
-		end := r.EndsOn
-		if end.After(lastNight) {
-			end = lastNight
-		}
+		start, end := clampDateRange(r.StartsOn, r.EndsOn, arrival, lastNight)
 		for d := start; !d.After(end); d = d.AddDays(1) {
 			key := typeDateKey{typeID: r.UnitTypeID, day: d}
 			if seen[key] == nil {
@@ -305,9 +318,16 @@ func loadBlockedUnitCounts(ctx context.Context, propertyID int64, arrival, depar
 		}
 	}
 
-	counts := make(map[typeDateKey]int, len(seen))
+	bedCounts, err := loadBlockedBedCounts(ctx, propertyID, arrival, departure)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[typeDateKey]int, len(seen)+len(bedCounts))
 	for k, units := range seen {
 		counts[k] = len(units)
+	}
+	for k, c := range bedCounts {
+		counts[k] = c
 	}
 	return counts, nil
 }

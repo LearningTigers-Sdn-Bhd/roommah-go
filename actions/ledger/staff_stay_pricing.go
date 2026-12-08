@@ -25,6 +25,6 @@ func prepareStaffStay(ctx context.Context, prop *models.Property, plan models.Ra
 	if err != nil {
 		return inventory.StayQuote{}, nil, err
 	}
-	unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
+	unitID, err := pickStayAssignmentTx(ctx, prop.ID, unitType, input)
 	return quote, unitID, err
 }

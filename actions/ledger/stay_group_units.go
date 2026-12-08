@@ -35,16 +35,27 @@ func createGroupMember(ctx context.Context, prop *models.Property, actor *models
 	if err := CheckStayRestrictions(ctx, plan.ID, unitType.ID, input); err != nil {
 		return models.Stay{}, err
 	}
-	quote, err := inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, len(input.ChildAges), input.ChildAges...)
+	children := max(input.Children, len(input.ChildAges))
+	quote, err := inventory.QuoteStay(ctx, plan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, children, input.ChildAges...)
 	if err != nil {
 		return models.Stay{}, err
 	}
-	unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
-	if err != nil {
-		return models.Stay{}, err
+	var unitID *int64
+	if unitType.IsBedType() {
+		bedID, err := pickBedForStay(ctx, prop.ID, unitType.ID, input.BedID, input.ArrivalDate, input.DepartureDate)
+		if err != nil {
+			return models.Stay{}, err
+		}
+		input.BedID = bedID
+	} else {
+		unitID, err = pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
+		if err != nil {
+			return models.Stay{}, err
+		}
+		input.BedID = nil
 	}
 	input.StayGroupID = &group.ID
-	input.Children = len(input.ChildAges)
+	input.Children = children
 	stay, err := InsertStayAndNights(ctx, prop, actor, unitType, unitID, plan, guest, quote, input)
 	if err != nil {
 		return stay, err
@@ -59,7 +70,8 @@ func validateGroupMember(ctx context.Context, prop *models.Property, input Creat
 	if input.ArrivalDate.Before(core.PropertyToday(ctx, prop.ID)) {
 		return ErrGroupArrivalPast
 	}
-	if input.Adults < 1 {
+	children := max(input.Children, len(input.ChildAges))
+	if input.Adults < 1 && !(input.Adults == 0 && children == 1) {
 		return inventory.ErrAdultsExceedUnitMax
 	}
 	if len(input.ChildAges) > 50 {

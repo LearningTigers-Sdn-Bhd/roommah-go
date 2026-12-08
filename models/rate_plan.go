@@ -12,6 +12,7 @@ const (
 	PricingPerUnit  PricingBasis = "per_unit"
 	PricingPerGuest PricingBasis = "per_guest"
 	PricingDayUse   PricingBasis = "day_use"
+	PricingPerBed   PricingBasis = "per_bed"
 )
 
 func (b PricingBasis) Label() string {
@@ -22,13 +23,15 @@ func (b PricingBasis) Label() string {
 		return "Per unit"
 	case PricingPerGuest:
 		return "Per guest"
+	case PricingPerBed:
+		return "Per bed"
 	default:
 		return string(b)
 	}
 }
 
 func IsValidPricingBasis(b PricingBasis) bool {
-	return b == PricingPerUnit || b == PricingPerGuest || b == PricingDayUse
+	return b == PricingPerUnit || b == PricingPerGuest || b == PricingDayUse || b == PricingPerBed
 }
 
 type StayDiscountType string

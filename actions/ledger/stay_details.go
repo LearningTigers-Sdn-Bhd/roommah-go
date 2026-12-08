@@ -53,6 +53,9 @@ func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.
 		}
 
 		unique := dedupeIDs(guestIDs, primaryGuestID)
+		if ut, uErr := model.Find[models.UnitType](ctx, stay.UnitTypeID); uErr == nil && ut.IsBedType() && len(unique) > 1 {
+			return nil, ErrBedUnitFull
+		}
 		for _, gid := range unique {
 			if _, err := model.Query[models.Guest]().WhereEq("id", gid).WhereEq("property_id", prop.ID).WhereNull("merged_into_id").First(ctx); err != nil {
 				return nil, err
@@ -194,7 +197,7 @@ func ensureUnitForTransitionTx(ctx context.Context, prop *models.Property, actor
 		err := prepareDayUseTransition(ctx, prop, &stay, next)
 		return stay, err
 	}
-	if next == models.StayCheckedIn && stay.UnitID == nil {
+	if next == models.StayCheckedIn && stay.UnitID == nil && stay.BedID == nil {
 		autoOn, err := autoAssignUnitsEnabled(ctx, prop.ID)
 		if err != nil {
 			return stay, err
@@ -207,17 +210,27 @@ func ensureUnitForTransitionTx(ctx context.Context, prop *models.Property, actor
 				return stay, err
 			}
 		}
-		if stay.UnitID == nil {
+		if stay.UnitID == nil && stay.BedID == nil {
 			return stay, inventory.ErrUnitNotAvailable
 		}
 	}
-	if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
-		free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
-		if err != nil {
-			return stay, err
-		}
-		if !free {
-			return stay, inventory.ErrUnitNotAvailable
+	if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed {
+		if stay.BedID != nil {
+			free, err := inventory.IsBedFree(ctx, prop.ID, *stay.BedID, stay.ArrivalDate, stay.DepartureDate)
+			if err != nil {
+				return stay, err
+			}
+			if !free {
+				return stay, inventory.ErrBedNotAvailable
+			}
+		} else if stay.UnitID != nil {
+			free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
+			if err != nil {
+				return stay, err
+			}
+			if !free {
+				return stay, inventory.ErrUnitNotAvailable
+			}
 		}
 	}
 	return stay, nil
@@ -267,7 +280,7 @@ func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Propert
 func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) (StaySummary, error) {
 	stay, err := model.Query[models.Stay]().
 		WhereEq("id", stayID).WhereEq("property_id", prop.ID).
-		With("guest", "unit", "unit_type", "rate_plan", "booking_source", "market_segment").First(ctx)
+		With("guest", "unit", "bed", "whole_unit", "unit_type", "rate_plan", "booking_source", "market_segment").First(ctx)
 	if err != nil {
 		return StaySummary{}, err
 	}

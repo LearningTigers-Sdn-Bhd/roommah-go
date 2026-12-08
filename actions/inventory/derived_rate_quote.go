@@ -38,7 +38,7 @@ func ratePlanPriceSource(ctx context.Context, plan models.RatePlan, unitTypeID i
 	return parent, err
 }
 
-func applyRateDerivation(night QuotedNight, plan models.RatePlan, adults, children int) QuotedNight {
+func applyRateDerivation(night QuotedNight, plan models.RatePlan, adults, children, beds int) QuotedNight {
 	if plan.IsComplimentary || plan.Derivation == nil || plan.DerivationValue == nil {
 		return night
 	}
@@ -51,8 +51,11 @@ func applyRateDerivation(night QuotedNight, plan models.RatePlan, adults, childr
 		night.SupplementAmount = nonnegativeRate(night.SupplementAmount.Mul(factor).Round(2))
 	case models.DeriveRateAmount:
 		units := 1
-		if plan.PricingBasis == models.PricingPerGuest {
+		switch plan.PricingBasis {
+		case models.PricingPerGuest:
 			units = adults + max(0, children)
+		case models.PricingPerBed:
+			units = max(1, beds)
 		}
 		night = adjustNightByAmount(night, value.Mul(numeric.FromInt(int64(units))).Round(2))
 	}
@@ -102,14 +105,14 @@ func QuoteDailyRateAmounts(ctx context.Context, plan models.RatePlan, unitType m
 			if prices[day] == nil {
 				prices[day] = make(map[int]numeric.Decimal, len(occupancies))
 			}
-			prices[day][adults] = applyRateDerivation(night, plan, adults, 0).Amount
+			prices[day][adults] = applyRateDerivation(night, plan, adults, 0, 1).Amount
 		}
 	}
 	return prices, nil
 }
 
 func calendarPriceOccupancy(plan models.RatePlan, unitType models.UnitType) int {
-	if plan.PricingBasis == models.PricingPerGuest {
+	if plan.PricingBasis == models.PricingPerGuest || plan.PricingBasis == models.PricingPerBed {
 		return 1
 	}
 	return max(1, unitType.BaseOccupancy)

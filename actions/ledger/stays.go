@@ -34,6 +34,10 @@ type CreateStayInput struct {
 	TestBooking               bool
 	UnitTypeID                int64
 	UnitID                    *int64
+	BedID                     *int64
+	WholeUnitID               *int64
+	Beds                      int
+	BedIDs                    []int64
 	RatePlanID                int64
 	BookingSourceID           *int64
 	MarketSegmentID           *int64
@@ -79,7 +83,8 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return models.Stay{}, err
 		}
-		if input.Adults < 1 || input.Adults > unitType.MaxAdults {
+		isChildBed := input.StayType != models.StayDayUse && inventory.IsChildBed(unitType, input.Adults, input.Children)
+		if !isChildBed && (input.Adults < 1 || input.Adults > unitType.MaxAdults) {
 			return models.Stay{}, inventory.ErrAdultsExceedUnitMax
 		}
 
@@ -282,7 +287,8 @@ func InsertStayAndNights(
 
 	stay := models.Stay{
 		PropertyID: prop.ID, Reference: ref, ShortCode: &shortCode, FreeStayKind: freeStayKind(input, plan), OwnerUseOwnerID: input.OwnerUseOwnerID,
-		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, RatePlanID: plan.ID, Overbooked: unitID == nil, TestBooking: input.TestBooking,
+		GuestID: guest.ID, UnitTypeID: unitType.ID, UnitID: unitID, BedID: input.BedID, WholeUnitID: input.WholeUnitID,
+		RatePlanID: plan.ID, Overbooked: unitID == nil && input.BedID == nil, TestBooking: input.TestBooking,
 		BookingSourceID: input.BookingSourceID, ExternalReference: core.TrimOptional(input.ExternalReference),
 		MarketSegmentID: input.MarketSegmentID, SalesPersonID: input.SalesPersonID, StayGroupID: input.StayGroupID, DiscountID: input.DiscountID,
 		LateArrivalExpected: input.LateArrivalExpected,
@@ -332,7 +338,7 @@ func writeStayChildren(
 			qn = inventory.QuotedNight{Date: qn.Date, Amount: numeric.FromInt(0).Round(2)}
 		}
 		night := models.StayNight{
-			StayID: stay.ID, Date: qn.Date, UnitID: unitID, RatePlanID: planID,
+			StayID: stay.ID, Date: qn.Date, UnitID: unitID, BedID: stay.BedID, RatePlanID: planID,
 			BaseAmount: qn.BaseAmount, ExtraAmount: qn.ExtraAmount,
 			SupplementAmount: qn.SupplementAmount, DiscountAmount: qn.DiscountAmount, Amount: qn.Amount,
 		}

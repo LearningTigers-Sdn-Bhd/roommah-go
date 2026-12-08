@@ -52,6 +52,49 @@ func HousekeepingStatusOptions() []EnumOption {
 	}
 }
 
+func (s HousekeepingStatus) Valid() bool {
+	return s == HousekeepingClean || s == HousekeepingDirty || s == HousekeepingInspected
+}
+
+func (s HousekeepingStatus) CanTransitionTo(next HousekeepingStatus) bool {
+	switch s {
+	case HousekeepingDirty:
+		return next == HousekeepingClean
+	case HousekeepingClean:
+		return next == HousekeepingDirty || next == HousekeepingInspected
+	case HousekeepingInspected:
+		return next == HousekeepingDirty
+	default:
+		return false
+	}
+}
+
+func (s HousekeepingStatus) MovesFor(canInspect bool) []EnumOption {
+	candidates := []HousekeepingStatus{HousekeepingDirty, HousekeepingClean, HousekeepingInspected}
+	out := make([]EnumOption, 0, 2)
+	for _, next := range candidates {
+		if !s.CanTransitionTo(next) {
+			continue
+		}
+		if next == HousekeepingInspected && !canInspect {
+			continue
+		}
+		out = append(out, EnumOption{Value: string(next), Label: next.Label()})
+	}
+	return out
+}
+
+func (s HousekeepingStatus) Badge() Badge {
+	tone := ToneSuccess
+	switch s {
+	case HousekeepingDirty:
+		tone = ToneWarning
+	case HousekeepingInspected:
+		tone = ToneInfo
+	}
+	return Badge{Value: string(s), Label: s.Label(), Tone: tone}
+}
+
 type Unit struct {
 	ID                 int64              `json:"id"`
 	PropertyID         int64              `json:"property_id"`
@@ -68,6 +111,7 @@ type Unit struct {
 	Property  *Property  `json:"property,omitzero" model:"belongs_to"`
 	UnitType  *UnitType  `json:"unit_type,omitzero" model:"belongs_to"`
 	UnitGroup *UnitGroup `json:"unit_group,omitzero" model:"belongs_to"`
+	Beds      []Bed      `json:"beds,omitzero" model:"has_many"`
 }
 
 func (u Unit) IsArchived() bool {

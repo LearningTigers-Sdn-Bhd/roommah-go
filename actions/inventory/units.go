@@ -264,19 +264,42 @@ func dispatchFullUnitTypeAvailability(ctx context.Context, propertyID, unitTypeI
 }
 
 func guardUnitTypeChange(ctx context.Context, prop *models.Property, unitID, newTypeID int64) error {
-	if err := ensureActiveUnitType(ctx, prop.ID, newTypeID); err != nil {
+	targetType, err := model.Query[models.UnitType]().WhereEq("id", newTypeID).WhereEq("property_id", prop.ID).First(ctx)
+	if db.IsNotFound(err) {
+		return ErrUnitTypeInactiveForNew
+	}
+	if err != nil {
 		return err
+	}
+	if targetType.IsArchived() {
+		return ErrUnitTypeInactiveForNew
+	}
+
+	if !targetType.IsBedType() {
+		hasBeds, err := db.SelectOne[bool](ctx, "select exists(select 1 from beds where unit_id = ?)", unitID)
+		if err != nil {
+			return err
+		}
+		if hasBeds {
+			return ErrUnitHasBedsCannotSellUnit
+		}
 	}
 
 	hasStays, err := db.SelectOne[bool](ctx, `
 		select exists(
 			select 1 from stay_nights sn
 			join stays s on s.id = sn.stay_id
-			where s.property_id = ? and sn.unit_id = ?
+			where s.property_id = ?
+			  and (sn.unit_id = ? or sn.bed_id in (select id from beds where unit_id = ?))
 			  and sn.date >= ?
 			  and s.status in ('confirmed', 'checked_in', 'checked_out')
+			union all
+			select 1 from stays s
+			where s.property_id = ? and s.unit_id = ? and s.stay_type = 'day_use'
+			  and (s.status = 'checked_in' or
+			       (s.arrival_date >= ? and s.status in ('confirmed', 'checked_out')))
 		)
-	`, prop.ID, unitID, prop.BusinessDate)
+	`, prop.ID, unitID, unitID, prop.BusinessDate, prop.ID, unitID, prop.BusinessDate)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -12,19 +13,21 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/inventory"
+	"app/features"
 	"app/guards"
 	"app/models"
 )
 
 type UnitTypeForm struct {
-	Name           string  `json:"name"`
-	Description    *string `json:"description"`
-	MaxAdults      int     `json:"max_adults"`
-	MaxChildren    int     `json:"max_children"`
-	BaseOccupancy  int     `json:"base_occupancy"`
-	SmokingAllowed bool    `json:"smoking_allowed"`
-	PetsAllowed    bool    `json:"pets_allowed"`
-	PrintLabel     *string `json:"print_label"`
+	Name           string          `json:"name"`
+	SellUnit       models.SellUnit `json:"sell_unit"`
+	Description    *string         `json:"description"`
+	MaxAdults      int             `json:"max_adults"`
+	MaxChildren    int             `json:"max_children"`
+	BaseOccupancy  int             `json:"base_occupancy"`
+	SmokingAllowed bool            `json:"smoking_allowed"`
+	PetsAllowed    bool            `json:"pets_allowed"`
+	PrintLabel     *string         `json:"print_label"`
 }
 
 func (f *UnitTypeForm) Rules() validation.Rules {
@@ -42,9 +45,12 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	bedsEnabled, _ := feature.For(prop).Active(r, features.BedRoomTypes)
 	return inertia.Render("Units/Types", inertia.Props{
-		"unitTypes": types,
-		"canManage": guards.HasPermission(r, models.PermUnitsManage),
+		"unitTypes":   types,
+		"canManage":   guards.HasPermission(r, models.PermUnitsManage),
+		"bedsEnabled": bedsEnabled,
+		"sellUnits":   models.SellUnitOptions(),
 	})
 }
 
@@ -83,6 +89,7 @@ func Update(r *web.Request) *web.Response {
 func toInput(form UnitTypeForm) inventory.UnitTypeInput {
 	return inventory.UnitTypeInput{
 		Name:           form.Name,
+		SellUnit:       form.SellUnit,
 		Description:    form.Description,
 		MaxAdults:      form.MaxAdults,
 		MaxChildren:    form.MaxChildren,
@@ -99,6 +106,9 @@ func handleErr(err error) *web.Response {
 	}
 	if errors.Is(err, inventory.ErrUnitTypeNameTaken) || errors.Is(err, inventory.ErrUnitTypeArchived) {
 		return web.Invalid("name", err.Error())
+	}
+	if errors.Is(err, inventory.ErrBedFeatureInactive) || errors.Is(err, inventory.ErrSellUnitInvalid) || errors.Is(err, inventory.ErrSellUnitImmutable) {
+		return web.Invalid("sell_unit", err.Error())
 	}
 	return web.Fail(err)
 }

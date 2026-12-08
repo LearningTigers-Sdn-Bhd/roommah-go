@@ -119,6 +119,7 @@ type ChannelProperty struct {
 	Provider           string                `json:"provider" db:",default"`
 	ExternalPropertyID *string               `json:"external_property_id"`
 	Status             ChannelPropertyStatus `json:"status" db:",default"`
+	DormStrategy       *DormStrategy         `json:"dorm_strategy"`
 	PausedUntil        *time.Time            `json:"paused_until"`
 	StructureSyncedAt  *time.Time            `json:"structure_synced_at"`
 	ChangesSentAt      *time.Time            `json:"changes_sent_at"`
@@ -146,13 +147,14 @@ type ChannelConnection struct {
 }
 
 type ChannelUnitTypeMapping struct {
-	ID                 int64     `json:"id"`
-	PropertyID         int64     `json:"property_id"`
-	ChannelPropertyID  int64     `json:"channel_property_id"`
-	UnitTypeID         int64     `json:"unit_type_id"`
-	ExternalRoomTypeID string    `json:"external_room_type_id"`
-	CreatedAt          time.Time `json:"created_at"`
-	UpdatedAt          time.Time `json:"updated_at"`
+	ID                 int64         `json:"id"`
+	PropertyID         int64         `json:"property_id"`
+	ChannelPropertyID  int64         `json:"channel_property_id"`
+	UnitTypeID         int64         `json:"unit_type_id"`
+	ExternalRoomTypeID string        `json:"external_room_type_id"`
+	DormStrategy       *DormStrategy `json:"dorm_strategy"`
+	CreatedAt          time.Time     `json:"created_at"`
+	UpdatedAt          time.Time     `json:"updated_at"`
 }
 
 type ChannelRatePlanMapping struct {

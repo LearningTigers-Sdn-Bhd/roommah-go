@@ -6,6 +6,7 @@ type UnitType struct {
 	ID             int64      `json:"id"`
 	PropertyID     int64      `json:"property_id"`
 	Name           string     `json:"name"`
+	SellUnit       SellUnit   `json:"sell_unit" db:",default"`
 	Description    *string    `json:"description"`
 	MaxAdults      int        `json:"max_adults" db:",default"`
 	MaxChildren    int        `json:"max_children" db:",default"`
@@ -24,4 +25,8 @@ type UnitType struct {
 
 func (u UnitType) IsArchived() bool {
 	return u.ArchivedAt != nil
+}
+
+func (u UnitType) IsBedType() bool {
+	return u.SellUnit == SellUnitBed
 }

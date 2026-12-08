@@ -55,6 +55,7 @@ type CleaningBoardData struct {
 	MineOnly     bool                  `json:"mineOnly"`
 	Summary      CleaningSummary       `json:"summary"`
 	Tasks        []CleaningTaskRow     `json:"tasks"`
+	DormUnits    []CleaningDormUnitRow `json:"dormUnits"`
 	Cleaners     []CleaningStaffOption `json:"cleaners"`
 	Units        []CalendarOption      `json:"units"`
 }
@@ -92,6 +93,10 @@ func BuildCleaningBoard(ctx context.Context, prop *models.Property, actor *model
 	if err != nil {
 		return CleaningBoardData{}, err
 	}
+	dormUnits, err := loadCleaningDormUnits(ctx, prop, canUpdate, canInspect)
+	if err != nil {
+		return CleaningBoardData{}, err
+	}
 
 	unitOpts := make([]CalendarOption, len(units))
 	for i, u := range units {
@@ -113,6 +118,7 @@ func BuildCleaningBoard(ctx context.Context, prop *models.Property, actor *model
 		MineOnly:     mineOnly,
 		Summary:      summary,
 		Tasks:        tasks,
+		DormUnits:    dormUnits,
 		Cleaners:     cleaners,
 		Units:        unitOpts,
 	}, nil

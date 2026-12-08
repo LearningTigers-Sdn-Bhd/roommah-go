@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/access"
+	"app/features"
 	"app/guards"
 	"app/handlers/access/roles"
 	"app/handlers/access/staff"
@@ -16,6 +17,7 @@ import (
 	"app/handlers/access/staffimporttemplates"
 	"app/handlers/access/staffinvitations"
 	"app/handlers/booking/bookingsources"
+	"app/handlers/cleaning/bedstatuses"
 	"app/handlers/cleaning/cleaningtaskassignments"
 	"app/handlers/cleaning/cleaningtasknotes"
 	"app/handlers/cleaning/cleaningtasks"
@@ -49,18 +51,9 @@ import (
 	"app/handlers/guests/guestrequestupdates"
 	"app/handlers/guests/guests"
 	"app/handlers/guests/guestvip"
-	"app/handlers/inventory/availability"
-	"app/handlers/inventory/dayuseprices"
-	"app/handlers/inventory/derivedrateplans"
-	"app/handlers/inventory/ratecalendar"
-	"app/handlers/inventory/ratechildprices"
-	"app/handlers/inventory/ratederivations"
-	"app/handlers/inventory/ratediscountcopies"
-	"app/handlers/inventory/ratediscounts"
-	"app/handlers/inventory/rateextensions"
-	"app/handlers/inventory/rateplanarchives"
-	"app/handlers/inventory/rateplancompanies"
-	"app/handlers/inventory/rateplans"
+	"app/handlers/inventory/bedarchives"
+	"app/handlers/inventory/bedgenerations"
+	"app/handlers/inventory/beds"
 	"app/handlers/inventory/unitarchives"
 	"app/handlers/inventory/unitblockcompletions"
 	"app/handlers/inventory/unitblocks"
@@ -102,6 +95,7 @@ import (
 	"app/handlers/stays/staymarketsegments"
 	"app/handlers/stays/staynoshows"
 	"app/handlers/stays/stayprecheckinlinks"
+	"app/handlers/stays/stayquotes"
 	"app/handlers/stays/stayregistrationcards"
 	"app/handlers/stays/stayremarks"
 	"app/handlers/stays/stays"
@@ -184,36 +178,6 @@ func registerGuestCRMRoutes(route *routing.Router) {
 	})
 }
 
-func registerRateRoutes(route *routing.Router) {
-	route.Middleware(can(models.PermRatesView)).Group(func(route *routing.Router) {
-		route.Get("/rates/plans", rateplans.Index).Name("rates.plans.index")
-		route.Get("/rates/calendar", ratecalendar.Index).Name("rates.calendar")
-	})
-	route.Middleware(can(models.PermRatesManage)).Group(func(route *routing.Router) {
-		route.Post("/rates/plans", rateplans.Store).Name("rates.plans.store")
-		route.Put("/rates/plans/{plan}/hour-prices", dayuseprices.Update).Name("rates.plans.hour-prices.update")
-		route.Put("/rates/plans/{plan}", rateplans.Update).Name("rates.plans.update")
-		route.Get("/rates/plans/{plan}/companies", rateplancompanies.Edit).Name("rates.plans.companies.edit")
-		route.Put("/rates/plans/{plan}/companies", rateplancompanies.Update).Name("rates.plans.companies.update")
-		route.Put("/rates/plans/{plan}/companies/{company}", rateplancompanies.UpdateLink).Name("rates.plans.companies.links.update")
-		route.Post("/rates/plans/{plan}/companies", rateplancompanies.Store).Middleware(can(models.PermCompanyManage)).Name("rates.plans.companies.links.store")
-		route.Delete("/rates/plans/{plan}/companies/{company}", rateplancompanies.Destroy).Middleware(can(models.PermCompanyManage)).Name("rates.plans.companies.links.destroy")
-		route.Post("/rates/plans/{plan}/archives", rateplanarchives.Store).Name("rates.plans.archives.store")
-		route.Delete("/rates/plans/{plan}/archives", rateplanarchives.Destroy).Name("rates.plans.archives.destroy")
-		route.Get("/rates/plans/{plan}/derivation", ratederivations.Edit).Name("rates.plans.derivation.edit")
-		route.Put("/rates/plans/{plan}/derivation", ratederivations.Update).Name("rates.plans.derivation.update")
-		route.Post("/rates/plans/{plan}/derivation-previews", ratederivations.Preview).Name("rates.plans.derivation-previews.store")
-		route.Post("/rates/plans/{plan}/followers", derivedrateplans.Store).Name("rates.plans.followers.store")
-		route.Post("/rates/plans/{plan}/discount-copies", ratediscountcopies.Store).Name("rates.plans.discount-copies.store")
-		route.Get("/rates/plans/{plan}/child-prices", ratechildprices.Edit).Name("rates.plans.child-prices.edit")
-		route.Put("/rates/plans/{plan}/child-prices", ratechildprices.Update).Name("rates.plans.child-prices.update")
-		route.Put("/rates/plans/{plan}/discounts", ratediscounts.Update).Name("rates.plans.discounts.update")
-		route.Put("/rates/calendar", ratecalendar.Update).Name("rates.calendar.update")
-		route.Post("/rates/plans/{plan}/extensions", rateextensions.Store).Name("rates.plans.extensions.store")
-	})
-	route.Middleware(can(models.PermReservationsView)).Get("/availability", availability.Index).Name("availability.index")
-}
-
 func registerUnitRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermUnitsView)).Group(func(route *routing.Router) {
 		route.Get("/units", units.Index).Name("units.index")
@@ -231,6 +195,13 @@ func registerUnitRoutes(route *routing.Router) {
 		route.Post("/unit-groups", unitgroups.Store).Name("unit-groups.store")
 		route.Put("/unit-groups/{group}", unitgroups.Update).Name("unit-groups.update")
 		route.Delete("/unit-groups/{group}", unitgroups.Destroy).Name("unit-groups.destroy")
+		route.Middleware(guards.RequireFeature{Flag: features.BedRoomTypes}).Group(func(route *routing.Router) {
+			route.Post("/units/{unit}/beds", beds.Store).Name("units.beds.store")
+			route.Put("/units/{unit}/beds/{bed}", beds.Update).Name("units.beds.update")
+			route.Post("/units/{unit}/beds/{bed}/archives", bedarchives.Store).Name("units.beds.archives.store")
+			route.Delete("/units/{unit}/beds/{bed}/archives", bedarchives.Destroy).Name("units.beds.archives.destroy")
+			route.Post("/beds/generate", bedgenerations.Store).Name("beds.generate")
+		})
 	})
 	route.Middleware(can(models.PermUnitsBlock)).Group(func(route *routing.Router) {
 		route.Get("/unit-blocks", unitblocks.Index).Name("unit-blocks.index")
@@ -251,6 +222,7 @@ func registerCleaningRoutes(route *routing.Router) {
 		route.Post("/cleaning/tasks/{task}/start", cleaningtaskstarts.Store).Name("cleaning.tasks.start")
 		route.Put("/cleaning/tasks/{task}/status", cleaningtaskstatuses.Update).Name("cleaning.tasks.status.update")
 		route.Put("/cleaning/tasks/{task}/notes", cleaningtasknotes.Update).Name("cleaning.tasks.notes.update")
+		route.Put("/cleaning/units/{unit}/beds/{bed}/status", bedstatuses.Update).Name("cleaning.units.beds.status")
 	})
 }
 
@@ -263,6 +235,7 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
 	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
+	route.Middleware(can(models.PermReservationsView)).Post("/stays/quote", stayquotes.Store).Name("stays.quote")
 	registerArrivalImportRoutes(route)
 	registerGroupFolioRoutes(route)
 	registerFolioTaxRoutes(route)

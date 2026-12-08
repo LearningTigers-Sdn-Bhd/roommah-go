@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
 
-type NamedOption = { id: number; name: string };
+type NamedOption = { id: number; name: string; sell_unit?: 'unit' | 'bed' };
 type UnitOption = { id: number; name: string; unit_type_id: number };
 
 type Props = {
@@ -60,7 +60,16 @@ export default function CreatePast({
     const [legacyNumber, setLegacyNumber] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    const { entered, choices } = dayUsePlanOptions(ratePlans, unitTypeId);
+    const dayUseTypes = unitTypes.filter((ut) => ut.sell_unit !== 'bed');
+    const availableTypes = dayUse ? dayUseTypes : unitTypes;
+    const chosenType = availableTypes.some((ut) => String(ut.id) === unitTypeId)
+        ? unitTypeId
+        : String(availableTypes[0]?.id ?? '');
+    const unitOptions = units.filter((unit) => String(unit.unit_type_id) === chosenType);
+    const chosenUnit = unitOptions.some((unit) => String(unit.id) === unitId)
+        ? unitId
+        : String(unitOptions[0]?.id ?? '');
+    const { entered, choices } = dayUsePlanOptions(ratePlans, chosenType);
     const plans = dayUse ? choices : ratePlans.filter((plan) => plan.pricing_basis !== 'day_use');
     const chosenPlan = plans.some((plan) => String(plan.id) === ratePlanId) ? ratePlanId : String(plans[0]?.id ?? '');
 
@@ -76,8 +85,8 @@ export default function CreatePast({
                 arrival_time: dayUse ? start : '',
                 departure_time: dayUse ? end : '',
                 override_total: dayUse && price ? price : '',
-                unit_type_id: Number(unitTypeId),
-                unit_id: unitId ? Number(unitId) : null,
+                unit_type_id: Number(chosenType),
+                unit_id: chosenUnit ? Number(chosenUnit) : null,
                 rate_plan_id: Number(chosenPlan),
                 arrival_date: arrivalDate,
                 departure_date: departureDate,
@@ -136,7 +145,7 @@ export default function CreatePast({
                             ]}
                             onChange={(value) => setMode(value as Props['mode'])}
                         />
-                        {mode === 'past' && (
+                        {mode === 'past' && dayUseTypes.length > 0 && (
                             <BookingSelect
                                 name="stay_type"
                                 label="Stay type"
@@ -188,8 +197,8 @@ export default function CreatePast({
                         <BookingSelect
                             name="unit_type_id"
                             label="Unit type"
-                            value={unitTypeId}
-                            options={unitTypes.map((unit) => ({ value: String(unit.id), label: unit.name }))}
+                            value={chosenType}
+                            options={availableTypes.map((unit) => ({ value: String(unit.id), label: unit.name }))}
                             onChange={(value) => {
                                 setUnitTypeId(value);
                                 setUnitId(String(units.find((unit) => String(unit.unit_type_id) === value)?.id ?? ''));
@@ -198,10 +207,8 @@ export default function CreatePast({
                         <BookingSelect
                             name="unit_id"
                             label="Unit"
-                            value={unitId}
-                            options={units
-                                .filter((unit) => String(unit.unit_type_id) === unitTypeId)
-                                .map((unit) => ({ value: String(unit.id), label: unit.name }))}
+                            value={chosenUnit}
+                            options={unitOptions.map((unit) => ({ value: String(unit.id), label: unit.name }))}
                             onChange={setUnitId}
                         />
                         <BookingSelect
