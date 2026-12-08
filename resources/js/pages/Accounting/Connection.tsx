@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { AccountingNav } from '@/components/pms/accounting/accounting-nav';
 import { CommissionField, FinanceFormErrors, FinanceSelect } from '@/components/pms/commissions/commission-fields';
@@ -11,6 +12,8 @@ type Props = {
     connection: {
         sandbox: boolean;
         enabled: boolean;
+        push_company_billing: boolean;
+        company_billing_since: string | null;
         guest_account_code: string;
         last_error: string | null;
         last_tested_at: string | null;
@@ -22,6 +25,9 @@ type Props = {
 };
 
 export default function Connection({ connection, setupStatus, hasCredentials, serverConfigured, base }: Props) {
+    const [journals, setJournals] = useState(connection.enabled);
+    const [billing, setBilling] = useState(connection.push_company_billing);
+
     return (
         <AppLayout title="Accounting">
             <AccountingNav base={base} active="connection" status={setupStatus} />
@@ -73,10 +79,34 @@ export default function Connection({ connection, setupStatus, hasCredentials, se
                                             name="enabled"
                                             type="checkbox"
                                             value="true"
-                                            defaultChecked={connection.enabled}
+                                            checked={journals}
+                                            onChange={(event) => {
+                                                const checked = event.currentTarget.checked;
+                                                setJournals(checked);
+                                                if (!checked) setBilling(false);
+                                            }}
                                         />{' '}
                                         Push journals after night audit
                                     </label>
+                                    <div className="grid gap-1">
+                                        <label className="text-sm">
+                                            <input
+                                                name="push_company_billing"
+                                                type="checkbox"
+                                                value="true"
+                                                checked={journals && billing}
+                                                disabled={!journals}
+                                                onChange={(event) => setBilling(event.currentTarget.checked)}
+                                                aria-describedby="company-billing-help"
+                                            />{' '}
+                                            Also send company invoices and payments
+                                        </label>
+                                        <p className="text-sm text-muted-foreground" id="company-billing-help">
+                                            {connection.company_billing_since
+                                                ? `Sync starts from business date ${connection.company_billing_since}.`
+                                                : 'Requires automatic journals. The current business date sets the start date.'}
+                                        </p>
+                                    </div>
                                     <FinanceFormErrors errors={errors} />
                                     <Button className="justify-self-start" type="submit" disabled={processing}>
                                         Save connection

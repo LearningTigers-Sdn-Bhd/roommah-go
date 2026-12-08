@@ -325,7 +325,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Daily journal push (Bukku, Flag `AccountingIntegration`) | `docs/26-accounting/01-daily-journal.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
-| Company billing sync and reconcile | `docs/26-accounting/02-company-billing.md` | Port | Goes with city ledger |
+| Company billing sync and reconcile | `docs/26-accounting/02-company-billing.md` | Port | Done. See [spec](specs/company-billing-sync.md) |
 | Account mappings, connection test | `app/Actions/Accounting/` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 27 Door locks

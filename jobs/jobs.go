@@ -14,4 +14,5 @@ var All = []any{
 	PrepareClosedFolioEInvoice{},
 	ConsolidateEInvoices{},
 	PushDailyJournal{},
+	ReconcileCompanyBilling{},
 }
