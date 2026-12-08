@@ -43,7 +43,11 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	options["group"], options["folios"], options["rules"] = group, folios, rules
+	scheduledStays, err := ledger.GroupScheduledMoveOptions(r, prop, groupID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	options["group"], options["folios"], options["rules"], options["scheduledStays"] = group, folios, rules, scheduledStays
 	options["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, groupID)
 	options["canTransfer"] = guards.HasPermission(r, models.PermFolioTransfer)
 	options["canRecordPayment"] = guards.HasPermission(r, models.PermPaymentRecord)
@@ -98,7 +102,8 @@ func Respond(r *web.Request, groupID int64, err error) *web.Response {
 		errors.Is(err, ledger.ErrNotRefundable), errors.Is(err, ledger.ErrRefundExceedsPayment),
 		errors.Is(err, ledger.ErrBusinessDateAuditing), errors.Is(err, ledger.ErrBusinessDateClosed),
 		errors.Is(err, ledger.ErrNothingToMove), errors.Is(err, ledger.ErrTooManyCharges), errors.Is(err, ledger.ErrLineNotMovable),
-		errors.Is(err, ledger.ErrMoveTargetNotGroup), errors.Is(err, ledger.ErrSplitParts), errors.Is(err, ledger.ErrSplitTotalMismatch),
+		errors.Is(err, ledger.ErrMoveTargetNotGroup), errors.Is(err, ledger.ErrNothingScheduled), errors.Is(err, ledger.ErrInvalidMoveSchedule),
+		errors.Is(err, ledger.ErrSplitParts), errors.Is(err, ledger.ErrSplitTotalMismatch),
 		errors.Is(err, ledger.ErrLineHasDiscount), errors.Is(err, access.ErrInclusiveTaxExceedsAmount):
 		return web.Invalid("folio", err.Error())
 	case err != nil:

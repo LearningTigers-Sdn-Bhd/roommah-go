@@ -1,7 +1,11 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
-import { MoveGroupCharges, SplitGroupCharge } from '@/components/pms/stays/group-folio-moves';
+import {
+    MoveGroupCharges,
+    SplitGroupCharge,
+    type ScheduledMoveStay,
+} from '@/components/pms/stays/group-folio-moves';
 import { GroupFolioRouting, NewThirdPartyFolio, type RoutingFolio } from '@/components/pms/stays/group-folio-routing';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +20,7 @@ type Props = Pick<ComponentProps<typeof GroupFolioRouting>, 'folios' | 'rules' |
         groupUrl: string;
         canRecordPayment: boolean;
         paymentMethods: { id: number; name: string; type: string }[];
+        scheduledStays: ScheduledMoveStay[];
     };
 
 export default function Folios({
@@ -30,6 +35,7 @@ export default function Folios({
     stays,
     guests,
     companies,
+    scheduledStays,
 }: Props) {
     const title = group.name ?? group.reference;
     return (
@@ -94,7 +100,13 @@ export default function Folios({
                     </CardContent>
                 </Card>
             ))}
-            {canTransfer && <MoveGroupCharges url={`${groupUrl}/folio-moves`} folios={folios} />}
+            {canTransfer && (
+                <MoveGroupCharges
+                    url={`${groupUrl}/folio-moves`}
+                    folios={folios}
+                    scheduledStays={scheduledStays}
+                />
+            )}
             <GroupFolioRouting
                 url={`${groupUrl}/routing-rules`}
                 folios={folios}

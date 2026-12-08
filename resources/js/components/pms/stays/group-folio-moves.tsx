@@ -21,23 +21,53 @@ function Errors({ errors }: { errors: Record<string, string> }) {
     ));
 }
 
-export function MoveGroupCharges({ url, folios }: { url: string; folios: RoutingFolio[] }) {
+export type ScheduledMoveStay = {
+    stay_id: number;
+    reference: string;
+    unit_name: string;
+    nights_count: number;
+    room_total: string;
+};
+
+export function MoveGroupCharges({
+    url,
+    folios,
+    scheduledStays = [],
+}: {
+    url: string;
+    folios: RoutingFolio[];
+    scheduledStays?: ScheduledMoveStay[];
+}) {
     const open = folios.filter((folio) => folio.status === 'open');
     const [target, setTarget] = useState(() => String(open[0]?.id ?? ''));
+    const [choices, setChoices] = useState<Record<number, '' | 'room' | 'all'>>({});
     const sources = open.filter((folio) => String(folio.id) !== target && folio.movable_line_ids.length > 0);
     if (open.length < 2) return null;
+
+    const targetFolio = open.find((folio) => String(folio.id) === target);
+    const targetName = targetFolio ? folioLabel(targetFolio) : 'selected folio';
+    const schedules = Object.entries(choices)
+        .filter(([, scope]) => scope === 'room' || scope === 'all')
+        .map(([stayId, scope]) => ({ stay_id: Number(stayId), scope }));
+    const hasChoices = sources.length > 0 || scheduledStays.length > 0;
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Move charges</CardTitle>
                 <CardDescription>
-                    Each ticked charge moves with its taxes and discount. Payments never move: move the charges to the
-                    money instead.
+                    Charges move now with their taxes and discount. Scheduled choices update future routing rules until
+                    changed. Payments never move.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Form action={url} method="post" className="grid gap-4">
+                <Form
+                    action={url}
+                    method="post"
+                    className="grid gap-4"
+                    transform={(data) => ({ ...data, schedules })}
+                    onSuccess={() => setChoices({})}
+                >
                     {({ processing, errors }) => (
                         <>
                             <label className="grid max-w-md gap-1.5 text-sm">
@@ -57,7 +87,7 @@ export function MoveGroupCharges({ url, folios }: { url: string; folios: Routing
                             </label>
                             {sources.length === 0 && (
                                 <p className="text-sm text-muted-foreground">
-                                    No other open folio has charges to move.
+                                    No other open folio has posted charges to move.
                                 </p>
                             )}
                             {sources.map((folio) => (
@@ -75,8 +105,39 @@ export function MoveGroupCharges({ url, folios }: { url: string; folios: Routing
                                         ))}
                                 </fieldset>
                             ))}
+                            {scheduledStays.length > 0 && (
+                                <fieldset className="grid gap-2">
+                                    <legend className="text-sm font-medium">Scheduled · not charged yet</legend>
+                                    {scheduledStays.map((stay) => (
+                                        <label
+                                            key={stay.stay_id}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"
+                                        >
+                                            <span>
+                                                {stay.unit_name || stay.reference} · {stay.nights_count}{' '}
+                                                {stay.nights_count === 1 ? 'night' : 'nights'} · {stay.room_total}
+                                            </span>
+                                            <select
+                                                className={selectClass}
+                                                aria-label={`Scheduled charges for ${stay.unit_name || stay.reference}`}
+                                                value={choices[stay.stay_id] ?? ''}
+                                                onChange={(e) =>
+                                                    setChoices((prev) => ({
+                                                        ...prev,
+                                                        [stay.stay_id]: e.target.value as '' | 'room' | 'all',
+                                                    }))
+                                                }
+                                            >
+                                                <option value="">Keep current routing</option>
+                                                <option value="room">Charge room nights to {targetName}</option>
+                                                <option value="all">Charge everything to {targetName}</option>
+                                            </select>
+                                        </label>
+                                    ))}
+                                </fieldset>
+                            )}
                             <Errors errors={errors} />
-                            <Button className="w-fit" loading={processing} disabled={sources.length === 0}>
+                            <Button className="w-fit" loading={processing} disabled={!hasChoices}>
                                 Move charges
                             </Button>
                         </>

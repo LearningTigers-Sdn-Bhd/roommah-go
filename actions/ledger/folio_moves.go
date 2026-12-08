@@ -17,43 +17,111 @@ import (
 const maxMovedCharges = 200
 
 var (
-	ErrNothingToMove      = errors.New("Tick at least one charge to move.")
+	ErrNothingToMove      = errors.New("Tick at least one charge or choose a scheduled stay to move.")
 	ErrTooManyCharges     = errors.New("Move at most 200 charges at a time. Move the rest in a second step.")
 	ErrLineNotMovable     = errors.New("One of these charges cannot move: it is a tax, a payment, a reversal or already moved.")
 	ErrMoveTargetNotGroup = errors.New("Choose an open folio of this reservation as the target.")
 )
 
-// MoveGroupCharges reverses each charge (with its live children) on its folio and posts a copy on the target.
-func MoveGroupCharges(ctx context.Context, prop *models.Property, actor *models.User, groupID, targetID int64, lineIDs []int64) (int, error) {
-	if len(lineIDs) == 0 {
-		return 0, ErrNothingToMove
+// MoveGroupCharges reverses each charge (with its live children) on its folio, posts a copy on the target, and saves any scheduled routing choices in one transaction.
+func MoveGroupCharges(ctx context.Context, prop *models.Property, actor *models.User, groupID, targetID int64, lineIDs []int64, schedules []MoveScheduleChoice) (MoveGroupChargesResult, error) {
+	lineIDs = dedupeInt64s(lineIDs)
+	schedules = dedupeSchedules(schedules)
+	if len(lineIDs) == 0 && len(schedules) == 0 {
+		return MoveGroupChargesResult{}, ErrNothingToMove
 	}
 	if len(lineIDs) > maxMovedCharges {
-		return 0, ErrTooManyCharges
+		return MoveGroupChargesResult{}, ErrTooManyCharges
 	}
-	return db.TransactionValue(ctx, func(ctx context.Context) (int, error) {
-		folios, err := lockGroupFolios(ctx, prop.ID, groupID)
-		if err != nil {
-			return 0, err
-		}
-		target, ok := folios[targetID]
-		if !ok || target.Status != models.FolioOpen {
-			return 0, ErrMoveTargetNotGroup
-		}
-		lines, err := movableLines(ctx, folios, targetID, lineIDs)
-		if err != nil {
-			return 0, err
-		}
-		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-			return 0, err
-		}
-		total, err := transferLines(ctx, prop, actor, targetID, lines, core.RandomHexToken(8))
-		if err != nil {
-			return 0, err
-		}
-		return len(lines), core.LogActivity(ctx, &prop.ID, actor, "folio.charges_moved", "stay_group", groupID,
-			map[string]any{"count": len(lines), "amount": total.String(), "target_folio_id": targetID, "line_ids": lineIDs})
+	return db.TransactionValue(ctx, func(ctx context.Context) (MoveGroupChargesResult, error) {
+		return moveGroupChargesTx(ctx, prop, actor, groupID, targetID, lineIDs, schedules)
 	})
+}
+
+func moveGroupChargesTx(ctx context.Context, prop *models.Property, actor *models.User, groupID, targetID int64, lineIDs []int64, schedules []MoveScheduleChoice) (MoveGroupChargesResult, error) {
+	folios, err := lockGroupFolios(ctx, prop.ID, groupID)
+	if err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	if target, ok := folios[targetID]; !ok || target.Status != models.FolioOpen {
+		return MoveGroupChargesResult{}, ErrMoveTargetNotGroup
+	}
+	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	if err := validateMoveSchedules(ctx, prop, groupID, schedules); err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	lines, err := loadMovableLines(ctx, folios, targetID, lineIDs)
+	if err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	total, sourceIDs, err := moveSelectedLines(ctx, prop, actor, targetID, lines)
+	if err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	created, replaced, err := saveMoveScheduleRules(ctx, groupID, targetID, schedules)
+	if err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	if err := logGroupChargesMoved(ctx, prop, actor, groupID, targetID, lineIDs, len(lines), total, schedules, created, replaced); err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	if err := closeSettledUnitFoliosTx(ctx, prop, actor, folios, sourceIDs); err != nil {
+		return MoveGroupChargesResult{}, err
+	}
+	return MoveGroupChargesResult{ChargeCount: len(lines), ScheduleCount: len(schedules), Amount: total}, nil
+}
+
+func loadMovableLines(ctx context.Context, folios map[int64]models.Folio, targetID int64, lineIDs []int64) ([]models.FolioLine, error) {
+	if len(lineIDs) == 0 {
+		return nil, nil
+	}
+	return movableLines(ctx, folios, targetID, lineIDs)
+}
+
+func moveSelectedLines(ctx context.Context, prop *models.Property, actor *models.User, targetID int64, lines []models.FolioLine) (numeric.Decimal, map[int64]bool, error) {
+	total := numeric.FromInt(0).Round(2)
+	sourceIDs := map[int64]bool{}
+	if len(lines) == 0 {
+		return total, sourceIDs, nil
+	}
+	total, err := transferLines(ctx, prop, actor, targetID, lines, core.RandomHexToken(8))
+	if err != nil {
+		return total, nil, err
+	}
+	for _, line := range lines {
+		sourceIDs[line.FolioID] = true
+	}
+	return total, sourceIDs, nil
+}
+
+func logGroupChargesMoved(ctx context.Context, prop *models.Property, actor *models.User, groupID, targetID int64, lineIDs []int64, count int, total numeric.Decimal, schedules []MoveScheduleChoice, created, replaced []scheduleRuleChange) error {
+	return core.LogActivity(ctx, &prop.ID, actor, "folio.charges_moved", "stay_group", groupID, map[string]any{
+		"count":           count,
+		"amount":          total.String(),
+		"target_folio_id": targetID,
+		"line_ids":        lineIDs,
+		"schedules":       schedules,
+		"rules_created":   created,
+		"rules_replaced":  replaced,
+	})
+}
+
+func dedupeInt64s(in []int64) []int64 {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[int64]bool, len(in))
+	out := make([]int64, 0, len(in))
+	for _, v := range in {
+		if seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
 }
 
 func lockGroupFolios(ctx context.Context, propertyID, groupID int64) (map[int64]models.Folio, error) {
