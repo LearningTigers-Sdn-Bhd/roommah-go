@@ -78,26 +78,16 @@ func PostMissedNightsTx(ctx context.Context, prop *models.Property, actor *model
 	if stay.Status == models.StayCancelled {
 		return 0, ErrStayNotPostable
 	}
-	floorDate, err := propertyServiceDateFloorTx(ctx, prop)
+	goLive, _, err := migrationWindow(ctx, prop)
 	if err != nil {
 		return 0, err
 	}
-	var nights []models.StayNight
-	if floorDate != nil {
-		nights, err = db.Select[models.StayNight](ctx, `
-			select sn.* from stay_nights sn
-			where sn.stay_id = ? and sn.date >= ? and sn.date < ?
-				and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
-			order by sn.date asc
-		`, stay.ID, *floorDate, prop.BusinessDate)
-	} else {
-		nights, err = db.Select[models.StayNight](ctx, `
-			select sn.* from stay_nights sn
-			where sn.stay_id = ? and sn.date < ?
-				and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
-			order by sn.date asc
-		`, stay.ID, prop.BusinessDate)
-	}
+	nights, err := db.Select[models.StayNight](ctx, `
+		select sn.* from stay_nights sn
+		where sn.stay_id = ? and sn.date >= ? and sn.date < ?
+			and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
+		order by sn.date asc
+	`, stay.ID, goLive, prop.BusinessDate)
 	if err != nil {
 		return 0, err
 	}
@@ -122,28 +112,18 @@ func PostMissedNightsTx(ctx context.Context, prop *models.Property, actor *model
 			}
 		}
 	}
-	if err := postMissedScheduledAddOnsTx(ctx, prop, actor, stay, floorDate); err != nil {
+	if err := postMissedScheduledAddOnsTx(ctx, prop, actor, stay, goLive); err != nil {
 		return 0, err
 	}
 	return len(nights), nil
 }
 
-func postMissedScheduledAddOnsTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, floorDate *date.Date) error {
-	var rows []models.StayAddOn
-	var err error
-	if floorDate != nil {
-		rows, err = db.Select[models.StayAddOn](ctx, `
-			select * from stay_add_ons
-			where stay_id = ? and folio_line_id is null and service_date is not null and service_date >= ? and service_date < ?
-			order by service_date asc, id asc
-		`, stay.ID, *floorDate, prop.BusinessDate)
-	} else {
-		rows, err = db.Select[models.StayAddOn](ctx, `
-			select * from stay_add_ons
-			where stay_id = ? and folio_line_id is null and service_date is not null and service_date < ?
-			order by service_date asc, id asc
-		`, stay.ID, prop.BusinessDate)
-	}
+func postMissedScheduledAddOnsTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, goLive date.Date) error {
+	rows, err := db.Select[models.StayAddOn](ctx, `
+		select * from stay_add_ons
+		where stay_id = ? and folio_line_id is null and service_date is not null and service_date >= ? and service_date < ?
+		order by service_date asc, id asc
+	`, stay.ID, goLive, prop.BusinessDate)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
