@@ -29,9 +29,7 @@ func createFolioManualBatches(ctx context.Context) error {
 	if _, err := db.Exec(ctx, `create index folio_lines_manual_batch_idx on folio_lines (manual_batch_id) where manual_batch_id is not null`); err != nil {
 		return err
 	}
-	if _, err := db.Exec(ctx, `update folio_lines set service_date = posting_date where service_date > posting_date`); err != nil {
-		return err
-	}
-	_, err := db.Exec(ctx, `alter table folio_lines add constraint folio_lines_service_before_posting check (service_date <= posting_date)`)
+	// folio_lines is immutable (trigger), so existing rows are never rewritten; the check covers new lines only.
+	_, err := db.Exec(ctx, `alter table folio_lines add constraint folio_lines_service_before_posting check (service_date <= posting_date) not valid`)
 	return err
 }
