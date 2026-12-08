@@ -1,11 +1,20 @@
 # AR payments and allocation (6d)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Draft
+**Status:** Implemented
 
-## Open questions
+## Decisions made
 
-None.
+- Roommah's day-to-day journal posts the folio's direct-bill settlement and its reversal (decision 85). AR receipts belong to company billing, which sends allocated amounts against the company's invoices. The billing sync queue and portal slip acceptance follow in [company billing sync](company-billing-sync.md) and [company portal](company-portal.md). The Payments tab shows the empty slips section until the portal ships.
+- The credit warning uses net AR plus positive open folio balances. Live invoice and credit note amounts minus live payments give the same net AR as open invoice balances minus unallocated credit, because allocations reduce both sides by the same amount. Credit notes, invoice void guards and invoice detail use the individual allocation-aware invoice balance.
+- Auto-allocation and manual allocation lock target invoices by ID, then read balances before deciding allocations. Auto-allocation applies money by due date and ID. Credit note issuance takes its company foreign-key lock before locking the invoice. A transaction lock on the property's idempotency key serializes submissions for different companies, so a cross-company replay returns a form error.
+- The composite payment method foreign key uses a unique index on `payment_methods(property_id, id)`. The existing staff-addable method types are Cash, Card, Bank transfer and E-wallet.
+- The Payments tab paginates payment history. The allocation form has its own route so it can show repeating invoice fields, and the same page offers Allocate to oldest invoices. Roommah uses typed domain errors and field-level validation messages. Voiding payments and reversing allocations respect the existing support-session money correction setting.
+- The duplicate check uses a folio posting date for a folio payment and the received date for an AR payment. Roommah finds booking-associated companies via the stay group and prefers a folio receipt when both sources match on the same date. A voided receipt PDF keeps its original receipt number and displays a VOID label.
+
+## Open
+
+Company billing sync and payment slip acceptance ship in their own releases. Old-system credits can use the schema's receipt-less records once [old-system balances](old-system-balances.md) ships.
 
 ## Source in Estatell
 
@@ -55,7 +64,7 @@ Paths are relative to `../estatell/estatell/`.
 1. **Record AR payment (`city-ledger.payment`):**
    - Locks the company row `FOR UPDATE`. Checks `idempotency_key` first: replay for the same company returns the existing payment without writing or logging; replay across companies is refused.
    - Validates open business date, active property payment method excluding `ota_collected`, `direct_bill`, `online`, and `old_system`, positive amount (at most 2 decimals), required reference when `method.requires_reference`, and `received_on <= business_date` (defaults to `business_date`).
-   - Inserts `ar_payments` with a receipt number from `"payments"` sequence, logs `ar_payment.recorded` on the company, queues company billing sync (6h).
+   - Inserts `ar_payments` with a receipt number from `"payments"` sequence, logs `ar_payment.recorded` on the company.
    - If `allocate = true` (default tick in the dialog), calls `AutoAllocateArPayment` inside the same transaction.
 2. **Duplicate reference warning (`POST .../payments/reference-check`, `city-ledger.payment`):**
    - Non-blocking read-only check (POST body so bank references never enter URLs/logs), debounced 300ms when the selected method requires a reference and input is non-blank.
@@ -66,13 +75,13 @@ Paths are relative to `../estatell/estatell/`.
 3. **Allocate AR payment (`city-ledger.allocate`):**
    - Locks the payment, then locks all target invoices in ascending `id` order to prevent deadlocks.
    - Validates payment is not voided, amounts map is non-empty, every invoice belongs to the same property and company with `type = 'invoice'` and `status <> 'void'`, every amount is positive with <= 2 decimals and `<= invoiceBalance`, and sum of amounts `<= paymentUnallocated`.
-   - All lines save or none. Updates each settled invoice (`balance == 0`) to `settled`, logs `ar_payment.allocated` on the company, queues billing sync.
+   - All lines save or none. Updates each settled invoice (`balance == 0`) to `settled`, logs `ar_payment.allocated` on the company.
 4. **Auto-allocate AR payment (`city-ledger.allocate` / called by `RecordArPayment`):**
    - Allocates available unallocated balance across the company's Open invoices ordered by `due_on ASC, id ASC`. Any remainder stays on the payment as unallocated company credit.
 5. **Reverse allocation (`city-ledger.allocate`):**
-   - Requires non-blank `reason`. Sets `reversed_at`, `reversed_by`, `reversal_reason` once. Reopens the invoice to `open` if it was `settled` and now has balance `> 0`. Logs `ar_allocation.reversed` on the company and queues billing sync.
+   - Requires non-blank `reason`. Sets `reversed_at`, `reversed_by`, `reversal_reason` once. Reopens the invoice to `open` if it was `settled` and now has balance `> 0`. Logs `ar_allocation.reversed` on the company.
 6. **Void AR payment (`city-ledger.payment`):**
-   - Allowed only when not already voided and zero active (unreversed) allocations exist. Sets `voided_at` and `voided_by` once. Logs `ar_payment.voided` on the company and queues billing sync.
+   - Allowed only when not already voided and zero active (unreversed) allocations exist. Sets `voided_at` and `voided_by` once. Logs `ar_payment.voided` on the company.
 7. **Company › Payments tab & Receipt PDF (`company.view`):**
    - Lists payments (receipt number, date, method, reference, amount, unallocated, status badge, actions: Allocate, Receipt PDF, View slip when from 6g slip, Void) and a **Payment slips** section (populated in 6g).
    - Receipt PDF renders on demand via `gopdf` with letterhead, company name, `"Received against the city ledger"`, method, reference, date, amount, and receiver name. Returns `404` for payments with null `receipt_number` (old-system credit from 6f).
@@ -151,6 +160,8 @@ Constraints & triggers:
 | Company Payments tab | `GET /p/{code}/finance/city-ledger/companies/{company}/payments` | `company.view` |
 | Record payment | `POST /p/{code}/finance/city-ledger/companies/{company}/payments` | `city-ledger.payment` |
 | Duplicate reference check | `POST /p/{code}/finance/city-ledger/companies/{company}/payments/reference-check` | `city-ledger.payment` |
+| Allocation form | `GET /p/{code}/finance/city-ledger/companies/{company}/payments/{payment}/allocations/create` | `city-ledger.allocate` |
+| Auto-allocate payment | `POST /p/{code}/finance/city-ledger/companies/{company}/payments/{payment}/auto-allocations` | `city-ledger.allocate` |
 | Allocate payment | `POST /p/{code}/finance/city-ledger/companies/{company}/payments/{payment}/allocations` | `city-ledger.allocate` |
 | Reverse allocation | `POST /p/{code}/finance/city-ledger/companies/{company}/payments/{payment}/allocations/{allocation}/reverse` | `city-ledger.allocate` |
 | Void payment | `POST /p/{code}/finance/city-ledger/companies/{company}/payments/{payment}/void` | `city-ledger.payment` |
@@ -162,7 +173,7 @@ Estatell React references: `resources/js/pages/finance/city-ledger/companies/pay
 
 | Roommah test (`tests/feature/cityledger/`) | Estatell test | Case |
 | --- | --- | --- |
-| `TestRecordArPaymentAndIdempotency` | `ArPaymentTest.php` | RM 500.00 record, shared receipt series, idempotency replay, backdated ok / future refused, method & amount refusals |
-| `TestAllocateAndAutoAllocateArPayment` | `ArPaymentTest.php` | Manual split (`300 + 150` leaving `50`), atomic refusal checks, auto-allocate oldest-due-first (`200, 100, 150`, then `150 + 850 credit`), record-with-allocate (`200` on `120` leaving `80`) |
+| `TestRecordArPaymentAndIdempotency`, `TestRecordArPaymentRefusals` | `ArPaymentTest.php` | RM 500.00 record, shared receipt series, idempotency replay, backdated ok / future refused, method & amount refusals |
+| `TestAllocateArPayment`, `TestAllocateArPaymentRefusesWholeBatch`, `TestAutoAllocateArPaymentInDueDateOrder`, `TestRecordArPaymentWithAutoAllocate` | `ArPaymentTest.php` | Manual split (`300 + 150` leaving `50`), atomic refusal checks, auto-allocate oldest-due-first (`200, 100, 150`, then `150 + 850 credit`), record-with-allocate (`200` on `120` leaving `80`) |
 | `TestReverseAllocationAndVoidArPayment` | `ArAllocationReversalTest.php` | Reverse RM 300.00 reopens settled invoice, re-allocate succeeds, void payment after reversal succeeds, refuses void with active allocation / missing reason / double reverse / double void |
-| `TestArPaymentPagesReferenceCheckAndReceipt` | `ArPaymentPagesTest.php`, `ArPaymentReferenceCheckTest.php` | Payments tab constant queries, folio & AR reference duplicate warnings (case-insensitive, excludes refunds & voided), receipt PDF, permissions & 404 isolation |
+| `TestArPaymentPagesAndReceipt`, `TestArPaymentPermissionsAndRouteScopes`, `TestArPaymentPagesUseConstantQueries`, `TestArPaymentReferenceWarning` | `ArPaymentPagesTest.php`, `ArPaymentReferenceCheckTest.php` | Payments tab constant queries, folio & AR reference duplicate warnings (case-insensitive, excludes refunds & voided), receipt PDF, permissions & 404 isolation |

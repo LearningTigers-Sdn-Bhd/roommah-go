@@ -26,9 +26,9 @@ type arFixture struct {
 	folio   models.Folio
 }
 
-func setupAr(t *testing.T, amount string) arFixture {
+func setupAr(t *testing.T, amount string, options ...laraveltest.Option) arFixture {
 	t.Helper()
-	c := tests.New(t)
+	c := tests.New(t, options...)
 	p := c.Create(factories.Property, func(p *models.Property) { p.Status = models.PropertyLive })
 	actor := fixtures.CreateStaffWithRole(t, c, p, models.RoleOwner)
 	company := c.Create(factories.Company.For("property", p), func(m *models.Company) {

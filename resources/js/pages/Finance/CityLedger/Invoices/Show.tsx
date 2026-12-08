@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ConfirmArAction } from '@/components/pms/city-ledger/confirm-action';
 import { CreditNoteDialog } from '@/components/pms/city-ledger/credit-note-dialog';
 import { InvoiceCreditNotes } from '@/components/pms/city-ledger/invoice-credit-notes';
+import { InvoiceAllocations, type Allocation } from '@/components/pms/city-ledger/invoice-allocations';
 import { InvoicePagination } from '@/components/pms/city-ledger/invoice-pagination';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -25,6 +26,7 @@ type Invoice = {
     amount: string;
     balance: string | null;
     credit_total: string;
+    allocated_total: string;
     reason: string | null;
     status: string;
     status_badge: BadgeData;
@@ -34,6 +36,8 @@ type Props = {
     invoice: Invoice;
     lines: Line[];
     creditNotes: Invoice[];
+    allocations: Allocation[];
+    canReverse: boolean;
     currency: string;
     page: number;
     more: boolean;
@@ -48,6 +52,8 @@ export default function Show({
     invoice,
     lines,
     creditNotes,
+    allocations,
+    canReverse,
     currency,
     page,
     more,
@@ -60,6 +66,7 @@ export default function Show({
     const cityUrl = `/p/${propertyCode}/finance/city-ledger`;
     const url = `${cityUrl}/invoices/${invoice.id}`;
     const credits = creditNotes.filter((note) => note.status !== 'void').map((note) => note.number);
+    const hasAllocations = Number(invoice.allocated_total) > 0;
     const title = `${invoice.type_label} ${invoice.number}`;
     return (
         <AppLayout
@@ -84,10 +91,11 @@ export default function Show({
                             url={`${url}/void`}
                             title={`Void ${invoice.type_label.toLowerCase()}`}
                             destructive
-                            blocked={credits.length > 0}
+                            blocked={credits.length > 0 || hasAllocations}
                             description={`Void ${invoice.number}. The document stays in the city ledger with a Void status.`}
                         >
                             {credits.length > 0 && <p>Void {credits.join(', ')} first.</p>}
+                            {hasAllocations && <p>Reverse all active allocations first.</p>}
                         </ConfirmArAction>
                     )}
                 </div>
@@ -114,6 +122,7 @@ export default function Show({
                         {invoice.balance !== null && (
                             <>
                                 <Fact label={`Credit notes (${currency})`} value={invoice.credit_total} />
+                                <Fact label={`Allocated (${currency})`} value={invoice.allocated_total} />
                                 <Fact label={`Balance (${currency})`} value={invoice.balance} />
                             </>
                         )}
@@ -162,6 +171,14 @@ export default function Show({
                 </Card>
             )}
             <InvoicePagination page={page} more={more} href={(next) => `${url}?page=${next}`} />
+            {invoice.balance !== null && (
+                <InvoiceAllocations
+                    allocations={allocations}
+                    paymentsUrl={`${cityUrl}/companies/${invoice.company_id}/payments`}
+                    currency={currency}
+                    canReverse={canReverse}
+                />
+            )}
             {creditNotes.length > 0 && (
                 <InvoiceCreditNotes notes={creditNotes} currency={currency} indexUrl={`${cityUrl}/invoices`} />
             )}

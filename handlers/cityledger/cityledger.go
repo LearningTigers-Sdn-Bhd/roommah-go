@@ -43,7 +43,7 @@ func RespondError(field string, err error) *web.Response {
 		errors.Is(err, ledger.ErrUnitsInHouse), errors.Is(err, ledger.ErrFolioReceivesScheduledCharges), errors.Is(err, ledger.ErrNoArBusinessDate),
 		errors.Is(err, ledger.ErrCityLedgerReversalRequired),
 		errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing), errors.Is(err, ledger.ErrArInvoiceNotVoidable),
-		errors.Is(err, ledger.ErrArInvoiceAlreadyVoid), errors.Is(err, ledger.ErrNoLiveArInvoice), errors.Is(err, ledger.ErrNotAnOpenInvoice),
+		errors.Is(err, ledger.ErrArInvoiceHasAllocations), errors.Is(err, ledger.ErrArInvoiceAlreadyVoid), errors.Is(err, ledger.ErrNoLiveArInvoice), errors.Is(err, ledger.ErrNotAnOpenInvoice),
 		errors.Is(err, ledger.ErrAlreadyReversed), errors.Is(err, ledger.ErrLineIsReversal), errors.Is(err, ledger.ErrPaymentLine), errors.Is(err, ledger.ErrLineIsChild):
 		return web.Invalid(field, err.Error())
 	default:

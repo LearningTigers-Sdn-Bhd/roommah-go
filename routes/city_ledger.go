@@ -28,6 +28,7 @@ import (
 
 func registerCityLedgerRoutes(route *routing.Router) {
 	registerArInvoiceRoutes(route)
+	registerArPaymentRoutes(route)
 	route.Middleware(can(models.PermCompanyView)).Group(func(route *routing.Router) {
 		route.Get("/finance/city-ledger/companies", citycompanies.Index).Name("finance.city-ledger.companies.index")
 		route.Get("/finance/city-ledger/companies/{company}", citycompanies.Show).Name("finance.city-ledger.companies.show")

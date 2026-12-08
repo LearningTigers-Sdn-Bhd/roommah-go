@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"go.laravel.com/db"
@@ -19,11 +18,16 @@ var (
 	ErrNotAnOpenInvoice     = errors.New("Only a live invoice can receive a credit note.")
 	ErrCreditReasonRequired = errors.New("Enter a reason for the credit note.")
 	ErrCreditExceedsBalance = errors.New("The credit cannot exceed the invoice balance.")
-	creditAmountPattern     = regexp.MustCompile(`^[0-9]+(\.[0-9]{1,2})?$`)
 )
 
 func IssueCreditNote(ctx context.Context, prop *models.Property, actor *models.User, invoiceID int64, rawAmount, reason string) (models.ArInvoice, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.ArInvoice, error) {
+		// A note references the company, so take its FK lock before the invoice lock.
+		if _, err := db.SelectOne[int64](ctx, `select c.id from companies c
+			join ar_invoices a on a.property_id = c.property_id and a.company_id = c.id
+			where a.property_id = ? and a.id = ? for key share of c`, prop.ID, invoiceID); err != nil {
+			return models.ArInvoice{}, err
+		}
 		invoice, err := lockArInvoice(ctx, prop.ID, invoiceID)
 		if err != nil {
 			return models.ArInvoice{}, err
@@ -31,9 +35,9 @@ func IssueCreditNote(ctx context.Context, prop *models.Property, actor *models.U
 		if invoice.Type != models.ArInvoiceSale || invoice.Status == models.ArInvoiceVoid {
 			return models.ArInvoice{}, ErrNotAnOpenInvoice
 		}
-		amount, err := numeric.Parse(rawAmount)
-		if err != nil || !creditAmountPattern.MatchString(rawAmount) || amount.Sign() <= 0 {
-			return models.ArInvoice{}, ErrAmountInvalid
+		amount, err := parseArAmount(rawAmount)
+		if err != nil {
+			return models.ArInvoice{}, err
 		}
 		reason = strings.TrimSpace(reason)
 		if reason == "" {
@@ -44,11 +48,10 @@ func IssueCreditNote(ctx context.Context, prop *models.Property, actor *models.U
 }
 
 func issueCreditNoteTx(ctx context.Context, prop *models.Property, actor *models.User, invoice models.ArInvoice, amount numeric.Decimal, reason string) (models.ArInvoice, error) {
-	credits, err := arCreditTotal(ctx, invoice)
+	balance, err := arInvoiceBalance(ctx, invoice)
 	if err != nil {
 		return models.ArInvoice{}, err
 	}
-	balance := invoice.Amount.Add(credits)
 	if amount.Cmp(balance) > 0 {
 		return models.ArInvoice{}, fmt.Errorf("%w The remaining balance is %s %s.", ErrCreditExceedsBalance, prop.Currency, balance.Round(2))
 	}

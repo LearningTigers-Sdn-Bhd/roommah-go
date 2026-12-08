@@ -191,9 +191,9 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Companies (bulk create, suspend, reactivate) | `docs/15-city-ledger/01-companies.md` | Port | Done (list, add sheet, Details/Billing/Credit tabs, suspend/reactivate, bulk CSV/XLSX import & create, `EnableCityLedger`; Rates/Portal/Payments/Statement tabs follow 6d/6e/6g) — see [city-ledger-companies.md](specs/city-ledger-companies.md) |
+| Companies (bulk create, suspend, reactivate) | `docs/15-city-ledger/01-companies.md` | Port | Done (list, add sheet, Details/Billing/Credit/Rates/Payments tabs, suspend/reactivate, bulk CSV/XLSX import & create, `EnableCityLedger`; Portal and Statement follow) — see [city-ledger-companies.md](specs/city-ledger-companies.md) |
 | AR invoices, credit notes | `docs/15-city-ledger/02-ar-invoices.md` | Port | Done (folio settlement, credit notes, void and reopen, PDFs, and daily journal postings) — see [ar-invoices.md](specs/ar-invoices.md) |
-| AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Port | |
+| AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Port | Done (record with a shared receipt series, allocate, reverse, void, reference warnings and receipt PDFs). See [ar-payments.md](specs/ar-payments.md). |
 | Credit control and reports | `docs/15-city-ledger/04-credit-control-and-reports.md` | Port | |
 | Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Port | |
 | Agent payment schedule and reminders | `docs/15-city-ledger/06-agent-payment-schedule.md` | Port | Done (agent bill, reminders, payments due report and manual release). See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
