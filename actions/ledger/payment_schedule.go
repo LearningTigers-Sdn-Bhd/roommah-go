@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
@@ -23,6 +22,7 @@ type PaymentStage struct {
 }
 
 type ReservationPaymentSchedule struct {
+	Bill      *AgentBill      `json:"-"`
 	Stages    []PaymentStage  `json:"stages"`
 	Total     numeric.Decimal `json:"total"`
 	Paid      numeric.Decimal `json:"paid"`
@@ -31,29 +31,38 @@ type ReservationPaymentSchedule struct {
 
 func ViewReservationPaymentSchedule(ctx context.Context, prop *models.Property, group models.StayGroup) (ReservationPaymentSchedule, error) {
 	view := ReservationPaymentSchedule{Stages: []PaymentStage{}}
-	if group.CompanyID == nil || group.DepositDueAt == nil {
+	if group.CompanyID == nil {
 		return view, nil
 	}
 	company, err := model.Query[models.Company]().WhereEq("property_id", prop.ID).WhereEq("id", *group.CompanyID).First(ctx)
-	if err != nil || !company.HasPaymentSchedule() {
-		return view, err
-	}
-	posted, err := agentPostedAmounts(ctx, prop.ID, group.ID)
 	if err != nil {
 		return view, err
 	}
-	scheduled, err := agentScheduledAmounts(ctx, prop, group)
+	bill, err := BuildAgentBill(ctx, prop, group)
 	if err != nil {
 		return view, err
 	}
-	zone := core.PropertyLocation(ctx, prop.ID)
-	view.Total, view.Paid = posted.Total.Add(scheduled).Round(2), posted.Paid.Round(2)
+	if company.HasPaymentSchedule() && group.DepositDueAt != nil {
+		channel, err := groupHasChannelBooking(ctx, prop.ID, group.ID)
+		if err != nil {
+			return view, err
+		}
+		if !channel {
+			view = paymentScheduleFromBill(ctx, prop, group, bill)
+		}
+	}
+	view.Bill = &bill
+	return view, nil
+}
+
+func paymentScheduleFromBill(ctx context.Context, prop *models.Property, group models.StayGroup, bill AgentBill) ReservationPaymentSchedule {
+	view := ReservationPaymentSchedule{Total: bill.Agent.Total, Paid: bill.Paid}
 	view.LeftToPay = view.Total.Sub(view.Paid).Round(2)
 	if view.LeftToPay.Sign() < 0 {
 		view.LeftToPay = numeric.FromInt(0).Round(2)
 	}
-	view.Stages = reservationStages(group, view.Total, view.Paid, date.Now(ctx), zone)
-	return view, nil
+	view.Stages = reservationStages(group, view.Total, view.Paid, date.Now(ctx), core.PropertyLocation(ctx, prop.ID))
+	return view
 }
 
 func reservationStages(group models.StayGroup, total, paid numeric.Decimal, now time.Time, zone *time.Location) []PaymentStage {
@@ -80,16 +89,14 @@ func reservationStages(group models.StayGroup, total, paid numeric.Decimal, now 
 	}
 }
 
-type agentAmounts struct {
-	Total numeric.Decimal
-	Paid  numeric.Decimal
-}
-
-func agentPostedAmounts(ctx context.Context, propertyID, groupID int64) (agentAmounts, error) {
-	return db.SelectOne[agentAmounts](ctx, `
-		select coalesce(sum(l.amount) filter (where l.kind not in ('payment', 'refund')), 0) as total,
-			-coalesce(sum(l.amount) filter (where l.kind in ('payment', 'refund')), 0) as paid
-		from folios f join folio_lines l on l.folio_id = f.id
-		where f.property_id = ? and f.master_stay_group_id = ? and f.payer_company_id is not null and f.status <> 'voided'
-	`, propertyID, groupID)
+// NextDue returns the first unpaid stage and the amount still needed to cover it.
+func (s ReservationPaymentSchedule) NextDue() (PaymentStage, numeric.Decimal, bool) {
+	var threshold numeric.Decimal
+	for _, stage := range s.Stages {
+		threshold = threshold.Add(stage.Amount)
+		if stage.Status != models.PaymentStagePaid {
+			return stage, threshold.Sub(s.Paid).Round(2), true
+		}
+	}
+	return PaymentStage{}, numeric.Decimal{}, false
 }

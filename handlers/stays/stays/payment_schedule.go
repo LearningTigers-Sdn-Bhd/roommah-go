@@ -21,6 +21,7 @@ func paymentScheduleProps(r *web.Request, prop *models.Property, stay models.Sta
 		if err != nil {
 			return err
 		}
+		props["agentBill"] = schedule.Bill
 		props["paymentSchedule"] = schedule
 		props["companyId"] = group.CompanyID
 	}

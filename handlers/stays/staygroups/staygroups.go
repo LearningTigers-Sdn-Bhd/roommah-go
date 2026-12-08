@@ -88,6 +88,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	props["agentBill"] = schedule.Bill
 	props["paymentSchedule"] = schedule
 	return inertia.Render("Stays/Groups/Show", props)
 }

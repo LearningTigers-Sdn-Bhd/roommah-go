@@ -1,6 +1,7 @@
 package jobs
 
 var All = []any{
+	SendAgentPaymentReminders{},
 	ProcessCurlecEvent{},
 	SyncChannelStructure{},
 	FlushChannelARI{},

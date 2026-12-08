@@ -1,7 +1,7 @@
 # Agent payment schedule and reminders (6b)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Draft
+**Status:** Done
 
 ## Open questions
 
@@ -23,6 +23,7 @@ Paths are relative to `../estatell/estatell/`.
 - Tests (the expected results):
   - `tests/Feature/CityLedger/AgentPaymentScheduleTest.php`
   - `tests/Feature/CityLedger/AgentPaymentRemindersTest.php`
+  - `tests/Feature/Reservations/AgentBillTest.php`
 
 ## What changes for short-term rentals
 
@@ -32,8 +33,8 @@ Paths are relative to `../estatell/estatell/`.
   - `stay_groups` deadline columns (`deposit_percent`, `deposit_due_at`, `full_payment_due_at`) and `actions/ledger/payment_schedule*.go` (`ViewReservationPaymentSchedule`, deadline calculation)
   - `Settings/AgentPayments.tsx` and `/p/{code}/settings/agent-payments`
 - **What 6b adds on top of Phase 5:**
-  1. `AgentBill` breakdown ("You pay" vs "Guest pays at the property") on the booking page and in reminder emails.
-  2. `agent_payment_reminders` table, `SendAgentPaymentReminders` action, queued `AgentPaymentReminder` email, and 15-minute scheduled job (`agent-payments:send-reminders`).
+  1. `AgentBill` breakdown for the agent’s and guest’s charges on the booking page and in reminder emails.
+  2. `agent_payment_reminders` table, `SendAgentPaymentReminders` action, `AgentPaymentReminder` email, and a queued job scheduled every 15 minutes (`agent-payments:send-reminders`).
   3. **Reports › Finance › Agent payments due** report (`AgentPaymentsReport`) with **Release units** action (cancels overdue bookings via Roommah's cancellation dialog — never auto-cancels).
   4. Moves company-level schedule configuration cleanly into the Company › Credit tab (built in 6a), leaving `Settings › Agent payments` focused on property defaults.
 - **Domain terminology:** Uses "unit" instead of "room" and "property" instead of "resort". Bookings with a company always have a `stay_groups` header in Roommah, so `agent_payment_reminders` references `stay_group_id`.
@@ -50,10 +51,10 @@ Paths are relative to `../estatell/estatell/`.
   - `actions/ledger/agent_bill.go` (layer 2: breakdown of agent-paid vs guest-paid charges)
   - `actions/ledger/agent_payment_reminders.go` (or `actions/cityledger/` layer 3 once `company_users` exists)
   - `actions/reports/agent_payments.go` (layer 3)
-  - `mails/agent_payment_reminder.go`
+  - `jobs/agent_payment_reminders.go` and `mails/agent_payment_reminder.go`
   - `commands/schedule.go` and `commands/agent_payment_reminders.go`
   - `handlers/reports/agentpayments/`, `handlers/stays/` (expose `agentBill` on stay/group detail)
-  - `routes/reports.go`, `bootstrap/app.go`
+  - `routes/reports.go`
   - `resources/js/pages/Reports/AgentPayments.tsx`, `resources/js/pages/Settings/AgentPayments.tsx` (remove temporary Phase 5 inline company forms once 6a Companies page replaces them)
 
 ## Behaviour
@@ -67,13 +68,22 @@ Paths are relative to `../estatell/estatell/`.
      - `all:schedule` — first run after booking unless already paid in full.
      - `{deposit|balance|full}:reminder` — when the first unpaid stage is due within 24 hours (`now >= due_at - 24h` and not yet overdue).
      - `{deposit|balance|full}:overdue` — once `now > due_at` for the first unpaid stage.
-   - Recipients: deduplicated list of `companies.contact_email` and active `company_users` emails (when 6g exists). If no email is available, skips without inserting a reminder row so the next run tries again.
-   - Times render in the property's local time zone (`j M Y, H:i`), with the stage list, amount due, bill breakdown, and a link to `/portal/{code}/bookings/{group_id}`.
+   - Sends to `companies.contact_email`. If no email is available, skips without inserting a reminder row so the next run tries again. Phase 6g adds active company portal users and deduplicates the recipients.
+   - Emails show local due times (`j M Y, H:i`), the stages, amount due and bill breakdown. Phase 6g adds the link to `/portal/{code}/bookings/{group_id}`.
 5. **Agent payments due report (`reports.view`):**
    - Lists bookings still owing a stage, sorted overdue first then earliest `due_at` ascending.
    - Columns: Booking reference (link), Agent, Arrival, Stage, Amount due (missing amount to cover that stage), Due by, Status (`Overdue` / `Due`). Totals row sums Amount due.
    - Completed bookings remain on the report while a company folio is still Open (`stay_ended = true`, no **Release units** button); they leave once all company folios close.
-   - Overdue rows whose stay has not ended show **Release units** for staff with `reservations.manage`, opening the cancellation dialog prefilled with reason `"Deposit {percent}% not paid by the due time"` (or matching stage label). Late deposits are never cancelled automatically.
+   - Overdue rows with a confirmed unit show **Release units** for staff with `reservations.manage`. The dialog prefills the reason with `"Deposit {percent}% not paid by the due time"` (or the matching stage label). It applies the property cancellation policy and cancels all confirmed units in one transaction. Checked-in units stay. Late deposits never trigger automatic cancellation.
+
+## Decisions made
+
+- **Release units (Decision 87).** Use the existing staff cancellation action for every confirmed unit in one transaction. Apply the configured cancellation fee. The reference test uses a fixed RM0.00 fee.
+- **Reminder links (Decision 88).** Send to the company contact now. Phase 6g adds the booking link and portal login recipients.
+- **Reminder delivery.** Queue the scan of live properties from the scheduled command. The worker claims and sends each message together so a mail error rolls the claim back. The reminder table records PII-free email metadata by booking group. The current `mail_logs` table is designed for staff and guest mail.
+- **Report and dialog.** Render a booking-specific release dialog using Roommah’s shared dialog components. Only staff who can view reservations get links to the bookings. The report and downloads cover all open payment stages and use the property business date as the export date.
+- **Channel bookings.** Use the persisted channel revision to identify an imported booking when staff link it to a company. An OTA label on a manually entered booking does not mark it as a channel import.
+- **Bill labels.** Roommah groups nightly room revenue under “Unit nights”. The projection uses the same routing and collected-tax rules as posting.
 
 ## Rules
 
@@ -122,15 +132,18 @@ Exact reference numbers from `AgentPaymentScheduleTest.php` and `AgentPaymentRem
 | --- | --- | --- |
 | Agent payment settings | `GET/PUT /p/{code}/settings/agent-payments` (existing) | `settings.manage` |
 | Agent payments due report | `GET /p/{code}/reports/agent-payments` | `reports.view` |
+| Release overdue units | `POST /p/{code}/reports/agent-payments/{group}/releases` | `reports.view`, `reservations.manage` |
 | Agent payments due CSV/PDF | `GET /p/{code}/reports/agent-payments.{csv\|pdf}` | `reports.view` |
 
 Estatell React references: `resources/js/pages/reports/agent-payments.tsx`, `resources/js/components/reservations/agent-bill-card.tsx`.
 
 ## Tests
 
-| Roommah test (`tests/feature/cityledger/` & `tests/feature/reports/`) | Estatell test | Case |
+| Roommah test (`tests/feature/ledger/` & `tests/feature/reports/`) | Estatell test | Case |
 | --- | --- | --- |
 | `TestAgentPaymentsReportOrderingAndRelease` | `AgentPaymentScheduleTest.php` | Overdue first then due time; completed stays remain while Master folio open and leave on close; direct billing leaves report; Release units cancels booking |
-| `TestAgentBillBreakdown` | `AgentPaymentScheduleTest.php` | Splits company-folio vs guest-folio charges, respects `pays_collected_taxes` and routing rules |
-| `TestSendAgentPaymentRemindersLifecycle` | `AgentPaymentRemindersTest.php` | Exact timestamps `all:schedule`, `deposit:reminder`, `deposit:overdue`, RM 500.00 due, property TZ formatting, portal link |
-| `TestAgentRemindersRecipientsAndGuards` | `AgentPaymentRemindersTest.php` | Contact + active portal login emails, skips when no email, skips cancelled / direct-bill / schedule-off / closed Master folio |
+| `TestAgentBillBreakdown` | `AgentBillTest.php` | Splits company-folio vs guest-folio charges, respects `pays_collected_taxes` and routing rules |
+| `TestSendAgentPaymentRemindersLifecycle` | `AgentPaymentRemindersTest.php` | Exact timestamps `all:schedule`, `deposit:reminder`, `deposit:overdue`, RM 500.00 due, property time zone and bill breakdown |
+| `TestAgentRemindersRecipientsAndGuards` | `AgentPaymentRemindersTest.php` | Company contact and retry when no email, skips cancelled / direct-bill / schedule-off / closed Master folio |
+| `TestAgentScheduleSkipsImportedChannelBooking` | `AgentPaymentScheduleTest.php` | Linking an imported stay to a company leaves its deadlines empty |
+| `TestAgentReminderAdvancesToBalanceAfterDeposit` | `AgentPaymentScheduleTest.php` | RM 500.00 paid covers the deposit and the next overdue stage is the RM 500.00 balance |

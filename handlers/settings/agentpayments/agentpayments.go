@@ -4,7 +4,6 @@ import (
 	"errors"
 
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/actions/core"
@@ -18,13 +17,8 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	companies, err := model.Query[models.Company]().WhereEq("property_id", prop.ID).OrderBy("name").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
 	return inertia.Render("Settings/AgentPayments", inertia.Props{
-		"terms": core.DefaultAgentPaymentTerms(settings), "companies": companies, "url": editURL(prop),
-		"companiesUrl":  "/p/" + prop.Code + "/settings/companies",
+		"terms": core.DefaultAgentPaymentTerms(settings), "url": editURL(prop),
 		"cataloguesUrl": "/p/" + prop.Code + "/settings/catalogues",
 	})
 }

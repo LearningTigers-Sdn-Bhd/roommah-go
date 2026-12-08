@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
 
+	"app/actions/channels"
 	"app/models"
 	"app/tests/fixtures"
 )
@@ -71,6 +72,29 @@ func TestDirectBillingCompanyHasNoPaymentSchedule(t *testing.T) {
 	client.TravelTo(time.Date(2026, 10, 14, 12, 0, 0, 0, time.UTC))
 	company := createAgentCompany(t, client, f, true)
 	bookAgentGroup(client, base, f, guest.ID, company.ID, "2026-12-20")
+	group := findTestStayGroup(t, client, f.Prop.ID)
+	client.AssertDatabaseHas("stay_groups", db.Values{"id": group.ID, "company_id": company.ID, "deposit_due_at": nil})
+}
+
+func TestAgentScheduleSkipsImportedChannelBooking(t *testing.T) {
+	client, f, _, _ := groupBookingFixture(t)
+	ctx := client.Context()
+	stay := fixtures.CreateBookedStay(t, f, f.Prop.BusinessDate.AddDays(5), f.Prop.BusinessDate.AddDays(7), client)
+	channel, err := channels.GetOrCreateChannelProperty(ctx, &f.Prop)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := models.ChannelBookingRevision{
+		PropertyID: f.Prop.ID, ChannelPropertyID: channel.ID, StayID: &stay.ID,
+		ExternalBookingID: "ota-booking", RevisionID: fmt.Sprintf("agent-schedule-%d", stay.ID),
+		Kind: models.RevisionNew, Payload: "{}",
+	}
+	if err := model.Create(ctx, &revision); err != nil {
+		t.Fatal(err)
+	}
+	company := createAgentCompany(t, client, f, false)
+	url := fmt.Sprintf("/p/%s/stays/%d", f.Prop.Code, stay.ID)
+	client.PutJSON(url+"/company", map[string]any{"company_id": company.ID}).AssertRedirect(url)
 	group := findTestStayGroup(t, client, f.Prop.ID)
 	client.AssertDatabaseHas("stay_groups", db.Values{"id": group.ID, "company_id": company.ID, "deposit_due_at": nil})
 }

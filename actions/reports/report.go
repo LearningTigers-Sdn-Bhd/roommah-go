@@ -75,6 +75,7 @@ func Catalog() []Report {
 		{"tax", "Tax", "Revenue", 366, false, ledgerSummary("tax")},
 		{"daily-charges", "Daily charges", "Revenue", 31, false, ledgerLines(true)},
 		{"payments", "Payments", "Finance", 366, false, paymentReport},
+		{AgentPaymentsKey, AgentPaymentsTitle, "Finance", 1, false, agentPaymentsReport},
 		{"outstanding-balance", "Outstanding balance", "Finance", 1, false, balances(false)},
 		{"deposit-liability", "Deposit liability", "Finance", 1, false, balances(true)},
 		{"folio-ledger", "Folio ledger", "Finance", 31, true, ledgerLines(false)},
