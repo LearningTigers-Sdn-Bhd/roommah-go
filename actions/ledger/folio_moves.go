@@ -217,7 +217,7 @@ func copyLineTree(ctx context.Context, prop *models.Property, userID *int64, fol
 	copied := models.FolioLine{FolioID: folioID, ChargeItemID: line.ChargeItemID, TaxID: line.TaxID, Kind: line.Kind,
 		Description: line.Description, Quantity: line.Quantity, UnitAmount: line.UnitAmount, Amount: line.Amount,
 		PostingDate: prop.BusinessDate, ServiceDate: line.ServiceDate, SourceType: line.SourceType, SourceID: line.SourceID,
-		ParentLineID: parentID, TransferGroupID: new(token), IdempotencyKey: fmt.Sprintf("transfer:%s:%d", token, line.ID), UserID: userID}
+		ParentLineID: parentID, TransferGroupID: new(token), Migrated: line.Migrated, IdempotencyKey: fmt.Sprintf("transfer:%s:%d", token, line.ID), UserID: userID}
 	if err := model.Create(ctx, &copied); err != nil {
 		return err
 	}

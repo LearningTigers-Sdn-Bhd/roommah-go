@@ -59,13 +59,23 @@ func SetOpeningBalance(ctx context.Context, prop *models.Property, actor *models
 }
 
 // migrationWindow returns the go-live date, the property's first business date, and whether staff may still set
-// opening balances.
+// opening balances or copy old folios.
 func migrationWindow(ctx context.Context, prop *models.Property) (date.Date, bool, error) {
+	days := migrationWindowDays
+	settingDays, err := db.SelectOne[int](ctx, "select migration_window_days from property_settings where property_id = ?", prop.ID)
+	if err == nil {
+		days = settingDays
+	} else if !db.IsNotFound(err) {
+		return date.Date{}, false, err
+	}
 	goLive, err := db.SelectOne[date.Date](ctx, "select min(date) from business_dates where property_id = ? having count(*) > 0", prop.ID)
 	if db.IsNotFound(err) {
-		return prop.BusinessDate, true, nil
+		return prop.BusinessDate, days > 0, nil
 	}
-	return goLive, !prop.BusinessDate.After(goLive.AddDays(migrationWindowDays)), err
+	if err != nil {
+		return date.Date{}, false, err
+	}
+	return goLive, days > 0 && !prop.BusinessDate.After(goLive.AddDays(days)), nil
 }
 
 // OpeningBalance is the amount carried over from the old system and the old folio's number, for the folio page.
@@ -112,6 +122,9 @@ func replaceOpeningLine(ctx context.Context, prop *models.Property, actor *model
 		return err
 	}
 	if !amount.IsZero() {
+		if _, err := reverseAllMigratedLinesTx(ctx, prop, actor, folio.ID); err != nil {
+			return err
+		}
 		if err := postOpeningLine(ctx, prop, actor, folio.ID, amount, legacyNumber, serviceDate); err != nil {
 			return err
 		}

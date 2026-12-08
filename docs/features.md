@@ -173,7 +173,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax, collected-tax routing, moves and undo) — see [spec](specs/tax-waivers.md) |
-| Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done for one amount ([spec](specs/opening-balances.md)). Copy line by line open |
+| Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done (one amount and copy line by line) — see [spec](specs/opening-balances.md) |
 | Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 
 ## 14 Payments

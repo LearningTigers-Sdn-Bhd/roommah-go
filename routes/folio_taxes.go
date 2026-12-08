@@ -4,6 +4,7 @@ import (
 	"go.laravel.com/routing"
 
 	"app/handlers/folio/linetaxes"
+	"app/handlers/folio/oldfolios"
 	"app/handlers/folio/openingbalances"
 	"app/handlers/stays/grouptaxwaivers"
 	"app/handlers/stays/staytaxwaivers"
@@ -20,5 +21,7 @@ func registerFolioTaxRoutes(route *routing.Router) {
 		route.Post("/stays/{stay}/folio-lines/{line}/taxes", linetaxes.Store).Name("stays.folio-lines.taxes.store")
 		route.Delete("/stays/{stay}/folio-lines/{line}/taxes/{tax}", linetaxes.Destroy).Name("stays.folio-lines.taxes.destroy")
 		route.Put("/stays/{stay}/opening-balance", openingbalances.Update).Name("stays.opening-balance.update")
+		route.Get("/stays/{stay}/old-folio", oldfolios.Show).Name("stays.old-folio.show")
+		route.Put("/stays/{stay}/old-folio", oldfolios.Update).Name("stays.old-folio.update")
 	})
 }

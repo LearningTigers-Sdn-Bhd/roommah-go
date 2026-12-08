@@ -34,6 +34,7 @@ type FolioLine struct {
 	ParentLineID    *int64          `json:"parent_line_id"`
 	ReversalOfID    *int64          `json:"reversal_of_id"`
 	TransferGroupID *string         `json:"transfer_group_id"`
+	Migrated        bool            `json:"migrated" db:",default"`
 	IdempotencyKey  string          `json:"idempotency_key"`
 	UserID          *int64          `json:"user_id"`
 	CreatedAt       time.Time       `json:"created_at"`

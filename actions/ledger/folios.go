@@ -357,6 +357,7 @@ func reverseSingleLineTx(ctx context.Context, prop *models.Property, userID *int
 		ParentLineID:    parentID,
 		ReversalOfID:    new(line.ID),
 		TransferGroupID: transferGroup,
+		Migrated:        line.Migrated,
 		IdempotencyKey:  fmt.Sprintf("reverse:%d", line.ID),
 		UserID:          userID,
 	}

@@ -90,4 +90,5 @@ var All = []db.Migration{
 	{Name: "2026_12_07_000057_add_sign_in_session_times", Run: addSignInSessionTimes},
 	{Name: "2026_12_07_000058_add_online_refund_alerts", Run: addOnlineRefundAlerts},
 	{Name: "2026_12_08_000059_add_collected_tax_moves", Run: addCollectedTaxMoves},
+	{Name: "2026_12_08_000060_add_folio_line_migrated", Run: addFolioLineMigrated},
 }
