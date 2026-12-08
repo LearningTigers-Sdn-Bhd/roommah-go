@@ -23,6 +23,8 @@ func ArPaymentUnallocated(ctx context.Context, payment models.ArPayment) (numeri
 type ArPaymentView struct {
 	models.ArPayment
 	Method         string          `json:"method"`
+	DisplayNumber  string          `json:"display_number"`
+	HasReceipt     bool            `json:"has_receipt"`
 	Unallocated    numeric.Decimal `json:"unallocated"`
 	HasAllocations bool            `json:"has_allocations"`
 	StatusBadge    models.Badge    `json:"status_badge"`
@@ -36,6 +38,8 @@ func ArPaymentIndex(ctx context.Context, propertyID, companyID int64, offset, li
 		where p.property_id = ? and p.company_id = ? order by p.received_on desc, p.id desc limit ? offset ?`, propertyID, companyID, limit, offset)
 	for i := range rows {
 		rows[i].StatusBadge = rows[i].Status().Badge()
+		rows[i].DisplayNumber = rows[i].ArPayment.DisplayNumber()
+		rows[i].HasReceipt = rows[i].ReceiptNumber != nil
 	}
 	return rows, err
 }
@@ -52,16 +56,19 @@ func ArPaymentMethods(ctx context.Context, propertyID int64) ([]models.PaymentMe
 type ArAllocationView struct {
 	models.ArAllocation
 	ReceiptNumber *string      `json:"receipt_number"`
+	Reference     *string      `json:"-"`
+	DisplayNumber string       `json:"display_number"`
 	ReceivedOn    date.Date    `json:"received_on"`
 	StatusBadge   models.Badge `json:"status_badge"`
 }
 
 func ArInvoiceAllocations(ctx context.Context, propertyID, invoiceID int64) ([]ArAllocationView, error) {
-	rows, err := db.Select[ArAllocationView](ctx, `select a.*, p.receipt_number, p.received_on
+	rows, err := db.Select[ArAllocationView](ctx, `select a.*, p.receipt_number, p.reference, p.received_on
 		from ar_allocations a join ar_payments p on p.property_id = a.property_id and p.id = a.ar_payment_id
 		where a.property_id = ? and a.ar_invoice_id = ? order by a.id desc`, propertyID, invoiceID)
 	for i := range rows {
 		rows[i].StatusBadge = rows[i].Status().Badge()
+		rows[i].DisplayNumber = (models.ArPayment{ReceiptNumber: rows[i].ReceiptNumber, Reference: rows[i].Reference}).DisplayNumber()
 	}
 	return rows, err
 }

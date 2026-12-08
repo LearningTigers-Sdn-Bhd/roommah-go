@@ -46,7 +46,8 @@ func Create(r *web.Request) *web.Response {
 	paymentsURL := cityledger.PaymentsURL(path.Property.Code, path.Company)
 	return inertia.Render("Finance/CityLedger/Companies/AllocatePayment", inertia.Props{
 		"invoices": invoices, "payment": payment, "unallocated": unallocated.Round(2),
-		"currency": path.Property.Currency, "paymentsUrl": paymentsURL,
+		"paymentNumber": payment.DisplayNumber(),
+		"currency":      path.Property.Currency, "paymentsUrl": paymentsURL,
 		"url": fmt.Sprintf("%s/%d/allocations", paymentsURL, path.Payment),
 	})
 }

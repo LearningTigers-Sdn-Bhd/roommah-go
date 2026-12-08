@@ -92,7 +92,7 @@ func mapPaymentMethodError(err error) *web.Response {
 	switch {
 	case errors.Is(err, access.ErrDuplicateCode), errors.Is(err, access.ErrTransactionCodeFormat):
 		return web.Invalid("code", err.Error())
-	case errors.Is(err, access.ErrMethodTypeNotAddable):
+	case errors.Is(err, access.ErrMethodTypeNotAddable), errors.Is(err, access.ErrOldSystemMethodFixed):
 		return web.Invalid("type", err.Error())
 	case errors.Is(err, access.ErrInvalidSurcharge):
 		return web.Invalid("surcharge_value", err.Error())

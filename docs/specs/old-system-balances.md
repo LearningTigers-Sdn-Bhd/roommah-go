@@ -1,11 +1,19 @@
 # Old-system city ledger balances (6f)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Draft
+**Status:** Implemented for manual entry. Statement and aging views are part of [credit control](credit-control.md).
 
 ## Open questions
 
 None. (Automated wastays migration/replay remains out of scope per Decision 46; manual old-system invoice and credit entry during the property's 60-day migration window matches Roommah's existing [opening-balances.md](opening-balances.md) and `property_settings.migration_window_days`.)
+
+## Decisions made
+
+- The Company Details header offers the entry dialog for live properties and active companies. Both posting actions require an open current business date, following the existing AR posting guard.
+- The credit-limit warning uses net AR and positive open folio balances, matching the existing City Ledger folio warning. The dialog uses the server's credit headroom to preview the effect of the amount entered.
+- Credits share the existing property-wide payment request key. A key can replay only within the same company and payment kind. A successful retry still works after the migration window closes. Invoices use the existing unique number for non-void invoices.
+- The legacy credit method is seeded inactive and excluded from ordinary AR and folio payments. The backfill picks a free code if the property already uses `OLD_SYSTEM`. The system key identifies the method for posting.
+- The existing invoice and receipt PDF guards already return 404 for imported records. The Payments tab and invoice pages show the imported document labels. The feature verifies the statement example's dated entries and net AR balance against the shared ledger while credit-control reporting and accounting sync ship in their own changes.
 
 ## Source in Estatell
 
@@ -32,7 +40,7 @@ Paths are relative to `../estatell/estatell/`.
   - `models/payment_method.go` (`MethodOldSystem`)
   - `actions/access/catalogues_seed.go` (seed inactive `old_system` method on new properties)
   - `actions/ledger/old_system_city_ledger.go` (`AddOldSystemInvoice`, `AddOldSystemCredit`, `MigrationWindowOpen`)
-  - `actions/ledger/ar_payments.go` (`DisplayNumber()` returning `"Old system · {reference}"` when `receipt_number == nil`)
+  - `models/ar_payment.go` (`DisplayNumber()` returning `"Old system · {reference}"` when `receipt_number == nil`)
   - `handlers/cityledger/oldsysteminvoices/`, `handlers/cityledger/oldsystemcredits/`
   - `handlers/cityledger/arinvoicepdfs/` & `handlers/cityledger/arreceipts/` (return `404` for migrated invoices and receipt-less old-system credits)
   - `routes/city_ledger.go`
@@ -91,4 +99,4 @@ Estatell React reference: `resources/js/components/city-ledger/old-system-balanc
 | --- | --- | --- |
 | `TestAddOldSystemInvoiceAndRefusals` | `OldSystemBalancesTest.php` | RM `4,850.00` migrated invoice, open AR exposure, all 7 refusals, voided number reuse, PDF 404 |
 | `TestAddOldSystemCreditAndIdempotency` | `OldSystemBalancesTest.php` | RM `2,000.00` credit with null receipt, idempotency replay, refusals, DB reference check, receipt PDF 404 |
-| `TestOldSystemRoutesPermissionsAndStatement` | `OldSystemBalancesTest.php` | `folio.manual` vs Operations 403, cross-property 404, `canAddOldSystem` visibility, statement closing `2,850.00` |
+| `TestOldSystemRoutesPermissionsAndNetBalance` | `OldSystemBalancesTest.php` | `folio.manual` vs Operations 403, cross-property 404, `canAddOldSystem` visibility, net AR `-2,000.00` after the old credit and `2,850.00` after the old invoice, and allocation of the credit |

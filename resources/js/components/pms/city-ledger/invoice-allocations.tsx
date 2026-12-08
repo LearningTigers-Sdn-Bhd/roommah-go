@@ -24,6 +24,7 @@ export type Allocation = {
     id: number;
     ar_payment_id: number;
     receipt_number: string | null;
+    display_number: string;
     received_on: string;
     amount: string;
     status_badge: BadgeData;
@@ -71,7 +72,7 @@ export function InvoiceAllocations({
                                                 {allocation.receipt_number}
                                             </a>
                                         ) : (
-                                            '—'
+                                            allocation.display_number
                                         )}
                                     </TableCell>
                                     <TableCell>{allocation.received_on}</TableCell>

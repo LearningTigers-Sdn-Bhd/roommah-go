@@ -13,7 +13,8 @@ import type { BadgeData } from '@/types/pms';
 
 type Payment = {
     id: number;
-    receipt_number: string | null;
+    display_number: string;
+    has_receipt: boolean;
     received_on: string;
     method: string;
     reference: string | null;
@@ -98,7 +99,7 @@ export default function Payments({
                                 const url = `${urls.payments}/${payment.id}`;
                                 return (
                                     <TableRow key={payment.id}>
-                                        <TableCell className="font-mono">{payment.receipt_number ?? '—'}</TableCell>
+                                        <TableCell className="font-mono">{payment.display_number}</TableCell>
                                         <TableCell>{payment.received_on}</TableCell>
                                         <TableCell>{payment.method}</TableCell>
                                         <TableCell>{payment.reference ?? '—'}</TableCell>
@@ -122,7 +123,7 @@ export default function Payments({
                                                             Allocate
                                                         </Link>
                                                     )}
-                                                {payment.receipt_number && (
+                                                {payment.has_receipt && (
                                                     <a
                                                         href={`${url}/receipt`}
                                                         className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -134,7 +135,7 @@ export default function Payments({
                                                     <ConfirmArAction
                                                         url={`${url}/void`}
                                                         title="Void payment"
-                                                        description={`Void ${payment.receipt_number ?? 'this payment'} and remove its credit from the account.`}
+                                                        description={`Void ${payment.display_number} and remove its credit from the account.`}
                                                         destructive
                                                     />
                                                 )}

@@ -22,10 +22,11 @@ type Props = {
     company: CompanyDetail;
     canManage: boolean;
     urls: CompanyUrls;
+    moreActions?: ReactNode;
     children: ReactNode;
 };
 
-export function CompanyLayout({ tab, company, canManage, urls, children }: Props) {
+export function CompanyLayout({ tab, company, canManage, urls, moreActions, children }: Props) {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const isActive = company.status.value === 'active';
 
@@ -76,6 +77,7 @@ export function CompanyLayout({ tab, company, canManage, urls, children }: Props
                             )}
                         </Form>
                     )}
+                    {moreActions}
                 </>
             }
         >

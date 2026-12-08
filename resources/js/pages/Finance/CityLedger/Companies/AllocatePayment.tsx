@@ -9,7 +9,8 @@ import { Label } from '@/components/ui/label';
 import { AppLayout } from '@/layouts/app-layout';
 
 type Props = {
-    payment: { receipt_number: string | null; voided_at: string | null };
+    payment: { voided_at: string | null };
+    paymentNumber: string;
     invoices: { id: number; number: string; due_on: string; balance: string }[];
     unallocated: string;
     currency: string;
@@ -17,11 +18,19 @@ type Props = {
     url: string;
 };
 
-export default function AllocatePayment({ payment, invoices, unallocated, currency, paymentsUrl, url }: Props) {
+export default function AllocatePayment({
+    payment,
+    paymentNumber,
+    invoices,
+    unallocated,
+    currency,
+    paymentsUrl,
+    url,
+}: Props) {
     const form = useForm<{ allocations: { ar_invoice_id: number; amount: string }[] }>({
         allocations: invoices.map(({ id }) => ({ ar_invoice_id: id, amount: '' })),
     });
-    const title = payment.receipt_number ? `Allocate ${payment.receipt_number}` : 'Allocate payment';
+    const title = `Allocate ${paymentNumber}`;
     const available = !payment.voided_at && Number(unallocated) > 0 && invoices.length > 0;
 
     function submit(event: FormEvent<HTMLFormElement>) {

@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 
 import { InvoicePagination } from '@/components/pms/city-ledger/invoice-pagination';
 import { StatusBadge } from '@/components/pms/status-badge';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,7 @@ type Invoice = {
     amount: string;
     balance: string | null;
     status_badge: BadgeData;
+    migrated: boolean;
 };
 type Props = {
     invoices: Invoice[];
@@ -99,7 +101,10 @@ export default function Index({ invoices, filter, page, more, url, currency, typ
                                 <TableCell className="text-right">{invoice.amount}</TableCell>
                                 <TableCell className="text-right">{invoice.balance ?? '—'}</TableCell>
                                 <TableCell>
-                                    <StatusBadge badge={invoice.status_badge} />
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {invoice.migrated && <Badge variant="outline">Migrated</Badge>}
+                                        <StatusBadge badge={invoice.status_badge} />
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         ))}

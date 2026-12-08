@@ -168,7 +168,7 @@ func resolvePaymentMethod(ctx context.Context, propertyID int64, input RecordPay
 	if err != nil {
 		return nil, "", "", err
 	}
-	if cfg.Type == models.MethodDirectBill {
+	if cfg.Type == models.MethodDirectBill || cfg.Type == models.MethodOldSystem {
 		return nil, "", "", ErrMethodNotAvailable
 	}
 	if cfg.RequiresReference && core.TrimOptional(input.Reference) == nil {
