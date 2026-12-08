@@ -1,6 +1,7 @@
 package ledger_test
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -249,5 +250,43 @@ func TestBedStaySingleGuestLimitAndBedAssignmentMove(t *testing.T) {
 	nights, _ := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(client.Context())
 	if *nights[0].BedID != f.beds[0].ID || *nights[1].BedID != f.beds[2].ID {
 		t.Fatalf("expected night 1 on bed %d and night 2 on bed %d, got %v and %v", f.beds[0].ID, f.beds[2].ID, nights[0].BedID, nights[1].BedID)
+	}
+}
+
+func TestBedCountLimitAndAddUnitRejectsWholeDorm(t *testing.T) {
+	client := tests.New(t)
+	f := seedDormBookingFixture(t, client)
+	arr, dep := f.prop.BusinessDate, f.prop.BusinessDate.AddDays(2)
+
+	_, err := ledger.CreateStayGroup(client.Context(), &f.prop, &f.owner, ledger.CreateStayGroupInput{
+		BookerID: f.guest.ID, BillingMode: models.BillingMasterPays,
+		Units: []ledger.CreateStayInput{{
+			UnitTypeID: f.dormType.ID, RatePlanID: f.bedPlan.ID, Beds: 1_000_000,
+			ArrivalDate: arr, DepartureDate: dep, Adults: 1,
+		}},
+	})
+	if !errors.Is(err, ledger.ErrBedCountInvalid) {
+		t.Fatalf("expected ErrBedCountInvalid, got %v", err)
+	}
+	if _, err := ledger.QuoteBookingLine(client.Context(), &f.prop, ledger.BookingLineQuoteInput{
+		UnitTypeID: f.dormType.ID, RatePlanID: f.bedPlan.ID, ArrivalDate: arr, DepartureDate: dep, Beds: 1_000_000,
+	}); !errors.Is(err, ledger.ErrBedCountInvalid) {
+		t.Fatalf("expected quote ErrBedCountInvalid, got %v", err)
+	}
+
+	group, err := ledger.CreateStayGroup(client.Context(), &f.prop, &f.owner, ledger.CreateStayGroupInput{
+		BookerID: f.guest.ID, BillingMode: models.BillingMasterPays,
+		Units: []ledger.CreateStayInput{{
+			UnitTypeID: f.dormType.ID, RatePlanID: f.bedPlan.ID, ArrivalDate: arr, DepartureDate: dep, Adults: 1,
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ledger.AddStayGroupUnit(client.Context(), &f.prop, &f.owner, group.ID, ledger.CreateStayInput{
+		UnitTypeID: f.dormType.ID, RatePlanID: f.bedPlan.ID, WholeUnitID: &f.dorm.ID,
+		ArrivalDate: arr, DepartureDate: dep, Adults: 1,
+	}); !errors.Is(err, ledger.ErrGroupAddOneLine) {
+		t.Fatalf("expected ErrGroupAddOneLine, got %v", err)
 	}
 }

@@ -19,7 +19,12 @@ var (
 	ErrWholeUnitNotFound = errors.New("Pick a dorm of this unit type.")
 	ErrWholeUnitNotFree  = errors.New("A whole dorm can be booked only when every bed is free on every night. Pick another dorm or other dates.")
 	ErrBedUnitFull       = errors.New("A dorm bed holds one guest only.")
+	ErrBedCountInvalid   = fmt.Errorf("Book between 1 and %d beds on one line.", inventory.MaxGeneratedBeds)
 )
+
+func validBedCount(beds int) bool {
+	return beds >= 0 && beds <= inventory.MaxGeneratedBeds
+}
 
 type BookingLineQuoteInput struct {
 	UnitTypeID    int64
@@ -85,6 +90,9 @@ func QuoteBookingLine(ctx context.Context, prop *models.Property, input BookingL
 	}
 	if plan.PricingBasis == models.PricingDayUse {
 		return BookingLineQuote{}, inventory.ErrDayUsePlan
+	}
+	if !validBedCount(input.Beds) {
+		return BookingLineQuote{}, ErrBedCountInvalid
 	}
 	beds := max(1, input.Beds)
 	if input.WholeUnit && input.OverrideTotal != nil {
@@ -183,6 +191,9 @@ func expandGroupUnitInputsTx(ctx context.Context, prop *models.Property, raw []C
 }
 
 func expandSingleGroupLineTx(ctx context.Context, prop *models.Property, item CreateStayInput) ([]CreateStayInput, error) {
+	if !validBedCount(item.Beds) {
+		return nil, ErrBedCountInvalid
+	}
 	if item.WholeUnitID != nil {
 		return expandWholeDormLineTx(ctx, prop, item)
 	}

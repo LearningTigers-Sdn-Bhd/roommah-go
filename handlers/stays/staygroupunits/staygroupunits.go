@@ -27,7 +27,7 @@ func Store(r *web.Request) *web.Response {
 	if errors.Is(err, ledger.ErrGroupNotFound) {
 		return web.Abort(http.StatusNotFound)
 	}
-	if errors.Is(err, ledger.ErrGroupClosed) {
+	if errors.Is(err, ledger.ErrGroupClosed) || errors.Is(err, ledger.ErrGroupAddOneLine) {
 		return web.Invalid("units", err.Error())
 	}
 	if err != nil {

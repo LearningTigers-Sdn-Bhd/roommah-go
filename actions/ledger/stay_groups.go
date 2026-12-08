@@ -191,6 +191,10 @@ func LockStayGroup(ctx context.Context, propertyID, groupID int64) (models.StayG
 }
 
 func AddStayGroupUnit(ctx context.Context, prop *models.Property, actor *models.User, groupID int64, unit CreateStayInput) (models.Stay, error) {
+	// Whole-dorm and multi-bed lines are only validated by the group-create expansion.
+	if unit.WholeUnitID != nil || unit.Beds > 1 || len(unit.BedIDs) > 1 {
+		return models.Stay{}, ErrGroupAddOneLine
+	}
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
 		group, err := LockStayGroup(ctx, prop.ID, groupID)
 		if db.IsNotFound(err) {

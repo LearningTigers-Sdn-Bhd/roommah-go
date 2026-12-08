@@ -18,6 +18,7 @@ var (
 	ErrGroupStayOverride    = errors.New("Enter a non-negative total with up to two decimal places.")
 	ErrGroupDiscountInvalid = errors.New("Select an active unit-only discount for this property.")
 	ErrGroupClosed          = errors.New("This reservation is closed.")
+	ErrGroupAddOneLine      = errors.New("Add one unit or bed at a time to an existing reservation. Book a whole dorm or several beds as a new reservation.")
 )
 
 func createGroupMember(ctx context.Context, prop *models.Property, actor *models.User, group models.StayGroup, guest models.Guest, input CreateStayInput) (models.Stay, error) {
