@@ -100,7 +100,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Rate plans (archive, restore, reorder, company access) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Rate plans (archive, restore, reorder) | `docs/08-rates/01-rate-plans.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Rate plan company access | `docs/08-rates/01-rate-plans.md` | Core | Done — see [rate-plan-company-access.md](specs/rate-plan-company-access.md) |
 | Daily rates and restrictions (min stay, closed to arrival) | `docs/08-rates/02-daily-rates-and-restrictions.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Pricing strategies (per room, per guest, per bed, package) | `docs/08-rates/03-pricing-strategies.md` | Adapt | Done (per unit, per guest, occupancy prices) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Derived rate plans | `docs/08-rates/04-derived-rate-plans.md` | Port | Done — see [spec](specs/derived-rate-plans.md) |

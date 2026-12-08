@@ -84,6 +84,12 @@ export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, cu
                                                     >
                                                         Pricing
                                                     </Link>
+                                                    <Link
+                                                        href={`${listUrl}/${plan.id}/companies`}
+                                                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+                                                    >
+                                                        Companies
+                                                    </Link>
                                                     {plan.pricing_basis === 'per_guest' &&
                                                         !plan.parent_rate_plan_id && (
                                                             <Link

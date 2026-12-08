@@ -62,6 +62,11 @@ type RatePlan struct {
 	CreatedAt             time.Time        `json:"created_at"`
 	UpdatedAt             time.Time        `json:"updated_at"`
 
+	CompanyAccess   RatePlanCompanyAccess `json:"company_access" db:",default"`
+	CompanyMarket   *CompanyMarket        `json:"company_market"`
+	CompanyAtDesk   bool                  `json:"company_at_desk" db:",default"`
+	CompanyInPortal bool                  `json:"company_in_portal" db:",default"`
+
 	Property *Property `json:"property,omitzero" model:"belongs_to"`
 	UnitType *UnitType `json:"unit_type,omitzero" model:"belongs_to"`
 }

@@ -58,6 +58,7 @@ import (
 	"app/handlers/inventory/ratediscounts"
 	"app/handlers/inventory/rateextensions"
 	"app/handlers/inventory/rateplanarchives"
+	"app/handlers/inventory/rateplancompanies"
 	"app/handlers/inventory/rateplans"
 	"app/handlers/inventory/unitarchives"
 	"app/handlers/inventory/unitblockcompletions"
@@ -187,6 +188,11 @@ func registerRateRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermRatesManage)).Group(func(route *routing.Router) {
 		route.Post("/rates/plans", rateplans.Store).Name("rates.plans.store")
 		route.Put("/rates/plans/{plan}", rateplans.Update).Name("rates.plans.update")
+		route.Get("/rates/plans/{plan}/companies", rateplancompanies.Edit).Name("rates.plans.companies.edit")
+		route.Put("/rates/plans/{plan}/companies", rateplancompanies.Update).Name("rates.plans.companies.update")
+		route.Put("/rates/plans/{plan}/companies/{company}", rateplancompanies.UpdateLink).Name("rates.plans.companies.links.update")
+		route.Post("/rates/plans/{plan}/companies", rateplancompanies.Store).Middleware(can(models.PermCompanyManage)).Name("rates.plans.companies.links.store")
+		route.Delete("/rates/plans/{plan}/companies/{company}", rateplancompanies.Destroy).Middleware(can(models.PermCompanyManage)).Name("rates.plans.companies.links.destroy")
 		route.Post("/rates/plans/{plan}/archives", rateplanarchives.Store).Name("rates.plans.archives.store")
 		route.Delete("/rates/plans/{plan}/archives", rateplanarchives.Destroy).Name("rates.plans.archives.destroy")
 		route.Get("/rates/plans/{plan}/derivation", ratederivations.Edit).Name("rates.plans.derivation.edit")
