@@ -3,7 +3,10 @@ package routes
 import (
 	"go.laravel.com/routing"
 
+	"app/handlers/folio/lineedits"
 	"app/handlers/folio/linetaxes"
+	"app/handlers/folio/linetaxrecalcs"
+	"app/handlers/folio/manualbatches"
 	"app/handlers/folio/oldfolios"
 	"app/handlers/folio/openingbalances"
 	"app/handlers/stays/grouptaxwaivers"
@@ -23,5 +26,10 @@ func registerFolioTaxRoutes(route *routing.Router) {
 		route.Put("/stays/{stay}/opening-balance", openingbalances.Update).Name("stays.opening-balance.update")
 		route.Get("/stays/{stay}/old-folio", oldfolios.Show).Name("stays.old-folio.show")
 		route.Put("/stays/{stay}/old-folio", oldfolios.Update).Name("stays.old-folio.update")
+		route.Get("/stays/{stay}/manual-folio", manualbatches.Show).Name("stays.manual-folio.show")
+		route.Post("/stays/{stay}/manual-folio", manualbatches.Store).Name("stays.manual-folio.store")
+		route.Post("/stays/{stay}/folio-lines/{line}/edit/preview", lineedits.Preview).Name("stays.folio-lines.edit.preview")
+		route.Post("/stays/{stay}/folio-lines/{line}/edit", lineedits.Store).Name("stays.folio-lines.edit.store")
+		route.Post("/stays/{stay}/folio-lines/{line}/recalculate-tax", linetaxrecalcs.Store).Name("stays.folio-lines.recalculate-tax.store")
 	})
 }

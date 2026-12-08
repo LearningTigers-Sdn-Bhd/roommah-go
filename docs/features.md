@@ -170,7 +170,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page and PDF download) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | Done (posted moves, splits and scheduled-charge routing choices) — see [spec](specs/folio-moves-and-splits.md) |
-| Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
+| Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | Built (`docs/specs/manual-folio.md`): `folio_manual_batches` table, `service_date <= posting_date` check, atomic `PostManualBatch` (charges/payments/refunds + optional close), `PreviewEditFolioLine`/`EditFolioLine`, `RecalculateLineTax`, Manual Folio Editor page |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax, collected-tax routing, moves and undo) — see [spec](specs/tax-waivers.md) |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done (one amount and copy line by line) — see [spec](specs/opening-balances.md) |

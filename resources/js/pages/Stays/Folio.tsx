@@ -69,6 +69,7 @@ type Props = {
         invoice: string;
         nightAudit: string;
         creditRefund: string;
+        manualFolio?: string;
     };
 };
 
@@ -228,6 +229,11 @@ export default function Folio({
                                     </Button>
                                 )}
                             </Form>
+                        )}
+                        {can.lineTaxes && folio.isOpen && urls.manualFolio && (
+                            <Link href={urls.manualFolio} className={buttonVariants({ variant: 'outline' })}>
+                                Manual Folio Editor
+                            </Link>
                         )}
                         {can.voidFolio && folio.canVoid && <VoidFolioDialog actionUrl={urls.voidFolio} />}
                         {can.printInvoice && folio.canPrintInvoice && (

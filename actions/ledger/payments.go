@@ -29,6 +29,8 @@ type RecordPaymentInput struct {
 	Purpose         models.PaymentPurpose
 	Amount          numeric.Decimal
 	ReceivedOn      *date.Date
+	ServiceDate     *date.Date
+	ManualBatchID   *int64
 	Reference       *string
 	Notes           *string
 	IdempotencyKey  string
@@ -239,7 +241,12 @@ func WritePaymentLedger(
 		methodID = new(methodCfg.ID)
 	}
 
-	surchargeLineID, err := writeSurchargeLines(ctx, prop, userID, folio.ID, stayID, methodCfg, quote, lineKey)
+	serviceDate := prop.BusinessDate
+	if input.ServiceDate != nil && !input.ServiceDate.IsZero() {
+		serviceDate = *input.ServiceDate
+	}
+
+	surchargeLineID, err := writeSurchargeLines(ctx, prop, userID, folio.ID, stayID, methodCfg, quote, lineKey, serviceDate, input.ManualBatchID)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -248,8 +255,8 @@ func WritePaymentLedger(
 	line := models.FolioLine{
 		FolioID: folio.ID, Kind: models.TransactionPayment, Description: methodLabel,
 		Quantity: 1, UnitAmount: collected, Amount: collected.Neg().Round(2),
-		PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
-		IdempotencyKey: lineKey, UserID: userID,
+		PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
+		ManualBatchID: input.ManualBatchID, IdempotencyKey: lineKey, UserID: userID,
 	}
 	if err := model.Create(ctx, &line); err != nil {
 		return PaymentResult{}, err
@@ -280,6 +287,8 @@ func writeSurchargeLines(
 	methodCfg *models.PaymentMethodConfig,
 	quote PaymentQuoteResult,
 	lineKey string,
+	serviceDate date.Date,
+	manualBatchID *int64,
 ) (*int64, error) {
 	if quote.Surcharge.Sign() <= 0 {
 		return nil, nil
@@ -296,8 +305,8 @@ func writeSurchargeLines(
 	charge := models.FolioLine{
 		FolioID: folioID, ChargeItemID: itemID, Kind: models.TransactionCharge,
 		Description: desc, Quantity: 1, UnitAmount: quote.Surcharge.Round(2),
-		Amount: quote.TaxResult.Net.Round(2), PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
-		SourceType: &sourceType, SourceID: new(stayID), IdempotencyKey: surchargeKey, UserID: userID,
+		Amount: quote.TaxResult.Net.Round(2), PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
+		SourceType: &sourceType, SourceID: new(stayID), ManualBatchID: manualBatchID, IdempotencyKey: surchargeKey, UserID: userID,
 	}
 	if err := model.Create(ctx, &charge); err != nil {
 		return nil, err
@@ -307,8 +316,8 @@ func writeSurchargeLines(
 		taxLine := models.FolioLine{
 			FolioID: folioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
 			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
-			PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
-			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", surchargeKey, comp.TaxID), UserID: userID,
+			PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
+			ParentLineID: new(charge.ID), ManualBatchID: manualBatchID, IdempotencyKey: fmt.Sprintf("%s:tax:%d", surchargeKey, comp.TaxID), UserID: userID,
 		}
 		if err := model.Create(ctx, &taxLine); err != nil {
 			return nil, err

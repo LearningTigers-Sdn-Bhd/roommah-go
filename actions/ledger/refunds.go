@@ -32,6 +32,8 @@ type RefundPaymentInput struct {
 	Reason           *string
 	Reference        *string
 	Notes            *string
+	ServiceDate      *date.Date
+	ManualBatchID    *int64
 	IdempotencyKey   string
 	AllowOtherMethod bool
 	Void             bool
@@ -216,11 +218,16 @@ func writeRefundLedger(
 		event = "payment.voided"
 	}
 
+	serviceDate := prop.BusinessDate
+	if input.ServiceDate != nil && !input.ServiceDate.IsZero() {
+		serviceDate = *input.ServiceDate
+	}
+
 	line := models.FolioLine{
 		FolioID: folio.ID, Kind: models.TransactionRefund, Description: desc,
 		Quantity: 1, UnitAmount: amt, Amount: amt,
-		PostingDate: prop.BusinessDate, ServiceDate: prop.BusinessDate,
-		IdempotencyKey: lineKey, UserID: userID,
+		PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
+		ManualBatchID: input.ManualBatchID, IdempotencyKey: lineKey, UserID: userID,
 	}
 	if err := model.Create(ctx, &line); err != nil {
 		return PaymentResult{}, err

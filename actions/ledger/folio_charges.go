@@ -197,6 +197,26 @@ func writeFolioChargeLines(
 	key string,
 	taxes []models.Tax,
 ) ([]models.FolioLine, error) {
+	return writeFolioChargeLinesWithMeta(ctx, prop, actor, folioID, &sourceType, &sourceID, item, desc, qty, unitAmt, serviceDate, key, taxes, nil, false)
+}
+
+func writeFolioChargeLinesWithMeta(
+	ctx context.Context,
+	prop *models.Property,
+	actor *models.User,
+	folioID int64,
+	sourceType *string,
+	sourceID *int64,
+	item *models.ChargeItem,
+	desc string,
+	qty int,
+	unitAmt numeric.Decimal,
+	serviceDate date.Date,
+	key string,
+	taxes []models.Tax,
+	manualBatchID *int64,
+	migrated bool,
+) ([]models.FolioLine, error) {
 	gross := unitAmt.Mul(numeric.FromInt(int64(qty))).Round(2)
 	taxRes, err := access.CalculateTaxes(gross, qty, taxes)
 	if err != nil {
@@ -215,7 +235,8 @@ func writeFolioChargeLines(
 		FolioID: folioID, ChargeItemID: itemID, Kind: models.TransactionCharge,
 		Description: desc, Quantity: qty, UnitAmount: unitAmt, Amount: taxRes.Net.Round(2),
 		PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
-		SourceType: &sourceType, SourceID: &sourceID, IdempotencyKey: key, UserID: userID,
+		SourceType: sourceType, SourceID: sourceID, ManualBatchID: manualBatchID, Migrated: migrated,
+		IdempotencyKey: key, UserID: userID,
 	}
 	if err := model.Create(ctx, &charge); err != nil {
 		return nil, err
@@ -227,7 +248,8 @@ func writeFolioChargeLines(
 			FolioID: folioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
 			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
 			PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
-			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", key, comp.TaxID), UserID: userID,
+			ParentLineID: new(charge.ID), ManualBatchID: manualBatchID, Migrated: migrated,
+			IdempotencyKey: fmt.Sprintf("%s:tax:%d", key, comp.TaxID), UserID: userID,
 		}
 		if err := model.Create(ctx, &taxLine); err != nil {
 			return nil, err

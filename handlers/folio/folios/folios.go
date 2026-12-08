@@ -126,6 +126,7 @@ func Show(r *web.Request) *web.Response {
 			"invoice":       fmt.Sprintf("/p/%s/stays/%d/invoice", prop.Code, stay.ID),
 			"nightAudit":    fmt.Sprintf("/p/%s/night-audit", prop.Code),
 			"creditRefund":  fmt.Sprintf("/p/%s/stays/%d/credit-refunds", prop.Code, stay.ID),
+			"manualFolio":   fmt.Sprintf("/p/%s/stays/%d/manual-folio", prop.Code, stay.ID),
 		},
 	}
 	maps.Copy(props, extra)

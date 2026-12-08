@@ -69,57 +69,65 @@ func CloseFolio(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return models.Folio{}, err
 		}
-		if folio.Status != models.FolioOpen {
-			return models.Folio{}, ErrFolioNotOpen
-		}
+		return closeLockedFolioTx(ctx, prop, actor, folio)
+	})
+}
 
-		hasPendingRefund, err := db.SelectOne[bool](
-			ctx, "select exists(select 1 from gateway_refund_allocations r join payments p on p.id = r.payment_id and p.property_id = r.property_id where p.folio_id = ? and r.status = 'pending')", folio.ID,
-		)
+func closeLockedFolioTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio) (models.Folio, error) {
+	if folio.Status != models.FolioOpen {
+		return models.Folio{}, ErrFolioNotOpen
+	}
+
+	hasPendingRefund, err := db.SelectOne[bool](
+		ctx, "select exists(select 1 from gateway_refund_allocations r join payments p on p.id = r.payment_id and p.property_id = r.property_id where p.folio_id = ? and r.status = 'pending')", folio.ID,
+	)
+	if err != nil {
+		return models.Folio{}, err
+	}
+	if hasPendingRefund {
+		return models.Folio{}, ErrOnlineRefundPending
+	}
+
+	balance, err := FolioBalance(ctx, folio.ID)
+	if err != nil {
+		return models.Folio{}, err
+	}
+	if !balance.IsZero() {
+		return models.Folio{}, ErrBalanceNotZero
+	}
+
+	if folio.InvoiceNumber == nil {
+		inv, err := core.NextFinancialDocumentNumber(ctx, prop, "invoices")
 		if err != nil {
 			return models.Folio{}, err
 		}
-		if hasPendingRefund {
-			return models.Folio{}, ErrOnlineRefundPending
-		}
+		folio.InvoiceNumber = &inv
+	}
 
-		balance, err := FolioBalance(ctx, folio.ID)
-		if err != nil {
-			return models.Folio{}, err
-		}
-		if !balance.IsZero() {
-			return models.Folio{}, ErrBalanceNotZero
-		}
+	now := date.Now(ctx)
+	folio.Status = models.FolioClosed
+	folio.ClosedAt = &now
+	if actor != nil {
+		folio.ClosedBy = new(actor.ID)
+	}
+	if err := model.Save(ctx, &folio); err != nil {
+		return models.Folio{}, err
+	}
 
-		if folio.InvoiceNumber == nil {
-			inv, err := core.NextFinancialDocumentNumber(ctx, prop, "invoices")
-			if err != nil {
-				return models.Folio{}, err
-			}
-			folio.InvoiceNumber = &inv
-		}
-
-		now := date.Now(ctx)
-		folio.Status = models.FolioClosed
-		folio.ClosedAt = &now
-		if actor != nil {
-			folio.ClosedBy = new(actor.ID)
-		}
-		if err := model.Save(ctx, &folio); err != nil {
-			return models.Folio{}, err
-		}
-
-		err = core.LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{
-			"number":         folio.Number,
-			"invoice_number": folio.InvoiceNumber,
-		})
-		if err != nil {
-			return folio, err
-		}
-		return folio, db.AfterCommit(ctx, func(ctx context.Context) error {
-			// After commit: an e-invoice or accounting listener must never undo the close.
-			return event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
-		})
+	err = core.LogActivity(ctx, new(prop.ID), actor, "folio.closed", "folio", folio.ID, map[string]any{
+		"number":         folio.Number,
+		"invoice_number": folio.InvoiceNumber,
+	})
+	if err != nil {
+		return folio, err
+	}
+	if folio.StayID == nil {
+		return folio, nil
+	}
+	stayID := *folio.StayID
+	return folio, db.AfterCommit(ctx, func(ctx context.Context) error {
+		// After commit: an e-invoice or accounting listener must never undo the close.
+		return event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})
 	})
 }
 
@@ -311,7 +319,11 @@ func reverseLineTree(ctx context.Context, prop *models.Property, userID *int64, 
 }
 
 func reverseLineTreeWithGroup(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string) ([]models.FolioLine, error) {
-	rev, err := reverseSingleLineTx(ctx, prop, userID, folioID, line, parentID, transferGroup)
+	return reverseLineTreeWithMeta(ctx, prop, userID, folioID, line, parentID, transferGroup, nil)
+}
+
+func reverseLineTreeWithMeta(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string, manualBatchID *int64) ([]models.FolioLine, error) {
+	rev, err := reverseSingleLineWithBatchTx(ctx, prop, userID, folioID, line, parentID, transferGroup, manualBatchID)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +343,7 @@ func reverseLineTreeWithGroup(ctx context.Context, prop *models.Property, userID
 				return nil, ErrFolioNotOpen
 			}
 		}
-		lines, err := reverseLineTreeWithGroup(ctx, prop, userID, child.FolioID, child, new(rev.ID), transferGroup)
+		lines, err := reverseLineTreeWithMeta(ctx, prop, userID, child.FolioID, child, new(rev.ID), transferGroup, manualBatchID)
 		if err != nil {
 			return nil, err
 		}
@@ -341,6 +353,10 @@ func reverseLineTreeWithGroup(ctx context.Context, prop *models.Property, userID
 }
 
 func reverseSingleLineTx(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string) (models.FolioLine, error) {
+	return reverseSingleLineWithBatchTx(ctx, prop, userID, folioID, line, parentID, transferGroup, nil)
+}
+
+func reverseSingleLineWithBatchTx(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string, manualBatchID *int64) (models.FolioLine, error) {
 	rev := models.FolioLine{
 		FolioID:         folioID,
 		ChargeItemID:    line.ChargeItemID,
@@ -358,6 +374,7 @@ func reverseSingleLineTx(ctx context.Context, prop *models.Property, userID *int
 		ReversalOfID:    new(line.ID),
 		TransferGroupID: transferGroup,
 		Migrated:        line.Migrated,
+		ManualBatchID:   manualBatchID,
 		IdempotencyKey:  fmt.Sprintf("reverse:%d", line.ID),
 		UserID:          userID,
 	}
