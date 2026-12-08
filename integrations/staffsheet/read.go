@@ -144,7 +144,7 @@ func rowValues(cells []cell, shared []xlsxText) ([]string, error) {
 			continue
 		}
 		column := columnNumber(c.Ref)
-		if column < 1 || column > 16 {
+		if column < 1 || column > 32 {
 			return nil, errors.New("the file has unexpected columns")
 		}
 		if column > len(values) {
@@ -158,7 +158,7 @@ func rowValues(cells []cell, shared []xlsxText) ([]string, error) {
 func columnNumber(ref string) int {
 	number := 0
 	for _, char := range ref {
-		if char < 'A' || char > 'Z' || number > 16 {
+		if char < 'A' || char > 'Z' || number > 32 {
 			break
 		}
 		number = 26*number + int(char-'A'+1)
