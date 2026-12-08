@@ -10,12 +10,22 @@ import (
 	"go.laravel.com/numeric"
 
 	"app/actions/core"
+	"app/actions/inventory"
 	"app/models"
 )
 
 // CreatePastStay enters a stay that began on or after go-live and before today, checks it in asOf arrival,
 // posts all missed nights before today, and optionally checks it out asOf departure leaving the folio open.
 func CreatePastStay(ctx context.Context, prop *models.Property, actor *models.User, input PastStayInput) (PastStayResult, error) {
+	if input.StayType == models.StayDayUse {
+		if !input.AlreadyCheckedOut {
+			return PastStayResult{}, ErrDayUsePastStatus
+		}
+		if input.ArrivalTime == "" || input.DepartureTime == "" {
+			return PastStayResult{}, ErrDayUseEnd
+		}
+		input.DepartureDate = input.ArrivalDate
+	}
 	reason := strings.TrimSpace(input.Reason)
 	if reason == "" {
 		return PastStayResult{}, ErrPastStayReasonRequired
@@ -45,12 +55,16 @@ func CreatePastStay(ctx context.Context, prop *models.Property, actor *models.Us
 		if err != nil {
 			return PastStayResult{}, err
 		}
-		posted, err := PostMissedNightsTx(ctx, prop, actor, stay)
+		posted, err := postPastStayArrivalTx(ctx, prop, actor, stay)
 		if err != nil {
 			return PastStayResult{}, err
 		}
 		if input.AlreadyCheckedOut {
 			checkedOutAt := parseAsOfTimestamp(input.DepartureDate, input.DepartureTime, "11:00")
+			if stay.IsDayUse() {
+				minutes, _ := inventory.ParseLocalClock(input.DepartureTime)
+				checkedOutAt = dayUseTimestamp(ctx, prop.ID, stay.ArrivalDate, minutes)
+			}
 			stay.Status = models.StayCheckedOut
 			stay.CheckedOutAt = &checkedOutAt
 			if err := model.Save(ctx, &stay); err != nil {
@@ -71,6 +85,9 @@ func CreatePastStay(ctx context.Context, prop *models.Property, actor *models.Us
 // CreateMigratedStay brings in a stay that began before go-live (still in house or departed on/after go-live)
 // inside the migration window, posts only nights from go-live to yesterday, and applies One amount or prepares Old folio.
 func CreateMigratedStay(ctx context.Context, prop *models.Property, actor *models.User, input PastStayInput) (PastStayResult, error) {
+	if input.StayType == models.StayDayUse {
+		return PastStayResult{}, ErrDayUseAction
+	}
 	reason := strings.TrimSpace(input.Reason)
 	if reason == "" {
 		return PastStayResult{}, ErrPastStayReasonRequired
@@ -151,6 +168,9 @@ func validateMigratedDates(input PastStayInput, goLive, businessDate date.Date) 
 // CreateOldStay records a stay that began and ended before go-live for unit and guest history only,
 // posting no folio lines and closing its folio at 0.00 without issuing an invoice number.
 func CreateOldStay(ctx context.Context, prop *models.Property, actor *models.User, input PastStayInput) (PastStayResult, error) {
+	if input.StayType == models.StayDayUse {
+		return PastStayResult{}, ErrDayUseAction
+	}
 	reason := strings.TrimSpace(input.Reason)
 	if reason == "" {
 		return PastStayResult{}, ErrPastStayReasonRequired

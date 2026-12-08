@@ -63,6 +63,10 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	dayUseTaxes, err := access.DayUseTaxIDs(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Settings/Catalogues", inertia.Props{
 		"chargeItems":          items,
 		"taxes":                taxes,
@@ -73,6 +77,7 @@ func Index(r *web.Request) *web.Response {
 		"codeHistory":          history,
 		"codeTaxIds":           codeTaxes,
 		"unitRevenueTaxIds":    unitTaxes,
+		"dayUseTaxIds":         dayUseTaxes,
 		"urls":                 catalogueURLs(prop.Code),
 	})
 }
@@ -95,6 +100,7 @@ func catalogueURLs(code string) map[string]string {
 		"chargeItems":    fmt.Sprintf("/p/%s/settings/charge-items", code),
 		"taxes":          fmt.Sprintf("/p/%s/settings/taxes", code),
 		"paymentMethods": fmt.Sprintf("/p/%s/settings/payment-methods", code),
+		"dayUseTaxes":    fmt.Sprintf("/p/%s/settings/day-use-taxes", code),
 		"unitTaxes":      fmt.Sprintf("/p/%s/settings/unit-revenue-taxes", code),
 	}
 }

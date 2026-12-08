@@ -136,9 +136,15 @@ func projectedAgentCharges(ctx context.Context, propertyID, stayID int64) ([]sch
 			where f.property_id = s.property_id and f.status <> 'voided' and l.source_type = 'stay_night' and l.source_id = n.id
 		)
 		union all
-		select a.unit_amount * a.quantity, a.quantity, a.charge_item_id, coalesce(' · ' || g.label, '')
+		select s.day_use_amount, 1, null::bigint, ''
+ from stays s where s.property_id = ? and s.id = ? and s.stay_type = 'day_use' and not exists (
+  select 1 from folio_lines l join folios f on f.id = l.folio_id
+  where f.property_id = s.property_id and f.status <> 'voided' and l.idempotency_key = 'dayuse:' || s.id
+ )
+ union all
+ select a.unit_amount * a.quantity, a.quantity, a.charge_item_id, coalesce(' · ' || g.label, '')
 		from stay_add_ons a join stays s on s.id = a.stay_id
 		left join property_age_groups g on g.property_id = s.property_id and g.id = a.age_group_id
 		where s.property_id = ? and s.id = ? and a.folio_line_id is null
-	`, propertyID, stayID, propertyID, stayID)
+	`, propertyID, stayID, propertyID, stayID, propertyID, stayID)
 }

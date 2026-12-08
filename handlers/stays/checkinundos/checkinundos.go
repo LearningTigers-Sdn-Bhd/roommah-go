@@ -38,7 +38,7 @@ func Store(r *web.Request) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, ledger.ErrStayTransitionInvalid), errors.Is(err, ledger.ErrReasonRequired),
+	case errors.Is(err, ledger.ErrDayUseAction), errors.Is(err, ledger.ErrStayTransitionInvalid), errors.Is(err, ledger.ErrReasonRequired),
 		errors.Is(err, ledger.ErrUndoCheckInTooLate), errors.Is(err, ledger.ErrNightAlreadyPosted),
 		errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("undo_check_in", err.Error())

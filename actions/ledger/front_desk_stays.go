@@ -68,6 +68,9 @@ func undoCheckInTx(ctx context.Context, prop *models.Property, actor *models.Use
 	if err != nil {
 		return models.Stay{}, err
 	}
+	if stay.IsDayUse() {
+		return models.Stay{}, ErrDayUseAction
+	}
 	if stay.Status != models.StayCheckedIn {
 		return models.Stay{}, ErrStayTransitionInvalid
 	}
@@ -177,6 +180,9 @@ func earlyCheckOutStayTx(ctx context.Context, prop *models.Property, actor *mode
 }
 
 func validateEarlyCheckOutTx(ctx context.Context, prop *models.Property, stay models.Stay, newDeparture date.Date, input EarlyCheckOutInput) error {
+	if stay.IsDayUse() {
+		return ErrDayUseAction
+	}
 	if stay.Status != models.StayCheckedIn {
 		return ErrStayTransitionInvalid
 	}

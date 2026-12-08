@@ -38,6 +38,7 @@ func AccountingPostings(ctx context.Context, propertyID int64, postingDate date.
                 when 'adjustment' then 'adjustment'
                 when 'charge' then case
                     when l.source_type = 'stay_night' then 'unit_revenue'
+                    when l.source_type = 'stay_day_use' then 'day_use_revenue'
                     when l.idempotency_key like 'booking-cancel:%:fee:%' then 'cancellation_revenue'
                     else 'fee_revenue'
                 end

@@ -26,7 +26,8 @@ const reportLedger = `
 		left join payment_methods pm on pm.id = p.payment_method_id and pm.property_id = f.property_id
 		left join transaction_codes payment_code on payment_code.id = pm.transaction_code_id and payment_code.property_id = f.property_id
 		left join transaction_codes unit_revenue on unit_revenue.property_id = f.property_id
-			and unit_revenue.system_key = 'unit_revenue' and fl.source_type = 'stay_night' and fl.kind = 'charge'
+			and unit_revenue.system_key = case fl.source_type when 'stay_night' then 'unit_revenue' when 'stay_day_use' then 'day_use_revenue' end
+   and fl.kind = 'charge'
 		where f.property_id = ? and f.status <> 'voided' and not s.test_booking and fl.posting_date between ? and ?
 	)
 `

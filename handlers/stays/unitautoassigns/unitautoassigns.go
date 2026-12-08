@@ -24,7 +24,7 @@ func Store(r *web.Request) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, ledger.ErrUnitAssignmentClosed), errors.Is(err, ledger.ErrNoFreeUnit):
+	case errors.Is(err, ledger.ErrDayUseAction), errors.Is(err, ledger.ErrUnitAssignmentClosed), errors.Is(err, ledger.ErrNoFreeUnit):
 		return web.Invalid("unit_id", err.Error())
 	case err != nil:
 		return web.Fail(err)

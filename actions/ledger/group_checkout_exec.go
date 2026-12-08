@@ -214,6 +214,11 @@ func (s *groupCheckOutState) assertUnitFolioZeroTx(ctx context.Context, stayID i
 }
 
 func (s *groupCheckOutState) checkOutUnitRowTx(ctx context.Context, stay *models.Stay) error {
+	if stay.IsDayUse() {
+		if err := prepareDayUseTransition(ctx, s.prop, stay, models.StayCheckedOut); err != nil {
+			return err
+		}
+	}
 	now := date.Now(ctx)
 	stay.Status, stay.CheckedOutAt = models.StayCheckedOut, &now
 	if err := model.Save(ctx, stay); err != nil {

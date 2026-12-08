@@ -25,6 +25,9 @@ export type CalendarStay = {
     unitId: number;
     unitTypeId: number;
     ratePlanId: number;
+    dayUseLabel?: string;
+    dayUseStart?: number;
+    dayUseEnd?: number;
     arrivalDate: string;
     departureDate: string;
     nights: number;

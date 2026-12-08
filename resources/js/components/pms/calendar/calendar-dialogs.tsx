@@ -29,7 +29,8 @@ export function StayPeekDialog({ stay, currency, onClose }: PeekProps) {
                         <DialogHeader>
                             <DialogTitle>{stay.guestName}</DialogTitle>
                             <DialogDescription className="tabular-nums">
-                                {stay.reference} · {stay.arrivalDate} to {stay.departureDate} ({stay.nights} nights)
+                                {stay.reference} · {stay.arrivalDate}{' '}
+                                {stay.dayUseLabel ?? `to ${stay.departureDate} (${stay.nights} nights)`}
                             </DialogDescription>
                         </DialogHeader>
                         <div className="flex flex-col gap-3 text-sm">

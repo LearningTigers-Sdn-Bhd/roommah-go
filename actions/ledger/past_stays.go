@@ -151,7 +151,7 @@ func parseAsOfTimestamp(d date.Date, hhmm, fallback string) time.Time {
 }
 
 func createPastBookingTx(ctx context.Context, prop *models.Property, actor *models.User, input PastStayInput, goLiveForQuote *date.Date) (models.Stay, error) {
-	if !input.DepartureDate.After(input.ArrivalDate) {
+	if !input.DepartureDate.After(input.ArrivalDate) && input.StayType != models.StayDayUse {
 		return models.Stay{}, inventory.ErrInvalidStayDates
 	}
 	if input.UnitID == nil {
@@ -171,16 +171,11 @@ func createPastBookingTx(ctx context.Context, prop *models.Property, actor *mode
 	if err := validateBookingSource(ctx, prop.ID, input.BookingSourceID, input.ExternalReference); err != nil {
 		return models.Stay{}, err
 	}
-	pricingPlan := plan
-	pricingPlan.IsComplimentary = freeStayKind(input.CreateStayInput, plan) != models.StayStandard
-	quote, err := inventory.QuoteStayWithGoLive(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, goLiveForQuote, input.Adults, input.Children, input.ChildAges...)
+	quote, unitID, err := quotePastBooking(ctx, prop, plan, unitType, &input, goLiveForQuote)
 	if err != nil {
 		return models.Stay{}, err
 	}
-	unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
-	if err != nil {
-		return models.Stay{}, err
-	}
+
 	guest, err := bookingGuest(ctx, prop, actor, input.CreateStayInput)
 	if err != nil {
 		return models.Stay{}, err
@@ -198,10 +193,33 @@ func createPastBookingTx(ctx context.Context, prop *models.Property, actor *mode
 		}
 	}
 	checkedInAt := parseAsOfTimestamp(input.ArrivalDate, input.ArrivalTime, "15:00")
+	if stay.IsDayUse() {
+		checkedInAt = dayUseTimestamp(ctx, prop.ID, stay.ArrivalDate, *stay.DayUseStart)
+	}
 	stay.Status = models.StayCheckedIn
 	stay.CheckedInAt = &checkedInAt
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, err
 	}
 	return stay, nil
+}
+
+func quotePastBooking(ctx context.Context, prop *models.Property, plan models.RatePlan, unitType models.UnitType, input *PastStayInput, goLiveForQuote *date.Date) (inventory.StayQuote, *int64, error) {
+	if input.StayType == models.StayDayUse {
+		input.StartTime = input.ArrivalTime
+		block, err := prepareDayUse(ctx, prop, plan, input.CreateStayInput, input.DepartureTime, true)
+		if err != nil {
+			return inventory.StayQuote{}, nil, err
+		}
+		input.dayUse = &block
+		return inventory.StayQuote{Total: block.amount}, input.UnitID, nil
+	}
+	pricingPlan := plan
+	pricingPlan.IsComplimentary = freeStayKind(input.CreateStayInput, plan) != models.StayStandard
+	quote, err := inventory.QuoteStayWithGoLive(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, goLiveForQuote, input.Adults, input.Children, input.ChildAges...)
+	if err != nil {
+		return inventory.StayQuote{}, nil, err
+	}
+	unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
+	return quote, unitID, err
 }

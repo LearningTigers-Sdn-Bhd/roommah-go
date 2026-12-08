@@ -12,6 +12,7 @@ import (
 	"app/handlers/settings/chargeitems"
 	"app/handlers/settings/chargeitemtaxes"
 	"app/handlers/settings/companies"
+	"app/handlers/settings/dayusetaxes"
 	"app/handlers/settings/discountorders"
 	"app/handlers/settings/discounts"
 	"app/handlers/settings/paymentmethods"
@@ -36,6 +37,7 @@ func registerCatalogueRoutes(route *routing.Router) {
 	route.Get("/settings/charge-items/{item}/add-ons", chargeitemaddons.Edit).Name("settings.charge-items.add-ons.edit")
 	route.Put("/settings/charge-items/{item}/add-ons", chargeitemaddons.Update).Name("settings.charge-items.add-ons.update")
 	route.Put("/settings/charge-items/{item}/taxes", chargeitemtaxes.Update).Name("settings.charge-items.taxes.update")
+	route.Put("/settings/day-use-taxes", dayusetaxes.Update).Name("settings.day-use-taxes.update")
 	route.Put("/settings/unit-revenue-taxes", unitrevenuetaxes.Update).Name("settings.unit-revenue-taxes.update")
 	route.Get("/settings/agent-payments", agentpayments.Edit).Name("settings.agent-payments.edit")
 	route.Put("/settings/agent-payments", agentpayments.Update).Name("settings.agent-payments.update")

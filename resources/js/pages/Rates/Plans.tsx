@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { DayUseRateForm, type DayUsePlan } from '@/components/pms/rates/day-use-rate-form';
 import { DerivedRateCreate } from '@/components/pms/rates/derived-rate-create';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -8,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 
-interface RatePlanRow {
+interface RatePlanRow extends DayUsePlan {
     id: number;
     name: string;
     pricing_basis: string;
@@ -23,6 +24,8 @@ interface RatePlanRow {
 
 type Props = {
     plans: RatePlanRow[];
+    today: string;
+    dayUseBasis: { value: string; label: string };
     unitTypes: { id: number; name: string }[];
     followerTypes: Record<number, number[]> | null;
     listUrl: string;
@@ -30,14 +33,25 @@ type Props = {
     canManage: boolean;
 };
 
-export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, currency, canManage }: Props) {
+export default function RatePlans({
+    plans,
+    unitTypes,
+    followerTypes,
+    listUrl,
+    currency,
+    canManage,
+    today,
+    dayUseBasis,
+}: Props) {
+    const [dayUseForm, setDayUseForm] = useState<{ plan?: RatePlanRow; pricing?: boolean } | null>(null);
     const [parent, setParent] = useState<RatePlanRow | null>(null);
     return (
         <AppLayout title="Rate plans">
             <Head title="Rate plans" />
             <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>Rate plans</CardTitle>
+                    {canManage && <Button onClick={() => setDayUseForm({})}>New day-use plan</Button>}
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -65,9 +79,11 @@ export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, cu
                                         {plan.pricing_basis.replaceAll('_', ' ')}
                                     </TableCell>
                                     <TableCell className="tabular-nums">
-                                        {plan.parent_rate_plan_id
-                                            ? `Follows ${plans.find((p) => p.id === plan.parent_rate_plan_id)?.name ?? 'base plan'} · ${plan.derivation_value}${plan.derivation === 'percent' ? '%' : ` ${currency}`}`
-                                            : plan.nightly_rate}
+                                        {plan.pricing_basis === dayUseBasis.value
+                                            ? 'By duration'
+                                            : plan.parent_rate_plan_id
+                                              ? `Follows ${plans.find((p) => p.id === plan.parent_rate_plan_id)?.name ?? 'base plan'} · ${plan.derivation_value}${plan.derivation === 'percent' ? '%' : ` ${currency}`}`
+                                              : plan.nightly_rate}
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant={plan.archived_at || !plan.active ? 'secondary' : 'success'}>
@@ -76,7 +92,26 @@ export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, cu
                                     </TableCell>
                                     {canManage && (
                                         <TableCell>
-                                            {plan.active && !plan.archived_at ? (
+                                            {plan.active &&
+                                            !plan.archived_at &&
+                                            plan.pricing_basis === dayUseBasis.value ? (
+                                                <div className="flex gap-1">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => setDayUseForm({ plan })}
+                                                    >
+                                                        Details
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() => setDayUseForm({ plan, pricing: true })}
+                                                    >
+                                                        Hour prices
+                                                    </Button>
+                                                </div>
+                                            ) : plan.active && !plan.archived_at ? (
                                                 <div className="flex flex-wrap gap-1">
                                                     <Link
                                                         href={`${listUrl}/${plan.id}/derivation`}
@@ -139,6 +174,18 @@ export default function RatePlans({ plans, unitTypes, followerTypes, listUrl, cu
                     </Table>
                 </CardContent>
             </Card>
+            {dayUseForm && (
+                <DayUseRateForm
+                    {...dayUseForm}
+                    unitTypes={unitTypes}
+                    linked={followerTypes?.[dayUseForm.plan?.id ?? 0] ?? []}
+                    listUrl={listUrl}
+                    today={today}
+                    basis={dayUseBasis.value}
+                    currency={currency}
+                    onClose={() => setDayUseForm(null)}
+                />
+            )}
             {parent && (
                 <DerivedRateCreate
                     parent={parent.name}

@@ -6,6 +6,8 @@ import (
 	"go.laravel.com/date"
 )
 
+const DayUseRevenueKey = "day_use_revenue"
+
 type TransactionCategory string
 
 const (

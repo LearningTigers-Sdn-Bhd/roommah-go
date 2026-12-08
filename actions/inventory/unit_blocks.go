@@ -250,8 +250,11 @@ func checkBlockClashes(ctx context.Context, propertyID, unitID int64, startsOn, 
 			where s.property_id = ? and sn.unit_id = ?
 			  and sn.date >= ? and sn.date <= ?
 			  and s.status in ('confirmed', 'checked_in', 'checked_out')
-		)
-	`, propertyID, unitID, startsOn, endsOn)
+            union all
+            select 1 from stays s where s.property_id = ? and s.unit_id = ? and s.stay_type = 'day_use'
+                and s.arrival_date between ? and ? and s.status in ('confirmed', 'checked_in')
+        )
+    `, propertyID, unitID, startsOn, endsOn, propertyID, unitID, startsOn, endsOn)
 	if err != nil {
 		return err
 	}

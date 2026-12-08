@@ -17,26 +17,28 @@ import (
 )
 
 type storePayload struct {
-	Mode              string  `json:"mode"`
-	AlreadyCheckedOut bool    `json:"already_checked_out"`
-	UnitTypeID        int64   `json:"unit_type_id"`
-	UnitID            *int64  `json:"unit_id"`
-	RatePlanID        int64   `json:"rate_plan_id"`
-	BookingSourceID   *int64  `json:"booking_source_id"`
-	ArrivalDate       string  `json:"arrival_date"`
-	ArrivalTime       string  `json:"arrival_time"`
-	DepartureDate     string  `json:"departure_date"`
-	DepartureTime     string  `json:"departure_time"`
-	Adults            int     `json:"adults"`
-	Children          int     `json:"children"`
-	GuestID           *int64  `json:"guest_id"`
-	GuestName         string  `json:"guest_name"`
-	GuestEmail        *string `json:"guest_email"`
-	GuestPhone        *string `json:"guest_phone"`
-	Reason            string  `json:"reason"`
-	OldFolio          string  `json:"old_folio"`
-	OpeningAmount     string  `json:"opening_amount"`
-	LegacyNumber      string  `json:"legacy_number"`
+	StayType          models.StayType `json:"stay_type"`
+	OverrideTotal     string          `json:"override_total"`
+	Mode              string          `json:"mode"`
+	AlreadyCheckedOut bool            `json:"already_checked_out"`
+	UnitTypeID        int64           `json:"unit_type_id"`
+	UnitID            *int64          `json:"unit_id"`
+	RatePlanID        int64           `json:"rate_plan_id"`
+	BookingSourceID   *int64          `json:"booking_source_id"`
+	ArrivalDate       string          `json:"arrival_date"`
+	ArrivalTime       string          `json:"arrival_time"`
+	DepartureDate     string          `json:"departure_date"`
+	DepartureTime     string          `json:"departure_time"`
+	Adults            int             `json:"adults"`
+	Children          int             `json:"children"`
+	GuestID           *int64          `json:"guest_id"`
+	GuestName         string          `json:"guest_name"`
+	GuestEmail        *string         `json:"guest_email"`
+	GuestPhone        *string         `json:"guest_phone"`
+	Reason            string          `json:"reason"`
+	OldFolio          string          `json:"old_folio"`
+	OpeningAmount     string          `json:"opening_amount"`
+	LegacyNumber      string          `json:"legacy_number"`
 }
 
 func CreatePast(r *web.Request) *web.Response     { return renderCreate(r, ledger.PastModePast) }
@@ -61,12 +63,13 @@ func renderCreate(r *web.Request, mode ledger.PastStayMode) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	ratePlans, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).OrderBy("name").Get(r)
+	ratePlans, err := inventory.StaffRatePlanOptions(r, prop.ID, true)
 	if err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Stays/CreatePast", inertia.Props{
 		"mode":                 string(mode),
+		"stayTypes":            models.StayTypeOptions(),
 		"goLiveDate":           goLive.String(),
 		"businessDate":         prop.BusinessDate.String(),
 		"canEnterMigratedStay": inWindow,
@@ -125,7 +128,7 @@ func buildPastStayInput(p storePayload) (ledger.PastStayInput, error) {
 		return ledger.PastStayInput{}, inventory.ErrInvalidStayDates
 	}
 	dep, err := date.Parse(strings.TrimSpace(p.DepartureDate))
-	if err != nil {
+	if err != nil && p.StayType != models.StayDayUse {
 		return ledger.PastStayInput{}, inventory.ErrInvalidStayDates
 	}
 	mode := ledger.PastStayMode(strings.TrimSpace(p.Mode))
@@ -140,8 +143,13 @@ func buildPastStayInput(p storePayload) (ledger.PastStayInput, error) {
 	if err != nil {
 		return ledger.PastStayInput{}, err
 	}
+	entered, err := ledger.ParseOptionalSignedAmount(p.OverrideTotal)
+	if err != nil {
+		return ledger.PastStayInput{}, err
+	}
 	return ledger.PastStayInput{
 		CreateStayInput: ledger.CreateStayInput{
+			StayType: p.StayType, OverrideTotal: entered,
 			UnitTypeID: p.UnitTypeID, UnitID: p.UnitID, RatePlanID: p.RatePlanID,
 			BookingSourceID: p.BookingSourceID, ArrivalDate: arr, DepartureDate: dep,
 			Adults: adults, Children: p.Children, GuestID: p.GuestID, GuestName: p.GuestName,
@@ -160,7 +168,8 @@ func isPastStayInputError(err error) bool {
 		ledger.ErrArrivalBeforeGoLive, ledger.ErrArrivalNotBeforeGoLive, ledger.ErrDepartureNotAfterToday,
 		ledger.ErrDepartureAfterToday, ledger.ErrDepartureBeforeGoLive, ledger.ErrDepartureNotBeforeGoLive,
 		ledger.ErrPastStayModeInvalid, ledger.ErrOldFolioModeInvalid, ledger.ErrMigrationWindowClosed,
-		ledger.ErrOpeningAmount, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
+		ledger.ErrOpeningAmount, ledger.ErrDayUsePastStatus, ledger.ErrDayUseEnd, ledger.ErrDayUseAction, ledger.ErrDayUseOptions,
+		inventory.ErrDayUsePrice, inventory.ErrDayUseAmount, inventory.ErrDayUsePlan, ledger.ErrBusinessDateClosed, ledger.ErrBusinessDateAuditing,
 		inventory.ErrInvalidStayDates, inventory.ErrUnitNotAvailable, inventory.ErrRateMissing,
 		inventory.ErrAdultsExceedUnitMax, inventory.ErrRateUnitTypeNotLinked,
 	} {

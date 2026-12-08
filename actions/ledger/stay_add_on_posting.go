@@ -12,7 +12,11 @@ import (
 )
 
 func postUndatedAddOns(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) error {
-	rows, err := model.Query[models.StayAddOn]().WhereEq("stay_id", stay.ID).WhereNull("service_date").WhereNull("folio_line_id").OrderBy("id").Get(ctx)
+	query := model.Query[models.StayAddOn]().WhereEq("stay_id", stay.ID).WhereNull("folio_line_id").OrderBy("id")
+	if !stay.IsDayUse() {
+		query = query.WhereNull("service_date")
+	}
+	rows, err := query.Get(ctx)
 	if err != nil || len(rows) == 0 {
 		return err
 	}

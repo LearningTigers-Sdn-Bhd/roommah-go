@@ -1,3 +1,5 @@
+import { DayUseConversion, type DayUseConversionProps } from '@/components/pms/stays/day-use-conversion';
+import { DayUseActions, type DayUseAction } from '@/components/pms/stays/day-use-actions';
 import { AgentBillCard, type AgentBill } from '@/components/pms/stays/agent-bill';
 import { Form, Head, Link } from '@inertiajs/react';
 
@@ -42,6 +44,9 @@ interface StaySummaryProps {
         }[];
         payment_notes: string | null;
     };
+    dayUseLabel?: string;
+    dayUseActions?: DayUseAction[];
+    dayUseConversion?: DayUseConversionProps | null;
     canManage?: boolean;
     canOverrideCredit?: boolean;
     canViewRegistrationCard?: boolean;
@@ -66,6 +71,9 @@ interface StaySummaryProps {
 
 export default function StayShow({
     summary,
+    dayUseLabel,
+    dayUseActions,
+    dayUseConversion,
     canManage,
     canOverrideCredit,
     canViewRegistrationCard,
@@ -99,7 +107,8 @@ export default function StayShow({
                                 {stay.reference} {stay.short_code ? `· ${stay.short_code}` : ''}
                             </CardTitle>
                             <CardDescription className="tabular-nums">
-                                {stay.arrival_date} – {stay.departure_date} · {stay.status}
+                                {stay.arrival_date} {dayUseLabel ? `· ${dayUseLabel}` : `– ${stay.departure_date}`} ·{' '}
+                                {stay.status}
                                 {stay.overbooked ? ' · Overbooked (unassigned)' : ''}
                                 {stay.test_booking ? ' · Test booking' : ''}
                             </CardDescription>
@@ -136,6 +145,10 @@ export default function StayShow({
                         </div>
                     </CardHeader>
                     <CardContent className="flex flex-wrap items-center gap-6 text-sm tabular-nums">
+                        {canManage && dayUseLabel && dayUseActions && (
+                            <DayUseActions actions={dayUseActions} hours={dayUseLabel} />
+                        )}
+                        {dayUseConversion && <DayUseConversion {...dayUseConversion} />}
                         <span>Stay total: {summary.total_stay_amount}</span>
                         <span>Folio balance: {summary.folio_balance}</span>
                         {(stay.market_segment || marketSegments.length > 0) && (
@@ -169,7 +182,11 @@ export default function StayShow({
                 <AgentBillCard bill={agentBill} />
                 <StayAddOns
                     rows={addOns}
-                    options={addOnOptions}
+                    options={
+                        dayUseLabel
+                            ? addOnOptions.filter((item) => !item.charging_unit.endsWith('_night'))
+                            : addOnOptions
+                    }
                     url={['confirmed', 'checked_in'].includes(stay.status) ? addOnUrl : undefined}
                 />
                 {(summary.bank_accounts.length > 0 || summary.payment_notes) && (
@@ -193,29 +210,31 @@ export default function StayShow({
                         </CardContent>
                     </Card>
                 )}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Nights</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead className="text-right">Amount</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {summary.nights.map((n) => (
-                                    <TableRow key={n.id}>
-                                        <TableCell className="tabular-nums">{n.date}</TableCell>
-                                        <TableCell className="text-right tabular-nums">{n.amount}</TableCell>
+                {!dayUseLabel && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Nights</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead className="text-right">Amount</TableHead>
                                     </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+                                </TableHeader>
+                                <TableBody>
+                                    {summary.nights.map((n) => (
+                                        <TableRow key={n.id}>
+                                            <TableCell className="tabular-nums">{n.date}</TableCell>
+                                            <TableCell className="text-right tabular-nums">{n.amount}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </AppLayout>
     );

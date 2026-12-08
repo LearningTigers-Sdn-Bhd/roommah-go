@@ -109,7 +109,8 @@ func loadSyncableStructure(ctx context.Context, propertyID int64) ([]models.Unit
 		return nil, nil, err
 	}
 	plans, err := model.Query[models.RatePlan]().
-		WhereEq("property_id", propertyID).WhereEq("active", true).WhereNull("archived_at").OrderBy("position").Get(ctx)
+		WhereEq("property_id", propertyID).WhereEq("active", true).WhereNull("archived_at").
+		WhereNe("pricing_basis", models.PricingDayUse).OrderBy("position").Get(ctx)
 	return unitTypes, plans, err
 }
 

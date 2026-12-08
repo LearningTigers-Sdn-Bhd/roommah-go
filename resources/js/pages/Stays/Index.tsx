@@ -109,7 +109,9 @@ export default function Index({ stays, unitTypes, ratePlans, createUrl, groupCre
                                             {stay.unitName} · {stay.unitTypeName}
                                         </TableCell>
                                         <TableCell className="tabular-nums">
-                                            {stay.arrivalDate} → {stay.departureDate} ({stay.nights}n)
+                                            {stay.stayLabel
+                                                ? `${stay.arrivalDate} · ${stay.stayLabel}`
+                                                : `${stay.arrivalDate} → ${stay.departureDate} (${stay.nights}n)`}
                                         </TableCell>
                                         <TableCell>
                                             <StatusBadge badge={stay.status} />

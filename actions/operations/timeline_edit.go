@@ -225,7 +225,7 @@ func evaluateTimelinePlan(ctx context.Context, prop *models.Property, stay model
 }
 
 func validateTimelineStateAndDates(prop *models.Property, stay models.Stay, targetUnit models.Unit, input TimelineEditInput) error {
-	if stay.Status != models.StayConfirmed && stay.Status != models.StayCheckedIn {
+	if stay.IsDayUse() || (stay.Status != models.StayConfirmed && stay.Status != models.StayCheckedIn) {
 		return ErrStayNotEditable
 	}
 	if !input.DepartureDate.After(input.ArrivalDate) {

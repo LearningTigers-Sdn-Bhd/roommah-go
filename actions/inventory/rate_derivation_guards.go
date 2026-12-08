@@ -51,7 +51,7 @@ func validateRateDerivation(ctx context.Context, plan models.RatePlan, parentID 
 }
 
 func checkRateParent(ctx context.Context, parent models.RatePlan, basis models.PricingBasis, unitIDs []int64) error {
-	if parent.ParentRatePlanID != nil || parent.IsArchived() || parent.PricingBasis != basis || len(unitIDs) == 0 {
+	if parent.PricingBasis == models.PricingDayUse || parent.ParentRatePlanID != nil || parent.IsArchived() || parent.PricingBasis != basis || len(unitIDs) == 0 {
 		return ErrRateParentInvalid
 	}
 	parentTypes, err := RatePlanUnitTypeIDs(ctx, parent)

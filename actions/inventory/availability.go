@@ -30,6 +30,7 @@ func FreeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, a
 
 	lastNight := departure.AddDays(-1)
 	units, err := db.Select[models.Unit](ctx, `
+		with day_use_stay as (select ?::date as arrival, ?::date as departure)
 		select u.*
 		from units u
 		where u.property_id = ?
@@ -60,8 +61,9 @@ func FreeUnitsExcludingHold(ctx context.Context, propertyID, unitTypeID int64, a
 					and bh.status = 'held' and bh.expires_at > ?
 					and bh.arrival_date < ? and bh.departure_date > ?
 			)
+			and not exists (`+overnightDayUseConflict+`)
 		order by u.position asc, u.name asc, u.id asc
-	`, propertyID, unitTypeID, arrival, departure, lastNight, arrival, holdID, date.Now(ctx), departure, arrival)
+	`, arrival, departure, propertyID, unitTypeID, arrival, departure, lastNight, arrival, holdID, date.Now(ctx), departure, arrival)
 	if err != nil {
 		return nil, fmt.Errorf("query free units: %w", err)
 	}
@@ -77,6 +79,7 @@ func FreeUnitsInAutoAssignOrder(ctx context.Context, propertyID, unitTypeID, exc
 	}
 	lastNight := departure.AddDays(-1)
 	units, err := db.Select[models.Unit](ctx, `
+		with day_use_stay as (select ?::date as arrival, ?::date as departure)
 		select u.*
 		from units u
 		left join unit_groups ug on ug.id = u.unit_group_id
@@ -102,6 +105,7 @@ func FreeUnitsInAutoAssignOrder(ctx context.Context, propertyID, unitTypeID, exc
 					and bh.status = 'held' and bh.expires_at > ?
 					and bh.arrival_date < ? and bh.departure_date > ?
 			)
+			and not exists (`+overnightDayUseConflict+`)
 		order by
 			exists (select 1 from door_locks dl where dl.unit_id = u.id) desc,
 			case when u.housekeeping_status = 'dirty' then 1 else 0 end asc,
@@ -109,7 +113,7 @@ func FreeUnitsInAutoAssignOrder(ctx context.Context, propertyID, unitTypeID, exc
 			ug.position asc,
 			u.position asc,
 			u.id asc
-	`, propertyID, unitTypeID, excludeStayID, arrival, departure, lastNight, arrival, date.Now(ctx), departure, arrival)
+	`, arrival, departure, propertyID, unitTypeID, excludeStayID, arrival, departure, lastNight, arrival, date.Now(ctx), departure, arrival)
 	if err != nil {
 		return nil, fmt.Errorf("query auto-assign free units: %w", err)
 	}
@@ -165,7 +169,11 @@ func IsUnitFreeExcludingStay(ctx context.Context, propertyID, unitID, excludeSta
 			where property_id = ? and unit_id = ? and status = 'held' and expires_at > ?
 				and arrival_date < ? and departure_date > ?)
 	`, propertyID, unitID, date.Now(ctx), departure, arrival)
-	return !held, err
+	if held || err != nil {
+		return false, err
+	}
+	conflict, err := OvernightConflictsWithDayUse(ctx, propertyID, unitID, arrival, departure)
+	return !conflict, err
 }
 
 func UnitTypeAvailability(ctx context.Context, propertyID int64, unitTypeIDs []int64, arrival, departure date.Date) (map[int64][]NightAvailability, error) {

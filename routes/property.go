@@ -50,6 +50,7 @@ import (
 	"app/handlers/guests/guests"
 	"app/handlers/guests/guestvip"
 	"app/handlers/inventory/availability"
+	"app/handlers/inventory/dayuseprices"
 	"app/handlers/inventory/derivedrateplans"
 	"app/handlers/inventory/ratecalendar"
 	"app/handlers/inventory/ratechildprices"
@@ -87,6 +88,8 @@ import (
 	"app/handlers/settings/registrationcardsettings"
 	"app/handlers/settings/supportmoneysettings"
 	"app/handlers/stays/checkinundos"
+	"app/handlers/stays/dayusecheckouts"
+	"app/handlers/stays/dayuseoffers"
 	"app/handlers/stays/earlycheckouts"
 	"app/handlers/stays/registrationcardvoids"
 	"app/handlers/stays/stayaddons"
@@ -188,6 +191,7 @@ func registerRateRoutes(route *routing.Router) {
 	})
 	route.Middleware(can(models.PermRatesManage)).Group(func(route *routing.Router) {
 		route.Post("/rates/plans", rateplans.Store).Name("rates.plans.store")
+		route.Put("/rates/plans/{plan}/hour-prices", dayuseprices.Update).Name("rates.plans.hour-prices.update")
 		route.Put("/rates/plans/{plan}", rateplans.Update).Name("rates.plans.update")
 		route.Get("/rates/plans/{plan}/companies", rateplancompanies.Edit).Name("rates.plans.companies.edit")
 		route.Put("/rates/plans/{plan}/companies", rateplancompanies.Update).Name("rates.plans.companies.update")
@@ -272,6 +276,7 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsView)).Get("/stay-groups/{group}", staygroups.Show).Name("stay-groups.show")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Get("/stays/create", stays.Create).Name("stays.create")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays", stays.Store).Name("stays.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Get("/stays/day-use-offers", dayuseoffers.Index).Name("stays.day-use-offers.index")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}", stays.Show).Name("stays.show")
 	route.Middleware(can(models.PermReservationsView)).Get("/stays/{stay}/summary", staysummaries.Show).Name("stays.summary")
 	route.Middleware(can(models.PermReservationsManage)).Put("/stays/{stay}/guests", stayguests.Update).Name("stays.guests.update")
@@ -287,6 +292,7 @@ func registerOperationsRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/cancel", staycancellations.Store).Name("stays.cancel.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/no-show", staynoshows.Store).Name("stays.no-show.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/undo-check-in", checkinundos.Store).Name("stays.undo-check-in.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/day-use-checkout", dayusecheckouts.Store).Name("stays.day-use-checkout.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/early-check-out", earlycheckouts.Store).Name("stays.early-check-out.store")
 	route.Middleware(can(models.PermReservationsManage)).Get("/stays/{stay}/unit-assignment", unitassignments.Show).Name("stays.unit-assignment.show")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/unit-assignment", unitassignments.Store).Name("stays.unit-assignment.store")

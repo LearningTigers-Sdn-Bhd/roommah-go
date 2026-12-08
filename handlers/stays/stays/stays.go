@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -23,6 +24,15 @@ import (
 )
 
 type StoreStay struct {
+	WalkInStatus              models.StayStatus       `json:"walk_in_status"`
+	EndTime                   string                  `json:"end_time"`
+	PaymentMethodID           *int64                  `json:"payment_method_id"`
+	PaymentReference          *string                 `json:"payment_reference"`
+	StayType                  models.StayType         `json:"stay_type"`
+	StartTime                 string                  `json:"start_time"`
+	Hours                     int                     `json:"hours"`
+	OverrideTotal             *numeric.Decimal        `json:"override_total"`
+	OverrideReason            *string                 `json:"override_reason"`
 	FreeStayKind              models.FreeStayKind     `json:"free_stay_kind"`
 	OwnerUseOwnerID           *int64                  `json:"owner_use_owner_id"`
 	UnitTypeID                int64                   `json:"unit_type_id"`
@@ -56,7 +66,8 @@ func (f *StoreStay) Rules() validation.Rules {
 		rule.Field(&f.UnitTypeID, rule.Required, rule.Min(1)),
 		rule.Field(&f.RatePlanID, rule.Required, rule.Min(1)),
 		rule.Field(&f.ArrivalDate, rule.Required),
-		rule.Field(&f.DepartureDate, rule.Required),
+		rule.Field(&f.OverrideReason, rule.Max(500)),
+		rule.Field(&f.PaymentReference, rule.Max(255)),
 		rule.Field(&f.Adults, rule.Required, rule.Min(1)),
 		rule.Field(&f.GuestName, rule.Max(200)),
 		rule.Field(&f.GuestEmail, rule.Email, rule.Max(255)),
@@ -74,6 +85,7 @@ type staySummary struct {
 	RatePlanName  string       `json:"ratePlanName"`
 	ArrivalDate   string       `json:"arrivalDate"`
 	DepartureDate string       `json:"departureDate"`
+	StayLabel     string       `json:"stayLabel"`
 	Nights        int          `json:"nights"`
 	Adults        int          `json:"adults"`
 	Status        models.Badge `json:"status"`
@@ -140,6 +152,8 @@ func Show(r *web.Request) *web.Response {
 
 	props := inertia.Props{
 		"summary":                 summary,
+		"dayUseLabel":             summary.Stay.DayUseHoursLabel(),
+		"dayUseActions":           dayUseActions(prop, summary.Stay),
 		"canManage":               guards.HasPermission(r, models.PermReservationsManage),
 		"canOverrideCredit":       guards.HasPermission(r, models.PermCompanyCreditOverride),
 		"canChangePrice":          guards.HasPermission(r, models.PermReservationsChangePrice),
@@ -151,6 +165,11 @@ func Show(r *web.Request) *web.Response {
 	if summary.Stay.StayGroupID != nil {
 		props["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, *summary.Stay.StayGroupID)
 	}
+	conversion, err := dayUseConversionProps(r, prop, summary.Stay)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["dayUseConversion"] = conversion
 	if err := paymentScheduleProps(r, prop, summary.Stay, props); err != nil {
 		return web.Fail(err)
 	}
@@ -230,7 +249,23 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("guest_name", "Enter a guest name.")
 	}
 
+	var walkIn *ledger.DayUseWalkIn
+	if form.StayType == models.StayDayUse {
+		if resp := validateDayUseResources(r, prop.ID, form); resp != nil {
+			return resp
+		}
+		if form.WalkInStatus != "" {
+			if form.WalkInStatus == models.StayCheckedOut && !guards.HasPermission(r, models.PermPaymentRecord) {
+				return web.Abort(http.StatusForbidden)
+			}
+			walkIn = &ledger.DayUseWalkIn{Status: form.WalkInStatus, EndTime: form.EndTime, PaymentMethodID: form.PaymentMethodID, PaymentReference: form.PaymentReference}
+		}
+	} else {
+		form.OverrideTotal, form.OverrideReason = nil, nil
+	}
 	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
+		StayType: form.StayType, StartTime: form.StartTime, Hours: form.Hours, DayUseWalkIn: walkIn,
+		OverrideTotal: form.OverrideTotal, OverrideReason: form.OverrideReason,
 		FreeStayKind: form.FreeStayKind, OwnerUseOwnerID: form.OwnerUseOwnerID,
 		UnitTypeID:      form.UnitTypeID,
 		UnitID:          form.UnitID,
@@ -266,6 +301,26 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
+	case errors.Is(err, inventory.ErrDayUseTimes):
+		return web.Invalid("start_time", err.Error())
+	case errors.Is(err, inventory.ErrDayUsePlan), errors.Is(err, inventory.ErrDayUsePrice), errors.Is(err, inventory.ErrDayUseWindow):
+		return web.Invalid("rate_plan_id", err.Error())
+	case errors.Is(err, inventory.ErrDayUseAmount):
+		return web.Invalid("override_total", err.Error())
+	case errors.Is(err, ledger.ErrDayUseEnd):
+		return web.Invalid("end_time", err.Error())
+	case errors.Is(err, ledger.ErrDayUseWalkInStatus):
+		return web.Invalid("walk_in_status", err.Error())
+	case errors.Is(err, ledger.ErrReferenceRequired):
+		return web.Invalid("payment_reference", err.Error())
+	case errors.Is(err, ledger.ErrMethodNotAvailable), errors.Is(err, ledger.ErrBalanceNotZero):
+		return web.Invalid("payment_method_id", err.Error())
+	case errors.Is(err, ledger.ErrDayUseDate), errors.Is(err, ledger.ErrDayUseWalkInDate), errors.Is(err, ledger.ErrDayUseAuditPending):
+		return web.Invalid("arrival_date", err.Error())
+	case errors.Is(err, ledger.ErrDayUseUnit):
+		return web.Invalid("unit_id", err.Error())
+	case errors.Is(err, ledger.ErrDayUseOptions):
+		return web.Invalid("stay_type", err.Error())
 	case errors.Is(err, ledger.ErrCreditLimitExceeded):
 		return web.Invalid("credit_override_reason", err.Error())
 	case errors.Is(err, ledger.ErrBookingCompany):
@@ -311,6 +366,7 @@ func buildStaySummaries(code string, stays []models.Stay) []staySummary {
 			Reference:     s.Reference,
 			ArrivalDate:   s.ArrivalDate.String(),
 			DepartureDate: s.DepartureDate.String(),
+			StayLabel:     s.DayUseLabel(),
 			Nights:        s.ArrivalDate.DaysUntil(s.DepartureDate),
 			Adults:        s.Adults,
 			Status:        s.Status.Badge(),
@@ -327,6 +383,9 @@ func buildStaySummaries(code string, stays []models.Stay) []staySummary {
 		}
 		if s.RatePlan != nil {
 			summary.RatePlanName = s.RatePlan.Name
+			if s.IsDayUse() && s.RatePlan.PricingBasis != models.PricingDayUse {
+				summary.RatePlanName = "Entered price"
+			}
 		}
 		out = append(out, summary)
 	}

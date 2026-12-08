@@ -27,6 +27,7 @@ var (
 )
 
 type UnitAssignmentPreview struct {
+	DayUseLabel     string        `json:"day_use_label,omitempty"`
 	FromNight       string        `json:"from_night"`
 	FirstAssignment bool          `json:"first_assignment"`
 	FreeUnits       []models.Unit `json:"free_units"`
@@ -45,6 +46,9 @@ func PreviewStayUnitAssignment(ctx context.Context, prop *models.Property, stayI
 	stay, err := model.Query[models.Stay]().WhereEq("property_id", prop.ID).WhereEq("id", stayID).First(ctx)
 	if err != nil {
 		return UnitAssignmentPreview{}, err
+	}
+	if stay.IsDayUse() {
+		return previewDayUseMove(ctx, prop, stay)
 	}
 	start := stay.ArrivalDate
 	if fromNight != nil {
@@ -96,6 +100,9 @@ func AutoAssignStayUnit(ctx context.Context, prop *models.Property, actor *model
 }
 
 func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) (models.Stay, error) {
+	if stay.IsDayUse() {
+		return stay, ErrDayUseAction
+	}
 	if stay.Status != models.StayConfirmed && stay.Status != models.StayCheckedIn {
 		return models.Stay{}, ErrUnitAssignmentClosed
 	}
@@ -129,7 +136,7 @@ func assignStayUnitTx(ctx context.Context, prop *models.Property, actor *models.
 	}
 	target, err := model.Query[models.Unit]().WhereEq("property_id", prop.ID).WhereEq("id", targetUnitID).
 		WhereEq("status", models.UnitAvailable).WhereNull("archived_at").First(ctx)
-	if db.IsNotFound(err) {
+	if db.IsNotFound(err) && !stay.IsDayUse() {
 		return models.Stay{}, 0, inventory.ErrUnitNotAvailable
 	}
 	if err != nil {
@@ -137,6 +144,10 @@ func assignStayUnitTx(ctx context.Context, prop *models.Property, actor *models.
 	}
 	if err := lockUnitTypesOrdered(ctx, prop.ID, stay.UnitTypeID, target.UnitTypeID); err != nil {
 		return models.Stay{}, 0, err
+	}
+	if stay.IsDayUse() {
+		moved, err := moveDayUseTx(ctx, prop, actor, stay, target, reason)
+		return moved, stay.UnitTypeID, err
 	}
 	from := stay.ArrivalDate
 	if fromNight != nil {

@@ -20,7 +20,11 @@ const (
 // TaxesForStay returns the taxes on the stay's nights: those linked to unit revenue, without
 // foreign-guest taxes for a domestic guest.
 func TaxesForStay(ctx context.Context, prop *models.Property, stay models.Stay) ([]models.Tax, error) {
-	taxes, err := UnitRevenueTaxes(ctx, prop.ID)
+	key := unitRevenueCode
+	if stay.IsDayUse() {
+		key = models.DayUseRevenueKey
+	}
+	taxes, err := systemCodeTaxes(ctx, prop.ID, key)
 	if err == nil {
 		taxes, err = withoutWaivedTaxes(ctx, stay.ID, taxes)
 	}

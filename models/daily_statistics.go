@@ -8,6 +8,8 @@ import (
 )
 
 type DailyStatistic struct {
+	DayUseSold       int             `json:"day_use_sold"`
+	DayUseRevenue    numeric.Decimal `json:"day_use_revenue"`
 	ID               int64           `json:"id"`
 	PropertyID       int64           `json:"property_id"`
 	BusinessDate     date.Date       `json:"business_date"`

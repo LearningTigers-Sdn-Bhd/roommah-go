@@ -20,6 +20,7 @@ type systemCodeDef struct {
 }
 
 var malaysiaSystemCodes = []systemCodeDef{
+	{models.DayUseRevenueKey, "DAY_USE", "Day use", models.TransactionCharge, models.CatUnit},
 	{"unit_revenue", "UNIT", "Unit revenue", models.TransactionCharge, models.CatUnit},
 	{"no_show_revenue", "NO_SHOW", "No-show revenue", models.TransactionCharge, models.CatUnit},
 	{"cancellation_revenue", "CANCEL", "Cancellation revenue", models.TransactionCharge, models.CatUnit},
@@ -234,7 +235,11 @@ func seedStarterTaxes(ctx context.Context, prop *models.Property, codes map[stri
 		if _, err := db.Exec(ctx, "update taxes set enabled = false where id = ?", preset.ID); err != nil {
 			return err
 		}
-		for _, uk := range unitCodes {
+		keys := unitCodes
+		if preset.RateType == models.TaxRatePercent {
+			keys = append(keys, models.DayUseRevenueKey)
+		}
+		for _, uk := range keys {
 			if tc, ok := codes[uk]; ok {
 				_, _ = db.Exec(ctx, "insert into tax_transaction_codes (tax_id, transaction_code_id) values (?, ?) on conflict do nothing", preset.ID, tc.ID)
 			}

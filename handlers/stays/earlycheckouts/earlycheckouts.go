@@ -60,7 +60,7 @@ func Store(r *web.Request) *web.Response {
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, ledger.ErrStayTransitionInvalid), errors.Is(err, ledger.ErrCheckOutNotEarly),
+	case errors.Is(err, ledger.ErrDayUseAction), errors.Is(err, ledger.ErrStayTransitionInvalid), errors.Is(err, ledger.ErrCheckOutNotEarly),
 		errors.Is(err, ledger.ErrArrivedToday), errors.Is(err, ledger.ErrReasonRequired),
 		errors.Is(err, ledger.ErrPolicyFeeChanged), errors.Is(err, ledger.ErrNightAlreadyPosted),
 		errors.Is(err, ledger.ErrBalanceNotZero), errors.Is(err, ledger.ErrFolioNotOpen),

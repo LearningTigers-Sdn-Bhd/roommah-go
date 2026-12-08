@@ -1,11 +1,13 @@
 package stays
 
 import (
+	"fmt"
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions/inventory"
 	"app/actions/ledger"
 	"app/guards"
 	"app/models"
@@ -28,6 +30,27 @@ func Create(r *web.Request) *web.Response {
 	prefillUnitID, prefillUnitTypeID := bookingPrefillUnit(q.UnitID, units)
 	props["guestMatchesUrl"] = guestMatchesURL(r, prop.Code)
 	props["canOverrideCredit"] = guards.HasPermission(r, models.PermCompanyCreditOverride)
+	props["stayTypes"] = models.StayTypeOptions()
+	props["walkInStatuses"] = []models.EnumOption{
+		{Value: string(models.StayCheckedIn), Label: "Still in house"},
+	}
+	if guards.HasPermission(r, models.PermPaymentRecord) {
+		props["walkInStatuses"] = append(props["walkInStatuses"].([]models.EnumOption), models.EnumOption{Value: string(models.StayCheckedOut), Label: "Already checked out"})
+		methods, err := model.Query[models.PaymentMethodConfig]().WhereEq("property_id", prop.ID).WhereEq("active", true).Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		payOptions := []models.EnumOption{}
+		for _, method := range methods {
+			if method.Type.AddableByStaff() {
+				payOptions = append(payOptions, models.EnumOption{Value: fmt.Sprint(method.ID), Label: method.Name})
+			}
+		}
+		props["walkInPaymentMethods"] = payOptions
+	}
+	props["businessDate"] = prop.BusinessDate.String()
+	props["canOverrideRates"] = guards.HasPermission(r, models.PermRatesOverride)
+	props["dayUseUrl"] = "/p/" + prop.Code + "/stays/day-use-offers"
 	props["stayKinds"] = models.StayKindOptions()
 	props["defaults"] = map[string]any{
 		"arrivalDate":   arrival.String(),
@@ -50,7 +73,7 @@ func createStayOptions(r *web.Request, propertyID int64) (inertia.Props, []model
 	if err != nil {
 		return nil, nil, err
 	}
-	ratePlans, err := model.Query[models.RatePlan]().WhereEq("property_id", propertyID).WhereEq("active", true).OrderBy("id").Get(r)
+	ratePlans, err := inventory.StaffRatePlanOptions(r, propertyID, false)
 	if err != nil {
 		return nil, nil, err
 	}

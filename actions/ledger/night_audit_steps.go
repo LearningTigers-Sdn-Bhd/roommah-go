@@ -157,6 +157,13 @@ func runResolveOverdueDeparturesStep(ctx context.Context, prop *models.Property,
 
 	processed, failed := 0, 0
 	for _, s := range stays {
+		if s.IsDayUse() {
+			failed++
+			if err := createAuditException(ctx, prop.ID, auditID, "resolve_overdue_departures", s.ID, "day_use_not_extended", ErrDayUseNotExtended.Error()); err != nil {
+				return processed, failed, err
+			}
+			continue
+		}
 		if policy == models.OverdueDepartureBlock {
 			failed++
 			_ = createAuditException(ctx, prop.ID, auditID, "resolve_overdue_departures", s.ID, "overdue_departure", "overdue_departure_blocked")
@@ -191,11 +198,17 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err != nil {
 			return err
 		}
+		if locked.IsDayUse() {
+			return ErrDayUseNotExtended
+		}
 		nextDep := bizDate.AddDays(1)
 		if !locked.DepartureDate.Before(nextDep) {
 			return nil
 		}
 
+		if _, err := LockUnitType(ctx, prop.ID, locked.UnitTypeID); err != nil {
+			return err
+		}
 		if locked.UnitID == nil {
 			return fmt.Errorf("stay has no assigned unit to extend for night %s", bizDate.String())
 		}
@@ -207,32 +220,11 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 			return fmt.Errorf("unit is not free to extend for night %s", bizDate.String())
 		}
 
-		plan, err := model.Find[models.RatePlan](ctx, locked.RatePlanID)
+		qn, err := overdueNightQuote(ctx, prop, locked, bizDate, nextDep)
 		if err != nil {
 			return err
 		}
-		ut, err := model.Find[models.UnitType](ctx, locked.UnitTypeID)
-		if err != nil {
-			return err
-		}
-		if locked.FreeStayKind == models.StayOwnerUse {
-			if err := ValidateStayOwner(ctx, prop.ID, locked.UnitID, locked.OwnerUseOwnerID, bizDate, nextDep); err != nil {
-				return err
-			}
-		}
-		plan.IsComplimentary = locked.IsFree()
-		ages, err := StayChildAges(ctx, prop.ID, locked.ID)
-		if err != nil {
-			return err
-		}
-		quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children, ages...)
-		if err != nil {
-			return err
-		}
-		if len(quote.Nights) == 0 {
-			return fmt.Errorf("no rate available to extend night %s", bizDate.String())
-		}
-		qn := quote.Nights[0]
+
 		if _, err := db.Exec(ctx, `
 			insert into stay_nights (
 				stay_id, unit_id, rate_plan_id, date,
@@ -334,4 +326,33 @@ func createAuditException(ctx context.Context, propertyID, auditID int64, step s
 		StayID: new(stayID), Type: exType, Message: message,
 	}
 	return model.Create(ctx, &ex)
+}
+
+func overdueNightQuote(ctx context.Context, prop *models.Property, locked models.Stay, bizDate, nextDep date.Date) (inventory.QuotedNight, error) {
+	plan, err := model.Find[models.RatePlan](ctx, locked.RatePlanID)
+	if err != nil {
+		return inventory.QuotedNight{}, err
+	}
+	ut, err := model.Find[models.UnitType](ctx, locked.UnitTypeID)
+	if err != nil {
+		return inventory.QuotedNight{}, err
+	}
+	if locked.FreeStayKind == models.StayOwnerUse {
+		if err := ValidateStayOwner(ctx, prop.ID, locked.UnitID, locked.OwnerUseOwnerID, bizDate, nextDep); err != nil {
+			return inventory.QuotedNight{}, err
+		}
+	}
+	plan.IsComplimentary = locked.IsFree()
+	ages, err := StayChildAges(ctx, prop.ID, locked.ID)
+	if err != nil {
+		return inventory.QuotedNight{}, err
+	}
+	quote, err := inventory.QuoteStay(ctx, plan, ut, bizDate, nextDep, locked.Adults, locked.Children, ages...)
+	if err != nil {
+		return inventory.QuotedNight{}, err
+	}
+	if len(quote.Nights) == 0 {
+		return inventory.QuotedNight{}, fmt.Errorf("no rate available to extend night %s", bizDate.String())
+	}
+	return quote.Nights[0], nil
 }

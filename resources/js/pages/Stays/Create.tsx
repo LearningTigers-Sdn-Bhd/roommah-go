@@ -1,6 +1,9 @@
+import { BookingDateField } from '@/components/pms/stays/booking-date-field';
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { BookingSelect } from '@/components/pms/stays/booking-select';
+import { DayUseFields } from '@/components/pms/stays/day-use-fields';
 import { BookingChildAges } from '@/components/pms/stays/booking-child-ages';
 import { CompanySelect, type BookingCompanyOption } from '@/components/pms/stays/booking-company';
 import { CreditOverrideField } from '@/components/pms/stays/credit-override-field';
@@ -13,7 +16,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AppLayout } from '@/layouts/app-layout';
 import type { AuthShared, EnumOption, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
 
@@ -25,6 +27,12 @@ type Props = {
     marketSegments: { id: number; name: string }[];
     salesPeople: { id: number; name: string }[];
     stayKinds: EnumOption[];
+    stayTypes?: EnumOption[];
+    dayUseUrl?: string;
+    businessDate?: string;
+    canOverrideRates?: boolean;
+    walkInStatuses?: EnumOption[];
+    walkInPaymentMethods?: EnumOption[];
     eligibleOwners: StayOwnerOption[];
     unitTypes: UnitTypeSummary[];
     units: UnitSummary[];
@@ -48,11 +56,19 @@ export default function Create({
     storeUrl,
     indexUrl,
     stayKinds,
+    stayTypes,
+    dayUseUrl,
+    businessDate,
+    canOverrideRates,
+    walkInStatuses,
+    walkInPaymentMethods,
     eligibleOwners,
 }: Props) {
     const { props } = usePage<{ auth?: AuthShared }>();
     const currency = props.auth?.property?.currency ?? 'MYR';
     const [unitTypeId, setUnitTypeId] = useState(unitTypes[0] ? String(unitTypes[0].id) : '');
+    const [stayType, setStayType] = useState('overnight');
+    const dayUse = stayType === 'day_use';
     const [unitId, setUnitId] = useState('');
     const [ratePlanId, setRatePlanId] = useState(ratePlans[0] ? String(ratePlans[0].id) : '');
     const [childAges, setChildAges] = useState<string[]>([]);
@@ -65,8 +81,9 @@ export default function Create({
             .filter((u) => !unitTypeId || String(u.unit_type_id) === unitTypeId)
             .map((u) => ({ label: u.name, value: String(u.id) })),
     ];
-    const ratePlanItems = ratePlans
-        .filter((rp) => !unitTypeId || String(rp.unit_type_id) === unitTypeId)
+    const linkedPlans = ratePlans.filter((rp) => (rp.unit_type_ids ?? [rp.unit_type_id]).includes(Number(unitTypeId)));
+    const ratePlanItems = linkedPlans
+        .filter((rp) => rp.pricing_basis !== 'day_use')
         .map((rp) => ({
             label: rp.parent_rate_plan_id ? rp.name : `${rp.name} (${currency} ${rp.nightly_rate}/night)`,
             value: String(rp.id),
@@ -85,9 +102,7 @@ export default function Create({
             <Card className="max-w-2xl">
                 <CardHeader>
                     <CardTitle>Book a stay</CardTitle>
-                    <CardDescription>
-                        Server verifies unit availability and snapshots the nightly rate at booking time.
-                    </CardDescription>
+                    <CardDescription>Choose dates, a unit and a rate plan.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Form
@@ -104,6 +119,19 @@ export default function Create({
                     >
                         {({ errors, processing }) => (
                             <>
+                                {stayTypes && dayUseUrl && unitTypes.length > 0 && (
+                                    <BookingSelect
+                                        name="stay_type"
+                                        label="Stay type"
+                                        options={stayTypes}
+                                        value={stayType}
+                                        onChange={(value) => {
+                                            setStayType(value);
+                                            setExtras({ chosen: [], declined: [] });
+                                        }}
+                                        error={errors.stay_type}
+                                    />
+                                )}
                                 {companies.length > 0 && <CompanySelect companies={companies} />}
                                 {errors.company_id && (
                                     <p role="alert" className="text-sm text-destructive-foreground">
@@ -115,7 +143,11 @@ export default function Create({
                                     canOverride={canOverrideCredit}
                                 />
                                 <BookingExtras
-                                    options={addOnOptions}
+                                    options={
+                                        dayUse
+                                            ? addOnOptions.filter((item) => !item.charging_unit.endsWith('_night'))
+                                            : addOnOptions
+                                    }
                                     chosen={extras.chosen}
                                     declined={extras.declined}
                                     onChange={(chosen, declined) => setExtras({ chosen, declined })}
@@ -126,82 +158,51 @@ export default function Create({
                                     </p>
                                 )}
                                 <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label>Unit type</Label>
-                                        <Select
-                                            name="unit_type_id"
-                                            items={unitTypeItems}
-                                            value={unitTypeId}
-                                            onValueChange={(v) => setUnitTypeId(v ?? '')}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Choose unit type" />
-                                            </SelectTrigger>
-                                            <SelectPopup>
-                                                {unitTypeItems.map((item) => (
-                                                    <SelectItem key={item.value} value={item.value}>
-                                                        {item.label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectPopup>
-                                        </Select>
-                                        {errors.unit_type_id && (
-                                            <p className="text-sm text-destructive-foreground">{errors.unit_type_id}</p>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label>Unit</Label>
-                                        <Select
+                                    <BookingSelect
+                                        name="unit_type_id"
+                                        label="Unit type"
+                                        options={unitTypeItems}
+                                        value={unitTypeId}
+                                        onChange={(value) => {
+                                            setUnitTypeId(value);
+                                            setUnitId('');
+                                            setRatePlanId('');
+                                        }}
+                                        error={errors.unit_type_id}
+                                    />
+                                    {!dayUse && (
+                                        <BookingSelect
                                             name="unit_id"
-                                            items={unitItems}
+                                            label="Unit"
+                                            options={unitItems}
                                             value={unitId}
-                                            onValueChange={(v) => setUnitId(v ?? '')}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Auto-assign" />
-                                            </SelectTrigger>
-                                            <SelectPopup>
-                                                {unitItems.map((item) => (
-                                                    <SelectItem key={item.value} value={item.value}>
-                                                        {item.label}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectPopup>
-                                        </Select>
-                                        {errors.unit_id && (
-                                            <p className="text-sm text-destructive-foreground">{errors.unit_id}</p>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <Label>Rate plan</Label>
-                                    <Select
-                                        name="rate_plan_id"
-                                        items={ratePlanItems}
-                                        value={ratePlanId}
-                                        onValueChange={(v) => setRatePlanId(v ?? '')}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Choose rate plan" />
-                                        </SelectTrigger>
-                                        <SelectPopup>
-                                            {ratePlanItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectPopup>
-                                    </Select>
-                                    {errors.rate_plan_id && (
-                                        <p className="text-sm text-destructive-foreground">{errors.rate_plan_id}</p>
+                                            onChange={setUnitId}
+                                            error={errors.unit_id}
+                                        />
                                     )}
                                 </div>
-                                <FreeStayFields
-                                    unit={unitId}
-                                    kinds={stayKinds}
-                                    owners={eligibleOwners}
-                                    error={errors.owner_use_owner_id}
-                                />
+                                {!dayUse && (
+                                    <>
+                                        <BookingSelect
+                                            name="rate_plan_id"
+                                            label="Rate plan"
+                                            options={ratePlanItems}
+                                            value={
+                                                ratePlanItems.some((item) => item.value === ratePlanId)
+                                                    ? ratePlanId
+                                                    : ratePlanItems[0]?.value
+                                            }
+                                            onChange={setRatePlanId}
+                                            error={errors.rate_plan_id}
+                                        />
+                                        <FreeStayFields
+                                            unit={unitId}
+                                            kinds={stayKinds}
+                                            owners={eligibleOwners}
+                                            error={errors.owner_use_owner_id}
+                                        />
+                                    </>
+                                )}
                                 {marketSegments.length > 0 && (
                                     <StayClassificationPicker
                                         field="market_segment_id"
@@ -218,35 +219,38 @@ export default function Create({
                                         error={errors.sales_person_id}
                                     />
                                 )}
+                                {dayUse && dayUseUrl && (
+                                    <DayUseFields
+                                        key={unitTypeId}
+                                        url={dayUseUrl}
+                                        unitType={unitTypeId}
+                                        plans={linkedPlans}
+                                        arrival={defaults.arrivalDate}
+                                        currency={currency}
+                                        errors={errors}
+                                        businessDate={businessDate ?? defaults.arrivalDate}
+                                        walkInStatuses={walkInStatuses ?? []}
+                                        paymentMethods={walkInPaymentMethods ?? []}
+                                        canOverrideRates={canOverrideRates ?? false}
+                                    />
+                                )}
                                 <div className="grid gap-4 sm:grid-cols-3">
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label htmlFor="arrival_date">Arrival</Label>
-                                        <Input
-                                            id="arrival_date"
-                                            name="arrival_date"
-                                            type="date"
-                                            defaultValue={defaults.arrivalDate}
-                                            required
-                                        />
-                                        {errors.arrival_date && (
-                                            <p className="text-sm text-destructive-foreground">{errors.arrival_date}</p>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-col gap-1.5">
-                                        <Label htmlFor="departure_date">Departure</Label>
-                                        <Input
-                                            id="departure_date"
-                                            name="departure_date"
-                                            type="date"
-                                            defaultValue={defaults.departureDate}
-                                            required
-                                        />
-                                        {errors.departure_date && (
-                                            <p className="text-sm text-destructive-foreground">
-                                                {errors.departure_date}
-                                            </p>
-                                        )}
-                                    </div>
+                                    {!dayUse && (
+                                        <>
+                                            <BookingDateField
+                                                name="arrival_date"
+                                                label="Arrival"
+                                                defaultValue={defaults.arrivalDate}
+                                                error={errors.arrival_date}
+                                            />
+                                            <BookingDateField
+                                                name="departure_date"
+                                                label="Departure"
+                                                defaultValue={defaults.departureDate}
+                                                error={errors.departure_date}
+                                            />
+                                        </>
+                                    )}
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="adults">Adults</Label>
                                         <Input

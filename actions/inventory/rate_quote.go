@@ -45,6 +45,10 @@ func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitTy
 
 // QuoteStayWithGoLive prices a stay, allowing missing daily rates before goLive to fall back to 0.00 (never charged).
 func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, goLive *date.Date, adults, children int, childAges ...int) (StayQuote, error) {
+	if plan.PricingBasis == models.PricingDayUse {
+		return StayQuote{}, ErrDayUsePlan
+	}
+
 	if !departure.After(arrival) {
 		return StayQuote{}, ErrInvalidStayDates
 	}

@@ -11,10 +11,13 @@ type PricingBasis string
 const (
 	PricingPerUnit  PricingBasis = "per_unit"
 	PricingPerGuest PricingBasis = "per_guest"
+	PricingDayUse   PricingBasis = "day_use"
 )
 
 func (b PricingBasis) Label() string {
 	switch b {
+	case PricingDayUse:
+		return "Day use"
 	case PricingPerUnit:
 		return "Per unit"
 	case PricingPerGuest:
@@ -25,7 +28,7 @@ func (b PricingBasis) Label() string {
 }
 
 func IsValidPricingBasis(b PricingBasis) bool {
-	return b == PricingPerUnit || b == PricingPerGuest
+	return b == PricingPerUnit || b == PricingPerGuest || b == PricingDayUse
 }
 
 type StayDiscountType string
@@ -40,6 +43,10 @@ func IsValidStayDiscountType(t StayDiscountType) bool {
 }
 
 type RatePlan struct {
+	DayUseMinHours        *int             `json:"day_use_min_hours"`
+	DayUseMaxHours        *int             `json:"day_use_max_hours"`
+	DayUseFrom            *int             `json:"day_use_from"`
+	DayUseUntil           *int             `json:"day_use_until"`
 	NeedsChildPriceReview bool             `json:"needs_child_price_review" db:",default"`
 	ParentRatePlanID      *int64           `json:"parent_rate_plan_id"`
 	Derivation            *RateDerivation  `json:"derivation"`

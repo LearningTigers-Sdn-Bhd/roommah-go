@@ -63,6 +63,14 @@ func addStayAddOnLocked(ctx context.Context, prop *models.Property, actor *model
 		if err := model.Create(ctx, &rows[i]); err != nil {
 			return err
 		}
+		if stay.IsDayUse() && stay.Status == models.StayCheckedIn {
+			if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+				return err
+			}
+			if err := postStayAddOnLocked(ctx, prop, actor, stay, rows[i]); err != nil {
+				return err
+			}
+		}
 	}
 	return core.LogActivity(ctx, &prop.ID, actor, "reservation.add_on_added", "stay", stay.ID, map[string]any{
 		"charge_item_id": item.ID, "rows": len(rows),

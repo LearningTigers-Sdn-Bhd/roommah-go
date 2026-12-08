@@ -20,6 +20,9 @@ func saveStaffBookingAddOns(ctx context.Context, prop *models.Property, actor *m
 		return err
 	}
 	for _, item := range auto {
+		if stay.IsDayUse() && (item.ChargingUnit == models.ChargingPerNight || item.ChargingUnit == models.ChargingPerGuestNight) {
+			continue
+		}
 		if slices.Contains(input.DeclinedAutoAddOns, item.ID) {
 			if err := core.LogActivity(ctx, &prop.ID, actor, "reservation.auto_add_on_declined", "stay", stay.ID, map[string]any{"charge_item_id": item.ID}); err != nil {
 				return err

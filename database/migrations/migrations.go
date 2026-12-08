@@ -104,4 +104,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000120_create_company_portal", Run: createCompanyPortal},
 	{Name: "2026_12_08_000121_create_payment_proofs", Run: createPaymentProofs},
 	{Name: "2026_12_08_000130_create_meal_periods_table", Run: createMealPeriodsTable},
+	{Name: "2026_12_08_000140_add_day_use", Run: addDayUse},
 }

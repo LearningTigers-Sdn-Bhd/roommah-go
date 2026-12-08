@@ -64,6 +64,10 @@ export type UnitTypeSummary = {
 };
 
 export type RatePlanSummary = {
+    pricing_basis?: string;
+    unit_type_ids?: number[];
+    is_complimentary?: boolean;
+    company_access?: string;
     parent_rate_plan_id?: number | null;
     id: number;
     unit_type_id: number;
@@ -73,6 +77,7 @@ export type RatePlanSummary = {
 };
 
 export type StaySummary = {
+    stayLabel?: string;
     id: number;
     reference: string;
     guestName: string;

@@ -92,6 +92,8 @@ func computeReadinessStatus(ctx context.Context, propertyID int64, bdStatus mode
 }
 
 type stayReadinessRow struct {
+	DayUseStart   *int      `db:"day_use_start"`
+	DayUseEnd     *int      `db:"day_use_end"`
 	ID            int64     `db:"id"`
 	Reference     string    `db:"reference"`
 	GuestName     string    `db:"guest_name"`
@@ -161,7 +163,7 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 
 	// Warning 1: Confirmed arrivals on or before D with late_arrival_expected off.
 	arrivals, err := db.Select[stayReadinessRow](ctx, `
-		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
 		from stays s
 		join guests g on g.id = s.guest_id
 		join units u on u.id = s.unit_id
@@ -174,13 +176,13 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 	}
 	for _, r := range arrivals {
 		items = append(items, makeReadinessItem(prop.Code, r, "arrival_not_checked_in", "Not checked in", false,
-			fmt.Sprintf("%s expected on %s.", r.UnitName, r.ArrivalDate.String()),
+			r.arrivalDetail(),
 			"Handled by the property's missed-arrival policy."))
 	}
 
 	// Warning 2: CheckedIn departures on or before D.
 	departures, err := db.Select[stayReadinessRow](ctx, `
-		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date
+		select s.id, s.reference, g.name as guest_name, u.name as unit_name, s.arrival_date, s.departure_date, s.day_use_start, s.day_use_end
 		from stays s
 		join guests g on g.id = s.guest_id
 		join units u on u.id = s.unit_id
@@ -192,7 +194,7 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 	}
 	for _, r := range departures {
 		items = append(items, makeReadinessItem(prop.Code, r, "departure_not_checked_out", "Not checked out", false,
-			fmt.Sprintf("%s was due to depart on %s.", r.UnitName, r.DepartureDate.String()),
+			r.departureDetail(),
 			"Handled by the property's overdue-departure policy."))
 	}
 
@@ -251,4 +253,18 @@ func makeReadinessItem(code string, r stayReadinessRow, check, label string, blo
 		StayURL:  fmt.Sprintf("/p/%s/stays/%d", code, r.ID),
 		FolioURL: fmt.Sprintf("/p/%s/stays/%d/folio", code, r.ID),
 	}
+}
+
+func (r stayReadinessRow) arrivalDetail() string {
+	if r.DayUseStart != nil {
+		return fmt.Sprintf("Day use · %s–%s", models.ClockLabel(*r.DayUseStart), models.ClockLabel(*r.DayUseEnd))
+	}
+	return fmt.Sprintf("%s expected on %s.", r.UnitName, r.ArrivalDate.String())
+}
+
+func (r stayReadinessRow) departureDetail() string {
+	if r.DayUseEnd != nil {
+		return "Day use · ended " + models.ClockLabel(*r.DayUseEnd)
+	}
+	return fmt.Sprintf("%s was due to depart on %s.", r.UnitName, r.DepartureDate.String())
 }

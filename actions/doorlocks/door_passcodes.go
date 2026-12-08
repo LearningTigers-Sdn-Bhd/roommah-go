@@ -60,11 +60,15 @@ func ComputeStayPasscodeWindow(ctx context.Context, prop *models.Property, stay 
 
 	inH, inM := parseHourMinute(checkInStr, 15, 0)
 	outH, outM := parseHourMinute(checkOutStr, 11, 0)
+	if stay.IsDayUse() {
+		inH, inM = *stay.DayUseStart/60, *stay.DayUseStart%60
+		outH, outM = *stay.DayUseEnd/60, *stay.DayUseEnd%60
+	}
 
 	starts := time.Date(stay.ArrivalDate.Year, time.Month(stay.ArrivalDate.Month), stay.ArrivalDate.Day, inH, inM, 0, 0, loc)
 	ends := time.Date(stay.DepartureDate.Year, time.Month(stay.DepartureDate.Month), stay.DepartureDate.Day, outH, outM, 0, 0, loc)
 
-	if kind == models.PasscodeKindGenerated {
+	if kind == models.PasscodeKindGenerated && !stay.IsDayUse() {
 		starts = starts.Truncate(time.Hour)
 		if ends.Minute() > 0 || ends.Second() > 0 {
 			ends = ends.Truncate(time.Hour).Add(time.Hour)

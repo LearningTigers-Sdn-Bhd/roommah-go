@@ -19,6 +19,10 @@ import (
 )
 
 type RatePlanForm struct {
+	DayUseMinHours   *int                `json:"day_use_min_hours"`
+	DayUseMaxHours   *int                `json:"day_use_max_hours"`
+	DayUseFrom       string              `json:"day_use_from"`
+	DayUseUntil      string              `json:"day_use_until"`
 	Name             string              `json:"name"`
 	Description      *string             `json:"description"`
 	PricingBasis     models.PricingBasis `json:"pricing_basis"`
@@ -57,6 +61,8 @@ func Index(r *web.Request) *web.Response {
 
 	return inertia.Render("Rates/Plans", inertia.Props{
 		"plans":         plans,
+		"dayUseBasis":   models.EnumOption{Value: string(models.PricingDayUse), Label: models.PricingDayUse.Label()},
+		"today":         prop.BusinessDate.String(),
 		"unitTypes":     types,
 		"canManage":     canManage,
 		"followerTypes": followerTypes,
@@ -99,6 +105,7 @@ func Update(r *web.Request) *web.Response {
 
 func toRatePlanInput(form RatePlanForm) inventory.RatePlanInput {
 	return inventory.RatePlanInput{
+		DayUse:           inventory.DayUseRateSettings{MinHours: form.DayUseMinHours, MaxHours: form.DayUseMaxHours, SoldFrom: form.DayUseFrom, SoldUntil: form.DayUseUntil},
 		Name:             form.Name,
 		Description:      form.Description,
 		PricingBasis:     form.PricingBasis,
@@ -116,6 +123,8 @@ func ratePlanErr(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	switch {
+	case errors.Is(err, inventory.ErrDayUseRateSettings):
+		return web.Invalid("day_use_min_hours", err.Error())
 	case errors.Is(err, inventory.ErrRatePlanPricingInvalid):
 		return web.Invalid("pricing_basis", err.Error())
 	case errors.Is(err, inventory.ErrUnitTypeInactiveForNew):

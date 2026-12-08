@@ -26,6 +26,7 @@ type stayDetail struct {
 	RatePlanName  string       `json:"ratePlanName"`
 	ArrivalDate   string       `json:"arrivalDate"`
 	DepartureDate string       `json:"departureDate"`
+	StayLabel     string       `json:"stayLabel"`
 	Nights        int          `json:"nights"`
 	Adults        int          `json:"adults"`
 	Status        models.Badge `json:"status"`
@@ -218,7 +219,8 @@ func buildStayDetail(stay models.Stay) stayDetail {
 	detail := stayDetail{
 		ID: stay.ID, Reference: stay.Reference,
 		ArrivalDate: stay.ArrivalDate.String(), DepartureDate: stay.DepartureDate.String(),
-		Nights: stay.ArrivalDate.DaysUntil(stay.DepartureDate), Adults: stay.Adults,
+		StayLabel: stay.DayUseLabel(),
+		Nights:    stay.ArrivalDate.DaysUntil(stay.DepartureDate), Adults: stay.Adults,
 		Status: stay.Status.Badge(),
 	}
 	if stay.Guest != nil {
@@ -233,6 +235,9 @@ func buildStayDetail(stay models.Stay) stayDetail {
 	}
 	if stay.RatePlan != nil {
 		detail.RatePlanName = stay.RatePlan.Name
+		if stay.IsDayUse() && stay.RatePlan.PricingBasis != models.PricingDayUse {
+			detail.RatePlanName = "Entered price"
+		}
 	}
 	return detail
 }

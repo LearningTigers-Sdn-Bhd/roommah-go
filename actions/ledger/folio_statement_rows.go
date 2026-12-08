@@ -273,28 +273,32 @@ func scheduledRowsForNight(n models.StayNight, taxes []models.Tax) ([]FolioRow, 
 		planName = n.RatePlan.Name
 	}
 
+	return scheduledChargeRows(fmt.Sprintf("sched-night-%d", n.ID), n.Date, "Nightly charge · "+planName, taxRes), taxRes.Gross
+}
+
+func scheduledChargeRows(key string, day date.Date, description string, taxRes access.TaxResult) []FolioRow {
 	rows := []FolioRow{{
-		ID:          fmt.Sprintf("sched-night-%d", n.ID),
+		ID:          key,
 		State:       "scheduled",
 		Level:       0,
-		ServiceDate: n.Date.String(),
-		Description: fmt.Sprintf("Nightly charge · %s", planName),
+		ServiceDate: day.String(),
+		Description: description,
 		Amount:      taxRes.Net.Round(2).String(),
 		Tags:        []models.Badge{{Value: "scheduled", Label: "Scheduled", Tone: models.ToneNeutral}},
 	}}
 	for _, comp := range taxRes.Taxes {
 		rows = append(rows, FolioRow{
-			ID:          fmt.Sprintf("sched-night-%d-tax-%d", n.ID, comp.TaxID),
+			ID:          fmt.Sprintf("%s-tax-%d", key, comp.TaxID),
 			State:       "scheduled",
 			Level:       1,
-			ServiceDate: n.Date.String(),
+			ServiceDate: day.String(),
 			Description: comp.Name,
 			Amount:      comp.Amount.Round(2).String(),
 			Tags:        []models.Badge{},
 		})
 	}
 
-	return rows, taxRes.Gross
+	return rows
 }
 
 // attachTaxActions offers Add tax on a live charge and Remove tax on its live tax lines.

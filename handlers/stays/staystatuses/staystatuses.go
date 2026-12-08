@@ -51,7 +51,9 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, ledger.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) {
+		if errors.Is(err, ledger.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) || errors.Is(err, ledger.ErrDayUseDate) ||
+			errors.Is(err, ledger.ErrDayUseCheckInDate) || errors.Is(err, ledger.ErrArrivalNotReached) ||
+			errors.Is(err, inventory.ErrDayUsePrice) || errors.Is(err, inventory.ErrDayUseWindow) {
 			return web.Invalid("status", err.Error())
 		}
 		return web.Fail(err)

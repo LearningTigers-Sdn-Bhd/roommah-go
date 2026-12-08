@@ -24,6 +24,7 @@ var (
 )
 
 type RatePlanInput struct {
+	DayUse           DayUseRateSettings
 	Name             string
 	Description      *string
 	PricingBasis     models.PricingBasis
@@ -83,6 +84,9 @@ func CreateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			Position:         maxPos + 1,
 			Active:           true,
 		}
+		if err := applyDayUseRateSettings(&plan, input.DayUse); err != nil {
+			return models.RatePlan{}, err
+		}
 		if err := model.Create(ctx, &plan); err != nil {
 			return models.RatePlan{}, err
 		}
@@ -115,6 +119,9 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 		if input.PricingBasis != "" && !models.IsValidPricingBasis(input.PricingBasis) {
 			return models.RatePlan{}, ErrRatePlanPricingInvalid
 		}
+		if input.PricingBasis != "" && (input.PricingBasis == models.PricingDayUse) != (plan.PricingBasis == models.PricingDayUse) {
+			return models.RatePlan{}, ErrRatePlanPricingInvalid
+		}
 		if err := validateRatePlanLinks(ctx, plan, input.PricingBasis, input.UnitTypeIDs); err != nil {
 			return models.RatePlan{}, err
 		}
@@ -143,6 +150,9 @@ func UpdateRatePlan(ctx context.Context, prop *models.Property, actor *models.Us
 			plan.SingleSupplement = input.SingleSupplement.Round(2)
 		}
 		plan.IsComplimentary = input.IsComplimentary
+		if err := applyDayUseRateSettings(&plan, input.DayUse); err != nil {
+			return models.RatePlan{}, err
+		}
 
 		if err := model.Save(ctx, &plan); err != nil {
 			return models.RatePlan{}, err

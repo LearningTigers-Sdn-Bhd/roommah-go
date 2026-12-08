@@ -270,6 +270,9 @@ func removeUnpostedStayAddOnsTx(ctx context.Context, stayID int64, remove bool) 
 
 func releaseStayUnitTx(ctx context.Context, stay *models.Stay) (*int64, error) {
 	released := stay.UnitID
+	if stay.IsDayUse() {
+		return released, nil
+	}
 	stay.UnitID = nil
 	_, err := db.Exec(ctx, "update stay_nights set unit_id = null where stay_id = ?", stay.ID)
 	return released, err

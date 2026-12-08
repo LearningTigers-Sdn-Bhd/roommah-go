@@ -48,6 +48,12 @@ func resolveStayAddOnRows(ctx context.Context, prop *models.Property, stay model
 }
 
 func stayAddOnDates(today date.Date, stay models.Stay, serviceDate *date.Date, nightly bool) ([]*date.Date, error) {
+	if stay.IsDayUse() {
+		if nightly || (serviceDate != nil && *serviceDate != stay.ArrivalDate) {
+			return nil, ErrAddOnDate
+		}
+		return []*date.Date{&stay.ArrivalDate}, nil
+	}
 	if nightly {
 		var nights []*date.Date
 		for d := core.MaxDate(today, stay.ArrivalDate); d.Before(stay.DepartureDate); d = d.AddDays(1) {

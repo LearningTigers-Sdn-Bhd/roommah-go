@@ -31,6 +31,9 @@ type CalendarOption struct {
 }
 
 type CalendarStay struct {
+	DayUseLabel   string       `json:"dayUseLabel,omitempty"`
+	DayUseStart   *int         `json:"dayUseStart,omitempty"`
+	DayUseEnd     *int         `json:"dayUseEnd,omitempty"`
 	ID            int64        `json:"id"`
 	Reference     string       `json:"reference"`
 	ShortCode     *string      `json:"shortCode"`
@@ -181,6 +184,8 @@ func loadCalendarUnits(ctx context.Context, propertyID int64) ([]CalendarUnit, [
 
 func loadCalendarStays(ctx context.Context, prop *models.Property, start, end date.Date) ([]CalendarStay, error) {
 	type stayRow struct {
+		DayUseStart   *int              `db:"day_use_start"`
+		DayUseEnd     *int              `db:"day_use_end"`
 		ID            int64             `db:"id"`
 		Reference     string            `db:"reference"`
 		ShortCode     *string           `db:"short_code"`
@@ -201,8 +206,8 @@ func loadCalendarStays(ctx context.Context, prop *models.Property, start, end da
 		select
 			s.id, s.reference, s.short_code, g.name as guest_name,
 			s.unit_id, s.unit_type_id, s.rate_plan_id,
-			s.arrival_date, s.departure_date, s.adults, s.children, s.status,
-			coalesce((select sum(sn.amount) from stay_nights sn where sn.stay_id = s.id), 0) as total_amount,
+			s.arrival_date, s.departure_date, s.adults, s.children, s.status, s.day_use_start, s.day_use_end,
+			coalesce(s.day_use_amount, (select sum(sn.amount) from stay_nights sn where sn.stay_id = s.id), 0) as total_amount,
 			coalesce((
 				select sum(fl.amount)
 				from folios f
@@ -215,9 +220,9 @@ func loadCalendarStays(ctx context.Context, prop *models.Property, start, end da
 		  and s.unit_id is not null
 		  and s.status in ('confirmed', 'checked_in', 'checked_out')
 		  and s.arrival_date < ?
-		  and s.departure_date > ?
+		  and (s.departure_date > ? or s.stay_type = 'day_use' and s.arrival_date >= ?)
 		order by s.arrival_date asc, s.id asc
-	`, prop.ID, end, start)
+	`, prop.ID, end, start, start)
 	if err != nil {
 		return nil, err
 	}
@@ -225,15 +230,20 @@ func loadCalendarStays(ctx context.Context, prop *models.Property, start, end da
 	out := make([]CalendarStay, len(rows))
 	for i, r := range rows {
 		bal := r.FolioBalance.Round(2)
+		label := ""
+		if r.DayUseStart != nil {
+			label = fmt.Sprintf("Day use · %s–%s", models.ClockLabel(*r.DayUseStart), models.ClockLabel(*r.DayUseEnd))
+		}
 		out[i] = CalendarStay{
+			DayUseLabel: label, DayUseStart: r.DayUseStart, DayUseEnd: r.DayUseEnd,
 			ID: r.ID, Reference: r.Reference, ShortCode: r.ShortCode, GuestName: r.GuestName,
 			UnitID: r.UnitID, UnitTypeID: r.UnitTypeID, RatePlanID: r.RatePlanID,
 			ArrivalDate: r.ArrivalDate.String(), DepartureDate: r.DepartureDate.String(),
 			Nights: r.ArrivalDate.DaysUntil(r.DepartureDate), Adults: r.Adults, Children: r.Children,
 			Status: r.Status.Badge(), TotalAmount: r.TotalAmount.Round(2).String(),
 			FolioBalance: bal.String(), BalanceDue: bal.Sign() > 0,
-			CanEdit:      r.Status == models.StayConfirmed || r.Status == models.StayCheckedIn,
-			CanDragStart: r.Status == models.StayConfirmed,
+			CanEdit:      label == "" && (r.Status == models.StayConfirmed || r.Status == models.StayCheckedIn),
+			CanDragStart: label == "" && r.Status == models.StayConfirmed,
 			StayURL:      fmt.Sprintf("/p/%s/stays/%d", prop.Code, r.ID),
 			FolioURL:     fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, r.ID),
 		}

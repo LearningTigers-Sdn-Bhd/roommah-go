@@ -190,6 +190,10 @@ func transitionStayStatusTx(ctx context.Context, prop *models.Property, actor *m
 }
 
 func ensureUnitForTransitionTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) (models.Stay, error) {
+	if stay.IsDayUse() {
+		err := prepareDayUseTransition(ctx, prop, &stay, next)
+		return stay, err
+	}
 	if next == models.StayCheckedIn && stay.UnitID == nil {
 		autoOn, err := autoAssignUnitsEnabled(ctx, prop.ID)
 		if err != nil {
@@ -224,6 +228,9 @@ func runStayTransitionSideEffectsTx(ctx context.Context, prop *models.Property, 
 		if err := postUndatedAddOns(ctx, prop, actor, stay); err != nil {
 			return err
 		}
+		if stay.IsDayUse() {
+			return postDayUse(ctx, prop, actor, stay)
+		}
 		if _, err := PostMissedNightsTx(ctx, prop, actor, stay); err != nil {
 			return err
 		}
@@ -249,7 +256,7 @@ func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Propert
 			IdempotencyKey: &key, SkipIfNoEmail: true,
 		})
 	}
-	if next == models.StayCancelled || next == models.StayNoShow || next == models.StayConfirmed {
+	if !stay.IsDayUse() && (next == models.StayCancelled || next == models.StayNoShow || next == models.StayConfirmed) {
 		_ = event.Dispatch(ctx, events.ChannelARIDirty{
 			PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
 			From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
@@ -278,9 +285,9 @@ func BuildStaySummary(ctx context.Context, prop *models.Property, stayID int64) 
 		return StaySummary{}, err
 	}
 
-	total := numeric.MustParse("0.00")
-	for _, n := range nights {
-		total = total.Add(n.Amount).Round(2)
+	total := sumStayNights(nights)
+	if stay.DayUseAmount != nil {
+		total = *stay.DayUseAmount
 	}
 
 	bankAccounts, err := core.AvailableBankAccounts(ctx, prop.ID)

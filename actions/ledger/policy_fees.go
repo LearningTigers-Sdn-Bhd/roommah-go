@@ -79,7 +79,7 @@ func sumStayNights(nights []models.StayNight) numeric.Decimal {
 // StayCancellationFee calculates the pre-tax cancellation fee for a stay using its booking hold policy (if any),
 // then the active booking cancellation policy, then the property's unit_revenue_policies cancellation rule.
 func StayCancellationFee(ctx context.Context, prop *models.Property, stay models.Stay) (numeric.Decimal, bool, error) {
-	nights, err := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
+	nights, err := policyStayAmounts(ctx, stay)
 	if err != nil {
 		return numeric.Decimal{}, false, err
 	}
@@ -155,11 +155,22 @@ func StayNoShowFee(ctx context.Context, propertyID, stayID int64) (numeric.Decim
 	if err != nil {
 		return numeric.Decimal{}, err
 	}
-	nights, err := model.Query[models.StayNight]().WhereEq("stay_id", stayID).OrderBy("date").Get(ctx)
+	stay, err := model.Query[models.Stay]().WhereEq("property_id", propertyID).WhereEq("id", stayID).First(ctx)
+	if err != nil {
+		return numeric.Decimal{}, err
+	}
+	nights, err := policyStayAmounts(ctx, stay)
 	if err != nil {
 		return numeric.Decimal{}, err
 	}
 	return CalculateUnitRevenuePolicyFee(policy, nights), nil
+}
+
+func policyStayAmounts(ctx context.Context, stay models.Stay) ([]models.StayNight, error) {
+	if stay.DayUseAmount != nil {
+		return []models.StayNight{{Amount: *stay.DayUseAmount}}, nil
+	}
+	return model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
 }
 
 // StayEarlyDepartureFee calculates the pre-tax early departure fee on unused nights (date >= newDeparture).

@@ -1,5 +1,10 @@
+import { dayUsePlanOptions } from '@/components/pms/stays/day-use-plan-options';
+import { BookingDateField } from '@/components/pms/stays/booking-date-field';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { type FormEvent, useState } from 'react';
+
+import { BookingSelect } from '@/components/pms/stays/booking-select';
+import type { EnumOption, RatePlanSummary } from '@/types/pms';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +22,8 @@ type Props = {
     canEnterMigratedStay: boolean;
     unitTypes: NamedOption[];
     units: UnitOption[];
-    ratePlans: NamedOption[];
+    ratePlans: RatePlanSummary[];
+    stayTypes: EnumOption[];
     storeUrl: string;
     staysUrl: string;
 };
@@ -30,11 +36,17 @@ export default function CreatePast({
     unitTypes,
     units,
     ratePlans,
+    stayTypes,
     storeUrl,
     staysUrl,
 }: Props) {
     const page = usePage<{ errors?: Record<string, string> }>();
     const [mode, setMode] = useState<'past' | 'migrated' | 'old'>(initialMode);
+    const [stayType, setStayType] = useState('overnight');
+    const dayUse = mode === 'past' && stayType === 'day_use';
+    const [start, setStart] = useState('');
+    const [end, setEnd] = useState('');
+    const [price, setPrice] = useState('');
     const [alreadyCheckedOut, setAlreadyCheckedOut] = useState(initialMode === 'old');
     const [unitTypeId, setUnitTypeId] = useState(String(unitTypes[0]?.id ?? ''));
     const [unitId, setUnitId] = useState(String(units[0]?.id ?? ''));
@@ -48,6 +60,10 @@ export default function CreatePast({
     const [legacyNumber, setLegacyNumber] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
+    const { entered, choices } = dayUsePlanOptions(ratePlans, unitTypeId);
+    const plans = dayUse ? choices : ratePlans.filter((plan) => plan.pricing_basis !== 'day_use');
+    const chosenPlan = plans.some((plan) => String(plan.id) === ratePlanId) ? ratePlanId : String(plans[0]?.id ?? '');
+
     const onSubmit = (e: FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
@@ -55,10 +71,14 @@ export default function CreatePast({
             storeUrl,
             {
                 mode,
-                already_checked_out: mode === 'old' ? true : alreadyCheckedOut,
+                already_checked_out: mode === 'old' || dayUse || alreadyCheckedOut,
+                stay_type: dayUse ? 'day_use' : 'overnight',
+                arrival_time: dayUse ? start : '',
+                departure_time: dayUse ? end : '',
+                override_total: dayUse && price ? price : '',
                 unit_type_id: Number(unitTypeId),
                 unit_id: unitId ? Number(unitId) : null,
-                rate_plan_id: Number(ratePlanId),
+                rate_plan_id: Number(chosenPlan),
                 arrival_date: arrivalDate,
                 departure_date: departureDate,
                 adults: 2,
@@ -101,22 +121,31 @@ export default function CreatePast({
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="mode">Stay mode</Label>
-                            <select
-                                id="mode"
-                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                                value={mode}
-                                onChange={(e) => setMode(e.target.value as Props['mode'])}
-                            >
-                                <option value="past">Past stay (entered late)</option>
-                                {canEnterMigratedStay && (
-                                    <option value="migrated">Migrated stay (began before go-live)</option>
-                                )}
-                                {canEnterMigratedStay && <option value="old">Old stay (ended before go-live)</option>}
-                            </select>
-                        </div>
-                        {mode !== 'old' && (
+                        <BookingSelect
+                            name="mode"
+                            label="Stay mode"
+                            value={mode}
+                            options={[
+                                { value: 'past', label: 'Past stay (entered late)' },
+                                ...(canEnterMigratedStay
+                                    ? [
+                                          { value: 'migrated', label: 'Migrated stay (began before go-live)' },
+                                          { value: 'old', label: 'Old stay (ended before go-live)' },
+                                      ]
+                                    : []),
+                            ]}
+                            onChange={(value) => setMode(value as Props['mode'])}
+                        />
+                        {mode === 'past' && (
+                            <BookingSelect
+                                name="stay_type"
+                                label="Stay type"
+                                options={stayTypes}
+                                value={stayType}
+                                onChange={setStayType}
+                            />
+                        )}
+                        {mode !== 'old' && !dayUse && (
                             <label className="flex items-center gap-2 self-end pb-2 text-sm">
                                 <input
                                     type="checkbox"
@@ -126,71 +155,75 @@ export default function CreatePast({
                                 Guest already checked out
                             </label>
                         )}
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="arrival_date">Checked in</Label>
-                            <Input
-                                id="arrival_date"
-                                type="date"
-                                value={arrivalDate}
-                                onChange={(e) => setArrivalDate(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="departure_date">Departure</Label>
-                            <Input
-                                id="departure_date"
-                                type="date"
+                        <BookingDateField
+                            name="arrival_date"
+                            label="Checked in"
+                            value={arrivalDate}
+                            onChange={setArrivalDate}
+                        />
+                        {dayUse ? (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Label className="grid gap-1.5">
+                                    Start
+                                    <Input
+                                        type="time"
+                                        value={start}
+                                        onChange={(e) => setStart(e.target.value)}
+                                        required
+                                    />
+                                </Label>
+                                <Label className="grid gap-1.5">
+                                    End
+                                    <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} required />
+                                </Label>
+                            </div>
+                        ) : (
+                            <BookingDateField
+                                name="departure_date"
+                                label="Departure"
                                 value={departureDate}
-                                onChange={(e) => setDepartureDate(e.target.value)}
-                                required
+                                onChange={setDepartureDate}
                             />
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="unit_type_id">Unit type</Label>
-                            <select
-                                id="unit_type_id"
-                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                                value={unitTypeId}
-                                onChange={(e) => setUnitTypeId(e.target.value)}
-                            >
-                                {unitTypes.map((ut) => (
-                                    <option key={ut.id} value={ut.id}>
-                                        {ut.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="unit_id">Unit</Label>
-                            <select
-                                id="unit_id"
-                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                                value={unitId}
-                                onChange={(e) => setUnitId(e.target.value)}
-                            >
-                                {units.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
-                            <Label htmlFor="rate_plan_id">Rate plan</Label>
-                            <select
-                                id="rate_plan_id"
-                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                                value={ratePlanId}
-                                onChange={(e) => setRatePlanId(e.target.value)}
-                            >
-                                {ratePlans.map((rp) => (
-                                    <option key={rp.id} value={rp.id}>
-                                        {rp.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        )}
+                        <BookingSelect
+                            name="unit_type_id"
+                            label="Unit type"
+                            value={unitTypeId}
+                            options={unitTypes.map((unit) => ({ value: String(unit.id), label: unit.name }))}
+                            onChange={(value) => {
+                                setUnitTypeId(value);
+                                setUnitId(String(units.find((unit) => String(unit.unit_type_id) === value)?.id ?? ''));
+                            }}
+                        />
+                        <BookingSelect
+                            name="unit_id"
+                            label="Unit"
+                            value={unitId}
+                            options={units
+                                .filter((unit) => String(unit.unit_type_id) === unitTypeId)
+                                .map((unit) => ({ value: String(unit.id), label: unit.name }))}
+                            onChange={setUnitId}
+                        />
+                        <BookingSelect
+                            name="rate_plan_id"
+                            label="Rate plan"
+                            value={chosenPlan}
+                            options={plans.map((plan) => ({ value: String(plan.id), label: plan.name }))}
+                            onChange={setRatePlanId}
+                        />
+                        {dayUse && (
+                            <Label className="grid gap-1.5">
+                                Price
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={price}
+                                    onChange={(e) => setPrice(e.target.value)}
+                                    required={chosenPlan === String(entered?.id)}
+                                />
+                            </Label>
+                        )}
                         <div className="flex flex-col gap-1.5">
                             <Label htmlFor="guest_name">Guest name</Label>
                             <Input

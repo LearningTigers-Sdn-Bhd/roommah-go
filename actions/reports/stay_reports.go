@@ -20,7 +20,7 @@ func stayMovements(kind string) func(context.Context, *models.Property, Filters)
 			where = "s.status = 'checked_out' and s.departure_date between ? and ?"
 			order, night = "s.departure_date, s.id", "s.departure_date - 1"
 		case "in-house":
-			where = "s.status in ('checked_in', 'checked_out') and s.arrival_date <= ? and s.departure_date > ?"
+			where = "s.status in ('checked_in', 'checked_out') and s.arrival_date <= ? and (s.departure_date > ? or (s.stay_type = 'day_use' and s.arrival_date = report.from_date))"
 			night = "report.from_date"
 		}
 		zone, _, _ := timestampRange(ctx, property.ID, f)
@@ -52,10 +52,12 @@ func stayMovements(kind string) func(context.Context, *models.Property, Filters)
 				join folio_lines fl on fl.folio_id = f.id group by f.stay_id
 			)
 			select json_build_array(s.reference, g.name, coalesce(u.name, 'Unassigned'),
-				s.arrival_date, s.departure_date,
-				to_char(s.checked_in_at at time zone report.zone, 'YYYY-MM-DD HH24:MI'),
+				s.arrival_date, case when s.stay_type = 'day_use' then s.departure_date::text || ' · Day use · ' ||
+                    to_char(make_interval(mins => s.day_use_start), 'HH24:MI') || '–' ||
+                    to_char(make_interval(mins => s.day_use_end), 'HH24:MI') else s.departure_date::text end,
+                to_char(s.checked_in_at at time zone report.zone, 'YYYY-MM-DD HH24:MI'),
 				to_char(s.checked_out_at at time zone report.zone, 'YYYY-MM-DD HH24:MI'),
-				initcap(replace(s.status,'_', ' ')), s.adults, s.children, coalesce(n.amount, 0),
+				initcap(replace(s.status,'_', ' ')), s.adults, s.children, coalesce(s.day_use_amount, n.amount, 0),
 				coalesce(b.paid, 0), coalesce(b.balance, 0)`+dimension+`)::text
 			from bookings s cross join report
 			join guests g on g.id = s.guest_id and g.property_id = s.property_id

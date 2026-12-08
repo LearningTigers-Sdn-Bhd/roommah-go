@@ -156,6 +156,24 @@ export function CalendarGrid({
                                     const clippedStart = s.arrivalDate < windowStart ? windowStart : s.arrivalDate;
                                     const clippedEnd = s.departureDate > windowEnd ? windowEnd : s.departureDate;
                                     const startIdx = Math.max(0, diffDaysISO(windowStart, clippedStart));
+                                    if (s.dayUseLabel && s.dayUseStart != null && s.dayUseEnd != null) {
+                                        return (
+                                            <button
+                                                key={s.id}
+                                                type="button"
+                                                title={`${s.guestName} · ${s.dayUseLabel}`}
+                                                aria-label={`${s.guestName} · ${s.dayUseLabel}`}
+                                                onClick={() => onSelectStay(s)}
+                                                className="absolute bottom-1 min-w-1 truncate rounded bg-primary px-1 text-xs text-primary-foreground"
+                                                style={{
+                                                    left: `${((startIdx + s.dayUseStart / 1440) / dates.length) * 100}%`,
+                                                    width: `${((s.dayUseEnd - s.dayUseStart) / 1440 / dates.length) * 100}%`,
+                                                }}
+                                            >
+                                                {s.guestName}
+                                            </button>
+                                        );
+                                    }
                                     const endIdx = Math.min(dates.length, diffDaysISO(windowStart, clippedEnd));
                                     if (endIdx <= startIdx) return null;
                                     const leftPct = (startIdx / dates.length) * 100;

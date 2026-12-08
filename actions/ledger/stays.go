@@ -23,6 +23,12 @@ import (
 const shortCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 type CreateStayInput struct {
+	DayUseWalkIn *DayUseWalkIn
+	StayType     models.StayType
+	StartTime    string
+	Hours        int
+	dayUse       *dayUseBooking
+
 	FreeStayKind              models.FreeStayKind
 	OwnerUseOwnerID           *int64
 	TestBooking               bool
@@ -59,7 +65,12 @@ type CreateStayInput struct {
 }
 
 func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, input CreateStayInput) (models.Stay, error) {
-	if !input.DepartureDate.After(input.ArrivalDate) {
+	if input.DayUseWalkIn != nil && input.StayType != models.StayDayUse {
+		return models.Stay{}, ErrDayUseAction
+	}
+	if input.StayType == models.StayDayUse {
+		input.DepartureDate = input.ArrivalDate
+	} else if (input.StayType != "" && input.StayType != models.StayOvernight) || !input.DepartureDate.After(input.ArrivalDate) {
 		return models.Stay{}, inventory.ErrInvalidStayDates
 	}
 
@@ -79,21 +90,11 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err := validateBookingSource(ctx, prop.ID, input.BookingSourceID, input.ExternalReference); err != nil {
 			return models.Stay{}, err
 		}
-		if err := CheckStayRestrictions(ctx, plan.ID, unitType.ID, input); err != nil {
-			return models.Stay{}, err
-		}
-
-		pricingPlan := plan
-		pricingPlan.IsComplimentary = freeStayKind(input, plan) != models.StayStandard
-		quote, err := inventory.QuoteStay(ctx, pricingPlan, unitType, input.ArrivalDate, input.DepartureDate, input.Adults, input.Children, input.ChildAges...)
+		quote, unitID, err := prepareStaffStay(ctx, prop, plan, unitType, &input)
 		if err != nil {
 			return models.Stay{}, err
 		}
 
-		unitID, err := pickUnitForStay(ctx, prop.ID, unitType.ID, input.UnitID, input.ArrivalDate, input.DepartureDate)
-		if err != nil {
-			return models.Stay{}, err
-		}
 		guest, err := bookingGuest(ctx, prop, actor, input)
 		if err != nil {
 			return models.Stay{}, err
@@ -111,13 +112,20 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 				return stay, err
 			}
 		}
+		if input.DayUseWalkIn != nil {
+			return completeDayUseWalkInTx(ctx, prop, actor, stay, *input.DayUseWalkIn)
+		}
 		return stay, nil
 	})
 	if err != nil {
 		return models.Stay{}, err
 	}
 
-	publishStaffBooking(ctx, prop, actor, stay)
+	if input.DayUseWalkIn != nil {
+		dispatchPostStayTransitionEffects(ctx, prop, actor, stay, stay.Status)
+	} else {
+		publishStaffBooking(ctx, prop, actor, stay)
+	}
 	return stay, nil
 }
 
@@ -127,6 +135,9 @@ func publishStaffBooking(ctx context.Context, prop *models.Property, actor *mode
 		IdempotencyKey: &confirmKey, SkipIfNoEmail: true,
 	})
 	_ = core.NotifyBookingCreated(ctx, prop, actor, stay)
+	if stay.IsDayUse() {
+		return
+	}
 	_ = event.Dispatch(ctx, events.ChannelARIDirty{
 		PropertyID: prop.ID, UnitTypeID: stay.UnitTypeID, Kind: models.ARIKindAvailability,
 		From: stay.ArrivalDate, To: stay.DepartureDate.AddDays(-1),
@@ -280,6 +291,7 @@ func InsertStayAndNights(
 		Status: models.StayConfirmed, Notes: core.TrimOptional(input.Notes),
 		RestrictionOverrideReason: core.TrimOptional(input.RestrictionOverrideReason), CreatedBy: createdBy,
 	}
+	applyDayUseBlock(&stay, input.dayUse, input.OverrideTotal != nil)
 	if err := model.Create(ctx, &stay); err != nil {
 		return models.Stay{}, err
 	}

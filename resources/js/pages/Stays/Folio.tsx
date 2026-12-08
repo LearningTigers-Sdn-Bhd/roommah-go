@@ -36,6 +36,7 @@ type StayDetail = {
     arrivalDate: string;
     departureDate: string;
     nights: number;
+    stayLabel?: string;
     adults: number;
     status: BadgeData;
 };
@@ -137,7 +138,7 @@ export default function Folio({
                         </div>
                         <CardDescription className="tabular-nums">
                             {stay.unitName} ({stay.unitTypeName}) · {stay.ratePlanName} · {stay.arrivalDate} →{' '}
-                            {stay.departureDate} ({stay.nights} nights)
+                            {stay.stayLabel ?? `${stay.departureDate} (${stay.nights} nights)`}
                             {folio.number ? ` · Folio ${folio.number}` : ' · Folio created on first posting'}
                             {folio.invoiceNumber ? ` · Invoice ${folio.invoiceNumber}` : ''}
                         </CardDescription>

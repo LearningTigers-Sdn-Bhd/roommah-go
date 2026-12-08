@@ -79,7 +79,12 @@ func computeDailyStatisticsTx(ctx context.Context, propertyID int64, d date.Date
 		adr = roomRev.Div(numeric.FromInt(int64(unitsSold)), 2).Round(2)
 	}
 
+	dayUse, err := dayUseStatistics(ctx, propertyID, d)
+	if err != nil {
+		return models.DailyStatistic{}, err
+	}
 	return models.DailyStatistic{
+		DayUseSold: dayUse.Sold, DayUseRevenue: dayUse.Revenue,
 		PropertyID: propertyID, BusinessDate: d,
 		UnitsAvailable: unitsAvail, UnitsSold: unitsSold, UnitsOccupied: new(nights.Occupied), UnitsBlockedFree: new(nights.Free),
 		Occupancy: occ, ADR: adr, RevPAR: revpar, RoomRevenue: roomRev,
@@ -122,9 +127,9 @@ func upsertDailyStatisticTx(ctx context.Context, s *models.DailyStatistic) error
 		insert into daily_statistics (
 			property_id, business_date, units_available, units_sold, units_occupied, units_blocked_free,
 			occupancy, adr, revpar, room_revenue,
-			arrivals, departures, no_shows, in_house_guests,
+			arrivals, departures, no_shows, in_house_guests, day_use_sold, day_use_revenue,
 			created_at, updated_at
-		) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+		) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
 		on conflict (property_id, business_date) do update set
 			units_available = excluded.units_available,
 			units_sold = excluded.units_sold,
@@ -138,10 +143,11 @@ func upsertDailyStatisticTx(ctx context.Context, s *models.DailyStatistic) error
 			departures = excluded.departures,
 			no_shows = excluded.no_shows,
 			in_house_guests = excluded.in_house_guests,
+ day_use_sold = excluded.day_use_sold, day_use_revenue = excluded.day_use_revenue,
 			updated_at = now()
 	`, s.PropertyID, s.BusinessDate, s.UnitsAvailable, s.UnitsSold, s.UnitsOccupied, s.UnitsBlockedFree,
 		s.Occupancy, s.ADR, s.RevPAR, s.RoomRevenue,
-		s.Arrivals, s.Departures, s.NoShows, s.InHouseGuests)
+		s.Arrivals, s.Departures, s.NoShows, s.InHouseGuests, s.DayUseSold, s.DayUseRevenue)
 	return err
 }
 
@@ -157,17 +163,19 @@ func snapshotDailyRevenueTx(ctx context.Context, propertyID int64, d date.Date) 
 			case
 				when fl.kind = 'tax' then 'TAX'
 				when fl.kind = 'adjustment' then 'DISCOUNT'
-				when tc.code is not null then tc.code
+				when fl.source_type = 'stay_day_use' then du.code
+                when tc.code is not null then tc.code
 				when fl.source_type = 'stay_night' then 'ROOM'
 				else 'MANUAL'
 			end as code_key,
-			min(ci.transaction_code_id) as transaction_code_id,
+			min(coalesce(ci.transaction_code_id, du.id)) as transaction_code_id,
 			coalesce(sum(fl.amount), 0) as amount,
 			count(*)::int as line_count
 		from folio_lines fl
 		join folios f on f.id = fl.folio_id
 		left join charge_items ci on ci.id = fl.charge_item_id
 		left join transaction_codes tc on tc.id = ci.transaction_code_id
+        left join transaction_codes du on du.property_id = f.property_id and du.system_key = 'day_use_revenue' and fl.source_type = 'stay_day_use'
 		where f.property_id = ? and fl.posting_date = ?
 		  and fl.kind in ('charge', 'tax', 'adjustment')
 		group by 1

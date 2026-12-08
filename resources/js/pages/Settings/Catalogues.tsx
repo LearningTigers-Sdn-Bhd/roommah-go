@@ -44,6 +44,7 @@ type Props = {
     codeHistory: CatalogueHistory;
     codeTaxIds: Record<number, number[]>;
     unitRevenueTaxIds: number[];
+    dayUseTaxIds: number[];
     urls: {
         discounts: string;
         bankAccounts: string;
@@ -51,11 +52,13 @@ type Props = {
         chargeItems: string;
         agentPayments: string;
         unitTaxes: string;
+        dayUseTaxes: string;
     };
 };
 
 export default function Catalogues(props: Props) {
-    const { chargeItems, taxes, paymentMethods, codeHistory, codeTaxIds, unitRevenueTaxIds, urls } = props;
+    const { chargeItems, taxes, paymentMethods, codeHistory, codeTaxIds, unitRevenueTaxIds, dayUseTaxIds, urls } =
+        props;
     function renderCode(catalogue: string, item: ChargeItemRow | TaxRow | PaymentMethodRow) {
         const code = item.transaction_code;
         return (
@@ -158,6 +161,13 @@ export default function Catalogues(props: Props) {
                                     taxes={taxes}
                                     selected={unitRevenueTaxIds}
                                     label="Unit revenue taxes"
+                                />
+                                <span className="font-medium">Day-use taxes</span>
+                                <TaxLinks
+                                    url={urls.dayUseTaxes}
+                                    taxes={taxes}
+                                    selected={dayUseTaxIds ?? []}
+                                    label="Day-use taxes"
                                 />
                             </div>
                             <Table>

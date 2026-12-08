@@ -15,6 +15,8 @@ import (
 )
 
 type RoomDay struct {
+	DayUseSold    int             `json:"day_use_sold"`
+	DayUseRevenue numeric.Decimal `json:"day_use_revenue"`
 	Day           date.Date       `json:"day"`
 	Basis         string          `json:"basis"`
 	Available     int             `json:"available"`
@@ -28,6 +30,8 @@ type RoomDay struct {
 }
 
 func (d *RoomDay) Add(o RoomDay) {
+	d.DayUseSold += o.DayUseSold
+	d.DayUseRevenue = d.DayUseRevenue.Add(o.DayUseRevenue)
 	d.Available += o.Available
 	d.Occupied += o.Occupied
 	d.Complimentary += o.Complimentary
@@ -88,10 +92,26 @@ const roomDaysQuery = `
 		where s.status in ('checked_in','checked_out') or (s.status = 'confirmed' and n.date >= p.today)
 		group by n.date
 	),
+    day_use as (
+        select s.arrival_date as day, count(*) as sold
+        from scope p join stays s on s.property_id = p.property_id and not s.test_booking
+        where s.stay_type = 'day_use' and s.status in ('checked_in','checked_out')
+            and s.arrival_date between p.first and p.last group by s.arrival_date
+    ),
+    day_use_revenue as (
+        select l.posting_date as day, sum(l.amount) as revenue
+        from scope p join folios f on f.property_id = p.property_id and f.status <> 'voided'
+        join folio_lines l on l.folio_id = f.id and l.posting_date between p.first and p.last
+        left join folio_lines parent on parent.id = l.parent_line_id
+        join stays s on s.property_id = p.property_id and not s.test_booking
+            and s.id = case when l.source_type = 'stay_day_use' then l.source_id
+                when parent.source_type = 'stay_day_use' and l.kind = 'adjustment' then parent.source_id end
+        group by l.posting_date
+    ),
 	revenue as (
 		select l.posting_date as day,
 			sum(l.amount) filter(where l.kind = 'charge' and l.source_type = 'stay_night' and s.free_stay_kind = 'standard') as room,
-			sum(l.amount) filter(where l.kind = 'charge' and l.source_type is distinct from 'stay_night') as extras,
+			sum(l.amount) filter(where l.kind = 'charge' and coalesce(l.source_type, '') not in ('stay_night', 'stay_day_use')) as extras,
 			sum(l.amount) filter(where l.kind = 'tax') as tax,
 			-sum(l.amount) filter(where l.kind in ('payment','refund')) as receipts
 		from scope p join folios f on f.property_id = p.property_id and f.status <> 'voided'
@@ -102,10 +122,13 @@ const roomDaysQuery = `
 	select d.day, case when d.day < d.today then 'Actual' when d.day = d.today then 'Today' else 'Forecast' end as basis,
 		coalesce(ds.units_available, sp.units, 0) as available, coalesce(ds.units_occupied,ds.units_sold,b.occupied,0) as occupied,
 		case when ds.id is null then coalesce(b.free,0) else coalesce(ds.units_blocked_free,0) end as complimentary, coalesce(ds.in_house_guests, b.guests, 0) as guests,
-		coalesce(ds.room_revenue, r.room, 0) as room, coalesce(r.extras, 0) as extras,
+		coalesce(ds.room_revenue, r.room, 0) as room,
+        coalesce(ds.day_use_sold, du.sold, 0) as day_use_sold,
+        coalesce(ds.day_use_revenue, dr.revenue, 0) as day_use_revenue, coalesce(r.extras, 0) as extras,
 		coalesce(r.tax, 0) as tax, coalesce(r.receipts, 0) as receipts
 	from days d left join supply sp on sp.day = d.day left join bookings b on b.day = d.day
 	left join revenue r on r.day = d.day
+    left join day_use du on du.day = d.day left join day_use_revenue dr on dr.day = d.day
 	left join daily_statistics ds on ds.property_id = d.property_id and ds.business_date = d.day and d.day < d.today
 	where d.day >= d.today or ds.id is not null order by d.day
 `
@@ -170,7 +193,7 @@ func roomStatistics(forecast bool) func(context.Context, *models.Property, Filte
 			return nil, err
 		}
 		var total RoomDay
-		section := Section{Columns: labels("Date|Basis|#Available|#Occupied|#Complimentary|%Occupancy|=ADR|=RevPAR|$Room revenue|#Guests"), Rows: make([][]string, 0, len(rows))}
+		section := Section{Columns: labels("Date|Basis|#Available|#Occupied|#Complimentary|%Occupancy|=ADR|=RevPAR|$Room revenue|#Day use sold|$Day use revenue|#Guests"), Rows: make([][]string, 0, len(rows))}
 		if forecast {
 			section.Columns = append(section.Columns, labels("$Extra charges|$Tax|$Receipts")...)
 		}
@@ -186,7 +209,7 @@ func roomStatistics(forecast bool) func(context.Context, *models.Property, Filte
 
 func roomDayCells(d RoomDay, forecast bool) []string {
 	cells := []string{d.Day.String(), d.Basis, strconv.Itoa(d.Available), strconv.Itoa(d.Occupied), strconv.Itoa(d.Complimentary),
-		d.Occupancy().Round(2).String(), d.ADR().Round(2).String(), d.RevPAR().Round(2).String(), d.Room.Round(2).String(), strconv.Itoa(d.Guests)}
+		d.Occupancy().Round(2).String(), d.ADR().Round(2).String(), d.RevPAR().Round(2).String(), d.Room.Round(2).String(), strconv.Itoa(d.DayUseSold), d.DayUseRevenue.Round(2).String(), strconv.Itoa(d.Guests)}
 	if forecast {
 		receipts := d.Receipts.Round(2).String()
 		if d.Basis == "Forecast" {
