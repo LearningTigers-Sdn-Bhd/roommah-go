@@ -11,6 +11,7 @@ import (
 	"app/handlers/cityledger/companydetails"
 	"app/handlers/cityledger/companyimports"
 	"app/handlers/cityledger/companyimporttemplates"
+	"app/handlers/cityledger/companyrates"
 	"app/handlers/cityledger/companyreactivations"
 	"app/handlers/cityledger/companysuspensions"
 	"app/models"
@@ -21,6 +22,7 @@ func registerCityLedgerRoutes(route *routing.Router) {
 		route.Get("/finance/city-ledger/companies", citycompanies.Index).Name("finance.city-ledger.companies.index")
 		route.Get("/finance/city-ledger/companies/{company}", citycompanies.Show).Name("finance.city-ledger.companies.show")
 		route.Get("/finance/city-ledger/companies/{company}/credit", companycredit.Show).Name("finance.city-ledger.companies.credit")
+		route.Get("/finance/city-ledger/companies/{company}/rates", companyrates.Show).Name("finance.city-ledger.companies.rates")
 	})
 
 	route.Middleware(can(models.PermCompanyManage)).Group(func(route *routing.Router) {

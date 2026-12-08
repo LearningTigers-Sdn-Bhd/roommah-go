@@ -106,7 +106,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 		return BookingQuote{}, ErrBookingParty
 	}
 	plan, err := ledger.FindActiveRatePlan(ctx, prop.ID, kind.ID, planID)
-	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && !plan.BookableOnline) {
+	if errors.Is(err, inventory.ErrRatePlanMismatch) || (err == nil && (!plan.BookableOnline || plan.CompanyAccess != models.RatePlanEveryone)) {
 		return BookingQuote{}, ErrBookingPlan
 	}
 	if err != nil {
@@ -193,7 +193,7 @@ func SearchBookingOffers(ctx context.Context, prop *models.Property, settings mo
 		from rate_plans rp join rate_plan_unit_types rt on rt.rate_plan_id = rp.id
 		join unit_types ut on ut.id = rt.unit_type_id and ut.property_id = rp.property_id
 		where rp.property_id = ? and rp.active and rp.archived_at is null
-			and rp.bookable_online and ut.archived_at is null
+			and rp.bookable_online and rp.company_access = 'everyone' and ut.archived_at is null
 		order by ut.position, rp.position, rp.id, ut.id
 	`, prop.ID)
 	if err != nil {

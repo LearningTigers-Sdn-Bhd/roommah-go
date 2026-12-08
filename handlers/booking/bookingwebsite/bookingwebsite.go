@@ -52,7 +52,9 @@ func Edit(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	plans, err := model.Query[models.RatePlan]().WhereEq("property_id", prop.ID).WhereNull("archived_at").OrderBy("name").Get(r)
+	plans, err := model.Query[models.RatePlan]().
+		WhereEq("property_id", prop.ID).WhereEq("company_access", models.RatePlanEveryone).
+		WhereNull("archived_at").OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

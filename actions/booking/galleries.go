@@ -77,6 +77,7 @@ const publicGalleryTypeSQL = `
 	ut.archived_at is null and exists (
 		select 1 from rate_plan_unit_types link join rate_plans rp on rp.id = link.rate_plan_id and rp.property_id = ut.property_id
 		where link.unit_type_id = ut.id and rp.active and rp.bookable_online and rp.archived_at is null
+			and rp.company_access = 'everyone'
 	)
 `
 

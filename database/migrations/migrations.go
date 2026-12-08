@@ -93,4 +93,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000060_add_folio_line_migrated", Run: addFolioLineMigrated},
 	{Name: "2026_12_08_000061_create_folio_manual_batches", Run: createFolioManualBatches},
 	{Name: "2026_12_08_000062_expand_companies_for_city_ledger", Run: expandCompaniesForCityLedger},
+	{Name: "2026_12_08_000063_add_rate_plan_company_access", Run: addRatePlanCompanyAccess},
 }

@@ -6,7 +6,7 @@
 ## Decisions
 
 1. Temporary passwords are returned once on create or reset, with `Cache-Control: private, no-store`, and never stored in recoverable form. To share again, staff reset the password (decision 80).
-2. Rate plan company access is a separate task (`rate-plan-company-access`) built before this one. This spec assumes it exists (decision 81).
+2. [Rate plan company access](rate-plan-company-access.md) supplies the schema, Company › Rates tab, and booking eligibility filter (decision 81).
 
 ## Source in Estatell
 
@@ -35,18 +35,17 @@ Paths are relative to `../estatell/estatell/`.
 
 - **Depends on:** 6a (`city-ledger-companies.md`), 6b (`agent-payment-schedule.md`), 6c (`ar-invoices.md`), 6d (`ar-payments.md`), 6e (`credit-control.md`), Phase 5 property bank accounts (`property_bank_accounts`), Phase 5 booking sources (`Company / Travel agent` system source).
 - **Touches:**
-  - `database/migrations/` (add `users.is_company_user` + mutual exclusivity check; create `company_users`, `company_rate_plans`, `payment_proofs`; add `rate_plans.company_access/company_market/company_at_desk/company_in_portal`; add `stay_groups.cancellation_requested_at/cancellation_requested_by`) and `database/migrations/migrations.go`
-  - `models/user.go`, `models/company_user.go`, `models/company_rate_plan.go`, `models/payment_proof.go`, `models/rate_plan.go`, `models/stay_group.go`
+  - `database/migrations/` (add `users.is_company_user` + mutual exclusivity check; create `company_users` and `payment_proofs`; add `stay_groups.cancellation_requested_at/cancellation_requested_by`) and `database/migrations/migrations.go`
+  - `models/user.go`, `models/company_user.go`, `models/payment_proof.go`, `models/stay_group.go`
   - `guards/portal.go` (`EnsurePortalAccess`: requires `is_company_user`, active `company_users` link for `{code}`, and `property.status == live`; returns `404` otherwise)
   - `actions/access/company_portal_login.go`, `actions/access/login_redirect.go`, `actions/access/companies.go` (wire `portal_email` & `portal_cancel_cutoff_days` into create/update/bulk)
-  - `actions/inventory/rate_plan_companies.go` (layer 1: company access/market filtering)
   - `actions/ledger/payment_proofs.go`, `actions/ledger/company_payment_slips.go` (layer 2: upload, accept, reject proofs & slips)
   - `actions/portal/` (layer 3: dashboard, offers/quoting, create/cancel/request-cancel booking, edit/add guests, company details, statements)
   - `mails/company_link_invitation.go` & staff notifications (`portal_booking_created`, `portal_booking_cancelled`, `portal_cancellation_requested`, `payment_slip_received`)
   - `handlers/portal/` (dashboard, properties, property dashboard, bookings, offers, booking guests, cancellations, statements, company details, payment proofs, payment slips)
-  - `handlers/cityledger/companyportal/`, `handlers/cityledger/companyrates/`, `handlers/cityledger/paymentslips/`, `handlers/folio/paymentproofs/`
+  - `handlers/cityledger/companyportal/`, `handlers/cityledger/paymentslips/`, `handlers/folio/paymentproofs/`
   - `routes/portal.go`, `routes/city_ledger.go`, `routes/web.go`
-  - `resources/js/layouts/portal-layout.tsx`, `resources/js/pages/Portal/...`, Company › Rates & Portal tabs, Reservation › Folio payment proof review table, Company › Payments slips table
+  - `resources/js/layouts/portal-layout.tsx`, `resources/js/pages/Portal/...`, Company › Portal tab, Reservation › Folio payment proof review table, Company › Payments slips table
 
 ## Behaviour
 
@@ -65,8 +64,7 @@ Paths are relative to `../estatell/estatell/`.
    - **Reset temp password** (`POST .../portal/reset`): allowed only while `must_change_password = true` and the user has no `active` link at another property. Logs `company.portal-temp-password-reset`.
    - **Accept / Decline link** (company user on `/portal`): Accept transitions `pending -> active` (refused if company Suspended or property not Live: `"This property is not open yet."`), logs `company-user.link-accepted`. Decline transitions `pending -> revoked`, logs `company-user.link-declined`.
 2. **Rate plan visibility:**
-   - `rate_plans.company_access`: `everyone`, `all`, `selected` + `company_at_desk`, `company_in_portal`, `company_market` (`null`/`local`/`international`).
-   - Portal shows active nightly rate plans where `(company_access = 'all' AND company_in_portal)` OR `(company_access = 'selected' AND company_rate_plans.in_portal)` AND `(company_market IS NULL OR company_market = company.market)`. `everyone` plans never show in the portal.
+   - Use `inventory.CompanyBookingRatePlans` with `inventory.CompanyRatePortal` for offers and booking validation. The filter applies the rate plan's access, market and portal settings to the active company at the current property.
 3. **Portal navigation & dashboards:**
    - `/portal`: pending invitations (Accept/Decline), upcoming arrivals (next 7 days across active links at Live properties), linked properties summary (up to 5), recent bookings (5 newest).
    - `/portal/properties`: cards per linked property showing open AR balance (floor `0.00`, no cross-currency sum) and 7-day arrivals; non-Live properties appear disabled (`"Not open yet"` / `"Suspended"`).
@@ -124,21 +122,6 @@ Exact reference numbers from `PaymentProofTest.php` and `PaymentSlipTest.php`:
 - `CREATE UNIQUE INDEX company_users_company_open_unique ON company_users(company_id) WHERE status IN ('pending', 'active')`
 - `CREATE UNIQUE INDEX company_users_property_user_open_unique ON company_users(property_id, user_id) WHERE status IN ('pending', 'active')`
 - `CHECK (status <> 'active' OR accepted_at IS NOT NULL)` and `CHECK (status <> 'revoked' OR revoked_at IS NOT NULL)`
-
-### Table: `company_rate_plans`
-
-| Column | Type | Constraints |
-| --- | --- | --- |
-| `id` | `bigint` | primary key, identity |
-| `property_id` | `bigint` | `not null references properties(id)` |
-| `company_id` | `bigint` | `not null`, FK `(property_id, company_id) references companies(property_id, id)` |
-| `rate_plan_id` | `bigint` | `not null`, FK `(property_id, rate_plan_id) references rate_plans(property_id, id)` |
-| `at_desk` | `boolean` | `not null default true` |
-| `in_portal` | `boolean` | `not null default false` |
-| `created_at` | `timestamptz` | `not null default now()` |
-| `updated_at` | `timestamptz` | `not null default now()` |
-
-- `UNIQUE (company_id, rate_plan_id)`, `CHECK (at_desk OR in_portal)`
 
 ### Table: `payment_proofs`
 

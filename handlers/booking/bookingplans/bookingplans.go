@@ -29,7 +29,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	err = db.Transaction(r, func(ctx context.Context) error {
-		plan, err := model.Query[models.RatePlan]().WhereEq("id", id).WhereEq("property_id", prop.ID).WhereNull("archived_at").First(ctx)
+		plan, err := model.Query[models.RatePlan]().
+			WhereEq("id", id).WhereEq("property_id", prop.ID).WhereEq("company_access", models.RatePlanEveryone).
+			WhereNull("archived_at").LockForUpdate().First(ctx)
 		if err != nil {
 			return err
 		}

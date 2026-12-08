@@ -101,6 +101,7 @@ func CompanyURLs(code string, companyID int64) map[string]string {
 		"index":      baseURL(code),
 		"details":    root,
 		"credit":     root + "/credit",
+		"rates":      root + "/rates",
 		"saveDetail": root + "/details",
 		"saveBill":   root + "/billing",
 		"saveCredit": root + "/credit",

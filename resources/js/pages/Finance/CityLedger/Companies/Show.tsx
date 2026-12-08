@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { CompanyCreditTab } from '@/components/pms/city-ledger/company-credit-tab';
 import { CompanyDetailsTab } from '@/components/pms/city-ledger/company-details-tab';
+import { CompanyRatesTab, type CompanyRate } from '@/components/pms/city-ledger/company-rates-tab';
 import type { AgentPaymentDefaults, CompanyDetail, CompanyUrls, EnumOption } from '@/components/pms/city-ledger/types';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -20,11 +21,12 @@ import {
 import { AppLayout } from '@/layouts/app-layout';
 
 type Props = {
-    tab: 'details' | 'credit';
+    tab: 'details' | 'credit' | 'rates';
     company: CompanyDetail;
     types?: EnumOption[];
     markets?: EnumOption[];
     countries?: EnumOption[];
+    rates?: CompanyRate[];
     agentPaymentDefaults?: AgentPaymentDefaults | null;
     canManage: boolean;
     currency: string;
@@ -37,6 +39,7 @@ export default function CompanyShow({
     types = [],
     markets = [],
     countries = [],
+    rates = [],
     agentPaymentDefaults = null,
     canManage,
     currency,
@@ -111,8 +114,15 @@ export default function CompanyShow({
                 >
                     Credit
                 </Link>
+                <Link
+                    href={urls.rates}
+                    aria-current={tab === 'rates' ? 'page' : undefined}
+                    className={buttonVariants({ variant: tab === 'rates' ? 'secondary' : 'ghost', size: 'sm' })}
+                >
+                    Rates
+                </Link>
             </nav>
-            {tab === 'details' ? (
+            {tab === 'details' && (
                 <CompanyDetailsTab
                     company={company}
                     types={types}
@@ -121,7 +131,8 @@ export default function CompanyShow({
                     canManage={canManage}
                     urls={urls}
                 />
-            ) : (
+            )}
+            {tab === 'credit' && (
                 <CompanyCreditTab
                     company={company}
                     agentPaymentDefaults={agentPaymentDefaults}
@@ -130,6 +141,7 @@ export default function CompanyShow({
                     urls={urls}
                 />
             )}
+            {tab === 'rates' && <CompanyRatesTab market={company.marketLabel} rates={rates} />}
         </AppLayout>
     );
 }
