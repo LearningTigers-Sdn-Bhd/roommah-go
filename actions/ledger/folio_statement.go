@@ -85,7 +85,11 @@ func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *model
 		return FolioStatement{}, err
 	}
 
-	schedRows, schedTotal, unpostedNights, nextNight := buildScheduledRows(nights, taxes, posted.keys)
+	floorDate, err := propertyServiceDateFloorTx(ctx, prop)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+	schedRows, schedTotal, unpostedNights, nextNight := buildScheduledRows(nights, taxes, posted.keys, floorDate)
 	nextNightStr, canPostNext := nextNightAction(prop.BusinessDate, stay.Status, folio.Status, hasFolio, nextNight)
 
 	var pendingStr *string

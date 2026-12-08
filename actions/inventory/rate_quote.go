@@ -40,6 +40,11 @@ type RestrictionViolation struct {
 }
 
 func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, adults, children int, childAges ...int) (StayQuote, error) {
+	return QuoteStayWithGoLive(ctx, plan, unitType, arrival, departure, nil, adults, children, childAges...)
+}
+
+// QuoteStayWithGoLive prices a stay, allowing missing daily rates before goLive to fall back to 0.00 (never charged).
+func QuoteStayWithGoLive(ctx context.Context, plan models.RatePlan, unitType models.UnitType, arrival, departure date.Date, goLive *date.Date, adults, children int, childAges ...int) (StayQuote, error) {
 	if !departure.After(arrival) {
 		return StayQuote{}, ErrInvalidStayDates
 	}
@@ -74,8 +79,13 @@ func QuoteStay(ctx context.Context, plan models.RatePlan, unitType models.UnitTy
 	}
 
 	nights := make([]QuotedNight, 0, arrival.DaysUntil(departure))
+	zero := numeric.FromInt(0).Round(2)
 	for d := arrival; d.Before(departure); d = d.AddDays(1) {
 		night, err := priceSingleNight(source, unitType, d, party, ratesByDate[d], occByRate, hasAnyDaily)
+		if errors.Is(err, ErrRateMissing) && goLive != nil && d.Before(*goLive) {
+			nights = append(nights, QuotedNight{Date: d, BaseAmount: zero, ExtraAmount: zero, SupplementAmount: zero, DiscountAmount: zero, Amount: zero})
+			continue
+		}
 		if err != nil {
 			return StayQuote{}, err
 		}

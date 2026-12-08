@@ -238,14 +238,14 @@ func formatLineText(l models.FolioLine, payment models.Payment, isPayment bool) 
 	return strings.Join(parts, " · "), &joined
 }
 
-func buildScheduledRows(nights []models.StayNight, taxes []models.Tax, postedKeys map[string]bool) ([]FolioRow, numeric.Decimal, int, *date.Date) {
+func buildScheduledRows(nights []models.StayNight, taxes []models.Tax, postedKeys map[string]bool, floorDate *date.Date) ([]FolioRow, numeric.Decimal, int, *date.Date) {
 	rows := []FolioRow{}
 	schedTotal := numeric.MustParse("0.00")
 	unposted := 0
 	var nextDate *date.Date
 
 	for _, n := range nights {
-		if postedKeys[fmt.Sprintf("night:%d", n.ID)] {
+		if postedKeys[fmt.Sprintf("night:%d", n.ID)] || (floorDate != nil && n.Date.Before(*floorDate)) {
 			continue
 		}
 		unposted++

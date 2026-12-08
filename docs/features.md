@@ -150,7 +150,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Day use | `docs/12-reservations/10-day-use.md` | Port | |
 | Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | |
+| Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | Built (`docs/specs/past-and-migrated-stays.md`): `PostMissedNights` (and late-arrival catch-up), `ErrNightBeforeGoLive`, `QuoteStayWithGoLive` (0.00 fallback before go-live), `CreatePastStay`, `CreateMigratedStay`, `CreateOldStay` (closed folio without invoice number), `/stays/{past,migrated,old}` routes and page |
 | Sales person | `docs/12-reservations/12-sales-person.md` | Port | Done — see [spec](specs/reservation-sales-person.md) |
 | Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | Done — see [spec](specs/arrival-import.md) |
 | Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |

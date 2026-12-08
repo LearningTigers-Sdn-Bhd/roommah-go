@@ -18,6 +18,7 @@ var (
 	ErrStayNotPostable        = errors.New("cancelled stays cannot receive nightly charges")
 	ErrNightNotFound          = errors.New("no unposted night found for this stay")
 	ErrNightAfterBusinessDate = errors.New("cannot post a night after the property's current business date")
+	ErrNightBeforeGoLive      = errors.New("nights before the property's go-live date cannot be charged")
 )
 
 type NightChargeResult struct {
@@ -53,7 +54,11 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 			return NightChargeResult{}, ErrStayNotPostable
 		}
 
-		night, err := resolveNightToPost(ctx, stay.ID, nightDate)
+		floorDate, err := propertyServiceDateFloorTx(ctx, prop)
+		if err != nil {
+			return NightChargeResult{}, err
+		}
+		night, err := resolveNightToPost(ctx, stay.ID, nightDate, floorDate)
 		if err != nil {
 			return NightChargeResult{}, err
 		}
@@ -63,6 +68,9 @@ func postNightCharge(ctx context.Context, prop *models.Property, actor *models.U
 		}
 		if night.Date.After(prop.BusinessDate) {
 			return NightChargeResult{}, ErrNightAfterBusinessDate
+		}
+		if floorDate != nil && night.Date.Before(*floorDate) {
+			return NightChargeResult{}, ErrNightBeforeGoLive
 		}
 
 		target, err := nightlyChargeRoutingKey(ctx, prop.ID)
@@ -94,7 +102,7 @@ func LockStay(ctx context.Context, propertyID, stayID int64) (models.Stay, error
 	)
 }
 
-func resolveNightToPost(ctx context.Context, stayID int64, nightDate *date.Date) (models.StayNight, error) {
+func resolveNightToPost(ctx context.Context, stayID int64, nightDate *date.Date, floorDate *date.Date) (models.StayNight, error) {
 	if nightDate != nil {
 		night, err := model.Query[models.StayNight]().
 			WhereEq("stay_id", stayID).
@@ -106,20 +114,26 @@ func resolveNightToPost(ctx context.Context, stayID int64, nightDate *date.Date)
 		return night, err
 	}
 
-	night, err := db.SelectOne[models.StayNight](ctx, `
-		select sn.*
-		from stay_nights sn
-		where sn.stay_id = ?
-			and not exists (
-				select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id
-			)
-		order by sn.date asc
-		limit 1
-	`, stayID)
+	var night models.StayNight
+	var err error
+	if floorDate != nil {
+		night, err = db.SelectOne[models.StayNight](ctx, `
+			select sn.* from stay_nights sn
+			where sn.stay_id = ? and sn.date >= ?
+				and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
+			order by sn.date asc limit 1
+		`, stayID, *floorDate)
+	} else {
+		night, err = db.SelectOne[models.StayNight](ctx, `
+			select sn.* from stay_nights sn
+			where sn.stay_id = ?
+				and not exists (select 1 from folio_lines fl where fl.idempotency_key = 'night:' || sn.id)
+			order by sn.date asc limit 1
+		`, stayID)
+	}
 	if db.IsNotFound(err) {
 		return models.StayNight{}, ErrNightNotFound
 	}
-
 	return night, err
 }
 
@@ -196,37 +210,44 @@ func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *mo
 	if err := model.Create(ctx, &charge); err != nil {
 		return nil, err
 	}
+	taxLines, err := writeNightTaxLines(ctx, prop, stay, folioID, charge.ID, night, nightKey, taxRes.Taxes, userID)
+	if err != nil {
+		return nil, err
+	}
+	return append([]models.FolioLine{charge}, taxLines...), nil
+}
 
+func writeNightTaxLines(
+	ctx context.Context,
+	prop *models.Property,
+	stay models.Stay,
+	folioID, chargeID int64,
+	night models.StayNight,
+	nightKey string,
+	comps []access.TaxComponent,
+	userID *int64,
+) ([]models.FolioLine, error) {
 	guestTaxIDs, err := guestCollectedTaxIDs(ctx, prop, stay, folioID)
 	if err != nil {
 		return nil, err
 	}
 	var unitFolioID int64
-	lines := []models.FolioLine{charge}
-	for _, comp := range taxRes.Taxes {
+	lines := make([]models.FolioLine, 0, len(comps))
+	for _, comp := range comps {
 		taxFolioID, err := resolveNightTaxFolioID(ctx, prop, stay, folioID, guestTaxIDs, comp.TaxID, &unitFolioID)
 		if err != nil {
 			return nil, err
 		}
 		taxLine := models.FolioLine{
-			FolioID:        taxFolioID,
-			TaxID:          new(comp.TaxID),
-			Kind:           models.TransactionTax,
-			Description:    comp.Name,
-			Quantity:       1,
-			UnitAmount:     comp.Amount.Round(2),
-			Amount:         comp.Amount.Round(2),
-			PostingDate:    prop.BusinessDate,
-			ServiceDate:    night.Date,
-			ParentLineID:   new(charge.ID),
-			IdempotencyKey: fmt.Sprintf("%s:tax:%d", nightKey, comp.TaxID),
-			UserID:         userID,
+			FolioID: taxFolioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
+			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
+			PostingDate: prop.BusinessDate, ServiceDate: night.Date,
+			ParentLineID: new(chargeID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", nightKey, comp.TaxID), UserID: userID,
 		}
 		if err := model.Create(ctx, &taxLine); err != nil {
 			return nil, err
 		}
 		lines = append(lines, taxLine)
 	}
-
 	return lines, nil
 }

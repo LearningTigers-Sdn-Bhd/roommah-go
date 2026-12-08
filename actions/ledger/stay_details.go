@@ -137,83 +137,96 @@ func SaveStayRemarks(ctx context.Context, prop *models.Property, actor *models.U
 
 func TransitionStayStatus(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus, reasons ...string) (models.Stay, error) {
 	stay, err := db.TransactionValue(ctx, func(ctx context.Context) (models.Stay, error) {
-		stay, err := LockStay(ctx, prop.ID, stayID)
-		if err != nil {
-			return models.Stay{}, err
-		}
-		if !stay.Status.CanTransitionTo(next) {
-			return models.Stay{}, ErrStayTransitionInvalid
-		}
-
-		if next == models.StayCheckedIn && stay.UnitID == nil {
-			autoOn, err := autoAssignUnitsEnabled(ctx, prop.ID)
-			if err != nil {
-				return models.Stay{}, err
-			}
-			if autoOn {
-				assigned, err := autoAssignLockedStayTx(ctx, prop, actor, stay)
-				if err == nil {
-					stay = assigned
-				} else if !errors.Is(err, ErrNoFreeUnit) {
-					return models.Stay{}, err
-				}
-			}
-			if stay.UnitID == nil {
-				return models.Stay{}, inventory.ErrUnitNotAvailable
-			}
-		}
-		if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
-			free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
-			if err != nil {
-				return models.Stay{}, err
-			}
-			if !free {
-				return models.Stay{}, inventory.ErrUnitNotAvailable
-			}
-		}
-
-		prev := stay.Status
-		now := date.Now(ctx)
-		stay.Status = next
-		switch next {
-		case models.StayCheckedIn:
-			stay.CheckedInAt = &now
-		case models.StayCheckedOut:
-			stay.CheckedOutAt = &now
-		case models.StayCancelled:
-			stay.CancelledAt = &now
-		}
-		if err := model.Save(ctx, &stay); err != nil {
-			return models.Stay{}, err
-		}
-		if next == models.StayCheckedIn {
-			if err := postUndatedAddOns(ctx, prop, actor, stay); err != nil {
-				return models.Stay{}, err
-			}
-		}
-		if next == models.StayCheckedOut {
-			if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
-				return models.Stay{}, err
-			}
-		}
-
-		details := map[string]any{
-			"from": prev, "to": next,
-		}
-		if next == models.StayCancelled || next == models.StayNoShow {
-			details, err = stayRemovalDetails(ctx, stay, details, reasons)
-			if err != nil {
-				return models.Stay{}, err
-			}
-		}
-		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, details)
-		return stay, err
+		return transitionStayStatusTx(ctx, prop, actor, stayID, next, reasons)
 	})
 	if err != nil {
 		return models.Stay{}, err
 	}
 	dispatchPostStayTransitionEffects(ctx, prop, actor, stay, next)
 	return stay, nil
+}
+
+func transitionStayStatusTx(ctx context.Context, prop *models.Property, actor *models.User, stayID int64, next models.StayStatus, reasons []string) (models.Stay, error) {
+	stay, err := LockStay(ctx, prop.ID, stayID)
+	if err != nil {
+		return models.Stay{}, err
+	}
+	if !stay.Status.CanTransitionTo(next) {
+		return models.Stay{}, ErrStayTransitionInvalid
+	}
+	stay, err = ensureUnitForTransitionTx(ctx, prop, actor, stay, next)
+	if err != nil {
+		return models.Stay{}, err
+	}
+	prev := stay.Status
+	now := date.Now(ctx)
+	stay.Status = next
+	switch next {
+	case models.StayCheckedIn:
+		stay.CheckedInAt = &now
+	case models.StayCheckedOut:
+		stay.CheckedOutAt = &now
+	case models.StayCancelled:
+		stay.CancelledAt = &now
+	}
+	if err := model.Save(ctx, &stay); err != nil {
+		return models.Stay{}, err
+	}
+	if err := runStayTransitionSideEffectsTx(ctx, prop, actor, stay, next); err != nil {
+		return models.Stay{}, err
+	}
+	details := map[string]any{"from": prev, "to": next}
+	if next == models.StayCancelled || next == models.StayNoShow {
+		if details, err = stayRemovalDetails(ctx, stay, details, reasons); err != nil {
+			return models.Stay{}, err
+		}
+	}
+	return stay, core.LogActivity(ctx, new(prop.ID), actor, "reservation.status_changed", "stay", stay.ID, details)
+}
+
+func ensureUnitForTransitionTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) (models.Stay, error) {
+	if next == models.StayCheckedIn && stay.UnitID == nil {
+		autoOn, err := autoAssignUnitsEnabled(ctx, prop.ID)
+		if err != nil {
+			return stay, err
+		}
+		if autoOn {
+			assigned, err := autoAssignLockedStayTx(ctx, prop, actor, stay)
+			if err == nil {
+				stay = assigned
+			} else if !errors.Is(err, ErrNoFreeUnit) {
+				return stay, err
+			}
+		}
+		if stay.UnitID == nil {
+			return stay, inventory.ErrUnitNotAvailable
+		}
+	}
+	if (stay.Status == models.StayCancelled || stay.Status == models.StayNoShow) && next == models.StayConfirmed && stay.UnitID != nil {
+		free, err := inventory.IsUnitFree(ctx, prop.ID, *stay.UnitID, stay.ArrivalDate, stay.DepartureDate)
+		if err != nil {
+			return stay, err
+		}
+		if !free {
+			return stay, inventory.ErrUnitNotAvailable
+		}
+	}
+	return stay, nil
+}
+
+func runStayTransitionSideEffectsTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) error {
+	if next == models.StayCheckedIn {
+		if err := postUndatedAddOns(ctx, prop, actor, stay); err != nil {
+			return err
+		}
+		if _, err := PostMissedNightsTx(ctx, prop, actor, stay); err != nil {
+			return err
+		}
+	}
+	if next == models.StayCheckedOut {
+		return housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay)
+	}
+	return nil
 }
 
 func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) {

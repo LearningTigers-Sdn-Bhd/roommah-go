@@ -10,6 +10,7 @@ import (
 	"app/handlers/folio/oldfolios"
 	"app/handlers/folio/openingbalances"
 	"app/handlers/stays/grouptaxwaivers"
+	"app/handlers/stays/paststays"
 	"app/handlers/stays/staytaxwaivers"
 	"app/models"
 )
@@ -31,5 +32,11 @@ func registerFolioTaxRoutes(route *routing.Router) {
 		route.Post("/stays/{stay}/folio-lines/{line}/edit/preview", lineedits.Preview).Name("stays.folio-lines.edit.preview")
 		route.Post("/stays/{stay}/folio-lines/{line}/edit", lineedits.Store).Name("stays.folio-lines.edit.store")
 		route.Post("/stays/{stay}/folio-lines/{line}/recalculate-tax", linetaxrecalcs.Store).Name("stays.folio-lines.recalculate-tax.store")
+	})
+	route.Middleware(can(models.PermReservationsManage), can(models.PermFolioManual)).Group(func(route *routing.Router) {
+		route.Get("/stays/past", paststays.CreatePast).Name("stays.past.create")
+		route.Get("/stays/migrated", paststays.CreateMigrated).Name("stays.migrated.create")
+		route.Get("/stays/old", paststays.CreateOld).Name("stays.old.create")
+		route.Post("/stays/past", paststays.Store).Name("stays.past.store")
 	})
 }
