@@ -87,11 +87,12 @@ Go builds use a lot of memory and CPU. These rules keep the developer machine re
 
 - **Never start `laravel dev`, `go run .` (the server) or `npm run dev`.** The user runs one `laravel dev` on port 8000. Use it. If it is not running, ask the user to start it.
 - **Cap Go build parallelism.** Run tests with `go test -p 4 ./...`. Prefer one package or one test while working (`go test -p 4 ./tests/feature/booking -run Hold`), and run the whole suite once before a commit.
-- **One heavy command at a time.** Do not run `go test`, `go build`, `npm run build` or `vp check` in parallel, in the background, or from several agents on the same machine.
+- **One heavy command at a time, through the lock.** Run every `go test`, `go build`, `npm run build` and `vp check` through `scripts/heavy` (for example `scripts/heavy go test -p 2 ./tests/feature/ledger`). It lets one command run at a time across every checkout and worktree on the machine; the others wait in line. Never run them in the background or in parallel.
+- **Parallel agents.** At most 3 agents work at once. Each runs only its own package tests (`-p 2`). The full suite runs once, at merge, in the main checkout.
 - **No watchers.** Do not start `air`, `vite`, `go test` in watch mode, `nodemon` or a loop that re-runs commands. The user's `laravel dev` already watches files.
 - **Local email.** To read sign-in codes or open invitation and reset links, run Mailpit locally and set `MAIL_MAILER=smtp` and `MAIL_SMTP_ADDRESS=127.0.0.1:1025` in `.env`. Open Mailpit's inbox at `http://127.0.0.1:8025`. The log mailer records delivery metadata only. Tests read messages with `mailtest.New(client)`.
 - **Clean up.** Anything you start (a one-off server for a check, a background job) you stop before you finish. Before you start a long command, check nothing of yours is still running: `pgrep -fl 'go-build|compile|vite'`.
-- **Stop when the machine is slow.** If a command hangs or `uptime` shows a load average above twice the CPU count, stop your work and tell the user. Do not retry in a loop.
+- **Stop when the machine is slow.** If a command hangs, or `uptime` shows a load average above three times the CPU count for more than two minutes, stop your work and tell the user. A short spike while your own command compiles is expected. Do not retry in a loop.
 - **Keep it fast as the code grows.** If the full test suite takes longer than 2 minutes, or a single package longer than 30 seconds, tell the user and propose a fix (shared fixtures, fewer database copies, splitting slow tests). Do not just wait it out.
 
 Production has its own limits. Write anything you learn about memory, CPU, workers or build cost into `docs/production.md`.

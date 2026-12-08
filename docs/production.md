@@ -16,6 +16,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Set `GOMAXPROCS`** to the container's CPU limit. Go 1.25+ reads cgroup CPU limits by default; check the running Go version does, or set it.
 - **Give every container a memory and CPU limit.** One runaway process must not take the host down.
 - **Limit Go's worker threads for local full checks.** On the 8-CPU development laptop, parallel Go linking with the dev server already running exceeded the repository's load limit. The full Redis-enabled suite passed with `GOMAXPROCS=2 REDIS_TESTS=1 go test -p 4 -count=1 ./...`.
+- **Parallel agents share one build lock.** With three agents each running `go test` at once on the 8-CPU laptop (idle load about 8 from desktop apps), the one-minute load reached 20 to 26. `scripts/heavy` now queues every heavy command across all worktrees, so only one compile runs at a time.
 
 ## Web, queue and scheduler
 
