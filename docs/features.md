@@ -230,7 +230,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | |
 | Dashboard performance | `docs/18-front-desk/06-dashboard-performance.md` | Port | |
 | Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | Done (drag-to-move/resize with locks, availability check, rate-quote repricing, immutable posted lines) — see [operations.md](specs/operations.md) |
-| Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | |
+| Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | Done (staff cancel with policy fee & credit refund, no-show with policy fee, plus existing timeline move/extend) — see [front-desk-operations.md](specs/front-desk-operations.md) |
 | Check-out email | `app/Actions/FrontDesk/SendStayCheckOutEmail.php` | Core | Done (queued receipt email on payment & checkout) — see [operations.md](specs/operations.md) |
 
 ## 19 Housekeeping → Cleaning

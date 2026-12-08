@@ -10,9 +10,11 @@ import (
 )
 
 const (
-	unitRevenueCode = "unit_revenue"
-	feeRevenueCode  = "fee_revenue"
-	cancelFeeCode   = "cancellation_revenue"
+	unitRevenueCode       = "unit_revenue"
+	feeRevenueCode        = "fee_revenue"
+	cancelFeeCode         = "cancellation_revenue"
+	noShowFeeCode         = "no_show_revenue"
+	earlyDepartureFeeCode = "early_departure_revenue"
 )
 
 // TaxesForStay returns the taxes on the stay's nights: those linked to unit revenue, without
@@ -35,6 +37,16 @@ func TaxesForStayItem(ctx context.Context, prop *models.Property, stay models.St
 func CancellationFeeTaxes(ctx context.Context, prop *models.Property, stay models.Stay) ([]models.Tax, error) {
 	taxes, err := systemCodeTaxes(ctx, prop.ID, cancelFeeCode)
 	return guestTaxes(ctx, prop, stay, taxes, err)
+}
+
+// PolicyFeeTaxes returns the enabled non-collect-at-check-in taxes linked to a unit revenue policy code for this guest.
+func PolicyFeeTaxes(ctx context.Context, prop *models.Property, stay models.Stay, systemKey string) ([]models.Tax, error) {
+	taxes, err := systemCodeTaxes(ctx, prop.ID, systemKey)
+	taxes, err = guestTaxes(ctx, prop, stay, taxes, err)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(taxes, func(t models.Tax) bool { return t.CollectAtCheckIn }), nil
 }
 
 func guestTaxes(ctx context.Context, prop *models.Property, stay models.Stay, taxes []models.Tax, err error) ([]models.Tax, error) {

@@ -100,12 +100,14 @@ import (
 	"app/handlers/settings/unitrevenuetaxes"
 	"app/handlers/stays/registrationcardvoids"
 	"app/handlers/stays/stayaddons"
+	"app/handlers/stays/staycancellations"
 	"app/handlers/stays/staycompanies"
 	"app/handlers/stays/stayemails"
 	"app/handlers/stays/staygroups"
 	"app/handlers/stays/staygroupunits"
 	"app/handlers/stays/stayguests"
 	"app/handlers/stays/staymarketsegments"
+	"app/handlers/stays/staynoshows"
 	"app/handlers/stays/stayprecheckinlinks"
 	"app/handlers/stays/stayregistrationcards"
 	"app/handlers/stays/stayremarks"
@@ -284,6 +286,8 @@ func registerOperationsRoutes(route *routing.Router) {
 		route.Delete("/stays/{stay}/add-ons/{addOn}", stayaddons.Destroy).Name("stays.add-ons.destroy")
 	})
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/status", staystatuses.Store).Name("stays.status.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/cancel", staycancellations.Store).Name("stays.cancel.store")
+	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/no-show", staynoshows.Store).Name("stays.no-show.store")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/timeline-preview", staytimelinepreviews.Store).Name("stays.timeline.preview")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Put("/stays/{stay}/timeline", staytimelines.Update).Name("stays.timeline.update")
 	route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/emails", stayemails.Store).Name("stays.emails.store")

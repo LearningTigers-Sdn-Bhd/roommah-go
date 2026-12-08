@@ -3,7 +3,6 @@ package booking
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"go.laravel.com/db"
@@ -12,6 +11,7 @@ import (
 
 	"app/actions/core"
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/models"
 )
 
@@ -110,25 +110,10 @@ func bookingPolicyFee(policy *BookingPolicy, hold models.BookingHold, quote inve
 		}
 		return quote.Total.Mul(hold.CancellationPercent).Div(numeric.FromInt(100), 2), nil
 	}
-	if policy.Mode == models.BookingCancellationFree {
-		return numeric.FromInt(0), nil
+	var firstNight numeric.Decimal
+	if len(quote.Nights) != 0 {
+		firstNight = quote.Nights[0].Amount
 	}
-	if len(policy.Steps) == 0 {
-		return numeric.Decimal{}, fmt.Errorf("cancellation policy %d has no fee steps", policy.ID)
-	}
-	step := policy.Steps[len(policy.Steps)-1]
-	for _, candidate := range policy.Steps {
-		if notice >= candidate.DaysBefore {
-			step = candidate
-			break
-		}
-	}
-	if policy.Mode == models.BookingCancellationFixed {
-		return step.Value.Round(2), nil
-	}
-	base := quote.Total
-	if policy.Basis == models.BookingCancellationFirstNight && len(quote.Nights) != 0 {
-		base = quote.Nights[0].Amount
-	}
-	return base.Mul(step.Value).Div(numeric.FromInt(100), 2), nil
+	fee, _, err := ledger.CalculateBookingPolicyFee(policy.BookingCancellationPolicy, policy.Steps, quote.Total, firstNight, notice)
+	return fee, err
 }
