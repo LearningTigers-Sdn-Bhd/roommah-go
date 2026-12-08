@@ -1,13 +1,17 @@
 package citycompanies
 
 import (
+	"context"
 	"fmt"
 
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/models"
 )
 
 type CompanyRow struct {
+	Exposure          string       `json:"exposure"`
+	OverLimit         bool         `json:"overLimit"`
 	ID                int64        `json:"id"`
 	Name              string       `json:"name"`
 	Type              string       `json:"type"`
@@ -22,34 +26,35 @@ type CompanyRow struct {
 }
 
 type CompanyDetail struct {
-	ID                      int64        `json:"id"`
-	Name                    string       `json:"name"`
-	Type                    string       `json:"type"`
-	TypeLabel               string       `json:"typeLabel"`
-	Market                  *string      `json:"market"`
-	MarketLabel             *string      `json:"marketLabel"`
-	ContactEmail            *string      `json:"contactEmail"`
-	ContactPhone            *string      `json:"contactPhone"`
-	BRN                     *string      `json:"brn"`
-	TIN                     *string      `json:"tin"`
-	SSTRegistrationNumber   *string      `json:"sstRegistrationNumber"`
-	BillingAddressLine1     *string      `json:"billingAddressLine1"`
-	BillingAddressLine2     *string      `json:"billingAddressLine2"`
-	BillingCity             *string      `json:"billingCity"`
-	BillingStateCode        *string      `json:"billingStateCode"`
-	BillingPostalCode       *string      `json:"billingPostalCode"`
-	BillingCountryCode      *string      `json:"billingCountryCode"`
-	BillingAddress          string       `json:"billingAddress"`
-	CreditLimit             *string      `json:"creditLimit"`
-	PaymentTermsDays        *int         `json:"paymentTermsDays"`
-	DirectBillEnabled       bool         `json:"directBillEnabled"`
-	PaysCollectedTaxes      bool         `json:"paysCollectedTaxes"`
-	PaymentScheduleEnabled  bool         `json:"paymentScheduleEnabled"`
-	AgentDepositPercent     *int         `json:"agentDepositPercent"`
-	AgentDepositHours       *int         `json:"agentDepositHours"`
-	AgentFullPaymentDays    *int         `json:"agentFullPaymentDays"`
-	ProfileManagedByCompany bool         `json:"profileManagedByCompany"`
-	Status                  models.Badge `json:"status"`
+	Credit                  ledger.CreditExposure `json:"credit"`
+	ID                      int64                 `json:"id"`
+	Name                    string                `json:"name"`
+	Type                    string                `json:"type"`
+	TypeLabel               string                `json:"typeLabel"`
+	Market                  *string               `json:"market"`
+	MarketLabel             *string               `json:"marketLabel"`
+	ContactEmail            *string               `json:"contactEmail"`
+	ContactPhone            *string               `json:"contactPhone"`
+	BRN                     *string               `json:"brn"`
+	TIN                     *string               `json:"tin"`
+	SSTRegistrationNumber   *string               `json:"sstRegistrationNumber"`
+	BillingAddressLine1     *string               `json:"billingAddressLine1"`
+	BillingAddressLine2     *string               `json:"billingAddressLine2"`
+	BillingCity             *string               `json:"billingCity"`
+	BillingStateCode        *string               `json:"billingStateCode"`
+	BillingPostalCode       *string               `json:"billingPostalCode"`
+	BillingCountryCode      *string               `json:"billingCountryCode"`
+	BillingAddress          string                `json:"billingAddress"`
+	CreditLimit             *string               `json:"creditLimit"`
+	PaymentTermsDays        *int                  `json:"paymentTermsDays"`
+	DirectBillEnabled       bool                  `json:"directBillEnabled"`
+	PaysCollectedTaxes      bool                  `json:"paysCollectedTaxes"`
+	PaymentScheduleEnabled  bool                  `json:"paymentScheduleEnabled"`
+	AgentDepositPercent     *int                  `json:"agentDepositPercent"`
+	AgentDepositHours       *int                  `json:"agentDepositHours"`
+	AgentFullPaymentDays    *int                  `json:"agentFullPaymentDays"`
+	ProfileManagedByCompany bool                  `json:"profileManagedByCompany"`
+	Status                  models.Badge          `json:"status"`
 }
 
 func BuildRow(code string, c models.Company) CompanyRow {
@@ -95,6 +100,12 @@ func BuildDetail(code string, c models.Company) CompanyDetail {
 	}
 }
 
+func (c *CompanyDetail) LoadCredit(ctx context.Context, propertyID int64) error {
+	exposure, err := ledger.CompanyCreditExposure(ctx, propertyID, c.ID)
+	c.Credit = exposure
+	return err
+}
+
 func CompanyURLs(code string, companyID int64) map[string]string {
 	root := fmt.Sprintf("%s/%d", baseURL(code), companyID)
 	return map[string]string{
@@ -103,6 +114,7 @@ func CompanyURLs(code string, companyID int64) map[string]string {
 		"credit":     root + "/credit",
 		"rates":      root + "/rates",
 		"payments":   root + "/payments",
+		"statement":  root + "/statement",
 		"saveDetail": root + "/details",
 		"saveBill":   root + "/billing",
 		"saveCredit": root + "/credit",

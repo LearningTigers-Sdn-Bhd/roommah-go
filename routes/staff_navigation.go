@@ -105,6 +105,7 @@ func financeNav(r *web.Request, base string) []navItemProp {
 	if guards.HasPermission(r, models.PermCompanyView) {
 		items = append(items, navItemProp{Label: "Companies", Area: "Finance", Href: base + "/finance/city-ledger/companies"})
 		items = append(items, navItemProp{Label: "AR invoices", Area: "Finance", Href: base + "/finance/city-ledger/invoices"})
+		items = append(items, navItemProp{Label: "AR aging", Area: "Finance", Href: base + "/finance/city-ledger/aging"})
 	}
 	if guards.HasPermission(r, models.PermReportsView) {
 		items = append(items, navItemProp{Label: "Folio ledger", Area: "Finance", Href: base + "/reports/folio-ledger"})

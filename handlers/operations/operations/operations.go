@@ -32,8 +32,9 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Operations/Index", inertia.Props{
-		"operations": data,
-		"canManage":  guards.HasPermission(r, models.PermReservationsManage),
-		"baseUrl":    "/p/" + prop.Code,
+		"operations":        data,
+		"canOverrideCredit": guards.HasPermission(r, models.PermCompanyCreditOverride),
+		"canManage":         guards.HasPermission(r, models.PermReservationsManage),
+		"baseUrl":           "/p/" + prop.Code,
 	})
 }

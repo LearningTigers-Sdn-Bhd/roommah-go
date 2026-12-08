@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { CreditOverrideField } from '@/components/pms/stays/credit-override-field';
 import { CompanySelect } from '@/components/pms/stays/booking-company';
 import { useRef } from 'react';
 
@@ -14,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { AppLayout } from '@/layouts/app-layout';
 
-type Props = GroupBookingOptions & { guests: { id: number; name: string }[] };
+type Props = GroupBookingOptions & { canOverrideCredit: boolean; guests: { id: number; name: string }[] };
 
 export default function Create(props: Props) {
     const nextId = useRef(2);
@@ -23,9 +24,11 @@ export default function Create(props: Props) {
         name: '',
         billing_mode: 'each_pays',
         company_id: '',
+        credit_override_reason: '',
         units: [{ id: 1, fields: newGroupUnit(props.today) }],
     });
-    const errors = Object.values(form.errors);
+    const { credit_override_reason: creditError, ...otherErrors } = form.errors;
+    const errors = Object.values(otherErrors);
 
     return (
         <AppLayout
@@ -60,9 +63,11 @@ export default function Create(props: Props) {
                                 companies={props.companies}
                                 value={form.data.company_id}
                                 onChange={(value) => {
+                                    form.clearErrors('credit_override_reason');
                                     form.setData((data) => ({
                                         ...data,
                                         company_id: value,
+                                        credit_override_reason: '',
                                         billing_mode:
                                             value && data.billing_mode === 'each_pays'
                                                 ? 'master_pays'
@@ -70,6 +75,16 @@ export default function Create(props: Props) {
                                     }));
                                 }}
                             />
+                        )}
+                        {creditError && (
+                            <div className="sm:col-span-2">
+                                <CreditOverrideField
+                                    error={creditError}
+                                    canOverride={props.canOverrideCredit}
+                                    value={form.data.credit_override_reason}
+                                    onChange={(reason) => form.setData('credit_override_reason', reason)}
+                                />
+                            </div>
                         )}
                         <label className="grid gap-1.5 text-sm">
                             Booker

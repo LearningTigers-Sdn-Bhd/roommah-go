@@ -98,6 +98,7 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000070_create_ar_invoices", Run: createArInvoices},
 	{Name: "2026_12_08_000080_create_ar_payments", Run: createArPayments},
 	{Name: "2026_12_08_000081_create_ar_allocations", Run: createArAllocations},
+	{Name: "2026_12_08_000090_grant_company_credit_override", Run: grantCompanyCreditOverride},
 	{Name: "2026_12_08_000100_enable_old_system_ar_credits", Run: enableOldSystemArCredits},
 	{Name: "2026_12_08_000110_create_company_billing_sync", Run: createCompanyBillingSync},
 }

@@ -21,13 +21,14 @@ var (
 )
 
 type CreateStayGroupInput struct {
-	BookerID          int64
-	Name              *string
-	BillingMode       models.BillingMode
-	CompanyID         *int64
-	BookingSourceID   *int64
-	ExternalReference *string
-	Units             []CreateStayInput
+	BookerID             int64
+	Name                 *string
+	BillingMode          models.BillingMode
+	CreditOverrideReason *string
+	CompanyID            *int64
+	BookingSourceID      *int64
+	ExternalReference    *string
+	Units                []CreateStayInput
 }
 
 type GroupUnitError struct {
@@ -64,6 +65,11 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 				return group, &GroupUnitError{Index: i, Err: err}
 			}
 			stays = append(stays, stay)
+		}
+		if group.CompanyID != nil {
+			if err := checkNewGroupCredit(ctx, prop, actor, group, input.CreditOverrideReason); err != nil {
+				return group, err
+			}
 		}
 		if err := setReservationPaymentSchedule(ctx, prop, &group); err != nil {
 			return group, err

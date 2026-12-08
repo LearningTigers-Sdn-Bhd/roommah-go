@@ -32,6 +32,7 @@ type Props = GroupBookingOptions & {
     }[];
     groupUrl: string;
     canManage: boolean;
+    canOverrideCredit: boolean;
     allowAdd: boolean;
 };
 
@@ -106,6 +107,7 @@ export default function Show(props: Props) {
             {props.canManage && (
                 <UpdateBookingCompany
                     companyId={group.company_id}
+                    canOverrideCredit={props.canOverrideCredit}
                     companies={props.companies}
                     url={`${props.groupUrl}/company`}
                 />

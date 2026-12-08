@@ -14,6 +14,7 @@ import (
 
 	"app/actions/access"
 	"app/actions/core"
+	"app/actions/ledger"
 	"app/guards"
 	"app/models"
 )
@@ -45,9 +46,20 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	ids := make([]int64, 0, len(list))
+	for _, company := range list {
+		ids = append(ids, company.ID)
+	}
+	credit, err := ledger.CompanyCreditExposures(r, prop.ID, ids)
+	if err != nil {
+		return web.Fail(err)
+	}
 	rows := make([]CompanyRow, 0, len(list))
 	for _, company := range list {
-		rows = append(rows, BuildRow(prop.Code, company))
+		row := BuildRow(prop.Code, company)
+		row.Exposure = credit[company.ID].Exposure.String()
+		row.OverLimit = credit[company.ID].OverLimit
+		rows = append(rows, row)
 	}
 	return inertia.Render("Finance/CityLedger/Companies/Index", inertia.Props{
 		"companies": rows,
@@ -106,9 +118,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	detail := BuildDetail(prop.Code, company)
+	if err := detail.LoadCredit(r, prop.ID); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/CityLedger/Companies/Show", inertia.Props{
 		"tab":             "details",
-		"company":         BuildDetail(prop.Code, company),
+		"company":         detail,
 		"types":           models.CompanyTypeOptions(),
 		"markets":         models.CompanyMarketOptions(),
 		"countries":       core.CountryOptions(),

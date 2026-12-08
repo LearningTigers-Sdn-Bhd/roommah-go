@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 
 import { AddCompanyDialog } from '@/components/pms/city-ledger/add-company-dialog';
 import type { CompanyRow, EnumOption } from '@/components/pms/city-ledger/types';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -108,6 +109,7 @@ export default function CompaniesIndex({ companies, types, markets, canManage, c
                                     <TableHead>Name</TableHead>
                                     <TableHead>Type</TableHead>
                                     <TableHead>Billing</TableHead>
+                                    <TableHead className="text-right">Exposure ({currency})</TableHead>
                                     <TableHead className="text-right">Credit limit ({currency})</TableHead>
                                     <TableHead className="text-right">Terms</TableHead>
                                     <TableHead>Status</TableHead>
@@ -125,6 +127,7 @@ export default function CompaniesIndex({ companies, types, markets, canManage, c
                                         <TableCell className="text-muted-foreground">
                                             {company.directBillEnabled ? 'Direct billing' : 'Pay at check-out'}
                                         </TableCell>
+                                        <TableCell className="text-right tabular-nums">{company.exposure}</TableCell>
                                         <TableCell className="text-right tabular-nums">
                                             {company.creditLimit ?? '—'}
                                         </TableCell>
@@ -132,7 +135,10 @@ export default function CompaniesIndex({ companies, types, markets, canManage, c
                                             {company.paymentTermsDays !== null ? `${company.paymentTermsDays} d` : '—'}
                                         </TableCell>
                                         <TableCell>
-                                            <StatusBadge badge={company.status} />
+                                            <div className="flex flex-wrap gap-1.5">
+                                                <StatusBadge badge={company.status} />
+                                                {company.overLimit && <Badge variant="error">Over limit</Badge>}
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))}

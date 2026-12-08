@@ -189,13 +189,13 @@ func createPastBookingTx(ctx context.Context, prop *models.Property, actor *mode
 	if err != nil {
 		return models.Stay{}, err
 	}
-	if input.CompanyID != nil {
-		if err := UpdateStayCompany(ctx, prop, actor, stay.ID, input.CompanyID); err != nil {
-			return models.Stay{}, err
-		}
-	}
 	if err := saveStaffBookingAddOns(ctx, prop, actor, stay, input.CreateStayInput); err != nil {
 		return models.Stay{}, err
+	}
+	if input.CompanyID != nil {
+		if err := updateStayCompanyTx(ctx, prop, actor, &stay, input.CompanyID, creditCreateBooking, input.CreditOverrideReason); err != nil {
+			return models.Stay{}, err
+		}
 	}
 	checkedInAt := parseAsOfTimestamp(input.ArrivalDate, input.ArrivalTime, "15:00")
 	stay.Status = models.StayCheckedIn

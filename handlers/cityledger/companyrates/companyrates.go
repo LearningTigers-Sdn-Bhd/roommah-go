@@ -50,8 +50,12 @@ func Show(r *web.Request) *web.Response {
 		}
 		rows = append(rows, item)
 	}
+	detail := citycompanies.BuildDetail(prop.Code, company)
+	if err := detail.LoadCredit(r, prop.ID); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/CityLedger/Companies/Show", inertia.Props{
-		"tab": "rates", "company": citycompanies.BuildDetail(prop.Code, company), "rates": rows,
+		"tab": "rates", "company": detail, "rates": rows,
 		"canManage": guards.HasPermission(r, models.PermCompanyManage), "currency": prop.Currency,
 		"urls": citycompanies.CompanyURLs(prop.Code, company.ID),
 	})

@@ -39,8 +39,12 @@ func Index(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+	detail := citycompanies.BuildDetail(prop.Code, company)
+	if err := detail.LoadCredit(r, prop.ID); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/CityLedger/Companies/Payments", inertia.Props{
-		"company": citycompanies.BuildDetail(prop.Code, company), "urls": citycompanies.CompanyURLs(prop.Code, companyID),
+		"company": detail, "urls": citycompanies.CompanyURLs(prop.Code, companyID),
 		"payments": payments[:min(pageSize, len(payments))], "balance": balance.Round(2),
 		"page": page, "more": len(payments) > pageSize, "methods": methods,
 		"currency": prop.Currency, "businessDate": prop.BusinessDate,

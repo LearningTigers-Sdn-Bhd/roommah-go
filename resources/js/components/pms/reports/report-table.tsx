@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -7,6 +9,7 @@ export type ReportSection = {
     propertyCode?: string;
     bookingColumn?: number;
     bookingIds?: Record<string, number>;
+    firstColumnLinks?: Record<string, string>;
     columns: { label: string; numeric: boolean }[];
     rows: string[][];
     totals?: string[];
@@ -46,6 +49,7 @@ export function ReportTable({ section, openBooking }: { section: ReportSection; 
                                 row={row}
                                 columns={columns}
                                 linked={linkBooking(section, row, openBooking)}
+                                firstColumnHref={section.firstColumnLinks?.[row[0]]}
                             />
                         ))}
                         {rows.length === 0 && (
@@ -80,9 +84,11 @@ function Cells({
     row,
     columns,
     linked,
+    firstColumnHref,
 }: {
     row: string[];
     columns: ReportSection['columns'];
+    firstColumnHref?: string;
     linked?: { index: number; open: () => void };
 }) {
     return (
@@ -92,7 +98,11 @@ function Cells({
                     key={column.label}
                     className={column.numeric ? 'text-right tabular-nums' : 'whitespace-normal'}
                 >
-                    {linked?.index === i ? (
+                    {i === 0 && firstColumnHref ? (
+                        <Link href={firstColumnHref} className="underline-offset-4 hover:underline">
+                            {row[i]}
+                        </Link>
+                    ) : linked?.index === i ? (
                         <Button size="sm" variant="ghost" onClick={linked.open}>
                             {row[i]}
                         </Button>

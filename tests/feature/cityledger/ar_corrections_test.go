@@ -22,7 +22,7 @@ func TestVoidInvoiceAndReopenThenSettleAgain(t *testing.T) {
 		t.Fatalf("ordinary reopen returned %v", err)
 	}
 	company := f.client.Create(factories.Company.For("property", f.prop))
-	if err := ledger.UpdateStayGroupCompany(ctx, &f.prop, &f.actor, f.group.ID, &company.ID); !errors.Is(err, ledger.ErrMasterHasArInvoice) {
+	if err := ledger.UpdateStayGroupCompany(ctx, &f.prop, &f.actor, f.group.ID, &company.ID, nil); !errors.Is(err, ledger.ErrMasterHasArInvoice) {
 		t.Fatalf("change company returned %v", err)
 	}
 	f.exec(t, `insert into e_invoice_submissions (property_id, folio_id, number, kind, status, total, sandbox, buyer_name, snapshot_encrypted, idempotency_key)

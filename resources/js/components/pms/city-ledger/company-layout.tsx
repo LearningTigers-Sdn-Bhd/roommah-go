@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import type { CompanyDetail, CompanyUrls } from '@/components/pms/city-ledger/types';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -18,7 +19,7 @@ import {
 import { AppLayout } from '@/layouts/app-layout';
 
 type Props = {
-    tab: 'details' | 'credit' | 'rates' | 'payments';
+    tab: 'details' | 'credit' | 'rates' | 'payments' | 'statement';
     company: CompanyDetail;
     canManage: boolean;
     urls: CompanyUrls;
@@ -36,6 +37,7 @@ export function CompanyLayout({ tab, company, canManage, urls, moreActions, chil
             actions={
                 <>
                     <StatusBadge badge={company.status} />
+                    {company.credit.overLimit && <Badge variant="error">Over limit</Badge>}
                     <Link href={urls.index} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                         <ArrowLeft className="size-4" aria-hidden="true" />
                         Companies
@@ -89,6 +91,7 @@ export function CompanyLayout({ tab, company, canManage, urls, moreActions, chil
                         ['credit', 'Credit'],
                         ['rates', 'Rates'],
                         ['payments', 'Payments'],
+                        ['statement', 'Statement'],
                     ] as const
                 ).map(([section, label]) => (
                     <Link

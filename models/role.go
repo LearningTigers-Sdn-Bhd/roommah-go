@@ -72,6 +72,7 @@ const (
 	PermReportsView               Permission = "reports.view"
 	PermReportsViewDocuments      Permission = "reports.view-documents"
 	PermCompanyView               Permission = "company.view"
+	PermCompanyCreditOverride     Permission = "company.credit-override"
 	PermCompanyManage             Permission = "company.manage"
 	PermCityLedgerInvoice         Permission = "city-ledger.invoice"
 	PermCityLedgerCreditNote      Permission = "city-ledger.credit-note"
@@ -101,7 +102,7 @@ func AllPermissions() []Permission {
 		PermPayoutsView, PermOwnerStatementsView, PermOwnerStatementsManage,
 		PermReportsView, PermReportsViewDocuments,
 		PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
-		PermCompanyView, PermCompanyManage, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
+		PermCompanyView, PermCompanyManage, PermCompanyCreditOverride, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
 	}
 }
 
@@ -170,7 +171,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermOwnerStatementsView, PermOwnerStatementsManage,
 			PermReportsView, PermReportsViewDocuments,
 			PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
-			PermCompanyView, PermCompanyManage, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
+			PermCompanyView, PermCompanyManage, PermCompanyCreditOverride, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
 		}
 	case RoleOperations:
 		return []Permission{
