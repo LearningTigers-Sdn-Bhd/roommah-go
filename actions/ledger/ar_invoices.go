@@ -151,8 +151,11 @@ func hasUnreversedVoidCityLedgerLine(ctx context.Context, propertyID, folioID in
 }
 
 func logArDocument(ctx context.Context, actor *models.User, doc models.ArInvoice, event string) error {
-	return core.LogActivity(ctx, &doc.PropertyID, actor, event, "company", doc.CompanyID, map[string]any{
+	if err := core.LogActivity(ctx, &doc.PropertyID, actor, event, "company", doc.CompanyID, map[string]any{
 		"ar_invoice_id": doc.ID, "number": doc.Number, "amount": doc.Amount.String(), "type": doc.Type,
 		"folio_id": doc.FolioID, "credit_for_invoice_id": doc.CreditForInvoiceID, "reason": doc.Reason, "due_on": doc.DueOn,
-	})
+	}); err != nil {
+		return err
+	}
+	return queueCompanyBillingAfterCommit(ctx, doc.PropertyID)
 }

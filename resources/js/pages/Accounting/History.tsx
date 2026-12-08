@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 
 import { AccountingNav } from '@/components/pms/accounting/accounting-nav';
+import { CompanyBillingHistory, type BillingEntry } from '@/components/pms/accounting/company-billing-history';
 import { FinanceFormErrors } from '@/components/pms/commissions/commission-fields';
 import { formatInvoiceTime } from '@/components/pms/einvoice/einvoice-labels';
 import { Button } from '@/components/ui/button';
@@ -26,15 +27,20 @@ export default function History({
     setupStatus,
     entries,
     enabled,
+    billing,
+    billingEnabled,
 }: {
     base: string;
     setupStatus: string;
     entries: Entry[] | null;
     enabled: boolean;
+    billing: BillingEntry[] | null;
+    billingEnabled: boolean;
 }) {
     return (
         <AppLayout title="Accounting">
             <AccountingNav base={base} active="history" status={setupStatus} />
+            <h2 className="text-base font-semibold">Daily journals</h2>
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -94,6 +100,7 @@ export default function History({
                     ))}
                 </TableBody>
             </Table>
+            <CompanyBillingHistory base={base} entries={billing} enabled={billingEnabled} />
         </AppLayout>
     );
 }

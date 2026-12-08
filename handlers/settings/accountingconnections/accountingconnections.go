@@ -15,11 +15,12 @@ import (
 )
 
 type connectionForm struct {
-	Token            string `json:"access_token"`
-	Subdomain        string `json:"subdomain"`
-	GuestAccountCode string `json:"guest_account_code"`
-	Environment      string `json:"environment"`
-	Enabled          bool   `json:"enabled"`
+	Token              string `json:"access_token"`
+	Subdomain          string `json:"subdomain"`
+	GuestAccountCode   string `json:"guest_account_code"`
+	Environment        string `json:"environment"`
+	Enabled            bool   `json:"enabled"`
+	PushCompanyBilling bool   `json:"push_company_billing"`
 }
 
 func (f *connectionForm) Rules() validation.Rules {
@@ -48,8 +49,11 @@ func Update(r *web.Request) *web.Response {
 	}
 	err = accounting.SaveConnection(r, p, models.CurrentUser(r), accounting.ConnectionInput{
 		Token: form.Token, Subdomain: form.Subdomain, GuestAccountCode: form.GuestAccountCode,
-		Sandbox: form.Environment == "sandbox", Enabled: form.Enabled,
+		Sandbox: form.Environment == "sandbox", Enabled: form.Enabled, PushCompanyBilling: form.PushCompanyBilling,
 	})
+	if errors.Is(err, accounting.ErrBillingRequiresJournal) {
+		return web.Invalid("push_company_billing", err.Error())
+	}
 	if errors.Is(err, accounting.ErrConnection) {
 		return web.Invalid("accounting", err.Error())
 	}

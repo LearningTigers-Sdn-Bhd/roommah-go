@@ -1,12 +1,22 @@
 # Company billing accounting sync (6h)
 
 **Scope:** Port (from [features.md](../features.md) — section 26)
-**Status:** Draft
+**Status:** Implemented
 
 ## Decisions
 
 1. Bukku only, with a `provider` column defaulting to `bukku` (decision 82).
 2. Bukku customer code `RMH-{company_id}` (decision 83).
+
+## Decisions made
+
+- Roommah uses its existing Connection and History tabs at `/settings/accounting` and `/settings/accounting/history`. The existing `accounting.manage` permission and `AccountingIntegration` feature flag guard the new History action.
+- Post-commit ledger events queue reconciliation. Queue debounce combines changes for the same property, and a cache lock serializes worker and manual runs. A busy worker retries, so a change committed during another run can still be picked up.
+- The daily journal keeps the folio's direct-bill settlement and reversal. Company billing sends AR receipts for their allocated amounts. Multiple allocations from one payment to the same invoice become one Bukku link, as the provider requires unique targets.
+- Live invoices go first. The sync removes voided credits and outdated receipt allocations before sending new credits and receipts. It voids parent invoices last so Bukku can release their links first.
+- Bukku sends use durable claim timestamps. After an unclear create response, Roommah confirms invoices, credits and receipts by exact reference, contact, date and ready status, and confirms customers by exact customer code. If Bukku returns no match, staff see a failed sync and subsequent runs only repeat the lookup. A definite rejection allows a new create attempt. Confirmed customer and document IDs stay tied to their original Bukku destination.
+- Local validation errors name the missing transaction code. Provider errors show the operation and HTTP status without recording response bodies. For contact details, the existing Bukku client uses the provider's current email and phone array fields and preserves the full Roommah customer code.
+- The History tab shows the most recently updated 50 billing records. A voided document with no previous attempt has no history entry. An existing failed or pending entry remains available for reconciliation.
 
 ## Source in Estatell
 
@@ -16,6 +26,8 @@ Paths are relative to `../estatell/estatell/`.
 - Code (read for behaviour only):
   - `app/Actions/Accounting/QueueCompanyBillingSync.php`
   - `app/Actions/Accounting/ReconcileCompanyBilling.php`
+  - `app/Actions/CityLedger/SyncArInvoiceStatus.php`
+  - `app/Actions/CityLedger/UpdateCompanyBilling.php`
   - `app/Jobs/ReconcileCompanyBillingJob.php`
   - `app/Services/Accounting/BukkuGateway.php`
 - Tests (the expected results):
@@ -42,7 +54,7 @@ Paths are relative to `../estatell/estatell/`.
   - `listeners/` or `actions/ledger/` (`db.AfterCommit` dispatch after `CreateArInvoiceFromFolio`, `IssueCreditNote`, `VoidArInvoice`, `RecordArPayment`, `AllocateArPayment`, `ReverseAllocation`, `VoidArPayment`)
   - `handlers/settings/accountingconnections/`, `handlers/settings/accountingsyncs/`, `handlers/settings/accountingbillingsyncs/`
   - `routes/accounting.go`, `bootstrap/app.go`
-  - `resources/js/pages/Settings/Accounting.tsx` (add **Also send company invoices and payments** switch on Connection tab, Company billing documents list + **Sync now** button on History tab)
+  - `resources/js/pages/Accounting/` (Connection switch, Company billing history and **Sync now**)
 
 ## Behaviour
 
@@ -56,10 +68,10 @@ Paths are relative to `../estatell/estatell/`.
    - **Included:** non-migrated AR invoices with `issued_on >= company_billing_since`, credit notes whose parent invoice was pushed, and non-void AR payments with a non-null `receipt_number` whose active allocations target pushed invoices (sent for the **allocated sum only**; unallocated credit is not sent until allocated).
    - **Excluded:** migrated invoices (`migrated = true`), documents issued before `company_billing_since`, old-system credits (`receipt_number IS NULL`), folio payments (already carried by the daily journal), and invoices voided before ever being sent (leave no `accounting_documents` row).
 4. **Reconciliation order (`ReconcileCompanyBilling`, idempotent state-based sync):**
-   - Acquires per-property lock (`accounting:billing:{property_id}`). Returns `nil` when feature flag is off, `enabled = false`, `push_company_billing = false`, or `company_billing_since == nil`.
+   - Acquires a per-property lock (`accounting:billing:{property_id}`). Returns zero counts when the feature or connection is off, company billing is off, or the start date is missing.
    - **Step 1 — AR Invoices:** For each eligible invoice:
      - Not pushed yet & not void -> ensure Bukku customer (`accounting_customers`, code `RMH-{company_id}`, created once per company), push `POST sales/invoices` (status `ready`, `number2 = invoice.number`, `term_items[0].date = due_on`, `currency_code = property.currency`, single clearing-account line), store `pushed` + `external_id` + `payload_hash`.
-     - Pushed & now `void` -> `PATCH sales/invoices/{external_id}` with status `void` and reason, store `voided` + `voided_at` + clear `external_id`.
+     - Pushed & now `void` -> after reconciling linked documents, `PATCH sales/invoices/{external_id}` with status `void` and reason, store `voided` + `voided_at` + clear `external_id`.
    - **Step 2 — Credit Notes:** For each credit note whose parent invoice has a `pushed` `accounting_documents` row:
      - Not pushed & not void -> `POST sales/credit_notes` with positive `abs(amount)` clearing-account line and `link_items` applying `abs(amount)` to parent invoice `external_id`.
      - Pushed & now `void` -> `PATCH sales/credit_notes/{external_id}` status `void`.
@@ -99,7 +111,9 @@ Exact reference numbers from `CompanyBillingTest.php`:
 | `property_id` | `bigint` | `not null references properties(id)` |
 | `company_id` | `bigint` | `not null`, FK `(property_id, company_id) references companies(property_id, id)` |
 | `provider` | `varchar(20)` | `not null default 'bukku'` |
-| `external_id` | `varchar(120)` | `not null` |
+| `company_digest` | `text` | `not null`, identifies the Bukku destination |
+| `external_id` | `varchar(120)` | nullable until Bukku confirms the customer |
+| `sent_at` | `timestamptz` | nullable, durable customer create claim |
 | `created_at` | `timestamptz` | `not null default now()` |
 | `updated_at` | `timestamptz` | `not null default now()` |
 
@@ -116,13 +130,16 @@ Exact reference numbers from `CompanyBillingTest.php`:
 | `provider` | `varchar(20)` | `not null default 'bukku'` |
 | `kind` | `varchar(20)` | `not null check (kind in ('invoice', 'credit_note', 'receipt'))` |
 | `status` | `varchar(20)` | `not null check (status in ('pending', 'pushed', 'failed', 'voided'))` |
+| `idempotency_key` | `text` | `not null`, unique per property and provider |
 | `company_digest` | `text` | `nullable` |
 | `external_id` | `varchar(120)` | `nullable` |
 | `external_type` | `varchar(40)` | `nullable` |
 | `payload_hash` | `varchar(64)` | `nullable` |
 | `error` | `text` | `nullable` |
 | `attempts` | `int` | `not null default 0` |
+| `sent_at` | `timestamptz` | nullable, durable document create claim |
 | `pushed_at` | `timestamptz` | `nullable` |
+| `void_requested_at` | `timestamptz` | nullable, preserves an unfinished provider void |
 | `voided_at` | `timestamptz` | `nullable` |
 | `created_at` | `timestamptz` | `not null default now()` |
 | `updated_at` | `timestamptz` | `not null default now()` |
@@ -141,8 +158,8 @@ Exact reference numbers from `CompanyBillingTest.php`:
 
 | Action | Route | Permission |
 | --- | --- | --- |
-| Save connection (adds `push_company_billing`) | `PUT /p/{code}/settings/accounting/connection` (existing) | `accounting.manage` + `AccountingIntegration` flag |
-| Accounting history (shows daily journals + company billing docs) | `GET /p/{code}/settings/accounting` (existing) | `accounting.manage` + `AccountingIntegration` flag |
+| Save connection (adds `push_company_billing`) | `PUT /p/{code}/settings/accounting` (existing) | `accounting.manage` + `AccountingIntegration` flag |
+| Accounting history (shows daily journals + company billing docs) | `GET /p/{code}/settings/accounting/history` (existing) | `accounting.manage` + `AccountingIntegration` flag |
 | Sync company billing now | `POST /p/{code}/settings/accounting/billing-sync` | `accounting.manage` + `AccountingIntegration` flag |
 
 Estatell React references: `resources/js/pages/settings/accounting/connection.tsx`, `history.tsx`.
@@ -153,4 +170,8 @@ Estatell React references: `resources/js/pages/settings/accounting/connection.ts
 | --- | --- | --- |
 | `TestCompanyBillingSyncInvoicesAndCreditNotes` | `CompanyBillingTest.php` | Customer once, RM `500.00` invoice tax-free to clearing account, idempotent re-run, void pushed & skip unsent void, RM `120.00` credit note applied to invoice |
 | `TestCompanyBillingSyncReceiptsAndReplacements` | `CompanyBillingTest.php` | RM `300.00` allocated portion of RM `500.00` payment, receipt void & replace on allocation change (`200 -> 300`), void receipt when allocations reversed or payment voided |
-| `TestCompanyBillingFailuresExclusionsAndQueue` | `CompanyBillingTest.php` | Missing `DIRECT_BILL` mapping fails & recovers (`attempts = 2`), missing payment bank account, provider refusal isolation, start date / migrated / null-receipt exclusions, feature/switch guards, job dispatch after city ledger actions |
+| `TestCompanyBillingMappingFailuresAndExclusions`, `TestCompanyBillingRefusalDoesNotStopOtherDocuments` | `CompanyBillingTest.php` | Missing account recovery, provider refusal isolation, start date, migrated and null-receipt exclusions |
+| `TestCompanyBillingSettingsAndManualSync`, `TestCompanyBillingQueuesAfterLedgerChangesOnlyWhenEnabled` | `CompanyBillingTest.php` | Feature and switch guards, route scoping, manual sync, job dispatch after ledger changes |
+| `TestCompanyBillingRecoversLostCustomerAndInvoiceResponses`, `TestCompanyBillingReplacementLookupSkipsVoidedReceipt` | Roommah timeout safety | Confirmation lookup after lost create responses, including a receipt replacement with the original reference |
+
+The tests use Bukku HTTP fakes. Verification against a Bukku staging company remains open.

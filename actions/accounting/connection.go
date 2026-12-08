@@ -27,15 +27,17 @@ var ErrConnection = errors.New("Save a Bukku access token, company subdomain and
 var ErrConnectionChanged = errors.New("This journal was sent to a different Bukku company or environment. Restore that connection before retrying.")
 var ErrPendingConfirmation = errors.New("Bukku has not confirmed the journal. Check the original reference in Bukku and retry the lookup.")
 var ErrMapping = errors.New("Enter valid account codes for this property.")
+var ErrBillingRequiresJournal = errors.New("Turn on automatic journal pushes to enable company billing.")
 
 var subdomainPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
 type ConnectionInput struct {
-	Token            string
-	Subdomain        string
-	GuestAccountCode string
-	Sandbox          bool
-	Enabled          bool
+	Token              string
+	Subdomain          string
+	GuestAccountCode   string
+	Sandbox            bool
+	Enabled            bool
+	PushCompanyBilling bool
 }
 
 func Active(ctx context.Context, p *models.Property) (bool, error) {
@@ -57,6 +59,9 @@ func Ready(ctx context.Context, c models.AccountingConnection) bool {
 }
 
 func SaveConnection(ctx context.Context, p *models.Property, actor *models.User, input ConnectionInput) error {
+	if input.PushCompanyBilling && !input.Enabled {
+		return ErrBillingRequiresJournal
+	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if err := lockPropertyTx(ctx, p.ID); err != nil {
 			return err
@@ -68,6 +73,14 @@ func SaveConnection(ctx context.Context, p *models.Property, actor *models.User,
 		if err := applyConnection(ctx, &connection, input); err != nil {
 			return err
 		}
+		connection.PushCompanyBilling = input.PushCompanyBilling
+		if input.PushCompanyBilling && connection.CompanyBillingSince == nil {
+			businessDate, err := db.SelectOne[date.Date](ctx, "select business_date from properties where id = ?", p.ID)
+			if err != nil {
+				return err
+			}
+			connection.CompanyBillingSince = &businessDate
+		}
 		if connection.ID == 0 {
 			err = model.Create(ctx, &connection)
 		} else {
@@ -77,7 +90,7 @@ func SaveConnection(ctx context.Context, p *models.Property, actor *models.User,
 			return err
 		}
 		return core.LogActivity(ctx, &p.ID, actor, "accounting.connection_saved", "accounting_connection", connection.ID,
-			map[string]any{"enabled": connection.Enabled, "sandbox": connection.Sandbox})
+			map[string]any{"enabled": connection.Enabled, "sandbox": connection.Sandbox, "push_company_billing": connection.PushCompanyBilling})
 	})
 }
 

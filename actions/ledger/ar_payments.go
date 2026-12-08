@@ -141,5 +141,8 @@ func trimmedArPaymentText(raw string) *string {
 func logArPayment(ctx context.Context, actor *models.User, payment models.ArPayment, event string, data map[string]any) error {
 	data["ar_payment_id"] = payment.ID
 	data["receipt_number"] = payment.ReceiptNumber
-	return core.LogActivity(ctx, &payment.PropertyID, actor, event, "company", payment.CompanyID, data)
+	if err := core.LogActivity(ctx, &payment.PropertyID, actor, event, "company", payment.CompanyID, data); err != nil {
+		return err
+	}
+	return queueCompanyBillingAfterCommit(ctx, payment.PropertyID)
 }
