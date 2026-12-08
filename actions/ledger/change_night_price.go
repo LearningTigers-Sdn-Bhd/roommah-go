@@ -250,12 +250,21 @@ func writeCorrectedNightLines(ctx context.Context, prop *models.Property, actor 
 		return err
 	}
 
+	guestTaxIDs, err := guestCollectedTaxIDs(ctx, prop, stay, folioID)
+	if err != nil {
+		return err
+	}
+	var unitFolioID int64
 	for _, comp := range taxRes.Taxes {
 		if comp.Amount.IsZero() && night.Amount.IsZero() {
 			continue
 		}
+		taxFolioID, err := resolveNightTaxFolioID(ctx, prop, stay, folioID, guestTaxIDs, comp.TaxID, &unitFolioID)
+		if err != nil {
+			return err
+		}
 		taxLine := models.FolioLine{
-			FolioID: folioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
+			FolioID: taxFolioID, TaxID: new(comp.TaxID), Kind: models.TransactionTax, Description: comp.Name,
 			Quantity: 1, UnitAmount: comp.Amount.Round(2), Amount: comp.Amount.Round(2),
 			PostingDate: prop.BusinessDate, ServiceDate: night.Date,
 			ParentLineID: new(charge.ID), IdempotencyKey: fmt.Sprintf("%s:tax:%d", key, comp.TaxID), UserID: userID,

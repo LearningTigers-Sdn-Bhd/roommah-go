@@ -172,7 +172,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | Done (posted moves, splits and scheduled-charge routing choices) — see [spec](specs/folio-moves-and-splits.md) |
 | Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax; collected-tax moves open) — see [spec](specs/tax-waivers.md) |
+| Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax, collected-tax routing, moves and undo) — see [spec](specs/tax-waivers.md) |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done for one amount ([spec](specs/opening-balances.md)). Copy line by line open |
 | Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 

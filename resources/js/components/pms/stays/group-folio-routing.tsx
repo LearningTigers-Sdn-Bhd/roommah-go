@@ -22,6 +22,7 @@ export type RoutingFolio = {
         quantity: number;
     }[];
     movable_line_ids: number[];
+    undoable_tax_line_ids?: number[];
 };
 type Person = { id: number; name: string };
 type Code = { id: number; code: string; name: string };

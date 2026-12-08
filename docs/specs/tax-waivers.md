@@ -1,15 +1,15 @@
 # Tax waivers and line tax edits
 
 **Scope:** Port from [features.md](../features.md).
-**Status:** Done (unit and group waivers, add and remove line tax). Collected-tax moves and Recalculate are open.
+**Status:** Done
 
 ## Source in Estatell
 
 Paths are relative to `../estatell/estatell/`.
 
-- Docs `docs/06-catalogues/03-taxes.md#tax-waivers`, `docs/13-folio/08-manual-folio.md#row-menu-on-posted-lines`
-- Code `app/Actions/Folio/WaiveUnitTax.php`, `RemoveUnitTaxWaiver.php`, `WaiveGroupTax.php`, `AddLineTax.php`, `RemoveLineTax.php`, `app/Services/Catalogues/TaxWaivers.php`
-- Tests `tests/Feature/Folio/WaiveUnitTaxTest.php`, `WaiveGroupTaxTest.php`
+- Docs `docs/06-catalogues/03-taxes.md#tax-waivers`, `docs/13-folio/07-move-charges.md#collected-taxes`, `docs/13-folio/08-manual-folio.md#row-menu-on-posted-lines`
+- Code `app/Actions/Folio/WaiveUnitTax.php`, `RemoveUnitTaxWaiver.php`, `WaiveGroupTax.php`, `AddLineTax.php`, `RemoveLineTax.php`, `MoveCollectedTaxes.php`, `UndoCollectedTaxMove.php`, `app/Services/Catalogues/TaxWaivers.php`, `app/Services/Folio/CollectedTaxPayer.php`, `MovedCollectedTaxes.php`
+- Tests `tests/Feature/Folio/WaiveUnitTaxTest.php`, `WaiveGroupTaxTest.php`, `CollectedTaxPayerTest.php`
 
 ## Behaviour
 
@@ -18,6 +18,8 @@ Paths are relative to `../estatell/estatell/`.
 - **Group waiver:** waives the chosen taxes for several stays of one reservation. Each stay gets only the taxes it has not waived yet and that apply to its guest. A stay with none left is skipped.
 - **Add tax:** posts enabled, non-inclusive taxes under a posted charge, worked out on its net amount. The charge stays as it is.
 - **Remove tax:** reverses one tax line of a posted charge. The charge and its other taxes stay.
+- **Collected-tax routing & moves:** when a room night posts to a company-paid folio (not the stay's own unit folio) and the company does not pay collected taxes (controlled by `stay_groups.collected_taxes_payer`, falling back to `companies.pays_collected_taxes`), any `collect_at_check_in` tax posts on the stay's unit folio as a child of the room charge. Staff with `folio.transfer` can move those posted taxes back under their room lines on the target folio (and only to their room line's folio) in one transfer group.
+- **Undo a collected-tax move:** staff with `folio.transfer` can undo any moved collected tax; every live tax of that transfer group on that folio is reversed and re-posted on its original guest folio under the same room line, ready to be moved again if needed.
 
 ## Rules
 
@@ -30,7 +32,8 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Data
 
-`stay_tax_waivers (property_id, stay_id, tax_id, reason, paid_to, reference, user_id)`, unique per stay and tax. A check makes `paid_to` required exactly when the reason is `paid_elsewhere`. Waivers are settings for future nights: removing one deletes the row. The ledger keeps its reversals.
+- `stay_tax_waivers (property_id, stay_id, tax_id, reason, paid_to, reference, user_id)`, unique per stay and tax. A check makes `paid_to` required exactly when the reason is `paid_elsewhere`. Waivers are settings for future nights: removing one deletes the row. The ledger keeps its reversals.
+- `companies.pays_collected_taxes` (default `false`), `stay_groups.collected_taxes_payer` (`guest` | `company` | `null`), and `folio_lines.transfer_group_id` (indexed).
 
 ## Pages and routes
 
@@ -41,8 +44,10 @@ Paths are relative to `../estatell/estatell/`.
 | `POST /p/{code}/stay-groups/{group}/tax-waivers` | `grouptaxwaivers.Store` |
 | `POST /p/{code}/stays/{stay}/folio-lines/{line}/taxes` | `linetaxes.Store` |
 | `DELETE /p/{code}/stays/{stay}/folio-lines/{line}/taxes/{tax}` | `linetaxes.Destroy` |
+| `POST /p/{code}/stay-groups/{group}/folio-moves` | `foliomoves.Store` (moves collected taxes to their room line's folio) |
+| `POST /p/{code}/stay-groups/{group}/folios/{folio}/lines/{line}/tax-move/undo` | `taxmoveundos.Store` |
 
-The stay folio shows a **Taxes paid elsewhere** card, plus **Add tax** and **Remove tax** in the row actions.
+The stay folio shows a **Taxes paid elsewhere** card, plus **Add tax** and **Remove tax** in the row actions. The group folios page lists movable collected taxes and offers **Undo tax move** on moved collected taxes.
 
 ## Tests
 
@@ -52,9 +57,11 @@ The stay folio shows a **Taxes paid elsewhere** card, plus **Add tax** and **Rem
 | `TestTaxThatCannotBeWaivedIsRefused` | `WaiveUnitTaxTest.php` | A tax without `can_be_waived` is refused and nothing is saved |
 | `TestGroupTaxWaiverCoversEveryChosenStay` | `WaiveGroupTaxTest.php` | Two stays get a waiver each. A repeat is refused |
 | `TestLineTaxRemoveAndAddBack` | — | Remove 8.00 tax, add it back with a form key, replay writes nothing, a second add is refused. Balance 108.00 |
+| `TestCollectedTaxRoutesToGuestAndMovesToRoomFolio` | `CollectedTaxPayerTest.php` | 2 nights × RM300 + RM10 tourism tax: master 600.00, guest 20.00; refuses wrong target; moves to master 620.00 / guest 0.00; repeat refused; reversing one room night drops master to 310.00 |
+| `TestUndoCollectedTaxMoveRestoresGuestFolioAndRefusesRegularTax` | `CollectedTaxPayerTest.php` | Undo move returns both taxes (master 600.00, guest 20.00), second undo refused, restored taxes can move again (master 620.00) |
+| `TestCompanyPayingCollectedTaxesKeepsTaxOnMasterAndRefusesUndo` | `CollectedTaxPayerTest.php` | Company with `pays_collected_taxes` keeps tax on master, creates no unit folio, and refuses undo |
 
 ## Open questions
 
-- Collected-tax moves (`MoveCollectedTaxes`, `UndoCollectedTaxMove`) are not ported. Roommah does not route check-in taxes to a separate payer folio yet.
 - Recalculate line tax is not ported. Staff remove and add taxes instead.
 - The group waiver has a route but no form on the reservation billing page yet.

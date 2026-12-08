@@ -197,10 +197,19 @@ func writeNightChargeLines(ctx context.Context, prop *models.Property, actor *mo
 		return nil, err
 	}
 
+	guestTaxIDs, err := guestCollectedTaxIDs(ctx, prop, stay, folioID)
+	if err != nil {
+		return nil, err
+	}
+	var unitFolioID int64
 	lines := []models.FolioLine{charge}
 	for _, comp := range taxRes.Taxes {
+		taxFolioID, err := resolveNightTaxFolioID(ctx, prop, stay, folioID, guestTaxIDs, comp.TaxID, &unitFolioID)
+		if err != nil {
+			return nil, err
+		}
 		taxLine := models.FolioLine{
-			FolioID:        folioID,
+			FolioID:        taxFolioID,
 			TaxID:          new(comp.TaxID),
 			Kind:           models.TransactionTax,
 			Description:    comp.Name,

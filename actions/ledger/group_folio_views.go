@@ -11,10 +11,11 @@ import (
 
 type GroupFolioView struct {
 	models.Folio
-	Payer   string             `json:"payer"`
-	Balance numeric.Decimal    `json:"balance"`
-	Lines   []models.FolioLine `json:"lines"`
-	Movable []int64            `json:"movable_line_ids"`
+	Payer              string             `json:"payer"`
+	Balance            numeric.Decimal    `json:"balance"`
+	Lines              []models.FolioLine `json:"lines"`
+	Movable            []int64            `json:"movable_line_ids"`
+	UndoableTaxLineIDs []int64            `json:"undoable_tax_line_ids"`
 }
 
 func GroupFolioViews(ctx context.Context, propertyID, groupID int64) ([]GroupFolioView, error) {
@@ -43,25 +44,48 @@ func loadGroupFolioLines(ctx context.Context, propertyID int64, folios []GroupFo
 	for i := range folios {
 		folio := &folios[i]
 		ids[i], index[folio.ID] = folio.ID, folio
-		folio.Lines, folio.Movable = []models.FolioLine{}, []int64{}
+		folio.Lines, folio.Movable, folio.UndoableTaxLineIDs = []models.FolioLine{}, []int64{}, []int64{}
 	}
 	lines, err := db.Select[models.FolioLine](ctx, `
 		select l.* from folio_lines l join folios f on f.id = l.folio_id where f.property_id = ? and f.id = any(?) order by l.id
 	`, propertyID, ids)
+	if err != nil {
+		return err
+	}
 	reversed := map[int64]bool{}
+	byID := make(map[int64]models.FolioLine, len(lines))
 	for _, line := range lines {
+		byID[line.ID] = line
 		if line.ReversalOfID != nil {
 			reversed[*line.ReversalOfID] = true
 		}
 	}
+	originals, err := movedCollectedTaxOriginals(ctx, lines)
+	if err != nil {
+		return err
+	}
 	for _, line := range lines {
 		folio := index[line.FolioID]
 		folio.Lines = append(folio.Lines, line)
-		if folio.Status == models.FolioOpen && line.Kind == models.TransactionCharge && line.ParentLineID == nil && line.ReversalOfID == nil && !reversed[line.ID] {
+		if folio.Status != models.FolioOpen || line.ReversalOfID != nil || reversed[line.ID] {
+			continue
+		}
+		if line.Kind == models.TransactionCharge && line.ParentLineID == nil {
 			folio.Movable = append(folio.Movable, line.ID)
+		} else if line.Kind == models.TransactionTax && line.ParentLineID != nil {
+			if parent, ok := byID[*line.ParentLineID]; ok && parent.ParentLineID == nil && !reversed[parent.ID] && parent.FolioID != line.FolioID {
+				if target := index[parent.FolioID]; target != nil && target.Status == models.FolioOpen {
+					folio.Movable = append(folio.Movable, line.ID)
+				}
+			}
+			if orig, ok := originals[line.ID]; ok {
+				if origFolio := index[orig.FolioID]; origFolio != nil && origFolio.Status == models.FolioOpen {
+					folio.UndoableTaxLineIDs = append(folio.UndoableTaxLineIDs, line.ID)
+				}
+			}
 		}
 	}
-	return err
+	return nil
 }
 
 func GroupRoutingRules(ctx context.Context, propertyID, groupID int64) ([]models.FolioRoutingRule, error) {

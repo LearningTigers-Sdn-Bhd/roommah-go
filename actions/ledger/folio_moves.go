@@ -52,11 +52,12 @@ func moveGroupChargesTx(ctx context.Context, prop *models.Property, actor *model
 	if err := validateMoveSchedules(ctx, prop, groupID, schedules); err != nil {
 		return MoveGroupChargesResult{}, err
 	}
-	lines, err := loadMovableLines(ctx, folios, targetID, lineIDs)
+	charges, collectedTaxes, err := loadMovableSelections(ctx, folios, targetID, lineIDs)
 	if err != nil {
 		return MoveGroupChargesResult{}, err
 	}
-	total, sourceIDs, err := moveSelectedLines(ctx, prop, actor, targetID, lines)
+	token := core.RandomHexToken(8)
+	total, sourceIDs, err := moveSelectedLines(ctx, prop, actor, targetID, charges, collectedTaxes, token)
 	if err != nil {
 		return MoveGroupChargesResult{}, err
 	}
@@ -64,34 +65,75 @@ func moveGroupChargesTx(ctx context.Context, prop *models.Property, actor *model
 	if err != nil {
 		return MoveGroupChargesResult{}, err
 	}
-	if err := logGroupChargesMoved(ctx, prop, actor, groupID, targetID, lineIDs, len(lines), total, schedules, created, replaced); err != nil {
+	count := len(charges) + len(collectedTaxes)
+	if err := logGroupChargesMoved(ctx, prop, actor, groupID, targetID, lineIDs, count, total, schedules, created, replaced); err != nil {
 		return MoveGroupChargesResult{}, err
 	}
 	if err := closeSettledUnitFoliosTx(ctx, prop, actor, folios, sourceIDs); err != nil {
 		return MoveGroupChargesResult{}, err
 	}
-	return MoveGroupChargesResult{ChargeCount: len(lines), ScheduleCount: len(schedules), Amount: total}, nil
+	return MoveGroupChargesResult{ChargeCount: count, ScheduleCount: len(schedules), Amount: total}, nil
 }
 
-func loadMovableLines(ctx context.Context, folios map[int64]models.Folio, targetID int64, lineIDs []int64) ([]models.FolioLine, error) {
+func loadMovableSelections(ctx context.Context, folios map[int64]models.Folio, targetID int64, lineIDs []int64) ([]models.FolioLine, []models.FolioLine, error) {
 	if len(lineIDs) == 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
-	return movableLines(ctx, folios, targetID, lineIDs)
+	folioIDs := make([]int64, 0, len(folios))
+	for id := range folios {
+		folioIDs = append(folioIDs, id)
+	}
+	lines, err := db.Select[models.FolioLine](ctx, "select * from folio_lines where id = any(?) and folio_id = any(?) order by id", lineIDs, folioIDs)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(lines) != len(lineIDs) {
+		return nil, nil, sql.ErrNoRows
+	}
+	var charges, collectedTaxes []models.FolioLine
+	for _, line := range lines {
+		if line.ParentLineID == nil {
+			charges = append(charges, line)
+		} else {
+			collectedTaxes = append(collectedTaxes, line)
+		}
+	}
+	for _, line := range charges {
+		if err := checkLineMovable(ctx, line); err != nil {
+			return nil, nil, err
+		}
+		if line.FolioID == targetID || folios[line.FolioID].Status != models.FolioOpen {
+			return nil, nil, ErrLineNotMovable
+		}
+	}
+	if err := validateCollectedTaxLines(ctx, folios, targetID, collectedTaxes); err != nil {
+		return nil, nil, err
+	}
+	return charges, collectedTaxes, nil
 }
 
-func moveSelectedLines(ctx context.Context, prop *models.Property, actor *models.User, targetID int64, lines []models.FolioLine) (numeric.Decimal, map[int64]bool, error) {
+func moveSelectedLines(ctx context.Context, prop *models.Property, actor *models.User, targetID int64, charges, collectedTaxes []models.FolioLine, token string) (numeric.Decimal, map[int64]bool, error) {
 	total := numeric.FromInt(0).Round(2)
 	sourceIDs := map[int64]bool{}
-	if len(lines) == 0 {
-		return total, sourceIDs, nil
+	if len(charges) > 0 {
+		moved, err := transferLines(ctx, prop, actor, targetID, charges, token)
+		if err != nil {
+			return total, nil, err
+		}
+		total = total.Add(moved)
+		for _, line := range charges {
+			sourceIDs[line.FolioID] = true
+		}
 	}
-	total, err := transferLines(ctx, prop, actor, targetID, lines, core.RandomHexToken(8))
-	if err != nil {
-		return total, nil, err
-	}
-	for _, line := range lines {
-		sourceIDs[line.FolioID] = true
+	if len(collectedTaxes) > 0 {
+		taxTotal, err := moveCollectedTaxesTx(ctx, prop, actor, targetID, collectedTaxes, token)
+		if err != nil {
+			return total, nil, err
+		}
+		total = total.Add(taxTotal)
+		for _, line := range collectedTaxes {
+			sourceIDs[line.FolioID] = true
+		}
 	}
 	return total, sourceIDs, nil
 }
@@ -140,29 +182,6 @@ func lockGroupFolios(ctx context.Context, propertyID, groupID int64) (map[int64]
 	return folios, err
 }
 
-func movableLines(ctx context.Context, folios map[int64]models.Folio, targetID int64, ids []int64) ([]models.FolioLine, error) {
-	folioIDs := make([]int64, 0, len(folios))
-	for id := range folios {
-		folioIDs = append(folioIDs, id)
-	}
-	lines, err := db.Select[models.FolioLine](ctx, "select * from folio_lines where id = any(?) and folio_id = any(?) order by id", ids, folioIDs)
-	if err != nil {
-		return nil, err
-	}
-	if len(lines) != len(ids) {
-		return nil, sql.ErrNoRows
-	}
-	for _, line := range lines {
-		if err := checkLineMovable(ctx, line); err != nil {
-			return nil, err
-		}
-		if line.FolioID == targetID || folios[line.FolioID].Status != models.FolioOpen {
-			return nil, ErrLineNotMovable
-		}
-	}
-	return lines, nil
-}
-
 func checkLineMovable(ctx context.Context, line models.FolioLine) error {
 	if line.Kind != models.TransactionCharge || line.ParentLineID != nil || line.ReversalOfID != nil {
 		return ErrLineNotMovable
@@ -185,7 +204,7 @@ func transferLines(ctx context.Context, prop *models.Property, actor *models.Use
 		if err := copyLineTree(ctx, prop, userID, targetID, line, nil, token); err != nil {
 			return total, err
 		}
-		if _, err := reverseLineTree(ctx, prop, userID, line.FolioID, line, nil); err != nil {
+		if _, err := reverseLineTreeWithGroup(ctx, prop, userID, line.FolioID, line, nil, new(token)); err != nil {
 			return total, err
 		}
 		total = total.Add(line.Amount)
@@ -193,12 +212,12 @@ func transferLines(ctx context.Context, prop *models.Property, actor *models.Use
 	return total, nil
 }
 
-// copyLineTree posts a copy of a line and its live children on another folio; the source and service date stay.
+// copyLineTree posts a copy of a line and its live children on another folio; cross-folio children (collected taxes) stay on their folio.
 func copyLineTree(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, token string) error {
 	copied := models.FolioLine{FolioID: folioID, ChargeItemID: line.ChargeItemID, TaxID: line.TaxID, Kind: line.Kind,
 		Description: line.Description, Quantity: line.Quantity, UnitAmount: line.UnitAmount, Amount: line.Amount,
 		PostingDate: prop.BusinessDate, ServiceDate: line.ServiceDate, SourceType: line.SourceType, SourceID: line.SourceID,
-		ParentLineID: parentID, IdempotencyKey: fmt.Sprintf("transfer:%s:%d", token, line.ID), UserID: userID}
+		ParentLineID: parentID, TransferGroupID: new(token), IdempotencyKey: fmt.Sprintf("transfer:%s:%d", token, line.ID), UserID: userID}
 	if err := model.Create(ctx, &copied); err != nil {
 		return err
 	}
@@ -208,7 +227,11 @@ func copyLineTree(ctx context.Context, prop *models.Property, userID *int64, fol
 		return err
 	}
 	for _, child := range children {
-		if err := copyLineTree(ctx, prop, userID, folioID, child, new(copied.ID), token); err != nil {
+		childTarget := folioID
+		if child.FolioID != line.FolioID {
+			childTarget = child.FolioID
+		}
+		if err := copyLineTree(ctx, prop, userID, childTarget, child, new(copied.ID), token); err != nil {
 			return err
 		}
 	}

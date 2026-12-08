@@ -9,6 +9,7 @@ type Company struct {
 	ContactEmail           *string       `json:"contact_email"`
 	Status                 CompanyStatus `json:"status" db:",default"`
 	DirectBillEnabled      bool          `json:"direct_bill_enabled"`
+	PaysCollectedTaxes     bool          `json:"pays_collected_taxes" db:",default"`
 	PaymentScheduleEnabled bool          `json:"payment_schedule_enabled"`
 	AgentDepositPercent    *int          `json:"agent_deposit_percent"`
 	AgentDepositHours      *int          `json:"agent_deposit_hours"`

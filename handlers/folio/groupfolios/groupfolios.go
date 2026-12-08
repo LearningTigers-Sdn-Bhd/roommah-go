@@ -103,6 +103,7 @@ func Respond(r *web.Request, groupID int64, err error) *web.Response {
 		errors.Is(err, ledger.ErrBusinessDateAuditing), errors.Is(err, ledger.ErrBusinessDateClosed),
 		errors.Is(err, ledger.ErrNothingToMove), errors.Is(err, ledger.ErrTooManyCharges), errors.Is(err, ledger.ErrLineNotMovable),
 		errors.Is(err, ledger.ErrMoveTargetNotGroup), errors.Is(err, ledger.ErrNothingScheduled), errors.Is(err, ledger.ErrInvalidMoveSchedule),
+		errors.Is(err, ledger.ErrNotATaxMove), errors.Is(err, ledger.ErrAlreadyReversed),
 		errors.Is(err, ledger.ErrSplitParts), errors.Is(err, ledger.ErrSplitTotalMismatch),
 		errors.Is(err, ledger.ErrLineHasDiscount), errors.Is(err, access.ErrInclusiveTaxExceedsAmount):
 		return web.Invalid("folio", err.Error())

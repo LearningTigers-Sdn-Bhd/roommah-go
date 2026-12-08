@@ -3,6 +3,7 @@ package routes
 import (
 	"app/handlers/folio/foliomoves"
 	"app/handlers/folio/linesplits"
+	"app/handlers/folio/taxmoveundos"
 	"go.laravel.com/routing"
 
 	"app/guards"
@@ -22,6 +23,7 @@ func registerGroupFolioRoutes(route *routing.Router) {
 			route.Delete("/routing-rules/{rule}", routingrules.Destroy).Name("stay-groups.routing-rules.destroy")
 			route.Post("/folio-moves", foliomoves.Store).Name("stay-groups.folio-moves.store")
 			route.Post("/folio-lines/{line}/splits", linesplits.Store).Name("stay-groups.folio-lines.splits.store")
+			route.Post("/folios/{folio}/lines/{line}/tax-move/undo", taxmoveundos.Store).Name("stay-groups.folios.lines.tax-move.undo")
 		})
 		route.Middleware(can(models.PermPaymentRecord), guards.EnsurePropertyIsLive{}).
 			Post("/folios/{folio}/payments", groupfoliopayments.Store).Name("stay-groups.folios.payments.store")

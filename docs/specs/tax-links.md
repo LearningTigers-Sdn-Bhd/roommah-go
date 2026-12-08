@@ -56,4 +56,3 @@ A tax from another property is refused on `tax_ids`. An empty list removes all t
 ## Open questions
 
 - Unit revenue policies with their own taxes (Estatell `own_taxes`) are not ported. All five unit revenue codes share one list.
-- Collected-tax moves and tax waivers are still open (Phase 5 row).

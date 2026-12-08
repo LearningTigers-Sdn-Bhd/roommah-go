@@ -54,7 +54,7 @@ func assignCompany(company *models.Company, propertyID int64, input models.Compa
 	company.PropertyID, company.Name = propertyID, strings.TrimSpace(input.Name)
 	company.ContactEmail = core.TrimOptional(input.ContactEmail)
 	company.Status = input.Status
-	company.DirectBillEnabled, company.PaymentScheduleEnabled = input.DirectBillEnabled, input.PaymentScheduleEnabled
+	company.DirectBillEnabled, company.PaysCollectedTaxes, company.PaymentScheduleEnabled = input.DirectBillEnabled, input.PaysCollectedTaxes, input.PaymentScheduleEnabled
 	company.AgentDepositPercent, company.AgentDepositHours, company.AgentFullPaymentDays = input.AgentDepositPercent, input.AgentDepositHours, input.AgentFullPaymentDays
 }
 

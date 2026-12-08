@@ -227,27 +227,39 @@ func ReopenFolio(ctx context.Context, prop *models.Property, actor *models.User,
 
 func ReverseFolioLine(ctx context.Context, prop *models.Property, actor *models.User, stayID, lineID int64) ([]models.FolioLine, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.FolioLine, error) {
-		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-			return nil, err
-		}
 		folio, err := lockActiveFolio(ctx, prop.ID, stayID)
 		if err != nil {
 			return nil, err
 		}
-		if folio.Status != models.FolioOpen {
-			return nil, ErrFolioNotOpen
-		}
+		return reverseLineOnFolioTx(ctx, prop, actor, folio, lineID)
+	})
+}
 
-		line, err := model.Query[models.FolioLine]().WhereEq("id", lineID).WhereEq("folio_id", folio.ID).First(ctx)
+func ReverseFolioLineByID(ctx context.Context, prop *models.Property, actor *models.User, folioID, lineID int64) ([]models.FolioLine, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.FolioLine, error) {
+		folio, err := db.SelectOne[models.Folio](ctx, "select * from folios where property_id = ? and id = ? for update", prop.ID, folioID)
 		if err != nil {
 			return nil, err
 		}
-		if err := validateLineReversible(ctx, line); err != nil {
-			return nil, err
-		}
-
-		return writeLineReversals(ctx, prop, actor, folio.ID, line)
+		return reverseLineOnFolioTx(ctx, prop, actor, folio, lineID)
 	})
+}
+
+func reverseLineOnFolioTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio, lineID int64) ([]models.FolioLine, error) {
+	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
+		return nil, err
+	}
+	if folio.Status != models.FolioOpen {
+		return nil, ErrFolioNotOpen
+	}
+	line, err := model.Query[models.FolioLine]().WhereEq("id", lineID).WhereEq("folio_id", folio.ID).First(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateLineReversible(ctx, line); err != nil {
+		return nil, err
+	}
+	return writeLineReversals(ctx, prop, actor, folio.ID, line)
 }
 
 func lockActiveFolio(ctx context.Context, propertyID, stayID int64) (models.Folio, error) {
@@ -293,27 +305,14 @@ func writeLineReversals(ctx context.Context, prop *models.Property, actor *model
 	return reverseLineTree(ctx, prop, userID, folioID, line, nil)
 }
 
-// Children of every depth follow their parent; a child that already has a reversal stays reversed once.
+// Children of every depth follow their parent; a child on another folio reverses on its own folio (which must be open).
 func reverseLineTree(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64) ([]models.FolioLine, error) {
-	rev := models.FolioLine{
-		FolioID:        folioID,
-		ChargeItemID:   line.ChargeItemID,
-		TaxID:          line.TaxID,
-		Kind:           line.Kind,
-		Description:    "Reversal: " + line.Description,
-		Quantity:       line.Quantity,
-		UnitAmount:     line.UnitAmount,
-		Amount:         line.Amount.Neg().Round(2),
-		PostingDate:    prop.BusinessDate,
-		ServiceDate:    line.ServiceDate,
-		SourceType:     line.SourceType,
-		SourceID:       line.SourceID,
-		ParentLineID:   parentID,
-		ReversalOfID:   new(line.ID),
-		IdempotencyKey: fmt.Sprintf("reverse:%d", line.ID),
-		UserID:         userID,
-	}
-	if err := model.Create(ctx, &rev); err != nil {
+	return reverseLineTreeWithGroup(ctx, prop, userID, folioID, line, parentID, nil)
+}
+
+func reverseLineTreeWithGroup(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string) ([]models.FolioLine, error) {
+	rev, err := reverseSingleLineTx(ctx, prop, userID, folioID, line, parentID, transferGroup)
+	if err != nil {
 		return nil, err
 	}
 	children, err := db.Select[models.FolioLine](ctx, `select * from folio_lines c where c.parent_line_id = ?
@@ -323,11 +322,44 @@ func reverseLineTree(ctx context.Context, prop *models.Property, userID *int64, 
 	}
 	created := []models.FolioLine{rev}
 	for _, child := range children {
-		lines, err := reverseLineTree(ctx, prop, userID, folioID, child, new(rev.ID))
+		if child.FolioID != folioID {
+			childFolio, err := db.SelectOne[models.Folio](ctx, "select * from folios where property_id = ? and id = ? for update", prop.ID, child.FolioID)
+			if err != nil {
+				return nil, err
+			}
+			if childFolio.Status != models.FolioOpen {
+				return nil, ErrFolioNotOpen
+			}
+		}
+		lines, err := reverseLineTreeWithGroup(ctx, prop, userID, child.FolioID, child, new(rev.ID), transferGroup)
 		if err != nil {
 			return nil, err
 		}
 		created = append(created, lines...)
 	}
 	return created, nil
+}
+
+func reverseSingleLineTx(ctx context.Context, prop *models.Property, userID *int64, folioID int64, line models.FolioLine, parentID *int64, transferGroup *string) (models.FolioLine, error) {
+	rev := models.FolioLine{
+		FolioID:         folioID,
+		ChargeItemID:    line.ChargeItemID,
+		TaxID:           line.TaxID,
+		Kind:            line.Kind,
+		Description:     "Reversal: " + line.Description,
+		Quantity:        line.Quantity,
+		UnitAmount:      line.UnitAmount,
+		Amount:          line.Amount.Neg().Round(2),
+		PostingDate:     prop.BusinessDate,
+		ServiceDate:     line.ServiceDate,
+		SourceType:      line.SourceType,
+		SourceID:        line.SourceID,
+		ParentLineID:    parentID,
+		ReversalOfID:    new(line.ID),
+		TransferGroupID: transferGroup,
+		IdempotencyKey:  fmt.Sprintf("reverse:%d", line.ID),
+		UserID:          userID,
+	}
+	err := model.Create(ctx, &rev)
+	return rev, err
 }

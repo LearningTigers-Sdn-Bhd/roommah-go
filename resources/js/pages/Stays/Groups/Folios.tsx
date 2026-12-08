@@ -80,12 +80,27 @@ export default function Folios({
                                             <TableCell>{line.posting_date}</TableCell>
                                             <TableCell>
                                                 {line.description}
-                                                {canTransfer && folio.movable_line_ids.includes(line.id) && (
-                                                    <SplitGroupCharge
-                                                        url={`${groupUrl}/folio-lines/${line.id}/splits`}
-                                                        line={line}
-                                                        folios={folios}
-                                                    />
+                                                {canTransfer &&
+                                                    folio.movable_line_ids.includes(line.id) &&
+                                                    !folio.undoable_tax_line_ids?.includes(line.id) && (
+                                                        <SplitGroupCharge
+                                                            url={`${groupUrl}/folio-lines/${line.id}/splits`}
+                                                            line={line}
+                                                            folios={folios}
+                                                        />
+                                                    )}
+                                                {canTransfer && folio.undoable_tax_line_ids?.includes(line.id) && (
+                                                    <Form
+                                                        action={`${groupUrl}/folios/${folio.id}/lines/${line.id}/tax-move/undo`}
+                                                        method="post"
+                                                        className="mt-1"
+                                                    >
+                                                        {({ processing }) => (
+                                                            <Button size="sm" variant="outline" loading={processing}>
+                                                                Undo tax move
+                                                            </Button>
+                                                        )}
+                                                    </Form>
                                                 )}
                                             </TableCell>
                                             <TableCell className="text-right tabular-nums">{line.amount}</TableCell>
