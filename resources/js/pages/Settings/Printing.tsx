@@ -17,6 +17,7 @@ const prefixes = [
     { name: 'invoice_prefix', label: 'Invoice prefix' },
     { name: 'receipt_prefix', label: 'Receipt prefix' },
     { name: 'refund_prefix', label: 'Refund prefix' },
+    { name: 'credit_note_prefix', label: 'Credit note prefix' },
 ] as const;
 
 type Settings = Record<(typeof switches)[number]['name'], boolean> &
@@ -83,7 +84,7 @@ export default function Printing({ property, setting, header }: Props) {
                                             </p>
                                         )}
                                     </div>
-                                    <fieldset className="grid gap-3 sm:grid-cols-3">
+                                    <fieldset className="grid gap-3 sm:grid-cols-2">
                                         <legend className="mb-2 font-medium">Document numbers</legend>
                                         {prefixes.map(({ name, label }) => (
                                             <div key={name} className="flex flex-col gap-1.5">

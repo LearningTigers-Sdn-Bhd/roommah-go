@@ -70,6 +70,7 @@ func mapChargeError(err error) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	case errors.Is(err, ledger.ErrStayNotPostable),
 		errors.Is(err, ledger.ErrFolioNotOpen),
+		errors.Is(err, ledger.ErrFolioSettledToCityLedger),
 		errors.Is(err, ledger.ErrChargeNotFound),
 		errors.Is(err, ledger.ErrChargeQuantityInvalid),
 		errors.Is(err, ledger.ErrChargeAmountInvalid),

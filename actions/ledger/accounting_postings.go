@@ -20,7 +20,8 @@ func AccountingPostings(ctx context.Context, propertyID int64, postingDate date.
         with posting_sources as (
             select f.property_id, l.amount, l.kind,
             coalesce(t.transaction_code_id, c.transaction_code_id, pm.transaction_code_id) as catalogue_id,
-            case l.kind
+            case when coalesce(original.source_type, l.source_type) = 'city_ledger' then 'direct_bill_payment'
+            else case l.kind
                 when 'tax' then case
                     when upper(t.code) = 'SST' or l.description ilike 'sst%' then 'sst_tax'
                     when upper(t.code) in ('TTX','TOURISM_TAX') or l.description ilike 'tourism tax%' then 'tourism_tax'
@@ -40,15 +41,30 @@ func AccountingPostings(ctx context.Context, propertyID int64, postingDate date.
                     when l.idempotency_key like 'booking-cancel:%:fee:%' then 'cancellation_revenue'
                     else 'fee_revenue'
                 end
-            end as system_key
+            end end as system_key
             from folio_lines l join folios f on f.id = l.folio_id
-            join stays s on s.id = f.stay_id and s.property_id = f.property_id
+            left join stays s on s.id = f.stay_id and s.property_id = f.property_id
             left join folio_lines original on original.id = l.reversal_of_id and original.folio_id = l.folio_id
+            left join stay_nights sn on coalesce(original.source_type, l.source_type) = 'stay_night'
+                and sn.id = coalesce(original.source_id, l.source_id)
+            left join stay_add_ons sa on coalesce(original.source_type, l.source_type) = 'stay_add_on'
+                and sa.id = coalesce(original.source_id, l.source_id)
+            left join stays source_stay on source_stay.property_id = f.property_id and source_stay.id = coalesce(sn.stay_id, sa.stay_id,
+                case when coalesce(original.source_type, l.source_type) = 'stay' then coalesce(original.source_id, l.source_id) end)
             left join charge_items c on c.id = coalesce(original.charge_item_id,l.charge_item_id) and c.property_id = f.property_id
             left join taxes t on t.id = coalesce(original.tax_id,l.tax_id) and t.property_id = f.property_id
             left join payments p on p.folio_line_id = coalesce(original.id, l.id) and p.property_id = f.property_id
             left join payment_methods pm on pm.id = p.payment_method_id and pm.property_id = f.property_id
-            where f.property_id = ? and l.posting_date = ? and not s.test_booking
+            where f.property_id = ? and l.posting_date = ? and (
+                coalesce(s.test_booking, source_stay.test_booking) = false
+                or (s.id is null and source_stay.id is null
+                    and (coalesce(original.source_type, l.source_type) = 'city_ledger'
+                        or coalesce(f.master_stay_group_id, f.third_party_stay_group_id) is not null)
+                    and not exists (select 1 from stays gs where gs.property_id = f.property_id
+                        and gs.stay_group_id = coalesce(f.master_stay_group_id, f.third_party_stay_group_id) and gs.test_booking
+                        and not exists (select 1 from stays real_stay where real_stay.property_id = gs.property_id
+                            and real_stay.stay_group_id = gs.stay_group_id and not real_stay.test_booking)))
+            )
         ), resolved as (
             select coalesce(code.code, fallback.code, src.system_key, src.kind) code,
                 coalesce(code.name, fallback.name, src.system_key, src.kind) name,

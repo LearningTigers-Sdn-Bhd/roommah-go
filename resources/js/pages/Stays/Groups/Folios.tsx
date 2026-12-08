@@ -1,11 +1,12 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
 
+import { ConfirmArAction } from '@/components/pms/city-ledger/confirm-action';
+import { CityLedgerFolioActions, type CityLedgerFolio } from '@/components/pms/city-ledger/folio-actions';
+import { GroupPayment, type GroupPaymentMethod } from '@/components/pms/stays/group-folio-payment';
 import { MoveGroupCharges, SplitGroupCharge, type ScheduledMoveStay } from '@/components/pms/stays/group-folio-moves';
-import { GroupFolioRouting, NewThirdPartyFolio, type RoutingFolio } from '@/components/pms/stays/group-folio-routing';
+import { GroupFolioRouting, NewThirdPartyFolio } from '@/components/pms/stays/group-folio-routing';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 import type { ComponentProps } from 'react';
@@ -15,8 +16,16 @@ type Props = Pick<ComponentProps<typeof GroupFolioRouting>, 'folios' | 'rules' |
         group: { name: string | null; reference: string };
         groupUrl: string;
         canRecordPayment: boolean;
-        paymentMethods: { id: number; name: string; type: string }[];
+        paymentMethods: GroupPaymentMethod[];
         scheduledStays: ScheduledMoveStay[];
+        cityLedgerFolios: Record<number, CityLedgerFolio>;
+        propertyCode: string;
+        currency: string;
+        canInvoice: boolean;
+        canViewInvoice: boolean;
+        canCloseFolio: boolean;
+        canReopenFolio: boolean;
+        canReverseFolio: boolean;
     };
 
 export default function Folios({
@@ -32,6 +41,14 @@ export default function Folios({
     guests,
     companies,
     scheduledStays,
+    cityLedgerFolios,
+    propertyCode,
+    currency,
+    canInvoice,
+    canViewInvoice,
+    canCloseFolio,
+    canReopenFolio,
+    canReverseFolio,
 }: Props) {
     const title = group.name ?? group.reference;
     return (
@@ -67,7 +84,7 @@ export default function Folios({
                                     <TableRow>
                                         <TableHead>Date</TableHead>
                                         <TableHead>Entry</TableHead>
-                                        <TableHead className="text-right">Amount</TableHead>
+                                        <TableHead className="text-right">Amount ({currency})</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -76,6 +93,18 @@ export default function Folios({
                                             <TableCell>{line.posting_date}</TableCell>
                                             <TableCell>
                                                 {line.description}
+                                                {canReverseFolio &&
+                                                    folio.status === 'open' &&
+                                                    line.source_type === 'city_ledger' &&
+                                                    !line.reversal_of_id &&
+                                                    !folio.lines.some((entry) => entry.reversal_of_id === line.id) && (
+                                                        <ConfirmArAction
+                                                            url={`/p/${propertyCode}/folios/${folio.id}/lines/${line.id}/reversal`}
+                                                            title="Reverse City ledger line"
+                                                            description="Return the settled amount to this folio’s balance."
+                                                            destructive
+                                                        />
+                                                    )}
                                                 {canTransfer &&
                                                     folio.movable_line_ids.includes(line.id) &&
                                                     !folio.undoable_tax_line_ids?.includes(line.id) && (
@@ -108,6 +137,18 @@ export default function Folios({
                         {canRecordPayment && folio.status === 'open' && (
                             <GroupPayment folio={folio} groupUrl={groupUrl} methods={paymentMethods} />
                         )}
+                        {cityLedgerFolios[folio.id] && (
+                            <CityLedgerFolioActions
+                                folio={folio}
+                                cityLedger={cityLedgerFolios[folio.id]}
+                                propertyCode={propertyCode}
+                                currency={currency}
+                                canInvoice={canInvoice}
+                                canViewInvoice={canViewInvoice}
+                                canClose={canCloseFolio}
+                                canReopen={canReopenFolio}
+                            />
+                        )}
                     </CardContent>
                 </Card>
             ))}
@@ -124,70 +165,5 @@ export default function Folios({
             />
             {canTransfer && <NewThirdPartyFolio url={`${groupUrl}/folios`} guests={guests} companies={companies} />}
         </AppLayout>
-    );
-}
-
-function GroupPayment({
-    folio,
-    groupUrl,
-    methods,
-}: {
-    folio: RoutingFolio;
-    groupUrl: string;
-    methods: Props['paymentMethods'];
-}) {
-    const [key, setKey] = useState(() => crypto.randomUUID());
-    return (
-        <details className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">Record payment</summary>
-            <Form
-                action={`${groupUrl}/folios/${folio.id}/payments`}
-                className="mt-3 grid max-w-xl gap-3"
-                method="post"
-                resetOnSuccess
-                onSuccess={() => setKey(crypto.randomUUID())}
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <input type="hidden" name="idempotency_key" value={key} />
-                        <input type="hidden" name="purpose" value="advance" />
-                        <label className="grid gap-1.5 text-sm">
-                            Amount
-                            <Input name="amount" type="number" min="0.01" step="0.01" required />
-                        </label>
-                        <label className="grid gap-1.5 text-sm">
-                            Payment method
-                            <select
-                                name="payment_method_id"
-                                className="h-9 rounded-md border border-input bg-background px-2"
-                            >
-                                <option value="">Cash</option>
-                                {methods
-                                    .filter((method) =>
-                                        ['cash', 'card', 'bank_transfer', 'e_wallet'].includes(method.type),
-                                    )
-                                    .map((method) => (
-                                        <option key={method.id} value={method.id}>
-                                            {method.name}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                        <label className="grid gap-1.5 text-sm">
-                            Reference
-                            <Input name="reference" maxLength={100} />
-                        </label>
-                        {Object.values(errors).map((error) => (
-                            <p role="alert" className="text-sm text-destructive-foreground" key={error}>
-                                {error}
-                            </p>
-                        ))}
-                        <Button className="w-fit" loading={processing}>
-                            Record payment
-                        </Button>
-                    </>
-                )}
-            </Form>
-        </details>
     );
 }

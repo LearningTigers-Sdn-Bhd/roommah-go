@@ -49,7 +49,7 @@ func companyResponse(prop *models.Property, err error, resource string, id int64
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, ledger.ErrBookingCompany), errors.Is(err, ledger.ErrMasterHasPayments):
+	case errors.Is(err, ledger.ErrBookingCompany), errors.Is(err, ledger.ErrMasterHasPayments), errors.Is(err, ledger.ErrMasterHasArInvoice):
 		return web.Invalid("company_id", err.Error())
 	case err != nil:
 		return web.Fail(err)

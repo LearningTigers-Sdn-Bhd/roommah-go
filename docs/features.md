@@ -191,7 +191,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Companies (bulk create, suspend, reactivate) | `docs/15-city-ledger/01-companies.md` | Port | Done (list, add sheet, Details/Billing/Credit tabs, suspend/reactivate, bulk CSV/XLSX import & create, `EnableCityLedger`; Rates/Portal/Payments/Statement tabs follow 6d/6e/6g) — see [city-ledger-companies.md](specs/city-ledger-companies.md) |
-| AR invoices, credit notes | `docs/15-city-ledger/02-ar-invoices.md` | Port | |
+| AR invoices, credit notes | `docs/15-city-ledger/02-ar-invoices.md` | Port | Done (folio settlement, credit notes, void and reopen, PDFs, and daily journal postings) — see [ar-invoices.md](specs/ar-invoices.md) |
 | AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Port | |
 | Credit control and reports | `docs/15-city-ledger/04-credit-control-and-reports.md` | Port | |
 | Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Port | |

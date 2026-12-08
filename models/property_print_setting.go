@@ -12,4 +12,5 @@ type PropertyPrintSetting struct {
 	InvoicePrefix          string  `json:"invoice_prefix" db:",default"`
 	ReceiptPrefix          string  `json:"receipt_prefix" db:",default"`
 	RefundPrefix           string  `json:"refund_prefix" db:",default"`
+	CreditNotePrefix       string  `json:"credit_note_prefix" db:",default"`
 }
