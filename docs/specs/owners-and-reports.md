@@ -130,6 +130,7 @@ Paths are relative to `../estatell/estatell/`.
   - `100.01` split `50.00%` / `50.00%` → `50.01` (lower `unit_owner_id`) and `50.00` → sum `100.01`.
   - `70.00` split `33.34%` / `33.33%` / `33.33%` → `23.34`, `23.33`, `23.33` → sum `70.00`.
   - `0.01` cost split equally across 2 units → `0.01` (lower `unit_id`) and `0.00` → sum `0.01`.
+- **Cost unit pool:** A property cost's unit pool for a statement month (`firstDay..lastDay`, evaluated in the property's time zone) includes only units that existed during that month (`created_at` on or before `lastDay`, and `archived_at` is null or on or after `firstDay`). Chosen-units costs (`property_cost_units`) filter against the same month-active unit set. Issued statements are immutable and never recalculated; the rule applies to previews, forecasts, and future issues.
 - **Ledger-only rule:** Unposted `stay_nights` contribute `0.00` to statements. Reversed night charges net to `0.00`. Price-corrected nights reflect the net of original + reversal + corrected `folio_lines`.
 - **Statement immutability:** Postgres trigger blocks `DELETE` and blocks `UPDATE` on all monetary, date, revision, number, and snapshot columns; only `issued -> superseded` and `issued|superseded -> archived` transitions are permitted.
 - **Payout cap & idempotency:** Replaying an `idempotency_key` returns the existing payout without creating a duplicate. Paying more than `statement.owner_amount - already_paid_for_month` is rejected.

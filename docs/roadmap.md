@@ -89,7 +89,7 @@ Known items to fix. Do not drop any of these.
 - [x] A booker's email attaches to an existing guest with the same email. Match on more than the email, or ask staff. See [guest matching and merge](specs/guest-matching-and-merge.md).
 - A deposit can round to 0.00. Enforce a minimum, or skip the deposit step.
 - [x] Neutralise spreadsheet formulas after leading spaces or tabs in `SanitizeCSVCell`.
-- Shared costs split by today's unit count, not the count in the statement period.
+- [x] Shared costs split by today's unit count, not the count in the statement period.
 
 **Performance**
 

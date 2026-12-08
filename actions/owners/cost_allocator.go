@@ -2,6 +2,7 @@ package owners
 
 import (
 	"context"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -59,7 +60,7 @@ func PrepareCostMonthContext(ctx context.Context, propertyID int64, month date.D
 		return mctx, nil
 	}
 
-	activeUnitIDs, chosenByCost, err := loadCostPoolUnits(ctx, propertyID)
+	activeUnitIDs, chosenByCost, err := loadCostPoolUnits(ctx, propertyID, firstDay, lastDay)
 	if err != nil {
 		return CostMonthContext{}, err
 	}
@@ -87,8 +88,19 @@ func PrepareCostMonthContext(ctx context.Context, propertyID int64, month date.D
 	return mctx, nil
 }
 
-func loadCostPoolUnits(ctx context.Context, propertyID int64) ([]int64, map[int64][]int64, error) {
-	activeUnitIDs, err := db.Select[int64](ctx, "select id from units where property_id = ? and archived_at is null order by id asc", propertyID)
+func loadCostPoolUnits(ctx context.Context, propertyID int64, firstDay, lastDay date.Date) ([]int64, map[int64][]int64, error) {
+	loc := core.PropertyLocation(ctx, propertyID)
+	monthStart := time.Date(firstDay.Year, time.Month(firstDay.Month), firstDay.Day, 0, 0, 0, 0, loc)
+	nextDay := lastDay.AddDays(1)
+	nextMonthStart := time.Date(nextDay.Year, time.Month(nextDay.Month), nextDay.Day, 0, 0, 0, 0, loc)
+
+	activeUnitIDs, err := db.Select[int64](ctx, `
+		select id from units
+		where property_id = ?
+		  and created_at < ?
+		  and (archived_at is null or archived_at >= ?)
+		order by id asc
+	`, propertyID, nextMonthStart, monthStart)
 	if err != nil {
 		return nil, nil, err
 	}
