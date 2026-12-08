@@ -153,3 +153,24 @@ func TestCrossPropertyPackageBookingRollbackAndCancelLinked(t *testing.T) {
 	client.AssertDatabaseHas("stays", db.Values{"id": res.Partners[0].ID, "status": "cancelled"})
 	client.AssertDatabaseHas("activity_logs", db.Values{"event": "package.linked_stay_cancelled", "subject_id": res.Seller.ID})
 }
+
+func TestCrossPropertyPackageRefusesPartnerThatIsNotLive(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	w := setupCrossPropertyPackageWorld(t, client)
+	if _, err := db.Exec(ctx, "update properties set status = 'onboarding' where id = ?", w.partner.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	input := ledger.CreatePackageBookingInput{
+		RatePlanID: w.pkg.ID, GuestName: "Mei Lin",
+		Legs: []ledger.PackageBookingLegInput{
+			{PropertyID: new(w.seller.ID), ArrivalDate: pkgDate(2026, 6, 10), DepartureDate: pkgDate(2026, 6, 12), Lines: []inventory.PackageLineInput{{UnitTypeID: w.sellerUT.ID, Adults: 2}}},
+			{PropertyID: new(w.partner.ID), ArrivalDate: pkgDate(2026, 6, 12), DepartureDate: pkgDate(2026, 6, 14), Lines: []inventory.PackageLineInput{{UnitTypeID: w.partnerUT.ID, Adults: 2}}},
+		},
+	}
+	if _, err := ledger.CreatePackageBooking(ctx, &w.seller, &w.owner, input); !errors.Is(err, ledger.ErrPartnerNotInPackage) {
+		t.Fatalf("expected a partner still in setup to be refused, got %v", err)
+	}
+	client.AssertDatabaseCount("stays", 0)
+}

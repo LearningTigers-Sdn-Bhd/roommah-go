@@ -143,6 +143,9 @@ func buildLegOptions(r *web.Request, prop *models.Property, planID int64, active
 		if err != nil {
 			return nil, false, err
 		}
+		if p.Status != models.PropertyLive {
+			return nil, false, nil
+		}
 		legPlanID := planID
 		if leg.PartnerRatePlanID != nil {
 			legPlanID = *leg.PartnerRatePlanID

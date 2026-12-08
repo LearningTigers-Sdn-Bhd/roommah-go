@@ -180,6 +180,9 @@ func CancelLinkedPackageStay(ctx context.Context, prop *models.Property, actor *
 	if err != nil {
 		return err
 	}
+	if partnerProp.Status != models.PropertyLive {
+		return ErrPartnerAccessDenied
+	}
 	partnerStay, err := model.Query[models.Stay]().WhereEq("property_id", partnerProp.ID).WhereEq("id", linked.StayID).First(ctx)
 	if err != nil {
 		return err

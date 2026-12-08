@@ -204,6 +204,10 @@ func checkBookingLegs(ctx context.Context, prop *models.Property, actor *models.
 		if prop.PropertyGroupID == nil || partner.PropertyGroupID == nil || *partner.PropertyGroupID != *prop.PropertyGroupID {
 			return nil, ErrPartnerNotInPackage
 		}
+		// Same gate as the partner's own booking routes (guards.EnsurePropertyIsLive).
+		if partner.Status != models.PropertyLive {
+			return nil, ErrPartnerNotInPackage
+		}
 		if _, ok := partnerPlans[partner.ID]; !ok {
 			return nil, ErrPartnerNotInPackage
 		}
