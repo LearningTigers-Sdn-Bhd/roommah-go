@@ -50,13 +50,14 @@ type GroupCheckOutRowPreview struct {
 }
 
 type GroupCheckOutPreviewData struct {
-	GroupID        int64                        `json:"group_id"`
-	Reference      string                       `json:"reference"`
-	GroupName      string                       `json:"group_name"`
-	MasterFolioID  *int64                       `json:"master_folio_id"`
-	MasterBalance  string                       `json:"master_balance"`
-	Rows           []GroupCheckOutRowPreview    `json:"rows"`
-	PaymentMethods []models.PaymentMethodConfig `json:"payment_methods"`
+	GroupID          int64                         `json:"group_id"`
+	Reference        string                        `json:"reference"`
+	GroupName        string                        `json:"group_name"`
+	MasterFolioID    *int64                        `json:"master_folio_id"`
+	MasterBalance    string                        `json:"master_balance"`
+	MasterSettlement *GroupMasterSettlementPreview `json:"master_settlement"`
+	Rows             []GroupCheckOutRowPreview     `json:"rows"`
+	PaymentMethods   []models.PaymentMethodConfig  `json:"payment_methods"`
 }
 
 type GroupCheckOutRowInput struct {
@@ -75,12 +76,14 @@ type GroupOnePaymentInput struct {
 }
 
 type GroupCheckOutInput struct {
-	IdempotencyKey string                  `json:"idempotency_key"`
-	Rows           []GroupCheckOutRowInput `json:"rows"`
-	OnePayment     *GroupOnePaymentInput   `json:"one_payment"`
-	CanCollect     bool                    `json:"-"`
-	CanRefund      bool                    `json:"-"`
-	CanTransfer    bool                    `json:"-"`
+	IdempotencyKey  string                  `json:"idempotency_key"`
+	Rows            []GroupCheckOutRowInput `json:"rows"`
+	OnePayment      *GroupOnePaymentInput   `json:"one_payment"`
+	SettleMaster    bool                    `json:"settle_master"`
+	CanCollect      bool                    `json:"-"`
+	CanRefund       bool                    `json:"-"`
+	CanTransfer     bool                    `json:"-"`
+	CanSettleMaster bool                    `json:"-"`
 }
 
 type GroupCheckOutResult struct {
@@ -89,6 +92,7 @@ type GroupCheckOutResult struct {
 	Collected         numeric.Decimal
 	Refunded          numeric.Decimal
 	MovedToMaster     numeric.Decimal
+	InvoiceNumber     string
 }
 
 var (
@@ -98,12 +102,13 @@ var (
 	ErrGroupChoiceInvalid      = errors.New("Select a valid settlement choice for this stay.")
 	ErrGroupPermissionRequired = errors.New("You do not have permission for the chosen settlement action.")
 	ErrGroupNoMasterFolio      = errors.New("This group does not have an open Master folio.")
+	ErrGroupCannotSettleMaster = errors.New("You do not have permission to send the Master folio to the City ledger.")
 	ErrGroupInvalidPayer       = errors.New("Select an in-house or checked-out stay with an open folio as the paying stay.")
 	ErrOnePaymentAmountChanged = errors.New("The combined payment total changed. Review the balances and try again.")
 )
 
 // GroupCheckOutPreview summarizes every stay of the group for the group check-out page.
-func GroupCheckOutPreview(ctx context.Context, prop *models.Property, groupID int64) (GroupCheckOutPreviewData, error) {
+func GroupCheckOutPreview(ctx context.Context, prop *models.Property, groupID int64, canSettleMaster bool) (GroupCheckOutPreviewData, error) {
 	group, err := FindStayGroup(ctx, prop.ID, groupID)
 	if err != nil {
 		return GroupCheckOutPreviewData{}, err
@@ -130,6 +135,10 @@ func GroupCheckOutPreview(ctx context.Context, prop *models.Property, groupID in
 	} else if !db.IsNotFound(err) {
 		return GroupCheckOutPreviewData{}, err
 	}
+	settlement, err := groupMasterSettlementPreview(ctx, prop, master, canSettleMaster)
+	if err != nil {
+		return GroupCheckOutPreviewData{}, err
+	}
 	rows := make([]GroupCheckOutRowPreview, 0, len(stays))
 	for _, s := range stays {
 		row, err := buildGroupCheckOutRowPreview(ctx, prop, group.ID, s)
@@ -144,7 +153,7 @@ func GroupCheckOutPreview(ctx context.Context, prop *models.Property, groupID in
 	}
 	return GroupCheckOutPreviewData{
 		GroupID: group.ID, Reference: group.Reference, GroupName: name,
-		MasterFolioID: masterID, MasterBalance: masterBal, Rows: rows, PaymentMethods: methods,
+		MasterFolioID: masterID, MasterBalance: masterBal, MasterSettlement: settlement, Rows: rows, PaymentMethods: methods,
 	}, nil
 }
 
@@ -249,6 +258,9 @@ func validateGroupCheckOutRowsTx(ctx context.Context, prop *models.Property, gro
 	}
 	if len(stays) != len(ids) {
 		return nil, sql.ErrNoRows
+	}
+	if input.SettleMaster && !input.CanSettleMaster {
+		return nil, ErrGroupCannotSettleMaster
 	}
 	byID := make(map[int64]models.Stay, len(stays))
 	for _, s := range stays {

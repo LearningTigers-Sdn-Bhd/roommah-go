@@ -11,6 +11,7 @@ import (
 
 	"app/actions/ledger"
 	"app/guards"
+	"app/handlers/cityledger"
 	"app/models"
 )
 
@@ -20,7 +21,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	preview, err := ledger.GroupCheckOutPreview(r, prop, groupID)
+	preview, err := ledger.GroupCheckOutPreview(r, prop, groupID, guards.HasPermission(r, models.PermCityLedgerInvoice))
 	if db.IsNotFound(err) {
 		return web.Abort(http.StatusNotFound)
 	}
@@ -49,6 +50,7 @@ func Store(r *web.Request) *web.Response {
 	input.CanCollect = guards.HasPermission(r, models.PermPaymentRecord)
 	input.CanRefund = guards.HasPermission(r, models.PermPaymentRefund)
 	input.CanTransfer = guards.HasPermission(r, models.PermFolioTransfer)
+	input.CanSettleMaster = guards.HasPermission(r, models.PermCityLedgerInvoice)
 	prop := guards.CurrentProperty(r)
 	result, err := ledger.CheckOutStayGroup(r, prop, models.CurrentUser(r), groupID, input)
 	switch {
@@ -56,7 +58,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	case errors.Is(err, ledger.ErrGroupCheckOutEmpty), errors.Is(err, ledger.ErrGroupRowDuplicate),
 		errors.Is(err, ledger.ErrGroupRowNotAvailable), errors.Is(err, ledger.ErrGroupChoiceInvalid),
-		errors.Is(err, ledger.ErrGroupPermissionRequired), errors.Is(err, ledger.ErrGroupNoMasterFolio),
+		errors.Is(err, ledger.ErrGroupPermissionRequired), errors.Is(err, ledger.ErrGroupCannotSettleMaster),
+		errors.Is(err, ledger.ErrGroupNoMasterFolio),
 		errors.Is(err, ledger.ErrGroupInvalidPayer), errors.Is(err, ledger.ErrOnePaymentAmountChanged),
 		errors.Is(err, ledger.ErrAmountInvalid), errors.Is(err, ledger.ErrReferenceRequired),
 		errors.Is(err, ledger.ErrMethodNotAvailable), errors.Is(err, ledger.ErrBalanceNotZero),
@@ -65,8 +68,12 @@ func Store(r *web.Request) *web.Response {
 		errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("check_out", err.Error())
 	case err != nil:
-		return web.Fail(err)
+		return cityledger.RespondError("check_out", err)
 	}
-	inertia.Flash(r, "toast", fmt.Sprintf("Checked out %d units and settled %d.", len(result.CheckedOutStayIDs), len(result.SettledStayIDs)))
+	message := fmt.Sprintf("Checked out %d units and settled %d.", len(result.CheckedOutStayIDs), len(result.SettledStayIDs))
+	if result.InvoiceNumber != "" {
+		message += " AR invoice " + result.InvoiceNumber + " issued."
+	}
+	inertia.Flash(r, "toast", message)
 	return web.Redirect(fmt.Sprintf("/p/%s/stay-groups/%d/check-out", prop.Code, groupID))
 }

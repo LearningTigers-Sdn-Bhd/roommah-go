@@ -11,16 +11,16 @@
 ## Decisions made
 
 - A settlement line identifies its AR invoice with `source_type = 'city_ledger'` and `source_id = ar_invoices.id`. Its reversal keeps the same source and points to the original line. The daily journal maps both to the property's `DIRECT_BILL` transaction code, including on Master and Third-party folios (decision 85).
-- This release calculates the warning from outstanding AR and positive open folio balances. Allocation-aware balances and void checks, full credit control, and the billing sync queue follow in 6d, 6e and 6h (decision 86).
+- The warning uses the company's net outstanding AR and positive open folio balances. Settlement can proceed above the credit limit (decision 86).
 - The invoice is inserted inside the settlement transaction before its folio line so the immutable line can carry the invoice ID. Readers see both when the transaction commits. The settlement line also marks which folio lines were present at issue time, including for a void invoice after reissue. The detail page retains charge reversals in ledger order. PDFs omit reversed pairs.
 - AR writes require the property's current `business_dates` row and reject a missing row, as in Estatell. Roommah's general ledger date guard still handles auditing and closed dates.
 - After a standalone invoice void, staff can reopen the folio. The old settlement line must be reversed before the folio can close or settle again. The combined action reverses it automatically.
 - The Group folios page holds the actions for Master and Third-party folios. The AR detail page handles credit notes. PDFs use Roommah's existing print settings and always show the amount in words. A non-migrated invoice with no folio keeps Estatell's summary-only PDF.
 
-## Open
+## Related specifications
 
-- Send to City ledger after group check-out needs its own behaviour spec (decision 86).
-- Full company credit controls (6e) and the billing sync queue (6h). [AR payments and allocation](ar-payments.md) adds allocation-aware balances, allocation history and invoice void guards.
+- [Send to City ledger after group check-out](group-checkout-city-ledger.md) uses the same settlement inside group check-out.
+- [AR payments and allocation](ar-payments.md) covers allocation-aware balances, allocation history and invoice void guards. See also [credit control](credit-control.md) and [company billing sync](company-billing-sync.md).
 
 ## Source in Estatell
 

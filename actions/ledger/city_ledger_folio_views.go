@@ -49,14 +49,18 @@ func CityLedgerFolioViews(ctx context.Context, prop *models.Property, folios []G
 	}
 	for _, row := range rows {
 		if row.CanSettle && row.PayerCompanyID != nil {
-			figures := credit[*row.PayerCompanyID]
-			if figures.OverLimit {
-				row.Warning = fmt.Sprintf("%s is over its credit limit by %s %s. The invoice is still issued.", row.Payer, prop.Currency, figures.Headroom.Neg().Round(2))
-			}
+			row.Warning = cityLedgerCreditWarning(row.Payer, prop.Currency, credit[*row.PayerCompanyID])
 		}
 		byID[row.FolioID] = row
 	}
 	return byID, nil
+}
+
+func cityLedgerCreditWarning(payer, currency string, exposure CreditExposure) string {
+	if !exposure.OverLimit {
+		return ""
+	}
+	return fmt.Sprintf("%s is over its credit limit by %s %s. The invoice is still issued.", payer, currency, exposure.Headroom.Neg().Round(2))
 }
 
 func cityLedgerFolioRows(ctx context.Context, propertyID int64, ids []int64) ([]CityLedgerFolioView, error) {

@@ -45,7 +45,7 @@ Paths are relative to `../estatell/estatell/`.
   - Per-stay choices: none (0.00 balance), `collect` (`payment.record`), `refund` (`payment.refund`), `move` to open Master (`folio.transfer`, plus `payment.refund` if the moved folio holds refundable payments, refunding them so the unit folio hits `0.00`).
   - **One payment for all (`one_payment`):** moves pooled `collect` rows' charges onto the paying stay's folio (refunding any held deposits on moved folios), verifies expected total (`ErrOnePaymentAmountChanged`), and records one Settlement payment (`payment:{key}:all`).
   - Checked-in stays transition to `checked_out`, create turnover cleaning tasks, close their settled unit folios, and dispatch door-lock revoke + receipt emails. Already checked-out / cancelled / no-show stays settle and close without a second check-out event.
-  - Note: "Send to City ledger after check-out" awaits Phase 6 City Ledger AR invoices.
+  - **Send to City ledger after check-out** (`city-ledger.invoice`) settles the eligible Master folio after the selected stay rows succeed, inside the same transaction. See [Group check-out City ledger settlement](group-checkout-city-ledger.md).
 
 ## Rules
 

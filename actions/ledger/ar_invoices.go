@@ -32,12 +32,30 @@ func SettleToCityLedger(ctx context.Context, prop *models.Property, actor *model
 		if err != nil {
 			return models.ArInvoice{}, err
 		}
-		company, balance, err := checkCityLedgerSettlement(ctx, prop, folio)
-		if err != nil {
-			return models.ArInvoice{}, err
-		}
-		return settleCityLedgerTx(ctx, prop, actor, folio, company, balance)
+		return settleCityLedgerTx(ctx, prop, actor, folio)
 	})
+}
+
+func settleCityLedgerTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio) (models.ArInvoice, error) {
+	company, balance, err := checkCityLedgerSettlement(ctx, prop, folio)
+	if err != nil {
+		return models.ArInvoice{}, err
+	}
+	if err := assignFolioInvoiceNumber(ctx, prop, &folio); err != nil {
+		return models.ArInvoice{}, err
+	}
+	invoice, err := createArInvoiceFromFolioTx(ctx, prop, actor, folio, company, balance)
+	if err != nil {
+		return invoice, err
+	}
+	if err := postCityLedgerLineTx(ctx, prop, actor, invoice); err != nil {
+		return invoice, err
+	}
+	if _, err := closeLockedFolioTx(ctx, prop, actor, folio); err != nil {
+		return invoice, err
+	}
+	err = logArDocument(ctx, actor, invoice, "ar_invoice.created")
+	return invoice, err
 }
 
 func checkCityLedgerSettlement(ctx context.Context, prop *models.Property, folio models.Folio) (models.Company, numeric.Decimal, error) {
@@ -65,24 +83,6 @@ func checkCityLedgerSettlement(ctx context.Context, prop *models.Property, folio
 		err = ErrNothingToSettle
 	}
 	return company, balance, err
-}
-
-func settleCityLedgerTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio, company models.Company, balance numeric.Decimal) (models.ArInvoice, error) {
-	if err := assignFolioInvoiceNumber(ctx, prop, &folio); err != nil {
-		return models.ArInvoice{}, err
-	}
-	invoice, err := createArInvoiceFromFolioTx(ctx, prop, actor, folio, company, balance)
-	if err != nil {
-		return invoice, err
-	}
-	if err := postCityLedgerLineTx(ctx, prop, actor, invoice); err != nil {
-		return invoice, err
-	}
-	if _, err := closeLockedFolioTx(ctx, prop, actor, folio); err != nil {
-		return invoice, err
-	}
-	err = logArDocument(ctx, actor, invoice, "ar_invoice.created")
-	return invoice, err
 }
 
 func createArInvoiceFromFolioTx(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio, company models.Company, balance numeric.Decimal) (models.ArInvoice, error) {
