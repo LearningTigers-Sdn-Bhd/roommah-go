@@ -129,7 +129,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 		UnitTypeID: kind.ID, RatePlanID: plan.ID, UnitType: kind.Name, RatePlan: plan.Name, Currency: prop.Currency,
 		Subtotal: price.Total, Total: total, AtProperty: atProperty, nightPrices: price,
 		CancellationDays: settings.CancellationDays, CancellationPercent: settings.CancellationPercent,
-		Deposit: total.Mul(settings.DepositPercent).Div(numeric.FromInt(100), 2),
+		Deposit: bookingDepositAmount(total, settings.DepositPercent),
 	}
 	out.Digest = bookingDigest(fmt.Sprintf("%s|%s|%s|%s|%d|%s|%s",
 		out.Subtotal, out.Total, out.Deposit, out.AtProperty, settings.CancellationDays, settings.CancellationPercent, settings.PaymentMode))
@@ -142,6 +142,19 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 		out.Cancellation = policy
 	}
 	return out, nil
+}
+
+func bookingDepositAmount(total, percent numeric.Decimal) numeric.Decimal {
+	if total.Sign() <= 0 || percent.Sign() <= 0 {
+		return numeric.FromInt(0).Round(2)
+	}
+	hundred := numeric.FromInt(100)
+	product := total.Mul(percent)
+	deposit := product.Div(hundred, 2)
+	if deposit.Mul(hundred).Cmp(product) < 0 {
+		deposit = deposit.Add(numeric.MustParse("0.01"))
+	}
+	return deposit
 }
 
 func calculateBookingTaxes(ctx context.Context, prop *models.Property, nationality string, price inventory.StayQuote) (numeric.Decimal, numeric.Decimal, error) {

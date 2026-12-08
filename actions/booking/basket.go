@@ -133,7 +133,7 @@ func totalBookingBasket(lines []BookingQuote, units []bookingBasketUnit, deposit
 		out.Subtotal = out.Subtotal.Add(line.Subtotal)
 		out.Total = out.Total.Add(line.Total)
 		out.AtProperty = out.AtProperty.Add(line.AtProperty)
-		deposited := out.Total.Mul(depositRate).Div(numeric.FromInt(100), 2)
+		deposited := bookingDepositAmount(out.Total, depositRate)
 		out.Lines[i].Deposit = deposited.Sub(out.Deposit).Round(2)
 		out.Deposit = deposited
 		fingerprint += fmt.Sprintf("%d/%d/%d/%d:%s;", units[i].UnitTypeID, units[i].RatePlanID,
