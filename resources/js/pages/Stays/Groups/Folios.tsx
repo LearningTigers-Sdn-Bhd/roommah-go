@@ -1,11 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 
-import {
-    MoveGroupCharges,
-    SplitGroupCharge,
-    type ScheduledMoveStay,
-} from '@/components/pms/stays/group-folio-moves';
+import { MoveGroupCharges, SplitGroupCharge, type ScheduledMoveStay } from '@/components/pms/stays/group-folio-moves';
 import { GroupFolioRouting, NewThirdPartyFolio, type RoutingFolio } from '@/components/pms/stays/group-folio-routing';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,11 +112,7 @@ export default function Folios({
                 </Card>
             ))}
             {canTransfer && (
-                <MoveGroupCharges
-                    url={`${groupUrl}/folio-moves`}
-                    folios={folios}
-                    scheduledStays={scheduledStays}
-                />
+                <MoveGroupCharges url={`${groupUrl}/folio-moves`} folios={folios} scheduledStays={scheduledStays} />
             )}
             <GroupFolioRouting
                 url={`${groupUrl}/routing-rules`}

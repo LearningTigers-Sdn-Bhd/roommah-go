@@ -242,12 +242,7 @@ export default function CreatePast({
                         )}
                         <div className="flex flex-col gap-1.5 sm:col-span-2">
                             <Label htmlFor="reason">Reason</Label>
-                            <Input
-                                id="reason"
-                                value={reason}
-                                onChange={(e) => setReason(e.target.value)}
-                                required
-                            />
+                            <Input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} required />
                         </div>
                         <div className="flex justify-end sm:col-span-2">
                             <Button type="submit" loading={submitting}>

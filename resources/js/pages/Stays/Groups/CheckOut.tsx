@@ -47,7 +47,8 @@ export default function CheckOut({ preview, checkOutUrl, groupUrl, canCollect, c
             Object.fromEntries(
                 selectable.map((r) => {
                     const num = Number(r.balance);
-                    const def = num > 0 ? (canCollect ? 'collect' : canTransfer ? 'move' : '') : num < 0 ? 'refund' : '';
+                    const def =
+                        num > 0 ? (canCollect ? 'collect' : canTransfer ? 'move' : '') : num < 0 ? 'refund' : '';
                     return [
                         r.stay_id,
                         { choice: def, methodId: String(preview.payment_methods[0]?.id ?? ''), reference: '' },

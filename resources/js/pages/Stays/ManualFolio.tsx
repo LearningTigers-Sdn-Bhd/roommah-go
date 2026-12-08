@@ -98,8 +98,7 @@ export default function ManualFolio({
         );
     };
 
-    const canPost =
-        reasonOption !== '' && (reasonOption !== 'other' || reasonDetails.trim() !== '') && rows.length > 0;
+    const canPost = reasonOption !== '' && (reasonOption !== 'other' || reasonDetails.trim() !== '') && rows.length > 0;
 
     return (
         <AppLayout
@@ -179,9 +178,7 @@ export default function ManualFolio({
                                 <select
                                     className="h-9 rounded-md border border-input bg-background px-2 text-sm"
                                     value={row.type}
-                                    onChange={(e) =>
-                                        updateRow(idx, { type: e.target.value as RowDraft['type'] })
-                                    }
+                                    onChange={(e) => updateRow(idx, { type: e.target.value as RowDraft['type'] })}
                                 >
                                     <option value="charge">Charge</option>
                                     <option value="payment">Payment</option>
