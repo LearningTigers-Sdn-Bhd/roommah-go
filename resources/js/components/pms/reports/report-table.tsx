@@ -14,6 +14,7 @@ export type ReportSection = {
     rows: string[][];
     totals?: string[];
     note?: string;
+    emptyMessage?: string;
 };
 
 type OpenBooking = (stay: { id: number; propertyCode: string; reference: string }) => void;
@@ -54,7 +55,9 @@ export function ReportTable({ section, openBooking }: { section: ReportSection; 
                         ))}
                         {rows.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={columns.length}>No results for these dates.</TableCell>
+                                <TableCell colSpan={columns.length}>
+                                    {section.emptyMessage || 'No results for these dates.'}
+                                </TableCell>
                             </TableRow>
                         )}
                     </TableBody>

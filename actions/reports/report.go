@@ -34,6 +34,7 @@ type Filters struct {
 	Refunds       bool         `json:"refunds"`
 	Staff         int64        `json:"staff"`
 	Search        string       `json:"search"`
+	RowKeys       []string     `json:"row_keys,omitempty"`
 }
 
 type Column struct {
@@ -53,6 +54,7 @@ type Section struct {
 	Rows             [][]string        `json:"rows"`
 	Totals           []string          `json:"totals,omitempty"`
 	Note             string            `json:"note,omitempty"`
+	EmptyMessage     string            `json:"emptyMessage,omitempty"`
 }
 
 type Result struct {
@@ -86,6 +88,7 @@ func Catalog() []Report {
 		{"house-status", "House status", "Operations", 1, false, houseStatus},
 		{"housekeeping-log", "Housekeeping log", "Operations", 31, false, activityReport("housekeeping-log")},
 		{"housekeeping-tasks", "Housekeeping tasks", "Operations", 1, false, housekeepingTasks},
+		{MealCountsKey, MealCountsTitle, "Kitchen", 31, false, mealCountsReport},
 		{"night-audit-history", "Night audit history", "Audit", 366, false, nightAuditHistory},
 		{"night-audit-packet", "Night audit packet", "Audit", 1, false, nightAuditPacket},
 		{"activity-log", "Activity log", "Audit", 31, false, activityReport("activity-log")},

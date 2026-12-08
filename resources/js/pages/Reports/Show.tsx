@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
 import { ReportDownloads } from '@/components/pms/reports/report-downloads';
+import { type DatePreset, ReportPresets } from '@/components/pms/reports/report-presets';
 import { type Chart, ReportCharts } from '@/components/pms/reports/report-charts';
 import { type ReportSection, ReportTable } from '@/components/pms/reports/report-table';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -30,9 +31,10 @@ type Props = {
     page: number;
     pages: number;
     print: boolean;
+    presets?: DatePreset[];
 };
 
-export default function ReportPage({ result, baseUrl, propertyName, page, pages, print }: Props) {
+export default function ReportPage({ result, baseUrl, propertyName, page, pages, print, presets }: Props) {
     const { report, filters, sections, charts } = result;
     const path = `${baseUrl}/${report.key}`;
     const search = new URLSearchParams({ from: filters.from, to: filters.to });
@@ -93,6 +95,9 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
                 All reports
             </Link>
             {filters.tab && <RoomsOnBooksTabs path={path} filters={filters} />}
+            {presets && presets.length > 0 && (
+                <ReportPresets presets={presets} path={path} from={filters.from} to={filters.to} />
+            )}
             <ReportFilters report={report} filters={filters} path={path} />
             {content}
             {pages > 1 && (

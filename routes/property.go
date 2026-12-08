@@ -78,6 +78,7 @@ import (
 	"app/handlers/settings/agegroups"
 	"app/handlers/settings/guestemailsettings"
 	"app/handlers/settings/marketsegments"
+	"app/handlers/settings/mealperiods"
 	"app/handlers/settings/notificationpreferences"
 	"app/handlers/settings/otachecklists"
 	"app/handlers/settings/printsettings"
@@ -322,6 +323,8 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 		route.Get("/settings/property", propertysettings.Edit).Name("settings.property.edit")
 		route.Get("/settings/age-groups", agegroups.Edit).Name("settings.age-groups.edit")
 		route.Put("/settings/age-groups", agegroups.Update).Name("settings.age-groups.update")
+		route.Get("/settings/meal-periods", mealperiods.Edit).Name("settings.meal-periods.edit")
+		route.Put("/settings/meal-periods", mealperiods.Update).Name("settings.meal-periods.update")
 		route.Get("/settings/printing", printsettings.Edit).Name("settings.printing.edit")
 		route.Put("/settings/printing", printsettings.Update).Name("settings.printing.update")
 		route.Middleware(requirePropertyOwner{}).Get("/settings/country", propertycountries.Edit).Name("settings.country.edit")

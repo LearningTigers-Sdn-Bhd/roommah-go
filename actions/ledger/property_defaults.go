@@ -15,6 +15,9 @@ func SeedPropertyDefaults(ctx context.Context, prop *models.Property) error {
 	if err := core.SeedPropertyAgeGroups(ctx, prop.ID); err != nil {
 		return err
 	}
+	if err := core.SeedMealPeriods(ctx, prop.ID); err != nil {
+		return err
+	}
 	if err := core.SeedPropertyPrintSettings(ctx, prop.ID); err != nil {
 		return err
 	}

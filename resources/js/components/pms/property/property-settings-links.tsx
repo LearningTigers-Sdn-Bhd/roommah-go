@@ -9,6 +9,9 @@ export function PropertySettingsLinks({ code, owner }: { code: string; owner: bo
             <Link href={`${base}/age-groups`} className={buttonVariants({ variant: 'outline' })}>
                 Age groups
             </Link>
+            <Link href={`${base}/meal-periods`} className={buttonVariants({ variant: 'outline' })}>
+                Meal periods
+            </Link>
             <Link href={`${base}/printing`} className={buttonVariants({ variant: 'outline' })}>
                 Printing
             </Link>
