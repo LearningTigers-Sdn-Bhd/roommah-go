@@ -45,6 +45,11 @@ export default function Show(props: Props) {
                     <Link href={`${props.groupUrl}/folios`} className={buttonVariants({ variant: 'outline' })}>
                         Folios
                     </Link>
+                    {props.canManage && (
+                        <Link href={`${props.groupUrl}/check-out`} className={buttonVariants({ variant: 'outline' })}>
+                            Check out all
+                        </Link>
+                    )}
                     <Link href={staysUrl} className={buttonVariants({ variant: 'outline' })}>
                         Back to stays
                     </Link>

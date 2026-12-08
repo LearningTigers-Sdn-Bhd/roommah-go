@@ -11,12 +11,15 @@ import (
 	"app/handlers/folio/groupfoliorefunds"
 	"app/handlers/folio/groupfolios"
 	"app/handlers/folio/routingrules"
+	"app/handlers/stays/groupcheckouts"
 	"app/models"
 )
 
 func registerGroupFolioRoutes(route *routing.Router) {
 	route.Prefix("/stay-groups/{group}").Group(func(route *routing.Router) {
 		route.Middleware(can(models.PermReservationsView)).Get("/folios", groupfolios.Show).Name("stay-groups.folios.show")
+		route.Middleware(can(models.PermReservationsManage)).Get("/check-out", groupcheckouts.Show).Name("stay-groups.check-out.show")
+		route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Post("/check-out", groupcheckouts.Store).Name("stay-groups.check-out.store")
 		route.Middleware(can(models.PermFolioTransfer), guards.EnsurePropertyIsLive{}).Group(func(route *routing.Router) {
 			route.Post("/folios", groupfolios.Store).Name("stay-groups.folios.store")
 			route.Post("/routing-rules", routingrules.Store).Name("stay-groups.routing-rules.store")

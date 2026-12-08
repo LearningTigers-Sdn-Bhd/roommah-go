@@ -1,7 +1,7 @@
 # Front-desk operations
 
 **Scope:** Core & Port from [features.md](../features.md) (section 18 Front desk → Operations).
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 
@@ -38,6 +38,15 @@ Paths are relative to `../estatell/estatell/`.
 - **Last-chance on check-in:** checking in an unassigned stay attempts auto-assign when `auto_assign_units` is on.
 - **Assign / Move unit (`GET/POST /p/{code}/stays/{stay}/unit-assignment` and `POST /p/{code}/stays/{stay}/auto-assign`):** locks stay and unit types in ID order. First assignment (target `from_night` has no unit yet) makes reason optional; moving an assigned stay requires a reason. Earlier nights keep their previous unit. Changing unit type requires `from_night == arrival_date` (whole stay) and keeps booked night prices. Dispatches door-lock sync (and ARI dirty on unit-type change).
 
+### 4. Group check-out
+
+- **Preview (`GET /p/{code}/stay-groups/{group}/check-out`):** groups stays into `ready` (checked-in, departing on or before business date, not receiving another stay's scheduled charges), `money_to_settle` (checked-out/cancelled/no-show with non-zero balance), `departing_later`, `cannot_check_out`, and `already_settled`.
+- **Save (`POST /p/{code}/stay-groups/{group}/check-out`):** all-or-nothing in one transaction under `lockGroupFolios`:
+  - Per-stay choices: none (0.00 balance), `collect` (`payment.record`), `refund` (`payment.refund`), `move` to open Master (`folio.transfer`, plus `payment.refund` if the moved folio holds refundable payments, refunding them so the unit folio hits `0.00`).
+  - **One payment for all (`one_payment`):** moves pooled `collect` rows' charges onto the paying stay's folio (refunding any held deposits on moved folios), verifies expected total (`ErrOnePaymentAmountChanged`), and records one Settlement payment (`payment:{key}:all`).
+  - Checked-in stays transition to `checked_out`, create turnover cleaning tasks, close their settled unit folios, and dispatch door-lock revoke + receipt emails. Already checked-out / cancelled / no-show stays settle and close without a second check-out event.
+  - Note: "Send to City ledger after check-out" awaits Phase 6 City Ledger AR invoices.
+
 ## Rules
 
 - Refunds and fees are immutable ledger lines, never edits.
@@ -60,6 +69,8 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | `GET /p/{code}/stays/{stay}/unit-assignment` | `unitassignments.Show` |
 | `POST /p/{code}/stays/{stay}/unit-assignment` | `unitassignments.Store` |
 | `POST /p/{code}/stays/{stay}/auto-assign` | `unitautoassigns.Store` |
+| `GET /p/{code}/stay-groups/{group}/check-out` | `groupcheckouts.Show` |
+| `POST /p/{code}/stay-groups/{group}/check-out` | `groupcheckouts.Store` |
 
 ## Tests
 
@@ -72,3 +83,6 @@ No new tables. Reuses `stays`, `stay_nights`, `stay_add_ons`, `folios`, `folio_l
 | `TestEarlyCheckOutPostsFeeRefundsCreditTrimsNightsAndRollsBackWhenUnsettled` | `FrontDeskStayTest.php` | RM50.00 + 8% (RM4.00) fee rolls back when unsettled; with RM100.00 advance refunds RM46.00, trims unused nights & add-ons, closes folio, creates cleaning task; refuses arrival-day early checkout |
 | `TestAutoAssignPrefersDoorLockThenCleanThenGroupAndUnitPosition` | `AutoAssignBookedUnitTest.php` | Door-lock unit beats clean unlocked; clean beats dirty; `auto_assign_units=false` leaves unassigned; `POST /auto-assign` assigns |
 | `TestAssignMoveFromNightCrossTypeAndCheckInLastChanceAutoAssign` | `AutoAssignBookedUnitTest.php`, `FrontDeskRoomMoveTest.php` | Split availability saves unassigned; mid-stay move requires reason and preserves earlier nights; cross-type requires whole stay; check-in auto-assigns unassigned stay |
+| `TestGroupCheckOutCollectRefundAndMoveToMasterInOneTransaction` | `CheckOutGroupTest.php` | 4 ready stays (0.00, collect 45.00, refund 100.00, move 80.00 to Master) check out & close in one transaction |
+| `TestGroupCheckOutOnePaymentDepositMoveAndRollback` | `CheckOutGroupTest.php` | One payment 30.00 + 45.00 = 75.00; wrong expected total refuses & rolls back |
+| `TestGroupCheckOutMoveWithDepositAndLateChargeOnCheckedOutStay` | `CheckOutGroupTest.php` | Move 95.00 charge refunds 50.00 deposit; checked-out stay late charge 30.00 settles without second check-out |
