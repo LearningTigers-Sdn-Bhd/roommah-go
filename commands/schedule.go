@@ -16,6 +16,7 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("booking:expire-holds").EveryMinute().OnOneRunner().WithoutOverlapping()
 	s.Command("booking:submit-refunds").EveryMinute().OnOneRunner().WithoutOverlapping()
 	s.Command("door-locks:expire").EveryFiveMinutes()
+	s.Command("agent-payments:send-reminders").EveryFifteenMinutes().OnOneRunner().WithoutOverlapping()
 	s.Command("onboarding:send-reminders").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Command("commissions:record").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Command("commissions:vouchers").DailyAt("22:00").OnOneRunner().WithoutOverlapping()

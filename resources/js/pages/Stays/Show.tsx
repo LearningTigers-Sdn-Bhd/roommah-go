@@ -1,3 +1,4 @@
+import { AgentBillCard, type AgentBill } from '@/components/pms/stays/agent-bill';
 import { Form, Head, Link } from '@inertiajs/react';
 
 import {
@@ -49,6 +50,7 @@ interface StaySummaryProps {
     companies?: BookingCompanyOption[];
     companyId?: number | null;
     companyUrl?: string;
+    agentBill?: AgentBill | null;
     paymentSchedule?: PaymentSchedule;
     addOns: ComponentProps<typeof StayAddOns>['rows'];
     addOnOptions?: ComponentProps<typeof StayAddOns>['options'];
@@ -71,6 +73,7 @@ export default function StayShow({
     companies = [],
     companyId,
     companyUrl,
+    agentBill,
     paymentSchedule,
     addOns,
     addOnOptions = [],
@@ -154,6 +157,7 @@ export default function StayShow({
                 {doorPasscodes && <StayDoorPasscodesCard {...doorPasscodes} />}
                 {companyUrl && <UpdateBookingCompany companyId={companyId} companies={companies} url={companyUrl} />}
                 <ReservationPaymentSchedule schedule={paymentSchedule} />
+                <AgentBillCard bill={agentBill} />
                 <StayAddOns
                     rows={addOns}
                     options={addOnOptions}

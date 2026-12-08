@@ -34,6 +34,10 @@ func setReservationPaymentSchedule(ctx context.Context, prop *models.Property, g
 	if err != nil || !company.HasPaymentSchedule() {
 		return err
 	}
+	channel, err := groupHasChannelBooking(ctx, prop.ID, group.ID)
+	if err != nil || channel {
+		return err
+	}
 	arrival, err := db.SelectOne[*date.Date](ctx, "select min(arrival_date) from stays where property_id = ? and stay_group_id = ? and status in ('confirmed', 'checked_in', 'checked_out')",
 		prop.ID, group.ID)
 	if err != nil || arrival == nil {

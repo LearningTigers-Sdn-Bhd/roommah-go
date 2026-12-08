@@ -1,3 +1,4 @@
+import { AgentBillCard, type AgentBill } from '@/components/pms/stays/agent-bill';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { UpdateBookingCompany } from '@/components/pms/stays/booking-company';
 import { ReservationPaymentSchedule, type PaymentSchedule } from '@/components/pms/stays/reservation-payment-schedule';
@@ -17,6 +18,7 @@ import { AppLayout } from '@/layouts/app-layout';
 
 type Props = GroupBookingOptions & {
     group: { id: number; name: string | null; reference: string; billing_mode: string; company_id: number | null };
+    agentBill?: AgentBill | null;
     paymentSchedule: PaymentSchedule;
     bookerName: string;
     stays: {
@@ -109,6 +111,7 @@ export default function Show(props: Props) {
                 />
             )}
             <ReservationPaymentSchedule schedule={props.paymentSchedule} />
+            <AgentBillCard bill={props.agentBill} />
         </AppLayout>
     );
 }

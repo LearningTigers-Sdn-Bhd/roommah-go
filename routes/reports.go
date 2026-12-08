@@ -3,6 +3,9 @@ package routes
 import (
 	"go.laravel.com/routing"
 
+	"app/guards"
+	"app/handlers/reports/agentpaymentreleases"
+	"app/handlers/reports/agentpayments"
 	"app/handlers/reports/nonnationalreportexports"
 	"app/handlers/reports/nonnationalreports"
 	"app/handlers/reports/policereportexports"
@@ -15,6 +18,11 @@ import (
 
 func registerReportRoutes(route *routing.Router) {
 	route.Middleware(can(models.PermReportsView)).Group(func(route *routing.Router) {
+		route.Get("/reports/agent-payments", agentpayments.Show).Name("reports.agent-payments.show")
+		route.Get("/reports/agent-payments.csv", agentpayments.CSV).Name("reports.agent-payments.csv")
+		route.Get("/reports/agent-payments.pdf", agentpayments.PDF).Name("reports.agent-payments.pdf")
+		route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).
+			Post("/reports/agent-payments/{group}/releases", agentpaymentreleases.Store).Name("reports.agent-payments.releases.store")
 		route.Get("/reports", propertyreports.Index).Name("reports.index")
 		route.Get("/reports/police", policereports.Index).Name("reports.police.index")
 		route.Post("/reports/police/export", policereportexports.Store).Name("reports.police.export")

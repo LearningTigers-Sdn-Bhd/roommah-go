@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"go.laravel.com/db"
@@ -39,22 +40,30 @@ func itemChargeRoutingKey(ctx context.Context, propertyID int64, item *models.Ch
 }
 
 func targetFolioForCharge(ctx context.Context, prop *models.Property, stay models.Stay, key chargeRoutingKey) (models.Folio, error) {
-	if stay.StayGroupID != nil {
-		folio, err := db.SelectOne[models.Folio](ctx, `
-			select f.* from folio_routing_rules r
-			join stay_groups g on g.id = r.stay_group_id and g.property_id = ?
-			join folios f on f.id = r.target_folio_id and f.property_id = g.property_id
-			where g.id = ? and (r.stay_id is null or r.stay_id = ?)
-				and (r.transaction_code_id is null or r.transaction_code_id = ?)
-				and (r.category is null or r.category = ?)
-			order by (r.transaction_code_id is not null) desc, (r.category is not null) desc, (r.stay_id is not null) desc
-			limit 1 for update of f
-		`, prop.ID, *stay.StayGroupID, stay.ID, key.CodeID, key.Category)
-		if !db.IsNotFound(err) {
-			return folio, err
-		}
+	folio, err := routedChargeFolio(ctx, prop.ID, stay, key, true)
+	if !db.IsNotFound(err) {
+		return folio, err
 	}
 	return FindOrCreateFolio(ctx, prop, &stay)
+}
+
+func routedChargeFolio(ctx context.Context, propertyID int64, stay models.Stay, key chargeRoutingKey, lock bool) (models.Folio, error) {
+	if stay.StayGroupID == nil {
+		return models.Folio{}, sql.ErrNoRows
+	}
+	query := `
+		select f.* from folio_routing_rules r
+		join stay_groups g on g.id = r.stay_group_id and g.property_id = ?
+		join folios f on f.id = r.target_folio_id and f.property_id = g.property_id
+		where g.id = ? and (r.stay_id is null or r.stay_id = ?)
+			and (r.transaction_code_id is null or r.transaction_code_id = ?)
+			and (r.category is null or r.category = ?)
+		order by (r.transaction_code_id is not null) desc, (r.category is not null) desc, (r.stay_id is not null) desc
+		limit 1`
+	if lock {
+		query += " for update of f"
+	}
+	return db.SelectOne[models.Folio](ctx, query, propertyID, *stay.StayGroupID, stay.ID, key.CodeID, key.Category)
 }
 
 func lockGroupFolio(ctx context.Context, propertyID, groupID, folioID int64) (models.Folio, error) {

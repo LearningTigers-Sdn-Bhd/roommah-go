@@ -196,7 +196,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | AR payments and allocation | `docs/15-city-ledger/03-ar-payments.md` | Port | |
 | Credit control and reports | `docs/15-city-ledger/04-credit-control-and-reports.md` | Port | |
 | Old-system balances | `docs/15-city-ledger/05-old-system-balances.md` | Port | |
-| Agent payment schedule and reminders | `docs/15-city-ledger/06-agent-payment-schedule.md` | Port | |
+| Agent payment schedule and reminders | `docs/15-city-ledger/06-agent-payment-schedule.md` | Port | Done (agent bill, reminders, payments due report and manual release). See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
 
 ## 16 Registration
 
@@ -289,7 +289,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Arrivals, departures, in-house, checked-out, booking changes, booking performance | `app/Services/Reports/` | Port | Done: Property reports with date filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | Done: Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Done: Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
-| Meal counts, facility bookings, boat and transfer manifests, agent payments | `app/Services/Reports/` | Port | Each follows its module |
+| Agent payments due | `app/Services/Reports/AgentPaymentsReport.php` | Port | Done. See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
+| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | Each follows its module |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Done: Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 

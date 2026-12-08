@@ -11,6 +11,7 @@ var All = []laravel.Command{
 	&DoorLocksExpire{},
 	&BookingHoldsExpire{},
 	&BookingRefundsSubmit{},
+	&AgentPaymentReminders{},
 	&OnboardingReminders{},
 	&RecordCommissions{},
 	&GeneratePayoutVouchers{},

@@ -22,6 +22,7 @@ var sensitiveMailTypes = map[string]bool{
 	"mails.OwnerPortalLinkInvitation": true,
 	"mails.OwnerPortalWelcome":        true,
 	"mails.BookingConfirmation":       true,
+	"mails.AgentPaymentReminder":      true,
 	"mails.PreArrival":                true,
 	"mails.CheckInDetails":            true,
 	"mails.BookingCancellation":       true,
