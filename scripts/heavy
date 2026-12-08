@@ -27,4 +27,7 @@ echo "$*" >"$lock/cmd"
 trap 'rm -rf "$lock"' EXIT
 trap 'exit 130' INT TERM HUP
 
-"$@"
+# Leave cores for the desktop: cap Go's package parallelism unless the caller
+# set it, and run at low priority.
+export GOFLAGS="${GOFLAGS:--p=4}"
+nice -n 10 "$@"
