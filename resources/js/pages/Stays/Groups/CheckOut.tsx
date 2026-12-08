@@ -16,6 +16,7 @@ type Row = {
     kind: 'ready' | 'money_to_settle' | 'departing_later' | 'cannot_check_out' | 'already_settled';
     departure_date: string;
     balance: string;
+    held_payments: string;
 };
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
         group_name: string;
         master_folio_id: number | null;
         master_balance: string;
+        master_settlement: { payer: string; currency: string; warning: string } | null;
         rows: Row[];
         payment_methods: { id: number; name: string; type: string }[];
     };
@@ -38,6 +40,7 @@ const selectClass = 'h-9 rounded-md border border-input bg-background px-2 text-
 
 export default function CheckOut({ preview, checkOutUrl, groupUrl, canCollect, canRefund, canTransfer }: Props) {
     const [key, setKey] = useState(() => crypto.randomUUID());
+    const [settleMaster, setSettleMaster] = useState(false);
     const selectable = preview.rows.filter((r) => r.kind === 'ready' || r.kind === 'money_to_settle');
     const [selected, setSelected] = useState<Record<number, boolean>>(() =>
         Object.fromEntries(selectable.map((r) => [r.stay_id, true])),
@@ -70,6 +73,13 @@ export default function CheckOut({ preview, checkOutUrl, groupUrl, canCollect, c
                 amount: cfg.choice === 'collect' || cfg.choice === 'refund' ? absBal : '',
             };
         });
+    const masterAfterMoves = selectable.reduce((balance, row) => {
+        if (selected[row.stay_id] && choices[row.stay_id]?.choice === 'move') {
+            return balance + Number(row.balance) + Number(row.held_payments);
+        }
+        return balance;
+    }, Number(preview.master_balance));
+    const masterSettlement = masterAfterMoves > 0 ? preview.master_settlement : null;
 
     return (
         <AppLayout
@@ -94,8 +104,15 @@ export default function CheckOut({ preview, checkOutUrl, groupUrl, canCollect, c
                         action={checkOutUrl}
                         method="post"
                         className="grid gap-4"
-                        transform={() => ({ idempotency_key: key, rows: payloadRows })}
-                        onSuccess={() => setKey(crypto.randomUUID())}
+                        transform={() => ({
+                            idempotency_key: key,
+                            rows: payloadRows,
+                            settle_master: masterSettlement !== null && settleMaster,
+                        })}
+                        onSuccess={() => {
+                            setKey(crypto.randomUUID());
+                            setSettleMaster(false);
+                        }}
                     >
                         {({ processing, errors }) => (
                             <>
@@ -218,6 +235,27 @@ export default function CheckOut({ preview, checkOutUrl, groupUrl, canCollect, c
                                         })}
                                     </TableBody>
                                 </Table>
+                                {masterSettlement && payloadRows.length > 0 && (
+                                    <div className="grid gap-2 rounded-md border p-3 text-sm">
+                                        <label className="flex items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                checked={settleMaster}
+                                                onChange={(event) => setSettleMaster(event.target.checked)}
+                                            />
+                                            Send to City ledger after check-out
+                                        </label>
+                                        <p className="text-muted-foreground tabular-nums">
+                                            {masterSettlement.payer} · Estimated invoice {masterSettlement.currency}{' '}
+                                            {masterAfterMoves.toFixed(2)}
+                                        </p>
+                                        {settleMaster && masterSettlement.warning && (
+                                            <p role="status" className="text-warning">
+                                                {masterSettlement.warning}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
                                 {Object.values(errors).map((error) => (
                                     <p role="alert" className="text-sm text-destructive-foreground" key={error}>
                                         {error}

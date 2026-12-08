@@ -61,7 +61,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Ongoing (ships with each module): core types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`, `online_refund_needs_attention`, plus check-in & checkout receipt guest emails) — see [operations.md](specs/operations.md) and [folio-credit-refunds.md](specs/folio-credit-refunds.md). Agent payment reminders follow the City Ledger module |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Ongoing (ships with each module): core types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`, `online_refund_needs_attention`, plus check-in & checkout receipt guest emails) — see [operations.md](specs/operations.md) and [folio-credit-refunds.md](specs/folio-credit-refunds.md). [Agent payment reminders](specs/agent-payment-schedule.md) are done |
 | Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
 | Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
 | Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |
@@ -175,7 +175,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax, collected-tax routing, moves and undo) — see [spec](specs/tax-waivers.md) |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done (one amount and copy line by line) — see [spec](specs/opening-balances.md) |
-| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen; AR invoice voiding awaits City Ledger decision) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Void invoice and reopen | `app/Actions/Folio/VoidInvoiceAndReopen.php` | Core | Done (folio void and close/reopen, AR invoice voiding and reversal of the City ledger settlement) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) and [ar-invoices.md](specs/ar-invoices.md) |
 
 ## 14 Payments
 
@@ -228,7 +228,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Room and bed assignment, auto assign | `docs/18-front-desk/02-room-and-bed-assignment.md` | Core | Done (units only, no beds: per-night assignment/move, cross-type whole-stay move, auto-assign priority order on booking and check-in) — see [front-desk-operations.md](specs/front-desk-operations.md) |
 | Stay view (calendar) | `docs/18-front-desk/03-stay-view.md` | Core | Done (multi-unit stay view calendar with grouping, filters, rates, occupancy footer) — see [operations.md](specs/operations.md) |
 | Dashboard (tiles, todo, alerts, performance) | `docs/18-front-desk/04-dashboard.md`, `app/Services/Dashboard/` | Core | Done (business-date tiles, audit alert, 7-night occupancy, prioritized to-do list) — see [operations.md](specs/operations.md) |
-| Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | Done (atomic collect, refund, add to Master with deposit refund, one payment for all, late-charge settle; City ledger settle awaits Phase 6) — see [front-desk-operations.md](specs/front-desk-operations.md) |
+| Group check-out | `docs/18-front-desk/05-group-check-out.md` | Port | Done (atomic collect, refund, add to Master with deposit refund, one payment for all, late-charge settle and Master settlement to City ledger) — see [front-desk-operations.md](specs/front-desk-operations.md) and [group-checkout-city-ledger.md](specs/group-checkout-city-ledger.md) |
 | Dashboard performance | `docs/18-front-desk/06-dashboard-performance.md` | Port | |
 | Timeline editing (drag to move, extend) | `docs/18-front-desk/07-timeline-editing.md` | Core | Done (drag-to-move/resize with locks, availability check, rate-quote repricing, immutable posted lines) — see [operations.md](specs/operations.md) |
 | Cancel units with refund, no-show, extend, move unit, policy fees | `app/Actions/FrontDesk/` | Core | Done (staff cancel with policy fee & credit refund, no-show with policy fee, plus existing timeline move/extend) — see [front-desk-operations.md](specs/front-desk-operations.md) |

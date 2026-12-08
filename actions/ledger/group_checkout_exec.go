@@ -49,11 +49,11 @@ func CheckOutStayGroup(ctx context.Context, prop *models.Property, actor *models
 }
 
 func checkOutStayGroupTx(ctx context.Context, prop *models.Property, actor *models.User, groupID int64, input GroupCheckOutInput) (groupCheckOutOutcome, error) {
-	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-		return groupCheckOutOutcome{}, err
-	}
 	folios, err := lockGroupFolios(ctx, prop.ID, groupID)
 	if err != nil {
+		return groupCheckOutOutcome{}, err
+	}
+	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 		return groupCheckOutOutcome{}, err
 	}
 	stays, err := validateGroupCheckOutRowsTx(ctx, prop, groupID, input)
@@ -77,6 +77,9 @@ func checkOutStayGroupTx(ctx context.Context, prop *models.Property, actor *mode
 		return groupCheckOutOutcome{}, err
 	}
 	if err := state.runRows(ctx); err != nil {
+		return groupCheckOutOutcome{}, err
+	}
+	if err := state.settleMasterTx(ctx); err != nil {
 		return groupCheckOutOutcome{}, err
 	}
 	err = core.LogActivity(ctx, &prop.ID, actor, "reservation.group_checked_out", "stay_group", groupID, map[string]any{
