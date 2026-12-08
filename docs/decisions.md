@@ -92,6 +92,9 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 81 | 2026-12-08 | Rate plan company access (`everyone`, `all`, `selected`, market, desk and portal flags) is its own task, built before the company portal | Keeps the portal task smaller and lets it run in an earlier wave |
 | 82 | 2026-12-08 | Company billing sync supports Bukku only. Keep a `provider` column that defaults to `bukku` | Matches decision 62 |
 | 83 | 2026-12-08 | Bukku customer codes are `RMH-{company_id}` | Roommah's own brand, no Estatell references |
+| 84 | 2026-12-08 | "Only these companies" access works on any active nightly rate plan, not only derived plans | Matches the Estatell rate plan guide and its tested behaviour; the city ledger guide is out of date |
+| 85 | 2026-12-08 | A city-ledger settlement is a folio line with `source_type = 'city_ledger'` and `source_id` set to the AR invoice. No transaction-code column on folio lines. The daily journal includes these settlements and their reversals on every folio type, including master and third-party folios | Reuses the existing source pattern and keeps settlements in accounting |
+| 86 | 2026-12-08 | AR invoices ship before AR payments, credit control and billing sync. Until then the credit warning uses open AR invoices plus open folios. Paying a group check-out to the city ledger stays open until a spec defines it | Lets AR invoices merge on their own |
 
 ## Open
 
