@@ -17,9 +17,19 @@ export type CompanyRow = {
     directBillEnabled: boolean;
     status: BadgeData;
     showUrl: string;
+    exposure: string;
+    overLimit: boolean;
 };
 
 export type CompanyDetail = {
+    credit: {
+        openAr: string;
+        openFolios: string;
+        exposure: string;
+        limit: string | null;
+        headroom: string | null;
+        overLimit: boolean;
+    };
     id: number;
     name: string;
     type: string;
@@ -84,6 +94,7 @@ export type CompanyUrls = {
     credit: string;
     rates: string;
     payments: string;
+    statement: string;
     saveDetail: string;
     saveBill: string;
     saveCredit: string;

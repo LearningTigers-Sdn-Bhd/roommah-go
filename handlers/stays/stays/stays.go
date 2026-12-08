@@ -29,6 +29,7 @@ type StoreStay struct {
 	UnitID                    *int64                  `json:"unit_id"`
 	RatePlanID                int64                   `json:"rate_plan_id"`
 	BookingSourceID           *int64                  `json:"booking_source_id"`
+	CreditOverrideReason      *string                 `json:"credit_override_reason"`
 	CompanyID                 *int64                  `json:"company_id"`
 	MarketSegmentID           *int64                  `json:"market_segment_id"`
 	SalesPersonID             *int64                  `json:"sales_person_id"`
@@ -51,6 +52,7 @@ type StoreStay struct {
 
 func (f *StoreStay) Rules() validation.Rules {
 	return validation.For(f,
+		rule.Field(&f.CreditOverrideReason, rule.Max(500)),
 		rule.Field(&f.UnitTypeID, rule.Required, rule.Min(1)),
 		rule.Field(&f.RatePlanID, rule.Required, rule.Min(1)),
 		rule.Field(&f.ArrivalDate, rule.Required),
@@ -139,6 +141,7 @@ func Show(r *web.Request) *web.Response {
 	props := inertia.Props{
 		"summary":                 summary,
 		"canManage":               guards.HasPermission(r, models.PermReservationsManage),
+		"canOverrideCredit":       guards.HasPermission(r, models.PermCompanyCreditOverride),
 		"canChangePrice":          guards.HasPermission(r, models.PermReservationsChangePrice),
 		"canViewRegistrationCard": guards.HasPermission(r, models.PermRegistrationCardView),
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
@@ -229,11 +232,11 @@ func Store(r *web.Request) *web.Response {
 
 	stay, err := ledger.CreateStay(r, prop, models.CurrentUser(r), ledger.CreateStayInput{
 		FreeStayKind: form.FreeStayKind, OwnerUseOwnerID: form.OwnerUseOwnerID,
-		UnitTypeID:                form.UnitTypeID,
-		UnitID:                    form.UnitID,
-		RatePlanID:                form.RatePlanID,
-		BookingSourceID:           form.BookingSourceID,
-		CompanyID:                 form.CompanyID,
+		UnitTypeID:      form.UnitTypeID,
+		UnitID:          form.UnitID,
+		RatePlanID:      form.RatePlanID,
+		BookingSourceID: form.BookingSourceID,
+		CompanyID:       form.CompanyID, CreditOverrideReason: form.CreditOverrideReason,
 		MarketSegmentID:           form.MarketSegmentID,
 		SalesPersonID:             form.SalesPersonID,
 		ExternalReference:         form.ExternalReference,
@@ -263,6 +266,8 @@ func Store(r *web.Request) *web.Response {
 
 func mapCreateStayError(err error) *web.Response {
 	switch {
+	case errors.Is(err, ledger.ErrCreditLimitExceeded):
+		return web.Invalid("credit_override_reason", err.Error())
 	case errors.Is(err, ledger.ErrBookingCompany):
 		return web.Invalid("company_id", err.Error())
 	case errors.Is(err, ledger.ErrStayGuestUnavailable):

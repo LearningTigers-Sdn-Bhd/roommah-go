@@ -44,7 +44,7 @@ func Store(r *web.Request) *web.Response {
 		units[i] = unit.Input(r)
 	}
 	group, err := ledger.CreateStayGroup(r, prop, models.CurrentUser(r), ledger.CreateStayGroupInput{
-		BookerID: form.BookerID, Name: form.Name, BillingMode: form.BillingMode, CompanyID: form.CompanyID,
+		BookerID: form.BookerID, Name: form.Name, BillingMode: form.BillingMode, CompanyID: form.CompanyID, CreditOverrideReason: form.CreditOverrideReason,
 		BookingSourceID: form.BookingSourceID, ExternalReference: form.ExternalReference, Units: units,
 	})
 	if err != nil {
@@ -128,8 +128,8 @@ func bookingOptions(r *web.Request, prop *models.Property) (inertia.Props, error
 	}
 	return inertia.Props{
 		"unitTypes": types, "ratePlans": plans, "billingModes": models.BillingModeOptions(), "addOnOptions": extras,
-		"companies": companies,
-		"today":     core.PropertyToday(r, prop.ID), "staysUrl": fmt.Sprintf("/p/%s/stays", prop.Code),
+		"companies": companies, "canOverrideCredit": guards.HasPermission(r, models.PermCompanyCreditOverride),
+		"today": core.PropertyToday(r, prop.ID), "staysUrl": fmt.Sprintf("/p/%s/stays", prop.Code),
 		"storeUrl": fmt.Sprintf("/p/%s/stay-groups", prop.Code),
 	}, nil
 }

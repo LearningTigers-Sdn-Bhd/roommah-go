@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { BookingChildAges } from '@/components/pms/stays/booking-child-ages';
 import { CompanySelect, type BookingCompanyOption } from '@/components/pms/stays/booking-company';
+import { CreditOverrideField } from '@/components/pms/stays/credit-override-field';
 import { BookingExtras } from '@/components/pms/stays/booking-extras';
 import { BookingGuestFields } from '@/components/pms/stays/booking-guest-fields';
 import type { AddOnOption } from '@/components/pms/stays/stay-add-ons';
@@ -17,6 +18,7 @@ import { AppLayout } from '@/layouts/app-layout';
 import type { AuthShared, EnumOption, RatePlanSummary, UnitSummary, UnitTypeSummary } from '@/types/pms';
 
 type Props = {
+    canOverrideCredit: boolean;
     guestMatchesUrl?: string;
     companies: BookingCompanyOption[];
     addOnOptions: AddOnOption[];
@@ -34,6 +36,7 @@ type Props = {
 
 export default function Create({
     guestMatchesUrl,
+    canOverrideCredit,
     companies,
     addOnOptions,
     marketSegments,
@@ -107,6 +110,10 @@ export default function Create({
                                         {errors.company_id}
                                     </p>
                                 )}
+                                <CreditOverrideField
+                                    error={errors.credit_override_reason}
+                                    canOverride={canOverrideCredit}
+                                />
                                 <BookingExtras
                                     options={addOnOptions}
                                     chosen={extras.chosen}

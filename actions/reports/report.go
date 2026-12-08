@@ -44,14 +44,15 @@ type Column struct {
 }
 
 type Section struct {
-	PropertyCode  string           `json:"propertyCode,omitempty"`
-	BookingColumn *int             `json:"bookingColumn,omitempty"`
-	BookingIDs    map[string]int64 `json:"bookingIds,omitempty"`
-	Title         string           `json:"title"`
-	Columns       []Column         `json:"columns"`
-	Rows          [][]string       `json:"rows"`
-	Totals        []string         `json:"totals,omitempty"`
-	Note          string           `json:"note,omitempty"`
+	PropertyCode     string            `json:"propertyCode,omitempty"`
+	BookingColumn    *int              `json:"bookingColumn,omitempty"`
+	BookingIDs       map[string]int64  `json:"bookingIds,omitempty"`
+	FirstColumnLinks map[string]string `json:"firstColumnLinks,omitempty"`
+	Title            string            `json:"title"`
+	Columns          []Column          `json:"columns"`
+	Rows             [][]string        `json:"rows"`
+	Totals           []string          `json:"totals,omitempty"`
+	Note             string            `json:"note,omitempty"`
 }
 
 type Result struct {
@@ -74,6 +75,7 @@ func Catalog() []Report {
 		{"revenue", "Revenue by transaction code", "Revenue", 366, false, ledgerSummary("revenue")},
 		{"tax", "Tax", "Revenue", 366, false, ledgerSummary("tax")},
 		{"daily-charges", "Daily charges", "Revenue", 31, false, ledgerLines(true)},
+		{ArAgingKey, ArAgingTitle, "Finance", 1, false, arAgingReport},
 		{"payments", "Payments", "Finance", 366, false, paymentReport},
 		{AgentPaymentsKey, AgentPaymentsTitle, "Finance", 1, false, agentPaymentsReport},
 		{"outstanding-balance", "Outstanding balance", "Finance", 1, false, balances(false)},
@@ -112,13 +114,40 @@ func Build(ctx context.Context, property *models.Property, report Report, filter
 		if section.Totals == nil {
 			section.Totals = sumColumns(section.Columns, section.Rows)
 		}
-		for j := range section.Columns {
-			if section.Columns[j].Money {
-				section.Columns[j].Label += " (" + property.Currency + ")"
-			}
-		}
+		labelMoneyColumns(section, property.Currency)
 	}
 	return Result{Report: report, Filters: filters, Sections: sections, Charts: reportCharts(report.Key, property.Currency, filters, sections)}, nil
+}
+
+func PaginateSections(sections []Section, page, limit int) (int, int) {
+	pages := 1
+	for _, section := range sections {
+		pages = max(pages, (len(section.Rows)+limit-1)/limit)
+	}
+	page = min(max(1, page), pages)
+	for i := range sections {
+		s := &sections[i]
+		start := min((page-1)*limit, len(s.Rows))
+		s.Rows = s.Rows[start:min(start+limit, len(s.Rows))]
+		if len(s.FirstColumnLinks) > 0 {
+			links := make(map[string]string, len(s.Rows))
+			for _, row := range s.Rows {
+				if url, ok := s.FirstColumnLinks[row[0]]; ok {
+					links[row[0]] = url
+				}
+			}
+			s.FirstColumnLinks = links
+		}
+	}
+	return page, pages
+}
+
+func labelMoneyColumns(section *Section, currency string) {
+	for i := range section.Columns {
+		if section.Columns[i].Money {
+			section.Columns[i].Label += " (" + currency + ")"
+		}
+	}
 }
 
 func labels(names string) []Column {

@@ -2,6 +2,7 @@ package propertyreports
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"go.laravel.com/date"
@@ -31,8 +32,12 @@ type query struct {
 }
 
 func Index(r *web.Request) *web.Response {
+	catalog := reports.Catalog()
+	if !guards.HasPermission(r, models.PermCompanyView) {
+		catalog = slices.DeleteFunc(catalog, func(report reports.Report) bool { return report.Key == reports.ArAgingKey })
+	}
 	return inertia.Render("Reports/Index", inertia.Props{
-		"catalog": reports.Catalog(),
+		"catalog": catalog,
 		"baseUrl": "/p/" + guards.CurrentProperty(r).Code + "/reports",
 	})
 }
@@ -42,6 +47,12 @@ func Show(r *web.Request) *web.Response {
 	report, ok := reports.Find(r.PathValue("report"))
 	if !ok {
 		return web.Abort(http.StatusNotFound)
+	}
+	if report.Key == reports.ArAgingKey {
+		if !guards.HasPermission(r, models.PermCompanyView) {
+			return web.Abort(http.StatusForbidden)
+		}
+		return web.Redirect("/p/" + property.Code + "/finance/city-ledger/aging")
 	}
 	q, err := r.Query[query]()
 	if err != nil || q.Page < 0 {
@@ -61,7 +72,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	page, pages := 1, 1
 	if !q.Print && result.Filters.Tab != reports.RoomBooksChanges {
-		page, pages = pageReport(&result, q.Page, pageSize)
+		page, pages = reports.PaginateSections(result.Sections, q.Page, pageSize)
 	}
 	return inertia.Render("Reports/Show", inertia.Props{
 		"result":       result,
@@ -127,24 +138,13 @@ func reportFilters(report reports.Report, p *models.Property, q query) (reports.
 	return f, nil
 }
 
-func pageReport(result *reports.Result, page, limit int) (int, int) {
-	pages := 1
-	for _, section := range result.Sections {
-		pages = max(pages, (len(section.Rows)+limit-1)/limit)
-	}
-	page = min(max(1, page), pages)
-	for i := range result.Sections {
-		s := &result.Sections[i]
-		start := min((page-1)*limit, len(s.Rows))
-		s.Rows = s.Rows[start:min(start+limit, len(s.Rows))]
-	}
-	return page, pages
-}
-
 func Store(r *web.Request) *web.Response {
 	property := guards.CurrentProperty(r)
 	report, ok := reports.Find(r.PathValue("report"))
 	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	if report.Key == reports.ArAgingKey {
 		return web.Abort(http.StatusNotFound)
 	}
 	q, err := r.Bind[query]()

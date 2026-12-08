@@ -27,6 +27,7 @@ func Create(r *web.Request) *web.Response {
 	arrival, departure := createStayDates(q, prop.BusinessDate)
 	prefillUnitID, prefillUnitTypeID := bookingPrefillUnit(q.UnitID, units)
 	props["guestMatchesUrl"] = guestMatchesURL(r, prop.Code)
+	props["canOverrideCredit"] = guards.HasPermission(r, models.PermCompanyCreditOverride)
 	props["stayKinds"] = models.StayKindOptions()
 	props["defaults"] = map[string]any{
 		"arrivalDate":   arrival.String(),

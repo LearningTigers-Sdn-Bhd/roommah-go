@@ -39,6 +39,7 @@ type CreateStayInput struct {
 	Children                  int
 	ChildAges                 []int
 	StayGroupID               *int64
+	CreditOverrideReason      *string
 	CompanyID                 *int64
 	DiscountID                *int64
 	OverrideTotal             *numeric.Decimal
@@ -102,12 +103,15 @@ func CreateStay(ctx context.Context, prop *models.Property, actor *models.User, 
 		if err != nil {
 			return stay, err
 		}
+		if err := saveStaffBookingAddOns(ctx, prop, actor, stay, input); err != nil {
+			return stay, err
+		}
 		if input.CompanyID != nil {
-			if err := UpdateStayCompany(ctx, prop, actor, stay.ID, input.CompanyID); err != nil {
+			if err := updateStayCompanyTx(ctx, prop, actor, &stay, input.CompanyID, creditCreateBooking, input.CreditOverrideReason); err != nil {
 				return stay, err
 			}
 		}
-		return stay, saveStaffBookingAddOns(ctx, prop, actor, stay, input)
+		return stay, nil
 	})
 	if err != nil {
 		return models.Stay{}, err

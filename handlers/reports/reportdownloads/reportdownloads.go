@@ -21,6 +21,7 @@ type Download struct {
 	From      date.Date
 	To        date.Date
 	Sections  []reports.Section
+	Header    []string
 	Format    string
 	Decrypted bool
 	Audit     map[string]any
@@ -52,7 +53,7 @@ func Send(r *web.Request, property *models.Property, d Download) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		doc.Header, doc.Footer = header.Lines, core.DerefString(header.Footer)
+		doc.Header, doc.Footer = append(header.Lines, d.Header...), core.DerefString(header.Footer)
 		for _, section := range d.Sections {
 			doc.Landscape = doc.Landscape || len(section.Columns) > 6
 			doc.Tables = append(doc.Tables, pdfTable(section))

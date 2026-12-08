@@ -77,6 +77,14 @@ func resolvePropertyAccess(ctx context.Context, prop *models.Property, user *mod
 	return nil, nil, false, err
 }
 
+func UserHasPropertyPermission(ctx context.Context, prop *models.Property, user *models.User, permission models.Permission) (bool, error) {
+	if user == nil || !user.IsActive() || user.IsUnitOwner {
+		return false, nil
+	}
+	permissions, _, allowed, err := resolvePropertyAccess(ctx, prop, user)
+	return allowed && permissions[permission], err
+}
+
 func loadRolePermissions(ctx context.Context, role *models.Role) (map[models.Permission]bool, error) {
 	perms := map[models.Permission]bool{}
 	if role == nil {

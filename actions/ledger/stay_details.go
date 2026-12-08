@@ -154,6 +154,11 @@ func transitionStayStatusTx(ctx context.Context, prop *models.Property, actor *m
 	if !stay.Status.CanTransitionTo(next) {
 		return models.Stay{}, ErrStayTransitionInvalid
 	}
+	if next == models.StayCheckedIn && stay.StayGroupID != nil {
+		if err := checkInCompanyCredit(ctx, prop, actor, *stay.StayGroupID, reasons); err != nil {
+			return models.Stay{}, err
+		}
+	}
 	stay, err = ensureUnitForTransitionTx(ctx, prop, actor, stay, next)
 	if err != nil {
 		return models.Stay{}, err

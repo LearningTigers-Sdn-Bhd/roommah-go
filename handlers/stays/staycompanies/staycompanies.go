@@ -6,6 +6,8 @@ import (
 	"net/http"
 
 	"go.laravel.com/db"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions/ledger"
@@ -14,7 +16,12 @@ import (
 )
 
 type companyForm struct {
-	CompanyID *int64 `json:"company_id"`
+	CompanyID            *int64  `json:"company_id"`
+	CreditOverrideReason *string `json:"credit_override_reason"`
+}
+
+func (f *companyForm) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.CreditOverrideReason, rule.Max(500)))
 }
 
 func Update(r *web.Request) *web.Response {
@@ -27,7 +34,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	err = ledger.UpdateStayCompany(r, prop, models.CurrentUser(r), id, form.CompanyID)
+	err = ledger.UpdateStayCompany(r, prop, models.CurrentUser(r), id, form.CompanyID, form.CreditOverrideReason)
 	return companyResponse(prop, err, "stays", id)
 }
 
@@ -41,7 +48,7 @@ func UpdateGroup(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	err = ledger.UpdateStayGroupCompany(r, prop, models.CurrentUser(r), id, form.CompanyID)
+	err = ledger.UpdateStayGroupCompany(r, prop, models.CurrentUser(r), id, form.CompanyID, form.CreditOverrideReason)
 	return companyResponse(prop, err, "stay-groups", id)
 }
 
@@ -49,6 +56,8 @@ func companyResponse(prop *models.Property, err error, resource string, id int64
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)
+	case errors.Is(err, ledger.ErrCreditLimitExceeded):
+		return web.Invalid("credit_override_reason", err.Error())
 	case errors.Is(err, ledger.ErrBookingCompany), errors.Is(err, ledger.ErrMasterHasPayments), errors.Is(err, ledger.ErrMasterHasArInvoice):
 		return web.Invalid("company_id", err.Error())
 	case err != nil:

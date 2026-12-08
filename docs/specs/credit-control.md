@@ -1,7 +1,7 @@
 # Credit control, AR aging and statements (6e)
 
 **Scope:** Port (from [features.md](../features.md))
-**Status:** Draft
+**Status:** Implemented
 
 ## Open questions
 
@@ -27,8 +27,8 @@ Paths are relative to `../estatell/estatell/`.
 ## What changes for short-term rentals
 
 - **Clashes with `AGENTS.md` and how Roommah resolves them:**
-  1. **No stored exposure, balances, or overdue flags:** All exposure figures (`openAr`, `openFolios`, `exposure`, `headroom`), aging buckets, and statement running balances are calculated directly from `ar_invoices`, `ar_payments`, `ar_allocations`, `folios`, and `folio_lines` using `numeric.Decimal`, in a constant number of SQL queries (3 queries for batch exposure across N companies; constant queries for aging).
-  2. **PDF and CSV exports (Decisions 42, 64, 68):** Statement PDF and Aging PDF render on demand with `integrations/pdfdoc` (`gopdf`). Aging CSV streams via `web.StreamDownload` with `SanitizeCSVCell` formula-injection neutralization (covering leading spaces/tabs and `=`, `+`, `-`, `@`).
+  1. **No stored exposure, balances, or overdue flags:** All exposure figures (`openAr`, `openFolios`, `exposure`, `headroom`), aging buckets, and statement running balances are calculated directly from `ar_invoices`, `ar_payments`, `ar_allocations`, `folios`, and `folio_lines` using `numeric.Decimal`, in a constant number of SQL queries. Batch exposure and aging each read their figures in one SQL statement.
+  2. **PDF and CSV exports (Decisions 42, 64, 68):** Statement PDF and Aging PDF render on demand with the report download handler and `integrations/pdfdoc` (`gopdf`). Aging CSV streams via the same handler with `SanitizeCSVCell` formula-injection neutralization (covering leading spaces/tabs and `=`, `+`, `-`, `@`).
   3. **Stay charge total:** Roommah computes `StayChargeTotal` across live units (`confirmed` / `checked_in`) in a `stay_group` from unposted `stay_nights`, scheduled `stay_add_ons`, applicable discounts, and linked taxes (`actions/access/tax_calculator.go`).
   4. **Terminology:** UI labels open company folio balances `"Open folios"` (never `"In-house"`, since unbilled departed/cancelled folios count too).
 
@@ -38,14 +38,23 @@ Paths are relative to `../estatell/estatell/`.
 - **Touches:**
   - `database/migrations/` (grant `company.credit-override` to Owner and Manager) and `database/migrations/migrations.go`
   - `models/role.go` (`PermCompanyCreditOverride`)
-  - `actions/ledger/credit_exposure.go`, `actions/ledger/credit_check.go`, `actions/ledger/credit_override.go` (layer 2, so `CreateStay`, `UpdateStayCompany`, `CheckIn`, and `SettleToCityLedger` can call `CreditCheck` without cycles)
+  - `actions/ledger/credit_exposure.go`, `credit_check.go`, and `credit_stay_charges.go` (booking, company change, check-in, and folio warning)
   - `actions/ledger/stay_company.go`, `actions/ledger/stays.go` (enforce `CreditCheck` with optional `overrideReason`)
   - `actions/reports/ar_aging.go`, `actions/reports/company_statement.go` (layer 3)
-  - `integrations/pdfdoc/ar_aging.go`, `integrations/pdfdoc/company_statement.go`
+  - `handlers/reports/reportdownloads/` and the shared `integrations/pdfdoc` table renderer
   - `handlers/cityledger/araging/`, `handlers/cityledger/companystatements/`
-  - `handlers/cityledger/companies/` (attach `exposure` & `overLimit` badge in 3 constant queries)
+  - `handlers/cityledger/citycompanies/` (attach `exposure` and the `overLimit` badge)
   - `routes/city_ledger.go`, `routes/staff_navigation.go`
   - `resources/js/pages/Finance/CityLedger/Aging.tsx`, `Companies/Statement.tsx`
+
+## Decisions made
+
+- Read the three exposure inputs in a single PostgreSQL statement. One snapshot keeps a concurrent settlement from appearing in both ledgers. The same exposure drives company badges and the settlement warning.
+- The aging date sets days past due using current open invoices and current allocations, as in Estatell’s page tests. The report caps future dates at the business date. Statements also cap their end date and bring a later start date back to the end date.
+- Reuse Roommah’s unposted charge projection and snapshotted nightly amounts, which already include applied rate-plan discounts. Use linked taxes on both nights and add-ons. Booking-time discount references follow [folio discounts](folio-discounts.md).
+- Use `credit_override_reason` on booking, company change, and check-in forms. Booking price overrides already use `override_reason`. Record the override in the same transaction as the staff action.
+- Use the report catalogue and existing sanitized CSV, letterhead, and PDF renderers. Give the aging and statement pages their own `company.view` routes. Order statement entries by date and document number as specified.
+- The Open AR floor can reduce exposure on settlement when a company has net AR credit. Settlement remains available and the warning uses exposure before settlement.
 
 ## Behaviour
 
@@ -61,7 +70,7 @@ Paths are relative to `../estatell/estatell/`.
      - **Create booking / group booking** and **Change booking company (`UpdateStayCompany` / `UpdateStayGroupCompany`)**: `additional = StayChargeTotal` (unposted nights, add-ons, discounts, and tax — e.g. RM `880.00` + `18%` tax checks RM `1,038.40`). Clearing the company (`company_id = nil`) is never credit-checked.
      - **Check-in**: `additional = 0.00`.
      - **Settle to City ledger**: **never refused** (settling moves Open folio balance into Open AR with zero net exposure change). Displays a non-blocking warning when over limit (`"{Company} is over its credit limit by {CUR} {overBy}. The invoice is still issued."`).
-   - Staff with `company.credit-override` (Owner, Manager) may supply a non-blank `override_reason` to bypass `credit_limit_exceeded`. Passing logs `credit.overridden` on the company with `{action, exposure, limit, amount, reason}`. Blank reason still refuses.
+   - Staff with `company.credit-override` (Owner, Manager) may supply a non-blank `credit_override_reason` to bypass `credit_limit_exceeded`. Passing logs `credit.overridden` on the company with `{action, exposure, limit, amount, reason}`. Blank reason still refuses.
 3. **AR aging report (`GET /p/{code}/finance/city-ledger/aging`, `company.view`):**
    - `As at` date defaults to the property's business date.
    - Buckets Open AR invoices with balance `> 0.00` by `daysPastDue = asAt - due_on`:
@@ -132,7 +141,7 @@ Estatell React references: `resources/js/pages/finance/city-ledger/aging.tsx`, `
 
 | Roommah test (`tests/feature/cityledger/`) | Estatell test | Case |
 | --- | --- | --- |
-| `TestCreditExposureAndCheck` | `CreditControlTest.php` | Open AR (`350.00`, floor `0.00`), Open folios (`2,200.00`), settle neutrality (`1,000.00`), headroom (`350.00`), check thresholds (`100.00` ok, `100.01` over by `0.01`), 3-query batch parity |
-| `TestCreditOverrideOnCompanyChange` | `CreditControlTest.php` | Refuses over-limit company link, accepts with reason + logs `credit.overridden`, clearing company skips check, permission restricted to Owner/Manager |
-| `TestAgingReportBucketsAndConstantQueries` | `ArReportsTest.php` | All 9 boundary dates, partial credit/allocation balance (`250.00`), negative credit (`-120.00` -> `180.00`), credit-only company included / zero excluded, constant query count |
-| `TestCompanyStatementAndExports` | `ArReportsTest.php`, `CityLedgerReportPagesTest.php` | Opening `800.00` -> lines -> closing `900.00`, empty range keeps opening, credit closing `-100.00`, CSV sanitization & PDF downloads, 404 isolation |
+| `TestCreditExposureAndCheck`, `TestCreditExposureNetAR`, `TestCreditExposureOpenFolios`, `TestCreditExposureSettlement`, `TestCreditExposureBatchAndCompanyBadges` | `CreditControlTest.php` | Open AR (`350.00`, floor `0.00`), Open folios (`2,200.00`), settle neutrality (`1,000.00`), headroom (`350.00`), check thresholds (`100.00` ok, `100.01` over by `0.01`), single-query batch parity |
+| `TestCreditOverrideOnCompanyChange`, `TestCreditCheckInUsesExistingExposure`, `TestCreditBookingUsesTaxAndRollsBack`, `TestCreditGroupBookingIncludesAllUnitsAndAddOns` | `CreditControlTest.php` | Refuses over-limit company link, accepts with reason + logs `credit.overridden`, clearing company skips check, permission restricted to Owner/Manager |
+| `TestArAgingAllBucketBoundaries`, `TestArAgingPartialBalanceAndCredit`, `TestArAgingCreditOnlyAndConstantQueries`, `TestArAgingPageAndExports` | `ArReportsTest.php` | All 9 boundary dates, partial credit/allocation balance (`250.00`), negative credit (`-120.00` -> `180.00`), credit-only company included / zero excluded, constant query count |
+| `TestCompanyStatementAndExports`, `TestCompanyStatementEmptyRangeAndCredit` | `ArReportsTest.php`, `CityLedgerReportPagesTest.php` | Opening `800.00` -> lines -> closing `900.00`, empty range keeps opening, credit closing `-100.00`, CSV sanitization & PDF downloads, 404 isolation |

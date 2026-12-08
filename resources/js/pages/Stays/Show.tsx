@@ -43,6 +43,7 @@ interface StaySummaryProps {
         payment_notes: string | null;
     };
     canManage?: boolean;
+    canOverrideCredit?: boolean;
     canViewRegistrationCard?: boolean;
     doorPasscodes?: StayDoorPasscodesProps;
     folioUrl: string;
@@ -66,6 +67,7 @@ interface StaySummaryProps {
 export default function StayShow({
     summary,
     canManage,
+    canOverrideCredit,
     canViewRegistrationCard,
     doorPasscodes,
     folioUrl,
@@ -155,7 +157,14 @@ export default function StayShow({
                     </CardContent>
                 </Card>
                 {doorPasscodes && <StayDoorPasscodesCard {...doorPasscodes} />}
-                {companyUrl && <UpdateBookingCompany companyId={companyId} companies={companies} url={companyUrl} />}
+                {companyUrl && (
+                    <UpdateBookingCompany
+                        companyId={companyId}
+                        companies={companies}
+                        url={companyUrl}
+                        canOverrideCredit={canOverrideCredit}
+                    />
+                )}
                 <ReservationPaymentSchedule schedule={paymentSchedule} />
                 <AgentBillCard bill={agentBill} />
                 <StayAddOns

@@ -26,8 +26,7 @@ type agentChargeProjection struct {
 }
 
 func scheduledAgentBill(ctx context.Context, prop *models.Property, group models.StayGroup) ([]agentBillEntry, error) {
-	stays, err := model.Query[models.Stay]().WhereEq("property_id", prop.ID).WhereEq("stay_group_id", group.ID).
-		WhereIn("status", []models.StayStatus{models.StayConfirmed, models.StayCheckedIn}).OrderBy("id").Get(ctx)
+	stays, err := liveGroupStays(ctx, prop.ID, group.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -40,6 +39,11 @@ func scheduledAgentBill(ctx context.Context, prop *models.Property, group models
 		entries = append(entries, rows...)
 	}
 	return entries, nil
+}
+
+func liveGroupStays(ctx context.Context, propertyID, groupID int64) ([]models.Stay, error) {
+	return model.Query[models.Stay]().WhereEq("property_id", propertyID).WhereEq("stay_group_id", groupID).
+		WhereIn("status", []models.StayStatus{models.StayConfirmed, models.StayCheckedIn}).OrderBy("id").Get(ctx)
 }
 
 func projectStayCharges(ctx context.Context, prop *models.Property, stay models.Stay) ([]agentBillEntry, error) {

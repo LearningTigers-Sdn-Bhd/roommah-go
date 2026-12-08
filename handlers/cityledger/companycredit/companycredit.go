@@ -51,9 +51,13 @@ func Show(r *web.Request) *web.Response {
 	} else if !db.IsNotFound(err) {
 		return web.Fail(err)
 	}
+	detail := citycompanies.BuildDetail(prop.Code, company)
+	if err := detail.LoadCredit(r, prop.ID); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Finance/CityLedger/Companies/Show", inertia.Props{
 		"tab":                  "credit",
-		"company":              citycompanies.BuildDetail(prop.Code, company),
+		"company":              detail,
 		"agentPaymentDefaults": defaults,
 		"canManage":            guards.HasPermission(r, models.PermCompanyManage),
 		"currency":             prop.Currency,

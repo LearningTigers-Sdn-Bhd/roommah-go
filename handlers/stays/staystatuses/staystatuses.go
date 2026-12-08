@@ -17,14 +17,16 @@ import (
 )
 
 type StatusForm struct {
-	Status models.StayStatus `json:"status"`
-	Reason string            `json:"reason"`
+	Status               models.StayStatus `json:"status"`
+	CreditOverrideReason string            `json:"credit_override_reason"`
+	Reason               string            `json:"reason"`
 }
 
 func (f *StatusForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Status, rule.Required),
 		rule.Field(&f.Reason, rule.Max(500)),
+		rule.Field(&f.CreditOverrideReason, rule.Max(500)),
 	)
 }
 
@@ -38,7 +40,14 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := ledger.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status, form.Reason); err != nil {
+	reason := form.Reason
+	if form.Status == models.StayCheckedIn {
+		reason = form.CreditOverrideReason
+	}
+	if _, err := ledger.TransitionStayStatus(r, prop, models.CurrentUser(r), stayID, form.Status, reason); err != nil {
+		if errors.Is(err, ledger.ErrCreditLimitExceeded) {
+			return web.Invalid("credit_override_reason", err.Error())
+		}
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}

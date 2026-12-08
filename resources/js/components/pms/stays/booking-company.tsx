@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 
+import { CreditOverrideField } from '@/components/pms/stays/credit-override-field';
 import { Button } from '@/components/ui/button';
 
 export type BookingCompanyOption = { id: number; name: string };
@@ -43,10 +44,12 @@ export function UpdateBookingCompany({
     companyId,
     companies,
     url,
+    canOverrideCredit = false,
 }: {
     companyId?: number | null;
     companies: BookingCompanyOption[];
     url: string;
+    canOverrideCredit?: boolean;
 }) {
     if (!companyId && companies.length === 0) return null;
     return (
@@ -59,6 +62,7 @@ export function UpdateBookingCompany({
             {({ processing, errors }) => (
                 <>
                     <CompanySelect companies={companies} value={companyId ? String(companyId) : ''} />
+                    <CreditOverrideField error={errors.credit_override_reason} canOverride={canOverrideCredit} />
                     <Button size="sm" variant="outline" loading={processing}>
                         Save company
                     </Button>

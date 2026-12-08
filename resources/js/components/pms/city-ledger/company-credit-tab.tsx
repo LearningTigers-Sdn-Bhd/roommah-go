@@ -39,7 +39,25 @@ export function CompanyCreditTab({
                     Choose whether stays are billed to this company account or paid per booking.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="grid gap-5">
+                <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    {(
+                        [
+                            ['Open AR', company.credit.openAr],
+                            ['Open folios', company.credit.openFolios],
+                            ['Exposure', company.credit.exposure],
+                            ['Headroom', company.credit.headroom],
+                        ] as const
+                    ).map(([label, amount]) => (
+                        <div key={label}>
+                            <dt className="text-sm text-muted-foreground">{label}</dt>
+                            <dd className="font-medium tabular-nums">
+                                {amount === null ? 'No limit' : `${currency} ${amount}`}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+                <Separator />
                 <Form
                     action={urls.saveCredit}
                     method="put"

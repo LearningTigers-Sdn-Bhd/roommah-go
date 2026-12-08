@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { CheckInAction } from '@/components/pms/stays/check-in-action';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -43,10 +44,11 @@ type Props = {
         rows: OperationRow[];
     };
     canManage: boolean;
+    canOverrideCredit: boolean;
     baseUrl: string;
 };
 
-export default function OperationsIndex({ operations, canManage, baseUrl }: Props) {
+export default function OperationsIndex({ operations, canManage, canOverrideCredit, baseUrl }: Props) {
     const tabs: { key: 'arrivals' | 'departures' | 'in_house'; label: string; count: number }[] = [
         { key: 'arrivals', label: 'Arrivals', count: operations.arrivalsCount },
         { key: 'departures', label: 'Departures', count: operations.departuresCount },
@@ -161,24 +163,10 @@ export default function OperationsIndex({ operations, canManage, baseUrl }: Prop
                                             <TableCell className="text-right">
                                                 <div className="flex items-center justify-end gap-2">
                                                     {canManage && row.canCheckIn && (
-                                                        <Form action={row.statusUrl} method="post">
-                                                            {({ processing }) => (
-                                                                <>
-                                                                    <input
-                                                                        type="hidden"
-                                                                        name="status"
-                                                                        value="checked_in"
-                                                                    />
-                                                                    <Button
-                                                                        type="submit"
-                                                                        size="sm"
-                                                                        loading={processing}
-                                                                    >
-                                                                        Check in
-                                                                    </Button>
-                                                                </>
-                                                            )}
-                                                        </Form>
+                                                        <CheckInAction
+                                                            url={row.statusUrl}
+                                                            canOverrideCredit={canOverrideCredit}
+                                                        />
                                                     )}
                                                     {canManage && row.canCheckOut && (
                                                         <Form action={row.statusUrl} method="post">

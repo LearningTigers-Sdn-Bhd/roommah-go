@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/guards"
+	"app/handlers/cityledger/araging"
 	"app/handlers/cityledger/arcreditnotes"
 	"app/handlers/cityledger/arinvoicepdfs"
 	"app/handlers/cityledger/arinvoices"
@@ -18,6 +19,7 @@ import (
 	"app/handlers/cityledger/companyimporttemplates"
 	"app/handlers/cityledger/companyrates"
 	"app/handlers/cityledger/companyreactivations"
+	"app/handlers/cityledger/companystatements"
 	"app/handlers/cityledger/companysuspensions"
 	"app/handlers/folio/cityledgersettlements"
 	"app/handlers/folio/groupfolioclosures"
@@ -30,6 +32,11 @@ func registerCityLedgerRoutes(route *routing.Router) {
 	registerArInvoiceRoutes(route)
 	registerArPaymentRoutes(route)
 	route.Middleware(can(models.PermCompanyView)).Group(func(route *routing.Router) {
+		route.Get("/finance/city-ledger/aging", araging.Index).Name("finance.city-ledger.aging")
+		route.Get("/finance/city-ledger/aging.csv", araging.Index).Name("finance.city-ledger.aging.csv")
+		route.Get("/finance/city-ledger/aging.pdf", araging.Index).Name("finance.city-ledger.aging.pdf")
+		route.Get("/finance/city-ledger/companies/{company}/statement", companystatements.Show).Name("finance.city-ledger.companies.statement")
+		route.Get("/finance/city-ledger/companies/{company}/statement.pdf", companystatements.Show).Name("finance.city-ledger.companies.statement.pdf")
 		route.Get("/finance/city-ledger/companies", citycompanies.Index).Name("finance.city-ledger.companies.index")
 		route.Get("/finance/city-ledger/companies/{company}", citycompanies.Show).Name("finance.city-ledger.companies.show")
 		route.Get("/finance/city-ledger/companies/{company}/credit", companycredit.Show).Name("finance.city-ledger.companies.credit")

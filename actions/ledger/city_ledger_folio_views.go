@@ -5,22 +5,21 @@ import (
 	"fmt"
 
 	"go.laravel.com/db"
-	"go.laravel.com/numeric"
 
 	"app/models"
 )
 
 type CityLedgerFolioView struct {
-	FolioID        int64           `json:"-"`
-	InvoiceID      *int64          `json:"invoice_id"`
-	InvoiceNumber  *string         `json:"invoice_number"`
-	CanSettle      bool            `json:"can_settle"`
-	EInvoiceLocked bool            `json:"einvoice_locked"`
-	HasAllocations bool            `json:"has_allocations"`
-	CreditNotes    []string        `json:"credit_notes"`
-	Warning        string          `json:"warning"`
-	Payer          string          `json:"-"`
-	OverBy         numeric.Decimal `json:"-"`
+	FolioID        int64    `json:"-"`
+	InvoiceID      *int64   `json:"invoice_id"`
+	InvoiceNumber  *string  `json:"invoice_number"`
+	CanSettle      bool     `json:"can_settle"`
+	EInvoiceLocked bool     `json:"einvoice_locked"`
+	HasAllocations bool     `json:"has_allocations"`
+	CreditNotes    []string `json:"credit_notes"`
+	Warning        string   `json:"warning"`
+	Payer          string   `json:"-"`
+	PayerCompanyID *int64   `json:"-"`
 }
 
 func CityLedgerFolioViews(ctx context.Context, prop *models.Property, folios []GroupFolioView) (map[int64]CityLedgerFolioView, error) {
@@ -35,27 +34,37 @@ func CityLedgerFolioViews(ctx context.Context, prop *models.Property, folios []G
 		return byID, nil
 	}
 	rows, err := cityLedgerFolioRows(ctx, prop.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	companyIDs := make([]int64, 0, len(rows))
 	for _, row := range rows {
-		if row.CanSettle && row.OverBy.Sign() > 0 {
-			row.Warning = fmt.Sprintf("%s is over its credit limit by %s %s. The invoice is still issued.", row.Payer, prop.Currency, row.OverBy.Round(2))
+		if row.CanSettle && row.PayerCompanyID != nil {
+			companyIDs = append(companyIDs, *row.PayerCompanyID)
+		}
+	}
+	credit, err := CompanyCreditExposures(ctx, prop.ID, companyIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if row.CanSettle && row.PayerCompanyID != nil {
+			figures := credit[*row.PayerCompanyID]
+			if figures.OverLimit {
+				row.Warning = fmt.Sprintf("%s is over its credit limit by %s %s. The invoice is still issued.", row.Payer, prop.Currency, figures.Headroom.Neg().Round(2))
+			}
 		}
 		byID[row.FolioID] = row
 	}
-	return byID, err
+	return byID, nil
 }
 
 func cityLedgerFolioRows(ctx context.Context, propertyID int64, ids []int64) ([]CityLedgerFolioView, error) {
 	return db.Select[CityLedgerFolioView](ctx, `with targets as (
 		select * from folios where property_id = ? and id = any(?)
-	), open_balances as (
-		select f.id, f.payer_company_id, sum(l.amount) as balance
-		from folios f join folio_lines l on l.folio_id = f.id
-		where f.property_id = ? and f.status = 'open' and f.payer_company_id in (select payer_company_id from targets)
-		group by f.id
 	) select f.id as folio_id, a.id as invoice_id, a.number as invoice_number,
-		coalesce(c.name, '') as payer,
+		coalesce(c.name, '') as payer, c.id as payer_company_id,
 		coalesce(f.status = 'open' and c.status = 'active' and c.direct_bill_enabled and ob.balance > 0, false) as can_settle,
-		coalesce(ar.balance + coalesce(obt.balance, 0) - c.credit_limit, 0) as over_by,
 		array(select n.number from ar_invoices n where n.property_id = f.property_id
 			and n.credit_for_invoice_id = a.id and n.status <> 'void' order by n.id) as credit_notes,
 		exists (select 1 from ar_allocations x where x.property_id = f.property_id
@@ -66,7 +75,6 @@ func cityLedgerFolioRows(ctx context.Context, propertyID int64, ids []int64) ([]
 			))) as einvoice_locked
 	from targets f left join companies c on c.property_id = f.property_id and c.id = f.payer_company_id
 	left join ar_invoices a on a.property_id = f.property_id and a.folio_id = f.id and a.status <> 'void' and a.type = 'invoice'
-	left join open_balances ob on ob.id = f.id
-	left join lateral (select sum(greatest(b.balance, 0)) as balance from open_balances b where b.payer_company_id = c.id) obt on true
-	`+companyArBalanceJoin, propertyID, ids, propertyID)
+	left join lateral (select sum(l.amount) as balance from folio_lines l where l.folio_id = f.id) ob on true
+	`, propertyID, ids)
 }
