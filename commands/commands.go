@@ -24,4 +24,8 @@ var All = []laravel.Command{
 	&PruneAPIIdempotency{},
 	&RecoverOutgoingWebhooks{},
 	&PruneOutgoingWebhooks{},
+	&PurgeExpiredIdentityScans{},
+	&PruneMailLogs{},
+	&PruneNotifications{},
+	&PurgeBookingHoldGuestDetails{},
 }

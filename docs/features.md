@@ -498,7 +498,7 @@ Concierge keeps vendor offers and marketplace copy off guest pages. The optional
 | Routing (property code in URLs) | `docs/routing.md` | Core | Done. Staff routes scope access by property code and return 404 across properties. See the [property access guard](../guards/property.go) and [access tests](../tests/feature/access/auth_test.go). |
 | Design system | `DESIGN.md`, `docs/design-system.md` | Core | Done. Local Geist fonts, themed components, and permission-filtered sidebar and property switcher. See [DESIGN.md](../DESIGN.md) and [navigation tests](../tests/feature/group/group_scope_test.go). |
 | Deployment and demo environment | `docs/deployment/` | Core | |
-| Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Ongoing (ships with each module): night audit, channel sync, booking expiry, onboarding reminders, sign-in log retention, and online refund checks are wired with their respective modules |
+| Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Done for all built modules (added daily identity scan purge, mail log pruning, staff notification pruning, and booking hold guest-detail purging; Wastays commands, POS low-stock, external microsite client CLI, ChannelRemovalJob, and PHP-only commands documented as N/A or deferred) — see [scheduled-jobs-and-commands.md](specs/scheduled-jobs-and-commands.md) |
 | Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | Done. Property-scoped audit trail and reports, including diffs for settings changes. See [foundation](specs/foundation.md) and [reports](specs/reports-requests-group.md). |
 
 ## the reference product code folders

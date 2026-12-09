@@ -149,6 +149,7 @@ type PropertySetting struct {
 	DoorLockELockEnabled             bool                   `json:"door_lock_elock_enabled" db:"door_lock_elock_enabled,default"`
 	KioskWalkInEnabled               bool                   `json:"kiosk_walk_in_enabled" db:",default"`
 	KioskIdleTimeoutSeconds          int                    `json:"kiosk_idle_timeout_seconds" db:",default"`
+	IDDocumentRetentionDays          *int                   `json:"id_document_retention_days"`
 	CreatedAt                        time.Time              `json:"created_at"`
 	UpdatedAt                        time.Time              `json:"updated_at"`
 }

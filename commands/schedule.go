@@ -32,6 +32,10 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("webhooks:recover").EveryFiveMinutes().OnOneRunner().WithoutOverlapping()
 	s.Command("webhooks:prune").DailyAt("03:55").OnOneRunner().WithoutOverlapping()
 	s.Call("ai-assistant:close-quiet-threads", aiassistant.CloseQuietThreads).DailyAt("03:25").OnOneRunner().WithoutOverlapping()
+	s.Command("guests:purge-expired-scans").DailyAt("03:30").OnOneRunner().WithoutOverlapping()
 	s.Call("ai-assistant:purge-messages", aiassistant.PurgeMessageText).DailyAt("03:35").OnOneRunner().WithoutOverlapping()
+	s.Command("notifications:prune-mail-logs").DailyAt("03:45").OnOneRunner().WithoutOverlapping()
+	s.Command("booking:purge-hold-guest-details").DailyAt("03:50").OnOneRunner().WithoutOverlapping()
+	s.Command("notifications:prune").DailyAt("04:00").OnOneRunner().WithoutOverlapping()
 	s.Call("kiosk:release-expired-holds", kiosk.ReleaseExpiredWalkInHolds).EveryMinute().OnOneRunner().WithoutOverlapping()
 }
