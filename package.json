@@ -2,9 +2,10 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\"",
-        "dev:server": "go run github.com/air-verse/air@v1.67.4",
-        "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
+        "dev": "concurrently --kill-others --names app,vite --prefix-colors blue,magenta \"npm run dev:app\" \"npm run dev:vite\"",
+        "dev:app": "go run github.com/air-verse/air@v1.67.4",
+        "dev:server": "go run github.com/air-verse/air@v1.67.4 -build.full_bin storage/framework/air/main",
+        "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.cmd \"go build -p 4 -o ./storage/framework/air-queue/main .\" -build.bin storage/framework/air-queue/main -build.full_bin \"storage/framework/air-queue/main queue:work\"",
         "dev:vite": "vp dev",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",

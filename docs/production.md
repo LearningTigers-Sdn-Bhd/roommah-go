@@ -9,6 +9,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Build once, in CI.** Compile the Go binary and the Vite assets in CI, then ship the artifacts. Never run `go build`, `go run` or `npm run build` on a production server: compiling takes far more memory than serving.
 - **Small static binary.** Build with `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w"`. Smaller image, faster start, no C toolchain on the server.
 - **No dev tools in the image.** No `air`, Node, Vite dev server or Go toolchain at runtime. Use a multi-stage Docker build or ship only the binary and `public/build`.
+- **One build in development too.** `npm run dev` runs a single `air` that compiles once with `go build -p 4` and starts the web server and the queue worker from that binary (`scripts/dev-processes`). The framework default ran two `air` watchers that each compiled the whole app on every save, which overloaded an 8-core, 8 GB laptop.
 
 ## Memory and CPU
 
