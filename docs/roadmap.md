@@ -76,6 +76,16 @@ Clone the reference product first. API and AI comes just before the kiosks, whic
 | 10 | Resort extras: transportation and boats, facilities and events. POS is in the backlog |
 | 11 | (new suggested): Airbnb listing content, reviews and messages; iCal import and export; cleaner mobile app; security deposit hold and release; any other feature the reference product does not have. Build only after the user confirms each one |
 
+## After Phase 10: finish the system
+
+Do these before Phase 11. Then Roommah is complete as a system without the new suggested features.
+
+1. **Feature sweep.** Go through every in-scope row in `docs/features.md` that is not marked Done (about 25, outside POS and the client apps). Mark rows that are already built, and build the rest.
+2. **Dependency alerts.** Fix the Dependabot alerts on `main` (5 at last count: 4 high, 1 moderate).
+3. **Staging.** Choose hosting, deploy to staging, and test every live integration with sandbox credentials: Curlec, Channex, TTLock, Bukku, MyInvois and OpenAI.
+4. **Browser pass.** Check every staff, owner, guest and admin page in a browser.
+5. **README.** Update the feature table and roadmap in `README.md` to match.
+
 ## Backlog
 
 Known items to fix. Do not drop any of these.
