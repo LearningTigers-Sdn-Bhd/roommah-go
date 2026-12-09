@@ -27,6 +27,7 @@ var (
 	ErrIDDocNumberInvalid = errors.New("identity number must be at least 4 characters (12 digits for MyKad)")
 	ErrIDDocScanMissing   = errors.New("identity document scan not found")
 	ErrIDDocScanType      = errors.New("identity scan must be JPEG, PNG, WebP, or PDF")
+	ErrGuestMerged        = errors.New("a merged guest cannot be edited")
 )
 
 type IdentityDocumentInput struct {
@@ -58,18 +59,9 @@ func ComputeIdentityBlindIndex(ctx context.Context, normalized string) string {
 }
 
 func AddIdentityDocument(ctx context.Context, prop *models.Property, actor *models.User, guestID int64, input IdentityDocumentInput) (models.GuestIdentityDocument, error) {
-	if !models.IsValidIdentityDocumentType(input.DocType) {
-		return models.GuestIdentityDocument{}, ErrIDDocTypeInvalid
-	}
-	normalized := NormalizeIdentityNumber(input.Number)
-	if !isValidNormalizedIDNumber(input.DocType, normalized) {
-		return models.GuestIdentityDocument{}, ErrIDDocNumberInvalid
-	}
-	if len(input.FrontScan) > 0 && !isAllowedScanMime(input.FrontScanMime) {
-		return models.GuestIdentityDocument{}, ErrIDDocScanType
-	}
-	if len(input.BackScan) > 0 && !isAllowedScanMime(input.BackScanMime) {
-		return models.GuestIdentityDocument{}, ErrIDDocScanType
+	normalized, err := validateIdentityDocumentInput(input)
+	if err != nil {
+		return models.GuestIdentityDocument{}, err
 	}
 
 	guest, err := model.Query[models.Guest]().WhereEq("id", guestID).WhereEq("property_id", prop.ID).First(ctx)
@@ -78,6 +70,9 @@ func AddIdentityDocument(ctx context.Context, prop *models.Property, actor *mode
 	}
 	if guest.IsAnonymized() {
 		return models.GuestIdentityDocument{}, ErrGuestAnonymized
+	}
+	if guest.MergedIntoID != nil {
+		return models.GuestIdentityDocument{}, ErrGuestMerged
 	}
 
 	encrypted, err := crypt.EncryptString(ctx, normalized)
@@ -211,6 +206,23 @@ func DeleteIdentityDocument(ctx context.Context, prop *models.Property, actor *m
 		_ = storage.Delete(ctx, *doc.BackScanPath)
 	}
 	return nil
+}
+
+func validateIdentityDocumentInput(input IdentityDocumentInput) (string, error) {
+	if !models.IsValidIdentityDocumentType(input.DocType) {
+		return "", ErrIDDocTypeInvalid
+	}
+	normalized := NormalizeIdentityNumber(input.Number)
+	if !isValidNormalizedIDNumber(input.DocType, normalized) {
+		return "", ErrIDDocNumberInvalid
+	}
+	if len(input.FrontScan) > 0 && !isAllowedScanMime(input.FrontScanMime) {
+		return "", ErrIDDocScanType
+	}
+	if len(input.BackScan) > 0 && !isAllowedScanMime(input.BackScanMime) {
+		return "", ErrIDDocScanType
+	}
+	return normalized, nil
 }
 
 func isValidNormalizedIDNumber(docType models.IdentityDocumentType, normalized string) bool {

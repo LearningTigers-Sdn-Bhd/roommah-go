@@ -46,6 +46,7 @@ import (
 	"app/handlers/guests/guestdocumentscans"
 	"app/handlers/guests/guestmatches"
 	"app/handlers/guests/guestmerges"
+	"app/handlers/guests/guestmykadscans"
 	"app/handlers/guests/guestnotes"
 	"app/handlers/guests/guestrequests"
 	"app/handlers/guests/guestrequestupdates"
@@ -175,9 +176,13 @@ func registerGuestCRMRoutes(route *routing.Router) {
 		route.Middleware(currentGuest).Get("/guests/{guest}/documents", guestdocuments.Index).Name("guests.documents.index")
 		route.Middleware(currentGuest).Post("/guests/{guest}/documents/{doc}/reveals", guestdocumentreveals.Store).Name("guests.documents.reveal")
 		route.Middleware(currentGuest).Get("/guests/{guest}/documents/{doc}/scans/{side}", guestdocumentscans.Show).Name("guests.documents.scan")
-		route.Middleware(can(models.PermGuestsManage), currentGuest).Group(func(route *routing.Router) {
-			route.Post("/guests/{guest}/documents", guestdocuments.Store).Name("guests.documents.store")
-			route.Delete("/guests/{guest}/documents/{doc}", guestdocuments.Destroy).Name("guests.documents.destroy")
+		route.Middleware(can(models.PermGuestsManage)).Group(func(route *routing.Router) {
+			route.Post("/guests/mykad-scans", guestmykadscans.Store).Name("guests.mykad-scans.store")
+			route.Middleware(currentGuest).Group(func(route *routing.Router) {
+				route.Post("/guests/{guest}/mykad-scans", guestmykadscans.Update).Name("guests.mykad-scans.update")
+				route.Post("/guests/{guest}/documents", guestdocuments.Store).Name("guests.documents.store")
+				route.Delete("/guests/{guest}/documents/{doc}", guestdocuments.Destroy).Name("guests.documents.destroy")
+			})
 		})
 	})
 }

@@ -133,7 +133,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Identity documents (with access log, expiry purge) | `docs/11-guests/02-identity-documents.md` | Core | Done (encrypted numbers, private scan streaming, reveal logs) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Matching and merging | `docs/11-guests/03-matching-and-merging.md` | Port | Done — see [spec](specs/guest-matching-and-merge.md) |
 | Privacy (anonymise) | `docs/11-guests/04-privacy.md` | Core | Done (PDPA anonymization) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| MyKad reader | `docs/11-guests/05-mykad-reader.md` | Port | Needs a desk |
+| MyKad reader | `docs/11-guests/05-mykad-reader.md` | Port | Done (server side only: desk MyKad scan ingest with blind-index matching, encrypted IC & private portrait storage, and installer redirects; front-desk reader bridge app deferred per Decision 106) — see [mykad-reader.md](specs/mykad-reader.md) |
 | Guest tax details | `app/Actions/Guests/SetGuestTaxDetails.php` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 12 Reservations

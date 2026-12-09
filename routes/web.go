@@ -39,6 +39,7 @@ import (
 	"app/handlers/guests/guestprecheckin"
 	"app/handlers/guests/guestprecheckindocs"
 	"app/handlers/guests/guestregistrationcards"
+	"app/handlers/guests/mykadreaderdownloads"
 	"app/handlers/pages/design"
 	"app/handlers/pages/marketing"
 	"app/handlers/pages/welcome"
@@ -48,6 +49,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show).Name("home")
 	route.Get("/features", marketing.Features).Name("marketing.features")
 	route.Get("/pricing", marketing.Pricing).Name("marketing.pricing")
+	route.Get("/downloads/mykad-reader/{platform}", mykadreaderdownloads.Show).Name("mykad-reader.download")
 	registerPublicContactRoutes(route)
 
 	registerGuestRoutes(route)
