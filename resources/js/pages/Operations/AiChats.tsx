@@ -66,6 +66,9 @@ export default function AiChats({ base, rows, query, places, page, more, waiting
                     >
                         All
                     </Link>
+                    <Link href={base + '/contacts'} className={buttonVariants({ variant: 'ghost' })}>
+                        Contacts
+                    </Link>
                 </nav>
                 <ChatInboxFilters base={base} places={places} {...query} tab={tab} />
                 <Card>

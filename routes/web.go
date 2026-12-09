@@ -51,6 +51,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	registerGuestRoutes(route)
 	registerGuestPortalRoutes(route)
+	registerPublicAIRoutes(route)
 	registerBookingWeb(route)
 
 	route.Middleware(auth.Authenticate{}, guards.TouchSignInSession{}).Group(func(route *routing.Router) {

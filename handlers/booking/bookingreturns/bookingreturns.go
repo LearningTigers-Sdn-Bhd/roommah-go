@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
+	"app/actions/core"
 	"app/actions/ledger"
 	"app/models"
 	"app/services"
@@ -69,6 +70,9 @@ func Show(r *web.Request) *web.Response {
 	}
 	if hold.Status == models.BookingConfirmed {
 		link, err := booking.BookingManageURL(r, &prop, hold.ID)
+		if hold.ConciergeQuoteID != nil && hold.StayID != nil {
+			link, err = core.BuildGuestConciergeURL(r, &prop, *hold.StayID)
+		}
 		if err != nil {
 			return web.Fail(err)
 		}

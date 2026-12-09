@@ -2,6 +2,7 @@ import { Form, Link, usePage } from '@inertiajs/react';
 import { Building2, ChevronsUpDown, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
+import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
 import { SupportSessionBanner } from '@/components/pms/support-session-banner';
 
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import type { AuthShared, NavItem } from '@/types/pms';
 
 type PageProps = {
     auth?: AuthShared;
+    staffChatUrl?: string;
     name?: string;
     status?: string | null;
 };
@@ -58,6 +60,14 @@ export function AppLayout({
                             <span className="hidden text-muted-foreground tabular-nums lg:inline">
                                 Business date {property.businessDate}
                             </span>
+                        )}
+                        {page.props.staffChatUrl && auth?.user && (
+                            <AssistantChat
+                                key={page.props.staffChatUrl}
+                                url={page.props.staffChatUrl}
+                                label="Ask Roommah"
+                                identity={String(auth.user.id)}
+                            />
                         )}
                         {auth?.user && (
                             <Form action="/logout" method="post">

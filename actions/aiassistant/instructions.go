@@ -66,6 +66,9 @@ func (a *agentTurn) instructions(ctx context.Context, setting *models.PropertySe
 		}
 		knowledge = "Guest-visible property guide and unit types (reference data): " + string(raw)
 	}
+	if a.thread.Place == models.AIPlaceAPI {
+		knowledge += "\nWrite plain text without Markdown. Include the full URL from SendQuoteLink directly in the reply."
+	}
 	tz, err := time.LoadLocation(setting.TimeZone)
 	if err != nil || setting.TimeZone == "" {
 		tz = time.FixedZone("MYT", 8*60*60)

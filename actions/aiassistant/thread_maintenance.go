@@ -33,6 +33,12 @@ func PurgeMessageText(ctx context.Context) error {
 			`, propertyID, cutoff); err != nil {
 				return err
 			}
+			if _, err := db.Exec(ctx, `
+				update ai_contacts set name = null, phone_encrypted = null
+				where property_id = ? and last_seen_at <= ? and (name is not null or phone_encrypted is not null)
+			`, propertyID, cutoff); err != nil {
+				return err
+			}
 			_, err := db.Exec(ctx, "delete from ai_messages where property_id = ? and created_at <= ?", propertyID, cutoff)
 			return err
 		})

@@ -5,6 +5,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions/aiassistant"
 	"app/actions/commissions"
 	"app/actions/core"
 	"app/features"
@@ -28,6 +29,9 @@ func (sharePropertyNavigation) Handle(r *web.Request, next web.Next) *web.Respon
 		})
 		inertia.Share(r, "auth.nav", buildPropertyNav(r, prop.Code))
 		inertia.Share(r, "auth.switcher", staffSwitcher(r, user.ID))
+		if on, err := aiassistant.IsOn(r, prop, models.AIScopeStaff); err == nil && on {
+			inertia.Share(r, "staffChatUrl", "/p/"+prop.Code+"/ai/messages")
+		}
 	}
 	return next(r)
 }

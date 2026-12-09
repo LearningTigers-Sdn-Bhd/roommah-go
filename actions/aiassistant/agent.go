@@ -16,6 +16,7 @@ import (
 const maxToolCalls = 4
 
 type agentTurn struct {
+	evaluating     bool
 	property       *models.Property
 	thread         *models.AIThread
 	turn           *RecordTurnInput
@@ -24,18 +25,27 @@ type agentTurn struct {
 	facts          propertyKnowledge
 	draft          *GuestRequestDraft
 	providerOutput [][]json.RawMessage
+	providerFailed bool
+	cards          []ReplyCard
+	quoteID        int64
+	quoteURL       string
+	guestRequestID *int64
 }
 
 func (a *agentTurn) run(ctx context.Context, gateway *openai.HTTPGateway, key string, setting *models.PropertySetting) (string, error, error) {
+	input, err := chatHistory(ctx, a.thread)
+	if err != nil {
+		return "", nil, err
+	}
+	return a.runWithHistory(ctx, gateway, key, setting, input)
+}
+
+func (a *agentTurn) runWithHistory(ctx context.Context, gateway *openai.HTTPGateway, key string, setting *models.PropertySetting, input []any) (string, error, error) {
 	instructions, err := a.instructions(ctx, setting)
 	if err != nil {
 		return "", nil, err
 	}
 	tools, err := a.tools(ctx)
-	if err != nil {
-		return "", nil, err
-	}
-	input, err := chatHistory(ctx, a.thread)
 	if err != nil {
 		return "", nil, err
 	}
@@ -88,10 +98,14 @@ func (a *agentTurn) toolLimitHandover(ctx context.Context) (string, error) {
 }
 
 func (a *agentTurn) recordProviderResponse(response openai.Response) {
+	a.recordProviderUsage(response)
+	a.providerOutput = append(a.providerOutput, response.Output)
+}
+
+func (a *agentTurn) recordProviderUsage(response openai.Response) {
 	a.turn.InputTokens += response.Usage.InputTokens
 	a.turn.OutputTokens += response.Usage.OutputTokens
 	a.turn.CachedInputTokens += response.Usage.InputTokensDetails.CachedTokens
-	a.providerOutput = append(a.providerOutput, response.Output)
 }
 
 func (a *agentTurn) readOutput(raw []json.RawMessage) ([]openai.Item, string, error) {

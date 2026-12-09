@@ -27,7 +27,7 @@ func ConfirmFreeBooking(ctx context.Context, prop *models.Property, hold models.
 		if !hold.IsOpen(date.Now(ctx)) {
 			return hold, ErrBookingHoldOpen
 		}
-		settings, err := OnlineBookingWebsite(ctx, prop)
+		settings, err := settingsForBookingHold(ctx, prop, hold)
 		if err != nil {
 			return hold, err
 		}

@@ -116,3 +116,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 Decisions still waiting for the user. Move each one to the table when it is made.
 
 - None.
+| 102 | 2026-12-09 | Give the Chat API a cache lock per idempotency key. Save the replay in the short transaction that completes the turn | Allows the database connection to be released during OpenAI calls while a committed reply and its replay stay atomic. Exception to Decision 92 |
+| 103 | 2026-12-09 | Use Roommah’s signed stay URLs and buffered chat responses. Redeem assistant quotes through the existing Roommah checkout at 100% of the online booking amount | Preserves stay authentication, existing hold rules and tax collection settings, and keeps provider checks and prices server-side |
+| 104 | 2026-12-09 | Keep Chat API conversations private to each connection. Share the contact within the property for staff follow-up | Multiple channels and credentials can serve one property without sharing conversation history between connections |
+| 105 | 2026-12-09 | Run the live assistant eval against an explicit local test property with in-memory conversations | Exercises real guide and pricing tools without creating chat records, bookings, notifications or webhooks |

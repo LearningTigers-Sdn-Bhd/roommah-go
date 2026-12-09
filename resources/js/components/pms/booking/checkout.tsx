@@ -25,16 +25,17 @@ type Props = {
     initialOffer: Offer;
     selections: BookingSelection[];
     close: () => void;
+    initialHold?: Hold & { token: string };
 };
 
-export function BookingCheckout({ api, property, search, initialOffer, selections, close }: Props) {
+export function BookingCheckout({ api, property, search, initialOffer, selections, close, initialHold }: Props) {
     const [offer, setOffer] = useState(initialOffer);
-    const [token, setToken] = useState('');
-    const [expiry, setExpiry] = useState('');
+    const [token, setToken] = useState(initialHold?.token ?? '');
+    const [expiry, setExpiry] = useState(initialHold?.hold.expires_at ?? '');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [manage, setManage] = useState('');
-    const [waiting, setWaiting] = useState(false);
+    const [waiting, setWaiting] = useState(initialHold?.hold.status === 'expired');
     const holdRequest = useRef<{ body: string; key: string } | undefined>(undefined);
     const holdURL = `${api}/holds/${token}`;
     const free = /^0(?:\.0+)?$/.test(offer.total);
@@ -191,7 +192,11 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
                                     {new Date(expiry).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
                                 </p>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button loading={busy} onClick={pay}>
+                                    <Button
+                                        loading={busy}
+                                        onClick={pay}
+                                        disabled={initialHold?.hold.status === 'expired'}
+                                    >
                                         {free ? 'Confirm booking' : 'Continue to Curlec'}
                                     </Button>
                                     {waiting && (

@@ -3,6 +3,7 @@ package aiassistant_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -52,12 +53,12 @@ func TestAssistantOffersServerPricesAndRevalidatesTheQuoteLink(t *testing.T) {
 		providerCall("selected", models.AIToolSendQuoteLink, fmt.Sprintf(`{%s,"unit_type_id":%d,"rate_plan_id":%d}`, party, unitType.ID, breakfast.ID)),
 		providerText("Here is the quote for your stay."),
 	))
-	input.IssueQuote = func(_ context.Context, forThread models.AIThread, search booking.BookingSearch, quote booking.BookingQuote) (string, error) {
+	input.IssueQuote = func(_ context.Context, forThread models.AIThread, search booking.BookingSearch, quote booking.BookingQuote) (aiassistant.QuoteLink, error) {
 		if forThread.ID != thread.ID || search.Arrival.DaysUntil(search.Departure) != 2 ||
 			quote.RatePlanID != breakfast.ID || !quote.Total.Equal(numeric.MustParse("260.00")) {
 			t.Fatalf("unexpected quote link input: %+v, %+v", search, quote)
 		}
-		return "/test-quote", nil
+		return aiassistant.QuoteLink{URL: "/test-quote"}, nil
 	}
 	reply, err := aiassistant.ReplyInThread(ctx, &f.prop, input)
 	if err != nil || reply.Turn.Outcome != models.AIOutcomeQuoteSent {
@@ -137,11 +138,15 @@ func TestAssistantSharesOnlyStayFactsAndRequiresAConfirmedRequest(t *testing.T) 
 		t.Fatalf("expected a confirmation draft: %+v, %v", reply, err)
 	}
 	f.client.AssertDatabaseCount("guest_requests", 0)
-	input.Text, input.ConfirmedRequest = "Yes, please.", reply.RequestDraft
+	input.Text, input.Confirmation = "Yes, please.", reply.Confirmation
 	if _, err := aiassistant.ReplyInThread(ctx, &f.prop, input); err != nil {
 		t.Fatal(err)
 	}
 	f.client.AssertDatabaseHas("guest_requests", db.Values{"property_id": f.prop.ID, "stay_id": stay.ID, "type": models.GuestRequestHousekeeping})
+	if _, err := aiassistant.ReplyInThread(ctx, &f.prop, input); !errors.Is(err, aiassistant.ErrDraftConfirmation) {
+		t.Fatalf("expected a used confirmation to be refused: %v", err)
+	}
+	f.client.AssertDatabaseCount("guest_requests", 1)
 }
 
 func lastToolOutput(req *httpclienttest.Request) string {

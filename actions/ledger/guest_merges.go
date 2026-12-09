@@ -110,6 +110,11 @@ func moveGuestReferences(ctx context.Context, propertyID, survivorID, duplicateI
 			return nil, err
 		}
 	}
+	contacts, err := RepointGuestAIContactsTx(ctx, propertyID, survivorID, duplicateID)
+	if err != nil {
+		return nil, err
+	}
+	counts["ai_contacts_moved"] = contacts
 	cards, err := moveRegistrationCards(ctx, propertyID, survivorID, duplicateID)
 	if err != nil {
 		return nil, err

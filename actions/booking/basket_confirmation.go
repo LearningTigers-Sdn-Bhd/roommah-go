@@ -51,6 +51,9 @@ func confirmAcceptedBookingTx(ctx context.Context, prop *models.Property, hold *
 	if err := model.Save(ctx, hold); err != nil {
 		return nil, err
 	}
+	if err := markAITurnBookedTx(ctx, *hold, confirmed[0].Stay); err != nil {
+		return nil, err
+	}
 	if err := logBookingHold(ctx, *hold, "booking.confirmed"); err != nil {
 		return nil, err
 	}

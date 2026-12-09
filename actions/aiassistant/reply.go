@@ -36,13 +36,20 @@ type ReplyInput struct {
 	IssueQuote QuoteIssuer
 	// ConfirmedRequest is a prior draft explicitly accepted by the authenticated guest.
 	ConfirmedRequest *GuestRequestDraft
+	Confirmation     string
+	// OnCompleted runs in the same transaction as the saved reply and usage turn.
+	OnCompleted func(context.Context, Reply) error
 }
 
 type Reply struct {
-	Text         string
-	Turn         models.AITurn
-	Status       models.AIThreadStatus
-	RequestDraft *GuestRequestDraft
+	Text           string
+	Turn           models.AITurn
+	Status         models.AIThreadStatus
+	RequestDraft   *GuestRequestDraft
+	ProviderFailed bool
+	Cards          []ReplyCard
+	Confirmation   string
+	GuestRequestID *int64
 }
 
 // ReplyInThread manages its own transactions. Call it outside a transaction so
@@ -79,6 +86,9 @@ func reply(ctx context.Context, prop *models.Property, input ReplyInput) (Reply,
 		return Reply{}, err
 	}
 
+	if start.confirmation != nil {
+		input.ConfirmedRequest = start.confirmation
+	}
 	turn := RecordTurnInput{Thread: start.thread, Model: "none", Outcome: start.blocked}
 	handover := HandoverMessageFor(&start.setting)
 	state := agentTurn{property: prop, thread: &start.thread, turn: &turn, handover: handover, input: input}
@@ -96,9 +106,10 @@ func reply(ctx context.Context, prop *models.Property, input ReplyInput) (Reply,
 }
 
 type replyStart struct {
-	thread  models.AIThread
-	setting models.PropertySetting
-	blocked *models.AIOutcome
+	thread       models.AIThread
+	setting      models.PropertySetting
+	blocked      *models.AIOutcome
+	confirmation *GuestRequestDraft
 }
 
 func startReply(ctx context.Context, prop *models.Property, input ReplyInput) (replyStart, error) {
@@ -110,8 +121,7 @@ func startReply(ctx context.Context, prop *models.Property, input ReplyInput) (r
 		if err != nil {
 			return replyStart{}, err
 		}
-		if thread.Place != input.Access.Place || !equalOptionalInt64(thread.StayID, input.Access.StayID) ||
-			!equalOptionalInt64(thread.UserID, input.Access.UserID) {
+		if !canAccessThread(thread, input.Access) {
 			return replyStart{}, ErrThreadUnavailable
 		}
 		if thread.Status == models.AIThreadClosed {
@@ -125,8 +135,15 @@ func startReply(ctx context.Context, prop *models.Property, input ReplyInput) (r
 		if err != nil {
 			return replyStart{}, err
 		}
+		var confirmation *GuestRequestDraft
+		if input.Confirmation != "" {
+			confirmation, err = verifyDraft(ctx, thread, input.Confirmation)
+			if err != nil {
+				return replyStart{}, err
+			}
+		}
 		err = saveUserMessageTx(ctx, &thread, input)
-		return replyStart{thread: thread, setting: setting, blocked: blocked}, err
+		return replyStart{thread: thread, setting: setting, blocked: blocked, confirmation: confirmation}, err
 	})
 }
 
@@ -153,6 +170,7 @@ func (a *agentTurn) reply(ctx context.Context, setting *models.PropertySetting) 
 	gateway := services.From(ctx).OpenAI
 	if gateway == nil {
 		a.turn.Outcome = new(models.AIOutcomeFailed)
+		a.providerFailed = true
 		return a.handover, nil
 	}
 	start := time.Now()
@@ -169,7 +187,14 @@ func (a *agentTurn) reply(ctx context.Context, setting *models.PropertySetting) 
 			_, err := markKeyFailing(ctx, a.property, setting.AIOpenAIKeyEncrypted)
 			return a.handover, err
 		}
+		a.providerFailed = true
 		return "We couldn't send a reply. Try again or contact the property directly.", nil
+	}
+	if a.thread.Place == models.AIPlaceAPI {
+		if a.quoteURL != "" && !keepsLinks(a.quoteURL, text) {
+			text += "\n" + a.quoteURL
+		}
+		return a.checkGuestReply(ctx, gateway, key, text)
 	}
 	return text, nil
 }

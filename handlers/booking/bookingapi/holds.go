@@ -1,6 +1,7 @@
 package bookingapi
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"net/netip"
@@ -11,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
+	"app/actions/core"
 	"app/models"
 )
 
@@ -83,7 +85,16 @@ func guestIP(r *web.Request, clientID *int64) string {
 
 func findHold(r *web.Request) (models.BookingHold, error) {
 	s := scope(r)
-	return booking.FindBookingHold(r, s.Property.ID, s.ClientID, r.PathValue("hold"))
+	hold, err := booking.FindBookingHold(r, s.Property.ID, s.ClientID, r.PathValue("hold"))
+	if err != nil {
+		return hold, err
+	}
+	quote := currentQuote(r)
+	if quote.ID == 0 && hold.ConciergeQuoteID == nil ||
+		quote.ID != 0 && hold.ConciergeQuoteID != nil && *hold.ConciergeQuoteID == quote.ID {
+		return hold, nil
+	}
+	return models.BookingHold{}, sql.ErrNoRows
 }
 
 func Show(r *web.Request) *web.Response {
@@ -110,6 +121,9 @@ func holdResponse(r *web.Request, hold models.BookingHold) *web.Response {
 	if hold.Status == models.BookingConfirmed {
 		s := scope(r)
 		link, err := booking.BookingManageURL(r, &s.Property, hold.ID)
+		if hold.ConciergeQuoteID != nil && hold.StayID != nil {
+			link, err = core.BuildGuestConciergeURL(r, &s.Property, *hold.StayID)
+		}
 		if err != nil {
 			return web.Fail(err)
 		}

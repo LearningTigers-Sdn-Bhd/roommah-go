@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/actions/booking"
 	"app/models"
 )
 
@@ -36,8 +37,23 @@ func (a *agentTurn) finishReply(ctx context.Context, text string, replyErr error
 			a.turn.Outcome = new(models.AIOutcomeFailed)
 			turn, err = recordTurnTx(ctx, *a.turn, date.Now(ctx))
 		}
-		return Reply{Text: text, Turn: turn, Status: thread.Status, RequestDraft: a.draft}, err
+		result := Reply{Text: text, Turn: turn, Status: thread.Status, RequestDraft: a.draft,
+			ProviderFailed: a.providerFailed, Cards: a.cards, GuestRequestID: a.guestRequestID}
+		if err == nil && replyErr == nil && a.draft != nil {
+			result.Confirmation, err = signDraft(ctx, thread, *a.draft)
+		}
+		if err == nil && replyErr == nil && a.quoteID != 0 {
+			err = booking.LinkConciergeQuoteTx(ctx, a.quoteID, turn)
+		}
+		if err == nil && a.input.OnCompleted != nil {
+			result.ProviderFailed = result.ProviderFailed || replyErr != nil
+			err = a.input.OnCompleted(ctx, result)
+		}
+		return result, err
 	})
+	if err == nil && reply.Turn.ID != 0 && a.input.OnCompleted != nil && replyErr != nil {
+		return reply, nil
+	}
 	if problem := errors.Join(replyErr, err); problem != nil {
 		return Reply{}, problem
 	}

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions/aiassistant"
 	"app/actions/booking"
 	"app/handlers/booking/bookingapi"
 	"app/models"
@@ -49,11 +50,24 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Booking/Site", inertia.Props{
+	props := inertia.Props{
 		"title": title, "description": settings.Description, "template": settings.Template,
 		"hero": hero, "content": content, "unit_galleries": galleries, "location": prop.City,
 		"api": "/api/booking/" + prop.Code, "testMode": settings.PaymentMode == models.GatewayTest,
-	}).WithHeader("Referrer-Policy", "no-referrer")
+	}
+	on, err := aiassistant.IsOn(r, &prop, models.AIScopeBookingEngine)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if on {
+		props["chatUrl"] = "/api/booking/" + prop.Code + "/ai/messages"
+		if prop.ContactEmail != nil {
+			props["chatContact"] = "mailto:" + *prop.ContactEmail
+		} else if prop.ContactPhone != nil {
+			props["chatContact"] = "tel:" + *prop.ContactPhone
+		}
+	}
+	return inertia.Render("Booking/Site", props).WithHeader("Referrer-Policy", "no-referrer")
 }
 
 func Image(r *web.Request) *web.Response {

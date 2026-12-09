@@ -31,6 +31,7 @@ type Services struct {
 	Bukku                   bukku.Gateway
 	MyInvois                myinvois.Gateway
 	OpenAI                  *openai.HTTPGateway
+	OpenAIEvalKey           string
 	SupportRequireTwoFactor bool
 	CurlecAccount           string
 	CurlecBaseURL           string
@@ -77,6 +78,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Bukku:                   buildBukku(env),
 		MyInvois:                buildMyInvois(env),
 		OpenAI:                  buildOpenAI(env),
+		OpenAIEvalKey:           strings.TrimSpace(env.String("AI_EVAL_OPENAI_KEY", "")),
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
 		CurlecAccount:           env.String("CURLEC_ACCOUNT", "primary"),
 		CurlecBaseURL:           baseURL,

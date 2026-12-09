@@ -27,6 +27,7 @@ Roommah issues property-owned tokens through staff settings and stores their dig
 - Staff settings issue `kiosk:*` tokens, which cover kiosk abilities. Platform admins issue `ai:chat` tokens through Chat API connections. There is no global wildcard. Bearer auth never uses or creates a staff session.
 - Roommah generates tokens with 32 cryptographically random bytes and an `rmh_live_` prefix. Only SHA-256 digests are stored. Staff-issued tokens remain valid until revoked. The guard also honors any expiry set by an issuing integration.
 - The idempotency middleware stores buffered JSON responses below HTTP 500 and empty HTTP 204 responses. Keyed multipart input returns `415`. A server failure or unsupported response rolls back the write. A PostgreSQL transaction lock serializes calls with the same key, so the operation and stored response commit together. Handlers pass the request context to database operations and defer external effects until commit. The replay contains the status, content type and body. The scheduler prunes expired responses daily.
+- The Chat API is an exception to the transaction wrapper (Decision 102). It acquires a cache lock for the same property, token, method, path and key, then checks for replay before running the assistant. An overlapping request can return `409 idempotency_busy`. The reply uses short transactions and writes its replay alongside the completed turn. Both wrappers share the request digest, 24-hour expiry and response format.
 
 ## Data
 

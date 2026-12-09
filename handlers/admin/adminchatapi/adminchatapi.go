@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
 	"app/actions/aiassistant"
@@ -58,6 +59,7 @@ func Index(r *web.Request) *web.Response {
 		"connections": connectionRows(base, list),
 		"storeUrl":    base + "/connections",
 		"featuresUrl": "/admin/properties/" + prop.Code + "/features",
+		"messageUrl":  urls.To(r, "/api/ai/v1/messages"),
 	}).WithHeader("Cache-Control", "no-store")
 }
 

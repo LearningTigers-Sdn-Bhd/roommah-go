@@ -131,6 +131,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerGuestCRMRoutes(route)
 		registerOperationsRoutes(route)
 		registerAIChatRoutes(route)
+		registerStaffAIRoutes(route)
 		registerIntegrationRoutes(route)
 		registerUnitOwnerRoutes(route)
 		registerFinanceRoutes(route)

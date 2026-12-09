@@ -44,7 +44,7 @@ func InboxCount(ctx context.Context, propertyID int64) (int, error) {
 func InboxRows(ctx context.Context, propertyID int64, f InboxFilters) ([]InboxRow, error) {
 	rows, err := db.Select[InboxRow](ctx, `
 		with page as (
-			select id, property_id, stay_id, place, status, last_message_at, escalated_at, handover_summary
+			select id, property_id, stay_id, ai_contact_id, place, status, last_message_at, escalated_at, handover_summary
 			from ai_threads where property_id = ? and place <> 'staff'
 				and (? or status = 'escalated') and (? = '' or place = ?)
 				and (?::timestamptz is null or last_message_at >= ?)
@@ -53,11 +53,13 @@ func InboxRows(ctx context.Context, propertyID int64, f InboxFilters) ([]InboxRo
 				case when not ? then escalated_at end, id
 			limit ? offset ?
 		)
-		select t.id, t.place, t.status, t.last_message_at, t.escalated_at, g.name as guest, u.name as unit,
+		select t.id, t.place, t.status, t.last_message_at, t.escalated_at, coalesce(g.name, linked.name, c.name) as guest, u.name as unit,
 			left(coalesce(t.handover_summary, m.content), 160) as summary
 		from page t
 		left join stays s on s.property_id = t.property_id and s.id = t.stay_id
 		left join guests g on g.property_id = t.property_id and g.id = s.guest_id
+		left join ai_contacts c on c.property_id = t.property_id and c.id = t.ai_contact_id
+		left join guests linked on linked.property_id = c.property_id and linked.id = c.guest_id
 		left join units u on u.property_id = t.property_id and u.id = s.unit_id
 		left join lateral (
 			select content from ai_messages where property_id = t.property_id and ai_thread_id = t.id and role = 'user'

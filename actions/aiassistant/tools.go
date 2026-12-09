@@ -52,6 +52,10 @@ type scopedTool struct {
 
 func (a *agentTurn) scopedTools(ctx context.Context, tools []openai.Function, capabilities []scopedTool) ([]openai.Function, error) {
 	for _, tool := range capabilities {
+		if a.evaluating {
+			tools = append(tools, tool.function)
+			continue
+		}
 		on, err := IsOn(ctx, a.property, tool.scope)
 		if err != nil {
 			return nil, err
@@ -111,6 +115,10 @@ func (a *agentTurn) handoverTool(ctx context.Context, arguments string) (string,
 }
 
 func (a *agentTurn) escalate(ctx context.Context, summary string) (string, error) {
+	if a.evaluating {
+		a.thread.Status = models.AIThreadEscalated
+		return a.handover, nil
+	}
 	text, err := db.TransactionValue(ctx, func(ctx context.Context) (string, error) {
 		thread, err := lockActiveThread(ctx, a.thread)
 		if err != nil {

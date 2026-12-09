@@ -14,6 +14,10 @@ type AIThread struct {
 	HandoverSummary  *string        `json:"handover_summary"`
 	ResolvedAt       *time.Time     `json:"resolved_at"`
 	ResolvedByUserID *int64         `json:"resolved_by_user_id"`
+	BookingClientID  *int64         `json:"-"`
+	AIConnectionID   *int64         `json:"-" db:"ai_connection_id"`
+	AIContactID      *int64         `json:"ai_contact_id" db:"ai_contact_id"`
+	ExternalRefHash  *string        `json:"-"`
 	LastMessageAt    time.Time      `json:"last_message_at" db:",default"`
 }
 

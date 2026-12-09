@@ -107,7 +107,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"supportTwoFactor": nil,
 		"auth":             map[string]any{"user": nil, "property": nil, "nav": []navItemProp{}},
 	}
-	if strings.HasPrefix(r.URL.Path, "/guest/") || strings.HasPrefix(r.URL.Path, "/book/") {
+	if strings.HasPrefix(r.URL.Path, "/guest/") || strings.HasPrefix(r.URL.Path, "/book/") || strings.HasPrefix(r.URL.Path, "/stay/") {
 		return props, nil
 	}
 

@@ -4,6 +4,7 @@ import laravel "go.laravel.com"
 
 var All = []laravel.Command{
 	&Inspire{},
+	&AIEval{},
 	&NightAudit{},
 	&PreArrivalEmails{},
 	&ChannelsFullSync{},

@@ -1,7 +1,7 @@
 # AI assistant
 
 **Scope:** Port (from [features.md](../features.md#35-ai-assistant))
-**Status:** Building (Slice 2: Agent and handover)
+**Status:** Done
 
 ## Source in Estatell
 
@@ -38,7 +38,7 @@ This module ships in three slices:
 | --- | --- | --- |
 | **Slice 1 — Foundation** | `AiAssistant` property feature flag, encrypted per-property OpenAI key (save/test/remove/mark failing), platform experimental switches, admin scope allow/stop & property scope enable/disable, handover message setting, AI connections (create/revoke with one-time bearer token stored as a digest), usage & cost recording (`ai_threads`, `ai_turns`, `ai_turn_tools`), monthly USD cap & 80% near-cap warning notification, monthly usage report, staff Settings › AI assistant pages (General, Places, Capabilities, Usage + status rail), and Admin property AI scopes & Chat API connections UI. | Done |
 | **Slice 2 — Agent, tools, threads, handover and escalation** | OpenAI Responses agent loop, tool calls and accounting, local messages, handover and post-commit `ai.escalated` event, daily close and purge, and the Chat handovers staff inbox. | Done |
-| **Slice 3 — Places and routes, contacts, eval, API threads** | Guest Concierge lobby & stay chat UI, quote links (`concierge_quotes` + checkout confirm), Booking website chat route, Staff helper (`Ask Roommah`), Chat API (`POST /api/ai/v1/messages` using API tokens & idempotency, `FindOrStartApiThread`, encrypted WhatsApp phone extraction, `GuestReplyCheck` reply cleaner), Chat contacts (`ai_contacts`, linking/unlinking to guests, guest merge repointing), and manual opt-in Go eval suite (never run in CI). | Planned |
+| **Slice 3 — Places and routes, contacts, eval, API threads** | Guest Concierge lobby & stay chat UI, quote links (`concierge_quotes` + checkout confirm), Booking website chat route, Staff helper (`Ask Roommah`), Chat API (`POST /api/ai/v1/messages` using API tokens & idempotency, `FindOrStartApiThread`, encrypted WhatsApp phone extraction, `GuestReplyCheck` reply cleaner), Chat contacts (`ai_contacts`, linking/unlinking to guests, guest merge repointing), and manual opt-in Go eval suite (never run in CI). | Done |
 
 ## What changes for short-term rentals
 
@@ -87,15 +87,27 @@ This module ships in three slices:
 - Thread creation and replies take a verified place and stay or staff identity. Thread IDs are generated on the server. A property-and-thread cache lock lets one reply run at a time. An overlapping reply asks the sender to wait and retry. The user message commits before calling OpenAI. Staff can close a thread during the wait. Handover, confirmed guest requests and reply finalization each check the current thread state under a short row lock.
 - Finalization saves the assistant reply, provider output and total usage. If a billed turn fails, including when staff close the thread while the reply is in flight, it records the available provider output and usage with a failed outcome.
 - The provider receives the public guide and sellable unit information. Stay and staff tools expose only facts from their authorized context.
-- The quote-link tool delegates issuance to a trusted caller when a checkout implementation is available. Concierge checkout and attribution wiring ship in Slice 3. Guests must confirm a guest-request draft before the domain action can submit it.
+- The quote-link tool delegates issuance to a trusted caller when a checkout implementation is available. The checkout and attribution behavior is described below. Guests must confirm a guest-request draft before the domain action can submit it.
 - The staff helper searches a short Roommah staff guide and checks `reports.view` for daily numbers. Staff conversations are private to the staff member. HandOver in a staff chat points to the property administrator.
 - The inbox shows guest threads for the current property. Staff with `reservations.view` can read them, and `ai-chats.close` grants resolve and close. Resolving starts a new quiet period and allows later handovers to send a new notification and webhook.
 - A first handover stores a short summary, notifies the property's operations staff, and dispatches `AIEscalated` after commit. Subsequent handovers in the same escalation add a note with no additional notification.
 - Scheduled maintenance closes Open threads after seven quiet days (24 hours for API threads) and purges visible and raw provider messages after 90 days. The usage and thread records stay.
 
-### Slice 3 (Summary)
+### Slice 3 (Chat entry points and checkout)
 
-- **Slice 3:** Concierge lobby & stay chat endpoints/Sheet, quote links (`concierge_quotes`), Booking website chat endpoint, Staff helper (`Ask Roommah`), `POST /api/ai/v1/messages` with idempotency + `GuestReplyCheck`, `ai_contacts` directory/contact page/guest linking & merge repointing, and opt-in live Go eval suite (`AI_EVAL_OPENAI_KEY`).
+- The lobby, signed stay page and staff header open a chat Sheet. The hosted booking website uses the same component. Chats use buffered JSON, and reopening the Sheet restores the last 24 visible messages. Stay chat keeps the signed URL intact and sends the thread ID in `X-Chat-Thread` for history. A guest request requires explicit confirmation of a server-issued draft tied to the prior message.
+- Lobby messages allow 10 per minute per address and property. Signed stay messages allow 20 per minute per stay. Booking website messages allow 20 per minute per guest address and thread, with entry limits for requests without a thread and the existing booking client limits. Chat API connections allow 60 messages per minute.
+- Chat turns can show structured unit offers and the current choice from server pricing. Quote links expire after 24 hours. A new link supersedes earlier unused quotes in the same chat. An active hold can be resumed from its quote.
+- Concierge and booking website quote links open Roommah checkout with fixed dates, party, unit type and rate plan. The server prices the quote on view, at hold creation and at payment. It preserves child ages and asks the guest to accept the new price when it changes. Quoted checkout collects 100% of the online booking amount and shows taxes collected at the property separately. It uses the existing 20-minute booking hold, inventory locks and hold limits. A confirmed quote opens the signed guest stay page.
+- The final reply transaction attaches the quote to its turn. When checkout confirms the stay, it changes the attached turn to Booked and records the stay in the same transaction. A duplicate confirmation keeps the original stay. A late payment without inventory follows the existing refund path and is excluded from Booked.
+- `POST /api/ai/v1/messages` takes `channel`, `thread`, `message` and optional `guest_name`. It uses the property's connection-owned `ai:chat` token. The success response is `{thread_id, reply, escalated}`. Refused or failing OpenAI keys and reached caps use the configured handover message. Provider outages return `503 ai_failed`.
+- The Chat API uses the replay transaction in [API access](api-access.md). Before returning provider text, it checks the draft for internal notes and unsafe formatting with a structured, tool-free model call. A cleaned draft must keep every link and pass a second check. If the check cannot verify the reply, the turn hands over and the guest sees the configured message. The judge's tokens count toward usage.
+- API thread lookup uses a property and channel HMAC of the external reference and the authenticated connection. An Open or Escalated thread continues for 24 hours after its last message or resolution. An older Open thread closes. An older Escalated thread stays in the staff inbox. Guest references are never stored. The property contact remains across threads and connections. A WhatsApp phone-shaped reference is stored separately as an encrypted, normalized phone number.
+- Staff with `reservations.view` see the Contacts tab. They can search the displayed name or at least three phone digits and filter by channel or last-message date. Staff with `guests.manage` also see phone matches and can link or unlink a current guest. Links require explicit staff action. Merging guests moves links in the merge transaction. Retention clears contact names and phones after 90 quiet days and keeps contact IDs, counts and guest links.
+
+### Manual eval
+
+Run `laravel ai:eval --property TEST` with `AI_EVAL_OPENAI_KEY` set against a local test property with a public guide and rates. Add `--case NAME` or `--repeat 3` to isolate a case or compare repeated runs. The harness uses the same agent and tool logic with in-memory conversations and suppresses handovers to staff. It reports the reply, tools, failed checks and estimated cost per turn. Cases cover property facts, quote searches, vague dates, children, language, handover, secrets and amenity questions. Automated tests fake OpenAI HTTP, and CI never runs the live command.
 
 ## Rules
 
@@ -141,9 +153,26 @@ All tables are scoped by `property_id` (FK -> `properties(id)`). No `jsonb` colu
 
 - `ai_messages` stores visible messages by role (`user`, `assistant`) and raw Responses output items (`provider`). The transcript shows only visible messages. The agent replays the last 24 visible items and uses full provider items only within the turn for tool continuations.
 - The retention job removes both kinds of messages and clears expired handover summaries. It preserves usage totals.
-- Slice 3 will add `ai_contacts`, `concierge_quotes`, and `concierge_quote_children`.
+### Contacts and quote links (Slice 3)
+
+- `ai_contacts` stores the property and channel HMAC, encrypted phone, current name, optional same-property guest link, and first and last activity.
+- `ai_threads` stores the optional contact, connection, booking client, and external reference hash.
+- `concierge_quotes` stores token, thread, turn, latest hold, dates, unit type, plan, party, quoted total and expiry. `concierge_quote_children` stores each age. Booking holds retain their originating quote.
 
 ## Pages and routes
+
+### Chats and contacts
+
+| Method and path | Access |
+| --- | --- |
+| `GET /stay/{code}`, `GET/POST /stay/{code}/ai/messages` | Public property guide and Concierge scope for chat |
+| `GET/POST /guest/{code}/stays/{stay}/ai/messages` | Signed guest stay link |
+| `GET/POST /api/booking/{code}/ai/messages` | Hosted property or its authenticated booking client |
+| `GET/POST /p/{code}/ai/messages` | Active property staff |
+| `POST /api/ai/v1/messages` | Connection-owned `ai:chat` token |
+| `GET /stay/{code}/quote/{quote}` | Quote bearer link for the property |
+| `GET /p/{code}/ai-chats/contacts[/{contact}[/details]]` | `reservations.view` |
+| `POST/DELETE /p/{code}/ai-chats/contacts/{contact}/link` | `reservations.view` and `guests.manage` |
 
 ### Slice 2 Staff inbox
 
@@ -184,6 +213,13 @@ Adapted from Estatell `resources/js/pages/settings/ai-assistant/{general,places,
 | `DELETE /admin/properties/{code}/chat-api/connections/{connection}` | `adminaiconnections.Destroy` | Redirect back + flash |
 
 ## Tests
+
+### Slice 3 (`tests/feature/aiassistant/`)
+
+- `api_messages_test.go` covers connection isolation, contact privacy, replay and concurrent duplicates, changed input, expiry, reply cleanup and replay rollback.
+- `contact_links_test.go` covers linking, unlinking, merge repointing and personal-data retention.
+- `quote_redemption_test.go` covers the RM260.00 quote, server repricing, hold retry and booking attribution.
+- `chat_places_test.go` covers public limits and staff transcript isolation. `eval_test.go` verifies the eval against fake OpenAI HTTP.
 
 ### Slice 2 (`tests/feature/aiassistant/`)
 

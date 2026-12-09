@@ -436,12 +436,13 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Slice 1 foundation done (flag, scopes, experimental switches, BYOK OpenAI key, AI connections, settings UI) — see [ai-assistant.md](specs/ai-assistant.md) |
-| Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | Slice 2 adds the Responses loop, scoped tools and one reply at a time per thread. Quote redemption ships in Slice 3. See [ai-assistant.md](specs/ai-assistant.md) |
-| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Staff Chat handovers inbox is available. Guest and staff chat entry points and external messaging ship in Slice 3. See [ai-assistant.md](specs/ai-assistant.md) |
-| Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | The live turn action records tokens and cost for answered and failed turns, enforces the monthly cap and marks a refused key failing. See [ai-assistant.md](specs/ai-assistant.md) |
-| Eval | `docs/35-ai-assistant/05-eval.md` | Port | Slice 3 planned — see [ai-assistant.md](specs/ai-assistant.md) |
-| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | Slice 2 adds transcripts, post-commit escalation webhooks, staff resolve and close, quiet closure and text retention. See [ai-assistant.md](specs/ai-assistant.md) |
+| Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Done (feature flag, scopes, OpenAI keys, connections and settings) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | Done (Responses loop, scoped tools, quotes and guest request confirmation) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Done (concierge, booking website, staff helper, Chat API and quote checkout) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | Done (usage, caps, warnings, failed keys and booked-turn attribution) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Eval | `docs/35-ai-assistant/05-eval.md` | Port | Done (manual `ai:eval` command) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Contacts | `docs/35-ai-assistant/06-contacts.md` | Port | Done (directory, explicit guest links, merge repointing and retention) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | Done (transcripts, webhooks, staff resolve and close, quiet closure and text retention) — see [ai-assistant.md](specs/ai-assistant.md) |
 
 ## 36 Unit owners
 

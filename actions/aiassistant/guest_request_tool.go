@@ -49,5 +49,8 @@ func (a *agentTurn) makeGuestRequest(ctx context.Context, raw string) (any, erro
 	if errors.Is(err, guestrequests.ErrStayStatus) || errors.Is(err, guestrequests.ErrOpenRequestLimit) {
 		return nil, toolRefusal(err.Error())
 	}
+	if err == nil {
+		a.guestRequestID = &request.ID
+	}
 	return map[string]any{"request_id": request.ID}, err
 }

@@ -24,27 +24,38 @@ var errRollbackAPIWrite = errors.New("rollback API write")
 type IdempotentAPIWrite struct{}
 
 func (IdempotentAPIWrite) Handle(r *web.Request, next web.Next) *web.Response {
+	key, failure := readAPIWriteKey(r)
+	if failure != nil {
+		return failure
+	}
+	if key == nil {
+		return next(r)
+	}
+	return replayAPIWrite(r, next, *key)
+}
+
+func readAPIWriteKey(r *web.Request) (*apiWriteKey, *web.Response) {
 	token := CurrentAPIToken(r)
 	if token == nil {
-		return apiAccessError(http.StatusUnauthorized, "unauthorized", "This API token is not valid.")
+		return nil, apiAccessError(http.StatusUnauthorized, "unauthorized", "This API token is not valid.")
 	}
 	keys := r.Header.Values("Idempotency-Key")
 	if len(keys) == 0 {
-		return next(r)
+		return nil, nil
 	}
 	if len(keys) != 1 || !validAPIWriteKey(keys[0]) {
-		return apiAccessError(http.StatusBadRequest, "invalid_idempotency_key", "Send one Idempotency-Key of 1 to 100 visible ASCII characters.")
+		return nil, apiAccessError(http.StatusBadRequest, "invalid_idempotency_key", "Send one Idempotency-Key of 1 to 100 visible ASCII characters.")
 	}
 	contentType := r.Header.Get("Content-Type")
 	if mediaType, _, _ := mime.ParseMediaType(contentType); strings.HasPrefix(mediaType, "multipart/") {
-		return apiAccessError(http.StatusUnsupportedMediaType, "unsupported_media_type", "Idempotent API writes do not accept multipart bodies.")
+		return nil, apiAccessError(http.StatusUnsupportedMediaType, "unsupported_media_type", "Idempotent API writes do not accept multipart bodies.")
 	}
 	var body []byte
 	if r.Body != nil {
 		var err error
 		body, err = io.ReadAll(r.Body)
 		if err != nil {
-			return web.Fail(err)
+			return nil, web.Fail(err)
 		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
 	}
@@ -56,7 +67,7 @@ func (IdempotentAPIWrite) Handle(r *web.Request, next web.Next) *web.Response {
 		pathDigest: fmt.Sprintf("%x", sha256.Sum256([]byte(r.URL.EscapedPath()))),
 		key:        keys[0], requestDigest: fmt.Sprintf("%x", digest.Sum(nil)),
 	}
-	return replayAPIWrite(r, next, scope)
+	return &scope, nil
 }
 
 func validAPIWriteKey(key string) bool {
@@ -122,10 +133,18 @@ type apiWriteResponse struct {
 }
 
 func (key apiWriteKey) lockAndFind(ctx context.Context) (apiWriteResponse, error) {
-	lock := fmt.Sprintf("api-write:%d:%d:%s:%s:%s", key.propertyID, key.tokenID, key.method, key.pathDigest, key.key)
+	lock := key.lockName()
 	if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended(?, 0))", lock); err != nil {
 		return apiWriteResponse{}, fmt.Errorf("lock API write: %w", err)
 	}
+	return key.find(ctx)
+}
+
+func (key apiWriteKey) lockName() string {
+	return fmt.Sprintf("api-write:%d:%d:%s:%s:%s", key.propertyID, key.tokenID, key.method, key.pathDigest, key.key)
+}
+
+func (key apiWriteKey) find(ctx context.Context) (apiWriteResponse, error) {
 	return db.SelectOne[apiWriteResponse](ctx, `
 		select request_digest, status, content_type, body from api_idempotency_keys
 		where property_id = ? and api_token_id = ? and method = ? and path_digest = ? and idempotency_key = ? and expires_at > ?

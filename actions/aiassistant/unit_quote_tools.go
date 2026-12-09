@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 
 	"app/actions/booking"
 	"app/actions/core"
@@ -14,7 +15,7 @@ import (
 )
 
 // QuoteIssuer issues an actionable link from a freshly validated property quote.
-type QuoteIssuer func(context.Context, models.AIThread, booking.BookingSearch, booking.BookingQuote) (string, error)
+type QuoteIssuer func(context.Context, models.AIThread, booking.BookingSearch, booking.BookingQuote) (QuoteLink, error)
 
 const datesAndParty = `"arrival":{"type":"string"},"departure":{"type":"string"},"adults":{"type":"integer"},"child_ages":{"type":"array","items":{"type":"integer"}}`
 
@@ -75,13 +76,20 @@ func (a *agentTurn) checkUnits(ctx context.Context, raw string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	setting, err := booking.LoadBookingWebsite(ctx, a.property.ID)
+	setting, err := booking.ConciergeBookingSettings(ctx, a.property)
 	if err != nil {
 		return nil, err
 	}
 	offers, err := booking.SearchBookingOffers(ctx, a.property, setting, search)
-	return map[string]any{"units": offers, "nights": search.Arrival.DaysUntil(search.Departure),
-		"adults": search.Adults, "children": search.Children}, err
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{"units": offers, "nights": search.Arrival.DaysUntil(search.Departure),
+		"adults": search.Adults, "children": search.Children}
+	if err := a.prioritizeCurrentQuote(ctx, offers, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (a *agentTurn) sendQuoteLink(ctx context.Context, raw string) (any, error) {
@@ -92,7 +100,7 @@ func (a *agentTurn) sendQuoteLink(ctx context.Context, raw string) (any, error) 
 	if err != nil {
 		return nil, err
 	}
-	setting, err := booking.LoadBookingWebsite(ctx, a.property.ID)
+	setting, err := booking.ConciergeBookingSettings(ctx, a.property)
 	if err != nil {
 		return nil, err
 	}
@@ -101,11 +109,44 @@ func (a *agentTurn) sendQuoteLink(ctx context.Context, raw string) (any, error) 
 		return nil, err
 	}
 	link, err := a.input.IssueQuote(ctx, *a.thread, search, quote)
-	if err == nil && strings.TrimSpace(link) == "" {
+	if err == nil && strings.TrimSpace(link.URL) == "" {
 		err = toolRefusal("The booking link could not be created.")
 	}
 	if err == nil {
 		a.input.IssueQuote = nil
+		a.quoteID = link.ID
+		a.quoteURL = link.URL
+		a.cards = nil
+		a.cards = append(a.cards, ReplyCard{Offer: quote, URL: link.URL})
 	}
-	return map[string]any{"url": link, "quote": quote}, err
+	return map[string]any{"url": link.URL, "quote": quote}, err
+}
+
+func (a *agentTurn) prioritizeCurrentQuote(ctx context.Context, offers []booking.BookingQuote, out map[string]any) error {
+	current, err := booking.OpenConciergeQuote(ctx, *a.thread)
+	if err != nil && !db.IsNotFound(err) {
+		return err
+	}
+	choice := slices.IndexFunc(offers, func(offer booking.BookingQuote) bool {
+		return offer.UnitTypeID == current.UnitTypeID && offer.RatePlanID == current.RatePlanID
+	})
+	if choice >= 0 {
+		selected := offers[choice]
+		copy(offers[1:choice+1], offers[:choice])
+		offers[0] = selected
+		out["current_choice"] = selected
+	} else if current.ID != 0 {
+		cards, err := openQuoteCard(ctx, a.property, *a.thread)
+		if err != nil {
+			return err
+		}
+		if len(cards) > 0 {
+			out["current_choice_unavailable"] = cards[0].Offer.UnitType + " · " + cards[0].Offer.RatePlan
+		}
+	}
+	a.cards = make([]ReplyCard, 0, len(offers))
+	for i, offer := range offers {
+		a.cards = append(a.cards, ReplyCard{Offer: offer, CurrentChoice: choice >= 0 && i == 0})
+	}
+	return nil
 }

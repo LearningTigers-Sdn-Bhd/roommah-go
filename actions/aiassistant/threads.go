@@ -19,9 +19,11 @@ var (
 
 // ThreadAccess comes from the application's authenticated staff or signed guest context.
 type ThreadAccess struct {
-	Place  models.AIPlace
-	StayID *int64
-	UserID *int64
+	Place           models.AIPlace
+	StayID          *int64
+	UserID          *int64
+	AIConnectionID  *int64
+	BookingClientID *int64
 }
 
 func OpenThread(ctx context.Context, prop *models.Property, access ThreadAccess, language string) (models.AIThread, error) {
@@ -29,7 +31,7 @@ func OpenThread(ctx context.Context, prop *models.Property, access ThreadAccess,
 		return models.AIThread{}, err
 	}
 	thread := models.AIThread{
-		PropertyID: prop.ID, Place: access.Place, StayID: access.StayID, UserID: access.UserID,
+		PropertyID: prop.ID, Place: access.Place, StayID: access.StayID, UserID: access.UserID, AIConnectionID: access.AIConnectionID, BookingClientID: access.BookingClientID,
 		Status: models.AIThreadOpen, LastMessageAt: date.Now(ctx), Language: chatLanguage(language),
 	}
 	err := model.Create(ctx, &thread)
@@ -38,7 +40,7 @@ func OpenThread(ctx context.Context, prop *models.Property, access ThreadAccess,
 
 func authorizePlace(ctx context.Context, prop *models.Property, access ThreadAccess) error {
 	scope := placeScope(access.Place)
-	if scope == "" || (access.Place == models.AIPlaceConciergeStay) != (access.StayID != nil) ||
+	if scope == "" || (access.BookingClientID != nil && access.Place != models.AIPlaceBookingEngine) || (access.AIConnectionID != nil && access.Place != models.AIPlaceAPI) || (access.Place == models.AIPlaceConciergeStay) != (access.StayID != nil) ||
 		(access.Place == models.AIPlaceStaff) != (access.UserID != nil) {
 		return ErrThreadUnavailable
 	}

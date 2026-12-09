@@ -35,9 +35,10 @@ type Props = {
     connections: ConnectionRow[];
     storeUrl: string;
     featuresUrl: string;
+    messageUrl: string;
 };
 
-export default function PropertyChatApi({ name, keyStatus, connections, storeUrl, featuresUrl }: Props) {
+export default function PropertyChatApi({ name, keyStatus, connections, storeUrl, featuresUrl, messageUrl }: Props) {
     const page = usePage();
     const tokenFlash = typeof page.flash?.aiConnectionToken === 'string' ? page.flash.aiConnectionToken : null;
     const [copied, setCopied] = useState(false);
@@ -59,6 +60,25 @@ export default function PropertyChatApi({ name, keyStatus, connections, storeUrl
             </Link>
 
             <div className="flex flex-col gap-5">
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Send a message</CardTitle>
+                        <CardDescription>
+                            Send the same thread reference for each message in a conversation. Reuse the idempotency key
+                            when retrying a message.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{`POST ${messageUrl}
+Authorization: Bearer <connection token>
+Content-Type: application/json
+Idempotency-Key: <message ID>
+
+{"channel":"whatsapp","thread":"60123456789@c.us","message":"When is check-in?","guest_name":"Aisha"}
+
+200 {"thread_id":"…","reply":"…","escalated":false}`}</pre>
+                    </CardContent>
+                </Card>
                 {tokenFlash && (
                     <Card className="border-primary/40">
                         <CardHeader>
@@ -89,7 +109,9 @@ export default function PropertyChatApi({ name, keyStatus, connections, storeUrl
                 <Card>
                     <CardHeader>
                         <CardTitle>Connections</CardTitle>
-                        <CardDescription>Create credentials ahead of the Chat API messaging release.</CardDescription>
+                        <CardDescription>
+                            Use a connection token to send messages from WhatsApp or another channel.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-5">
                         <Form action={storeUrl} method="post" className="flex flex-wrap items-end gap-3">

@@ -1,3 +1,4 @@
+import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
 import { useState, type FormEvent } from 'react';
 
 import {
@@ -24,6 +25,8 @@ type Props = {
     hero: string;
     location?: string;
     api: string;
+    chatUrl?: string;
+    chatContact?: string;
     content: Content[];
     testMode: boolean;
     unit_galleries?: UnitGallery[];
@@ -36,6 +39,8 @@ export default function Site({
     hero,
     location,
     api,
+    chatUrl,
+    chatContact,
     content,
     testMode,
     unit_galleries = [],
@@ -202,6 +207,7 @@ export default function Site({
                         </>
                     )}
                 </section>
+                {chatUrl && <AssistantChat url={chatUrl} contact={chatContact} persist />}
                 <FindBooking api={api} />
                 <ContentSection title="Amenities" items={content.filter((item) => item.kind === 'amenity')} />
                 <ContentSection title="Nearby places" items={content.filter((item) => item.kind === 'nearby')} />

@@ -15,6 +15,10 @@ func registerBookingAPI(route *routing.Router) {
 			Middleware(middleware.ThrottlePerMinute(30).WithBucket("booking-callback"), middleware.ValidateSignature{})
 		route.Options("", bookingapi.Preflight).Middleware(middleware.ThrottlePerMinute(120).WithBucket("booking-cors"))
 		route.Options("/{path...}", bookingapi.Preflight).Middleware(middleware.ThrottlePerMinute(120).WithBucket("booking-cors"))
+		route.Get("/ai/messages", bookingapi.AIHistory).
+			Middleware(bookingapi.Access{Limit: 60, Bucket: "booking-ai-history"}).Name("booking.ai.messages.show")
+		route.Post("/ai/messages", bookingapi.AIMessage).Limits(aiMessageLimits).
+			Middleware(bookingapi.Access{Limit: 120, Bucket: "booking-ai-message"}).Name("booking.ai.messages.store")
 		route.Get("", bookingapi.Content).Middleware(bookingapi.Access{Limit: 120, Bucket: "booking-content"}).Name("booking.content")
 		route.Get("/availability", bookingapi.Index).Middleware(bookingapi.Access{Limit: 120, Bucket: "booking-offers"}).Name("booking.availability")
 		route.Post("/quote", bookingapi.Quote).Middleware(bookingapi.Access{Limit: 120, Bucket: "booking-quote"}).Name("booking.quote")

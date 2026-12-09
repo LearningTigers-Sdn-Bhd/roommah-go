@@ -34,7 +34,7 @@ export async function jsonRequest<T>(
         );
         const first = Object.values(fields)[0];
         throw new JsonRequestError(
-            first ?? data?.message ?? 'The request could not be completed. Please try again.',
+            first ?? data?.message ?? data?.error?.message ?? 'The request could not be completed. Please try again.',
             fields,
         );
     }

@@ -1,16 +1,18 @@
 import { Head } from '@inertiajs/react';
 
+import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
+import { ConciergeFolioSummary, type ConciergeFolio } from '@/components/pms/concierge/folio-summary';
 import type { Choice } from '@/components/pms/guest-requests/fields';
 import { GuestRequestIntake } from '@/components/pms/guest-requests/guest-intake';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { GuestLayout } from '@/layouts/guest-layout';
 import type { BadgeData } from '@/types/pms';
 
 type ConciergeProps = {
+    chatUrl?: string;
     requestUrl?: string;
     requestTypes?: Choice[];
     concierge: {
@@ -56,25 +58,32 @@ type ConciergeProps = {
             note?: string | null;
             isMain: boolean;
         }[];
-        folio: {
-            currency: string;
-            folioNumber: string | null;
-            invoiceNumber: string | null;
-            balance: string;
-            projectedTotal: string;
-            isClosed: boolean;
-            lines: { serviceDate: string; description: string; amount: string; state: string }[];
-        };
+        folio: ConciergeFolio;
         links: { preCheckIn?: string; registrationCard?: string };
     };
 };
 
-export default function GuestConcierge({ concierge, requestUrl, requestTypes }: ConciergeProps) {
+export default function GuestConcierge({ concierge, chatUrl, requestUrl, requestTypes }: ConciergeProps) {
     const { stay, doorCode, wifiNetworks, folio, links } = concierge;
 
     return (
         <GuestLayout propertyName={concierge.propertyName} subtitle="Your stay">
             <Head title={`Your stay · ${concierge.propertyName}`} />
+            {chatUrl && (
+                <div className="flex justify-end">
+                    <AssistantChat
+                        url={chatUrl}
+                        requestHref={requestUrl && requestTypes ? '#guest-requests' : undefined}
+                        contact={
+                            concierge.contactEmail
+                                ? `mailto:${concierge.contactEmail}`
+                                : concierge.contactPhone
+                                  ? `tel:${concierge.contactPhone}`
+                                  : undefined
+                        }
+                    />
+                </div>
+            )}
 
             <Card>
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
@@ -235,47 +244,7 @@ export default function GuestConcierge({ concierge, requestUrl, requestTypes }: 
                 </Card>
             )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Folio balance</CardTitle>
-                    <CardDescription className="tabular-nums">
-                        {folio.folioNumber ? `Folio ${folio.folioNumber}` : 'Stay account'}
-                        {folio.invoiceNumber ? ` · Invoice ${folio.invoiceNumber}` : ''}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xs text-muted-foreground">Balance due ({folio.currency})</span>
-                            <span className="text-lg font-semibold tabular-nums">{folio.balance}</span>
-                        </div>
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-xs text-muted-foreground">Stay total ({folio.currency})</span>
-                            <span className="text-lg font-semibold tabular-nums">{folio.projectedTotal}</span>
-                        </div>
-                    </div>
-                    {folio.lines.length > 0 && (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Date</TableHead>
-                                    <TableHead>Item</TableHead>
-                                    <TableHead className="text-right">Amount ({folio.currency})</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {folio.lines.map((line, idx) => (
-                                    <TableRow key={`${line.serviceDate}-${idx}`}>
-                                        <TableCell className="tabular-nums">{line.serviceDate}</TableCell>
-                                        <TableCell>{line.description}</TableCell>
-                                        <TableCell className="text-right tabular-nums">{line.amount}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
+            <ConciergeFolioSummary folio={folio} />
 
             {(concierge.propertyAddress ||
                 concierge.contactPhone ||
@@ -293,7 +262,11 @@ export default function GuestConcierge({ concierge, requestUrl, requestTypes }: 
                     </CardContent>
                 </Card>
             )}
-            {requestUrl && requestTypes && <GuestRequestIntake url={requestUrl} types={requestTypes} />}
+            {requestUrl && requestTypes && (
+                <section id="guest-requests">
+                    <GuestRequestIntake url={requestUrl} types={requestTypes} />
+                </section>
+            )}
         </GuestLayout>
     );
 }

@@ -41,7 +41,7 @@ func StartBookingPayment(ctx context.Context, prop *models.Property, hold models
 		} else if !db.IsNotFound(err) {
 			return ledger.CurlecOrderResult{}, err
 		}
-		settings, err := OnlineBookingWebsite(ctx, prop)
+		settings, err := settingsForBookingHold(ctx, prop, hold)
 		if err != nil {
 			return ledger.CurlecOrderResult{}, err
 		}
@@ -71,9 +71,16 @@ func acceptBookingPrice(ctx context.Context, prop *models.Property, settings mod
 	if err != nil {
 		return err
 	}
-	quote, allocated, err := priceBookingBasket(ctx, prop, settings, BookingSearch{
-		Arrival: hold.ArrivalDate, Departure: hold.DepartureDate, Nationality: guest.Nationality,
-	}, units, hold.ID)
+	search := BookingSearch{Arrival: hold.ArrivalDate, Departure: hold.DepartureDate, Nationality: guest.Nationality}
+	if hold.ConciergeQuoteID != nil {
+		search.ChildAges, err = db.Select[int](ctx, `
+			select age from concierge_quote_children c join concierge_quotes q on q.id = c.concierge_quote_id
+			where q.property_id = ? and q.id = ? order by c.id`, hold.PropertyID, *hold.ConciergeQuoteID)
+		if err != nil {
+			return err
+		}
+	}
+	quote, allocated, err := priceBookingBasket(ctx, prop, settings, search, units, hold.ID)
 	if err != nil {
 		return err
 	}

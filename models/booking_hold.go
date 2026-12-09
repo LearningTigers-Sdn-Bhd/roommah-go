@@ -29,6 +29,8 @@ func (s BookingHoldStatus) Label() string {
 }
 
 type BookingHold struct {
+	ConciergePriorHoldID int64             `json:"-"`
+	ConciergeQuoteID     *int64            `json:"-"`
 	CancellationPolicyID *int64            `json:"-"`
 	PrimaryDeposit       *numeric.Decimal  `json:"-"`
 	ForeignGuest         bool              `json:"-"`
