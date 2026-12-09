@@ -73,7 +73,7 @@ Clone the reference product first. API and AI comes just before the kiosks, whic
 | 7 | Hotel extras: dorm beds and bed bookings, meals, packages, day use |
 | 8 | API and AI: outgoing webhooks, API tokens, idempotency keys for API writes, AI assistant (agent, tools, threads, usage cap, eval) |
 | 9 | Kiosks and hardware, server side (decision 106): kiosk pairing and check-in, MyKad reader, eLock locks, Keyport card jobs. The client apps are in the backlog |
-| 10 | Resort extras: POS outlets, native POS, Loyverse, transportation and boats, facilities and events |
+| 10 | Resort extras: transportation and boats, facilities and events. POS is in the backlog |
 | 11 | (new suggested): Airbnb listing content, reviews and messages; iCal import and export; cleaner mobile app; security deposit hold and release; any other feature the reference product does not have. Build only after the user confirms each one |
 
 ## Backlog
@@ -82,6 +82,7 @@ Known items to fix. Do not drop any of these.
 
 **After all phases**
 
+- POS: POS outlets, native POS and Loyverse. Paused so work stays on the core rental system.
 - Client apps for Phase 9: the kiosk app, the Keyport agent and the MyKad desktop reader. Roommah itself comes first. Decide where they live when they start.
 
 - Remove the 23 Estatell mentions in files, including AGENTS.md.
