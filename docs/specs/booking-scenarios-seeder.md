@@ -19,7 +19,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Behaviour
 
-Running the `booking-scenarios` seeder (`laravel db:seed --seeder=booking-scenarios` or `client.Seed("booking-scenarios")`):
+Running the `booking-scenarios` seeder (`laravel db:seed booking-scenarios` or `client.Seed("booking-scenarios")`):
 
 1. Checks if a property named `Kinabalu Hostel & Suites` already exists. If so, returns immediately without modifying it or any other property.
 2. Runs the entire seed inside a single database transaction so any refused action leaves nothing behind.
@@ -41,7 +41,7 @@ Uses existing tables only (`properties`, `property_settings`, `business_dates`, 
 
 ## Pages and routes
 
-None. Invoked via `laravel db:seed --seeder=booking-scenarios`.
+None. Invoked via `laravel db:seed booking-scenarios`.
 
 ## Tests
 
