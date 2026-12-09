@@ -11,7 +11,6 @@ import (
 	"app/actions/core"
 	"app/actions/ledger"
 	"app/models"
-	"app/notifications"
 )
 
 var (
@@ -112,16 +111,5 @@ func sendBookingCancellation(ctx context.Context, prop *models.Property, stay mo
 	if err != nil {
 		return err
 	}
-	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermReservationsManage, nil)
-	if err != nil || len(recipients) == 0 {
-		return err
-	}
-	payload := notifications.StaffEventPayload{
-		PropertyName: prop.Name, Title: "Guest cancelled an online booking",
-		Body:        fmt.Sprintf("Booking %s was cancelled. Expected refund %s %s.", stay.Reference, prop.Currency, refund.Round(2).String()),
-		ActionLabel: "View stay", ActionURL: fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
-	}
-	return core.DispatchStaffNotification(ctx, prop.ID, nil, &stay.ID, models.NotifChannelBookingCancelled, recipients, payload, notifications.ChannelEvent{
-		StayID: &stay.ID, StaffEventPayload: payload,
-	})
+	return core.NotifyOnlineBookingCancelled(ctx, prop, stay, refund)
 }

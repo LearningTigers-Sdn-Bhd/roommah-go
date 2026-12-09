@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/actions/core"
 	"app/mails"
 	"app/models"
 )
@@ -17,7 +18,15 @@ func queueGoLiveRequestMail(ctx context.Context, prop *models.Property) error {
 	if err != nil {
 		return err
 	}
-	return queueOnboardingMail(ctx, admins, mails.OnboardingMail{
+	recipients := admins
+	if prop.PartnerID != nil {
+		partnerUsers, err := model.Query[models.User]().WhereEq("partner_id", *prop.PartnerID).WhereNull("deactivated_at").Get(ctx)
+		if err != nil {
+			return err
+		}
+		recipients = mergeUniqueUsers(recipients, partnerUsers)
+	}
+	return queueOnboardingMail(ctx, recipients, mails.OnboardingMail{
 		PropertyName: prop.Name,
 		Title:        prop.Name + " requested go-live",
 		Body:         "Review this property's setup and approve it or send it back for changes.",
@@ -31,19 +40,49 @@ func queueGoLiveDecisionMail(ctx context.Context, prop *models.Property, review 
 	if err != nil {
 		return err
 	}
+	notifType := models.NotifGoLiveApproved
+	actionPath := "/p/" + prop.Code + "/onboarding/review"
 	message := mails.OnboardingMail{
 		PropertyName: prop.Name,
 		ActionLabel:  "Open property",
-		ActionURL:    urls.To(ctx, "/p/"+prop.Code+"/onboarding/review"),
+		ActionURL:    urls.To(ctx, actionPath),
 		Title:        prop.Name + " is live",
 		Body:         "Your property can now take bookings. Sign in to get started.",
 	}
 	if review.Decision != nil && *review.Decision == models.GoLiveRejected {
+		notifType = models.NotifGoLiveRejected
 		message.Title = prop.Name + " needs changes before go-live"
 		message.Body = *review.Reason + " Update your setup and submit it again when you're ready."
 		message.ActionLabel = "Review feedback"
 	}
-	return queueOnboardingMail(ctx, owners, message)
+	if err := core.DispatchInAppNotification(ctx, prop.ID, notifType, owners, message.Title, message.Body, actionPath); err != nil {
+		return err
+	}
+	for _, user := range owners {
+		if err := mail.To(user.MailAddress()).Queue(ctx, message); err != nil {
+			return err
+		}
+		if err := core.RecordMailLog(ctx, prop.ID, nil, models.RecipientStaff, new(user.ID), string(notifType), nil, nil); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func mergeUniqueUsers(primary, extra []models.User) []models.User {
+	seen := make(map[int64]bool, len(primary))
+	out := make([]models.User, 0, len(primary)+len(extra))
+	for _, u := range primary {
+		seen[u.ID] = true
+		out = append(out, u)
+	}
+	for _, u := range extra {
+		if !seen[u.ID] {
+			seen[u.ID] = true
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 func activeVerifiedPropertyOwners(ctx context.Context, propertyID int64) ([]models.User, error) {

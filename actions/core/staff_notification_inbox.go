@@ -21,11 +21,16 @@ type StaffNotificationItem struct {
 }
 
 type NotificationPreferenceRow struct {
-	Type         models.NotificationType `json:"type"`
-	Label        string                  `json:"label"`
-	Description  string                  `json:"description"`
-	MailEnabled  bool                    `json:"mailEnabled"`
-	InAppEnabled bool                    `json:"inAppEnabled"`
+	Type           models.NotificationType `json:"type"`
+	Label          string                  `json:"label"`
+	Description    string                  `json:"description"`
+	Group          string                  `json:"group"`
+	SupportsMail   bool                    `json:"supportsMail"`
+	SupportsInApp  bool                    `json:"supportsInApp"`
+	CanOptOutMail  bool                    `json:"canOptOutMail"`
+	CanOptOutInApp bool                    `json:"canOptOutInApp"`
+	MailEnabled    bool                    `json:"mailEnabled"`
+	InAppEnabled   bool                    `json:"inAppEnabled"`
 }
 
 type PreferenceInput struct {
@@ -101,13 +106,20 @@ func ListNotificationPreferences(ctx context.Context, prop *models.Property, use
 	}
 	out := make([]NotificationPreferenceRow, 0, len(models.AllNotificationTypes()))
 	for _, t := range models.AllNotificationTypes() {
+		meta := t.Meta()
 		row := NotificationPreferenceRow{
-			Type: t, Label: t.Label(), Description: t.Description(),
-			MailEnabled: true, InAppEnabled: true,
+			Type: t, Label: meta.Label, Description: meta.Description, Group: meta.Group,
+			SupportsMail: meta.SupportsMail, SupportsInApp: meta.SupportsInApp,
+			CanOptOutMail: meta.CanOptOutMail, CanOptOutInApp: meta.CanOptOutInApp,
+			MailEnabled: meta.SupportsMail, InAppEnabled: meta.SupportsInApp,
 		}
 		if p, ok := byType[t]; ok {
-			row.MailEnabled = p.MailEnabled
-			row.InAppEnabled = p.InAppEnabled
+			if meta.SupportsMail && meta.CanOptOutMail {
+				row.MailEnabled = p.MailEnabled
+			}
+			if meta.SupportsInApp && meta.CanOptOutInApp {
+				row.InAppEnabled = p.InAppEnabled
+			}
 		}
 		out = append(out, row)
 	}
@@ -120,6 +132,9 @@ func SaveNotificationPreferences(ctx context.Context, prop *models.Property, use
 			if !models.IsValidNotificationType(item.Type) {
 				continue
 			}
+			meta := item.Type.Meta()
+			mailOn := meta.SupportsMail && (!meta.CanOptOutMail || item.MailEnabled)
+			inAppOn := meta.SupportsInApp && (!meta.CanOptOutInApp || item.InAppEnabled)
 			_, err := db.Exec(ctx, `
 				insert into notification_preferences (
 					property_id, user_id, notification_type, mail_enabled, in_app_enabled, created_at, updated_at
@@ -128,7 +143,7 @@ func SaveNotificationPreferences(ctx context.Context, prop *models.Property, use
 				set mail_enabled = excluded.mail_enabled,
 				    in_app_enabled = excluded.in_app_enabled,
 				    updated_at = now()
-			`, prop.ID, user.ID, string(item.Type), item.MailEnabled, item.InAppEnabled)
+			`, prop.ID, user.ID, string(item.Type), mailOn, inAppOn)
 			if err != nil {
 				return err
 			}

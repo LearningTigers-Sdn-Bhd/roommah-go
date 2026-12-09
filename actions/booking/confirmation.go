@@ -137,5 +137,5 @@ func sendDirectBookingConfirmation(ctx context.Context, prop *models.Property, h
 	}); err != nil {
 		return err
 	}
-	return core.NotifyBookingCreated(ctx, prop, nil, stay)
+	return core.NotifyOnlineBookingReceived(ctx, prop, stay)
 }

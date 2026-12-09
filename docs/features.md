@@ -61,7 +61,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Ongoing (ships with each module): core types done (`booking_created`, `cleaning_assigned`, `unit_needs_maintenance`, `pre_check_in_completed`, `night_audit_completed`, `online_refund_needs_attention`, plus check-in & checkout receipt guest emails) — see [operations.md](specs/operations.md) and [folio-credit-refunds.md](specs/folio-credit-refunds.md). [Agent payment reminders](specs/agent-payment-schedule.md) are done |
+| Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Done for all built modules (34 staff types with channel & mandatory opt-out rules, plus guest/auth/partner mails; POS, concierge checkout/refund, channel removal, and dorm strategy notifications deferred until their modules exist) — see [notification-types.md](specs/notification-types.md) |
 | Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
 | Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
 | Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |

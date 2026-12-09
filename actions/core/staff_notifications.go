@@ -176,17 +176,58 @@ func ActiveStaffWithPermission(ctx context.Context, propertyID int64, perm model
 	`, string(perm), propertyID, excludeID)
 }
 
+func DispatchInAppNotification(
+	ctx context.Context,
+	propertyID int64,
+	notifType models.NotificationType,
+	recipients []models.User,
+	title, body, actionURL string,
+) error {
+	for i := range recipients {
+		_, inAppOn, err := LoadUserNotificationPreference(ctx, propertyID, recipients[i].ID, notifType)
+		if err != nil {
+			return err
+		}
+		if !inAppOn {
+			continue
+		}
+		entry := models.StaffNotification{
+			PropertyID:       propertyID,
+			UserID:           recipients[i].ID,
+			NotificationType: notifType,
+			Title:            title,
+			Body:             body,
+			ActionURL:        actionURL,
+		}
+		if err := model.Create(ctx, &entry); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func LoadUserNotificationPreference(ctx context.Context, propertyID, userID int64, notifType models.NotificationType) (bool, bool, error) {
+	meta := notifType.Meta()
+	mailOn, inAppOn := meta.SupportsMail, meta.SupportsInApp
+	if (!meta.SupportsMail || !meta.CanOptOutMail) && (!meta.SupportsInApp || !meta.CanOptOutInApp) {
+		return mailOn, inAppOn, nil
+	}
 	pref, err := model.Query[models.NotificationPreference]().
 		WhereEq("property_id", propertyID).
 		WhereEq("user_id", userID).
 		WhereEq("notification_type", notifType).
 		First(ctx)
 	if db.IsNotFound(err) {
-		return true, true, nil
+		return mailOn, inAppOn, nil
 	}
 	if err != nil {
 		return false, false, err
 	}
-	return pref.MailEnabled, pref.InAppEnabled, nil
+	if meta.SupportsMail && meta.CanOptOutMail {
+		mailOn = pref.MailEnabled
+	}
+	if meta.SupportsInApp && meta.CanOptOutInApp {
+		inAppOn = pref.InAppEnabled
+	}
+	return mailOn, inAppOn, nil
 }

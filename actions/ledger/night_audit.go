@@ -114,38 +114,42 @@ func RunNightAudit(
 
 	_, missedErrs, err := runResolveMissedArrivalsStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	_, overdueErrs, err := runResolveOverdueDeparturesStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	posted, postErrs, err := runPostNightlyChargesStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	addOnErrs, err := runPostScheduledAddOnsStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	facilityErrs, err := runPostFacilityChargesStep(ctx, &auditProp, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	dirtyUnits, err := runMarkUnitsDirtyStep(ctx, auditProp.ID, audit.ID, bd.Date)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 	if err := runSnapshotStatisticsStep(ctx, auditProp.ID, audit.ID, bd.Date); err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
 
 	totalExceptions := missedErrs + overdueErrs + postErrs + addOnErrs + facilityErrs
 	nextDate, finishedAudit, err := runCloseAndOpenNextStep(ctx, &auditProp, actor, bd, audit, posted, totalExceptions, dirtyUnits)
 	if err != nil {
-		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+		return NightAuditResult{}, failNightAudit(ctx, &auditProp, actor, audit.ID, bd.Date, err)
 	}
-	_ = core.NotifyNightAuditCompleted(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
+	if totalExceptions > 0 {
+		_ = core.NotifyNightAuditExceptions(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
+	} else {
+		_ = core.NotifyNightAuditCompleted(ctx, &auditProp, actor, finishedAudit, bd.Date, posted, totalExceptions)
+	}
 	return NightAuditResult{
 		Audit: finishedAudit, ClosedDate: bd.Date, NextDate: nextDate,
 		PostedCount: posted, ExceptionCount: totalExceptions, DirtyUnits: dirtyUnits,
@@ -153,11 +157,12 @@ func RunNightAudit(
 }
 
 // failNightAudit marks the audit Failed and leaves the date Auditing so the next run resumes cleanly.
-func failNightAudit(ctx context.Context, auditID int64, cause error) error {
+func failNightAudit(ctx context.Context, prop *models.Property, actor *models.User, auditID int64, bizDate date.Date, cause error) error {
 	if _, err := db.Exec(ctx, "update night_audits set status = ?, updated_at = now() where id = ? and status = ?",
 		models.AuditStatusFailed, auditID, models.AuditStatusRunning); err != nil {
 		return errors.Join(cause, err)
 	}
+	_ = core.NotifyNightAuditFailed(ctx, prop, actor, auditID, bizDate)
 	return cause
 }
 

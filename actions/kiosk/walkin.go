@@ -204,6 +204,7 @@ func persistWalkInStayTx(ctx context.Context, prop *models.Property, kiosk *mode
 	if err := core.LogActivity(ctx, new(prop.ID), nil, "kiosk.walk_in_booked", "stay", stay.ID, map[string]any{"kiosk_id": kiosk.ID}); err != nil {
 		return WalkInBookedView{}, err
 	}
+	_ = core.NotifyWalkInBooked(ctx, prop, stay, kiosk.Name)
 	shortfall, err := CheckInShortfall(ctx, prop, stay)
 	if err != nil {
 		return WalkInBookedView{}, err

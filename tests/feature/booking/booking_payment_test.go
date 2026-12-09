@@ -138,7 +138,7 @@ func TestBookingCurlecRequotesBeforePaymentAndHandlesLateSettlement(t *testing.T
 	fixtures.PostSignedCurlec(client, bookingTestSecret, "late-booking-paid", bookingPaidEvent("order_booking_late", "pay_booking_late", "MYR", 30000)).AssertOK()
 	client.AssertDatabaseHas("stays", db.Values{"property_id": fx.prop.ID, "unit_id": nil, "overbooked": true, "status": "cancelled"})
 	client.AssertDatabaseHas("payments", db.Values{"amount": "300.00", "reference": "pay_booking_late"})
-	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": fx.prop.ID, "notification_type": models.NotifChannelBookingCancelled})
+	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": fx.prop.ID, "notification_type": models.NotifOnlineBookingCancelled})
 	client.AssertDatabaseHas("gateway_refunds", db.Values{"property_id": fx.prop.ID, "amount": "300.00", "status": "pending"})
 	if err := booking.SubmitQueuedBookingRefunds(client.Context()); err != nil {
 		t.Fatal(err)

@@ -72,6 +72,33 @@ func (n NightAuditCompleted) Messages(_ *models.User) (notification.Messages, er
 	return n.mailMessage(), nil
 }
 
+type NightAuditExceptions struct {
+	AuditID int64
+	StaffEventPayload
+}
+
+func (n NightAuditExceptions) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type NightAuditFailed struct {
+	AuditID int64
+	StaffEventPayload
+}
+
+func (n NightAuditFailed) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
+type OnlineBookingEvent struct {
+	StayID int64
+	StaffEventPayload
+}
+
+func (n OnlineBookingEvent) Messages(_ *models.User) (notification.Messages, error) {
+	return n.mailMessage(), nil
+}
+
 type ChannelEvent struct {
 	StayID *int64
 	StaffEventPayload

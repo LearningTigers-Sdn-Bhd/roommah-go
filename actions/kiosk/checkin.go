@@ -166,6 +166,11 @@ func CheckInStay(ctx context.Context, prop *models.Property, kiosk *models.Kiosk
 	if err != nil {
 		return CheckInResult{}, err
 	}
+	roomNum := ""
+	if room != nil {
+		roomNum = *room
+	}
+	_ = core.NotifySelfCheckedIn(ctx, prop, checkedIn, kiosk.Name, roomNum)
 	return CheckInResult{Room: CheckInRoom{Number: room}, KeyMode: "pin"}, nil
 }
 

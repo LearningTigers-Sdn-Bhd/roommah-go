@@ -8,6 +8,11 @@ type PreferenceRow = {
     type: string;
     label: string;
     description: string;
+    group: string;
+    supportsMail: boolean;
+    supportsInApp: boolean;
+    canOptOutMail: boolean;
+    canOptOutInApp: boolean;
     mailEnabled: boolean;
     inAppEnabled: boolean;
 };
@@ -31,6 +36,8 @@ export default function SettingsNotifications({ preferences, baseUrl }: Props) {
         form.setData('preferences', next);
     }
 
+    const groups = Array.from(new Set(preferences.map((p) => p.group)));
+
     return (
         <AppLayout
             title="Notification preferences"
@@ -45,7 +52,10 @@ export default function SettingsNotifications({ preferences, baseUrl }: Props) {
             <Card>
                 <CardHeader>
                     <CardTitle>Your notification channels</CardTitle>
-                    <CardDescription>Choose which events email you and appear in your in-app inbox.</CardDescription>
+                    <CardDescription>
+                        Choose which events email you and appear in your in-app inbox. Required operational alerts stay
+                        enabled.
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form
@@ -53,42 +63,62 @@ export default function SettingsNotifications({ preferences, baseUrl }: Props) {
                             e.preventDefault();
                             form.put(`${baseUrl}/settings/notifications`);
                         }}
-                        className="flex flex-col gap-4"
+                        className="flex flex-col gap-6"
                     >
-                        <div className="divide-y">
-                            {preferences.map((pref, idx) => {
-                                const state = form.data.preferences[idx];
-                                return (
-                                    <div
-                                        key={pref.type}
-                                        className="flex flex-wrap items-center justify-between gap-4 py-3"
-                                    >
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="font-medium">{pref.label}</span>
-                                            <span className="text-xs text-muted-foreground">{pref.description}</span>
-                                        </div>
-                                        <div className="flex items-center gap-4 text-sm">
-                                            <label className="flex items-center gap-2">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={state?.mail_enabled ?? true}
-                                                    onChange={() => toggle(idx, 'mail_enabled')}
-                                                />
-                                                Email
-                                            </label>
-                                            <label className="flex items-center gap-2">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={state?.in_app_enabled ?? true}
-                                                    onChange={() => toggle(idx, 'in_app_enabled')}
-                                                />
-                                                In-app
-                                            </label>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        {groups.map((group) => (
+                            <div key={group} className="flex flex-col gap-2">
+                                <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                    {group}
+                                </h2>
+                                <div className="divide-y rounded-md border px-3">
+                                    {preferences.map((pref, idx) => {
+                                        if (pref.group !== group) {
+                                            return null;
+                                        }
+                                        const state = form.data.preferences[idx];
+                                        return (
+                                            <div
+                                                key={pref.type}
+                                                className="flex flex-wrap items-center justify-between gap-4 py-3"
+                                            >
+                                                <div className="flex flex-col gap-0.5">
+                                                    <span className="font-medium">{pref.label}</span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        {pref.description}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-4 text-sm">
+                                                    {pref.supportsMail ? (
+                                                        <label className="flex items-center gap-2">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={state?.mail_enabled ?? true}
+                                                                disabled={!pref.canOptOutMail}
+                                                                onChange={() => toggle(idx, 'mail_enabled')}
+                                                            />
+                                                            <span>Email{!pref.canOptOutMail ? ' (required)' : ''}</span>
+                                                        </label>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">
+                                                            In-app only
+                                                        </span>
+                                                    )}
+                                                    <label className="flex items-center gap-2">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={state?.in_app_enabled ?? true}
+                                                            disabled={!pref.canOptOutInApp}
+                                                            onChange={() => toggle(idx, 'in_app_enabled')}
+                                                        />
+                                                        <span>In-app{!pref.canOptOutInApp ? ' (required)' : ''}</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
                         <div className="flex justify-end">
                             <Button type="submit" loading={form.processing}>
                                 Save preferences

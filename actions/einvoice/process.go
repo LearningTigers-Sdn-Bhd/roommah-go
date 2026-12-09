@@ -179,13 +179,19 @@ func recordStatus(ctx context.Context, row models.EInvoiceSubmission, doc myinvo
 }
 
 func reject(ctx context.Context, row models.EInvoiceSubmission, message string) error {
-	return db.Transaction(ctx, func(ctx context.Context) error {
+	if err := db.Transaction(ctx, func(ctx context.Context) error {
 		if _, err := db.Exec(ctx, "update e_invoice_submissions set status = 'rejected', status_message = ? where property_id = ? and id = ?",
 			message, row.PropertyID, row.ID); err != nil {
 			return err
 		}
 		return core.LogActivity(ctx, &row.PropertyID, nil, "einvoice.rejected", "e_invoice_submission", row.ID, nil)
-	})
+	}); err != nil {
+		return err
+	}
+	if prop, err := model.Find[models.Property](ctx, row.PropertyID); err == nil {
+		_ = core.NotifyEInvoiceRejected(ctx, &prop, row, message)
+	}
+	return nil
 }
 
 func setMessage(ctx context.Context, row models.EInvoiceSubmission, message string) error {

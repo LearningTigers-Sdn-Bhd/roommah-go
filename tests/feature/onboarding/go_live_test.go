@@ -140,3 +140,30 @@ func goLiveDecisionForm(reviewID int64, decision models.GoLiveDecision, reason s
 		"review_id": {strconv.FormatInt(reviewID, 10)}, "decision": {string(decision)}, "reason": {reason},
 	}
 }
+
+func TestGoLiveNotificationsNotifyPartnerAndRecordOwnerInbox(t *testing.T) {
+	client := tests.New(t)
+	emails := mailtest.New(client)
+	ctx := client.Context()
+
+	partner := models.Partner{Name: "Borneo Partner", CodePrefix: "BP", SignupCode: "BP2345", Status: models.PartnerActive}
+	if err := model.Create(ctx, &partner); err != nil {
+		t.Fatal(err)
+	}
+	partnerUser := client.Create(factories.User)
+	_, _ = db.Exec(ctx, "update users set partner_id = ? where id = ?", partner.ID, partnerUser.ID)
+
+	prop, owner := readyOnboarding(t, client, models.PropertyOnboarding)
+	_, _ = db.Exec(ctx, "update properties set partner_id = ? where id = ?", partner.ID, prop.ID)
+	admin := client.Create(factories.User.State(factories.Admin))
+
+	review := submitGoLive(t, client, prop, owner)
+	emails.AssertQueued(func(m mails.OnboardingMail, q mail.QueuedEmail) bool {
+		return q.HasTo(partnerUser.Email) && strings.Contains(m.Title, "requested go-live")
+	})
+
+	adminDecision := "/admin/properties/" + prop.Code + "/go-live-decisions"
+	client.ActingAs(&admin).Post(adminDecision, goLiveDecisionForm(review.ID, models.GoLiveRejected, "Add check-in photo.")).AssertRedirect("/admin/properties")
+	client.AssertDatabaseHas("staff_notifications", db.Values{"property_id": prop.ID, "user_id": owner.ID, "notification_type": models.NotifGoLiveRejected})
+	client.AssertDatabaseHas("mail_logs", db.Values{"property_id": prop.ID, "email_type": string(models.NotifGoLiveRejected)})
+}
