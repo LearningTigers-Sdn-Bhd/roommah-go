@@ -146,7 +146,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Add-ons (nightly, scheduled, auto) | `docs/12-reservations/04-add-ons.md` | Port | Done — see [spec](specs/reservation-add-ons.md) |
 | Booking form | `docs/12-reservations/05-booking-form.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Reservation page | `docs/12-reservations/06-reservation-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | |
+| Booking scenarios seeder | `docs/12-reservations/07-booking-scenarios-seeder.md` | Port | Done (`booking-scenarios` seeder replaying 28 single, group and dorm scenarios with night audit) — see [booking-scenarios-seeder.md](specs/booking-scenarios-seeder.md) |
 | Booking summary | `docs/12-reservations/08-booking-summary.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Day use | `docs/12-reservations/10-day-use.md` | Port | Done for whole-unit selling ([spec](specs/day-use.md)) |

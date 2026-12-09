@@ -22,17 +22,19 @@ var (
 type CreatePropertyInput = ledger.CreatePropertyInput
 
 type UpdatePropertyInput struct {
-	PropertyType  *models.PropertyType
-	AddressLine1  *string
-	TimeZone      *string
-	Name          string
-	City          *string
-	ContactEmail  *string
-	ContactPhone  *string
-	CheckInTime   string
-	CheckOutTime  string
-	WeekendNights models.WeekendNights
-	DefaultLocale models.Locale
+	PropertyType        *models.PropertyType
+	AddressLine1        *string
+	TimeZone            *string
+	AutoAssignUnits     *bool
+	MissedArrivalPolicy *models.MissedArrivalPolicy
+	Name                string
+	City                *string
+	ContactEmail        *string
+	ContactPhone        *string
+	CheckInTime         string
+	CheckOutTime        string
+	WeekendNights       models.WeekendNights
+	DefaultLocale       models.Locale
 }
 
 func CreateProperty(ctx context.Context, actor *models.User, input CreatePropertyInput) (models.Property, error) {
@@ -131,6 +133,12 @@ func UpdatePropertyAndSettings(ctx context.Context, actor *models.User, prop *mo
 		setting.CheckOutTime = input.CheckOutTime
 		setting.WeekendNights = input.WeekendNights
 		setting.DefaultLocale = input.DefaultLocale
+		if input.AutoAssignUnits != nil {
+			setting.AutoAssignUnits = *input.AutoAssignUnits
+		}
+		if input.MissedArrivalPolicy != nil {
+			setting.MissedArrivalPolicy = *input.MissedArrivalPolicy
+		}
 		if err := model.Save(ctx, &setting); err != nil {
 			return err
 		}

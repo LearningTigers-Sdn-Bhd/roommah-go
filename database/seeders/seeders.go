@@ -12,6 +12,7 @@ import (
 var All = []laravel.Seeder{
 	{Name: "database", Run: database},
 	{Name: "spike", Run: spike},
+	{Name: "booking-scenarios", Run: RunBookingScenarios},
 }
 
 func database(ctx context.Context) error {
