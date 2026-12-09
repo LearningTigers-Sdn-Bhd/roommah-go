@@ -133,6 +133,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 122 | 2026-12-09 | Keep `facility_guides`, `facility_boats` and `facility_slot_crews` owned by the Facilities module under Settings › Activities, independent of Transportation's vessel model | Follows Estatell `docs/33-facilities/06-guides-and-boats.md` Decision 1 and `07-activities.md` Decision 4 so tour/activity boats remain self-contained without coupling to ferry/transfer vessels |
 | 123 | 2026-12-09 | Use `POST /p/{code}/settings/{facilities\|activities}/{facility}/kind` for moving a facility between Facilities and Activities | Avoids a Go `http.ServeMux` route pattern conflict between `PUT /settings/activities/{facility}/kind` and `PUT /settings/activities/guides/{guide}` / `boats/{boat}`, and matches other state-transition sub-resources |
 | 124 | 2026-12-09 | Store Do not disturb on the unit for the current business date. Keep priority, maintenance and remarks on turnover tasks | Staff can flag an occupied unit without a turnover task, and existing task history retains its notes and flags |
+| 125 | 2026-12-09 | Use the Occupancy report's unit-night calculations on the Performance tab. Measure grouped booking lead time from the group creation timestamp | The dashboard matches the report for Roommah's supply and free-stay rules, and a unit added later retains the original group booking date for lead time |
 
 ## Open
 

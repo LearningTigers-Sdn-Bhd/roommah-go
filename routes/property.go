@@ -242,8 +242,8 @@ func registerCleaningRoutes(route *routing.Router) {
 }
 
 func registerOperationsRoutes(route *routing.Router) {
+	route.Get("/dashboard", dashboard.Show).Name("dashboard.show")
 	route.Middleware(can(models.PermReservationsView)).Group(func(route *routing.Router) {
-		route.Get("/dashboard", dashboard.Show).Name("dashboard.show")
 		route.Get("/calendar", calendar.Index).Name("calendar.index")
 		route.Get("/operations", operations.Index).Name("operations.index")
 	})

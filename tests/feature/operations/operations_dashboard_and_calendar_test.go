@@ -51,7 +51,7 @@ func TestDashboardTilesAndCleaningPermissionGate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	client.ActingAs(&owner).Get("/p/"+prop.Code+"/dashboard").
+	client.ActingAs(&owner).Get("/p/"+prop.Code+"/dashboard?tab=today").
 		AssertOK().AssertInertia("Dashboard/Show").
 		AssertProp("dashboard.arrivals.remaining", 1).
 		AssertProp("dashboard.departures.remaining", 1).
@@ -62,7 +62,7 @@ func TestDashboardTilesAndCleaningPermissionGate(t *testing.T) {
 	// Finance role lacks cleaning.view so the cleaning tile must be nil.
 	finance := client.Create(factories.User.State(factories.ForProperty(prop)))
 	fixtures.AttachMembership(t, client, prop, finance, fixtures.SeedRoleByDefault(t, client, prop, models.RoleFinance))
-	client.ActingAs(&finance).Get("/p/"+prop.Code+"/dashboard").
+	client.ActingAs(&finance).Get("/p/"+prop.Code+"/dashboard?tab=today").
 		AssertOK().AssertInertia("Dashboard/Show").AssertProp("dashboard.cleaning", nil)
 }
 

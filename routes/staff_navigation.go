@@ -45,9 +45,11 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			items = append(items, navItemProp{Label: "Property setup", Area: "Settings", Href: base + "/onboarding"})
 		}
 	}
+	if guards.HasPermission(r, models.PermReservationsView) || guards.HasPermission(r, models.PermReportsView) {
+		items = append(items, navItemProp{Label: "Dashboard", Area: "Today", Href: base + "/dashboard"})
+	}
 	if guards.HasPermission(r, models.PermReservationsView) {
 		items = append(items,
-			navItemProp{Label: "Dashboard", Area: "Today", Href: base + "/dashboard"},
 			navItemProp{Label: "Calendar", Area: "Calendar", Href: base + "/calendar"},
 			navItemProp{Label: "Arrivals", Area: "Today", Href: base + "/operations?tab=arrivals"},
 			navItemProp{Label: "Departures", Area: "Today", Href: base + "/operations?tab=departures"},
