@@ -438,7 +438,7 @@ the reference product rule that carries over: concierge pages never mention vend
 | --- | --- | --- | --- |
 | Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Done (feature flag, scopes, OpenAI keys, connections and settings) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | Done (Responses loop, scoped tools, quotes and guest request confirmation) — see [ai-assistant.md](specs/ai-assistant.md) |
-| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Done (concierge, booking website, staff helper, Chat API and quote checkout) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Done (concierge, booking website, staff helper, Chat API and browser-bound quote checkout) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | Done (usage, caps, warnings, failed keys and booked-turn attribution) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Eval | `docs/35-ai-assistant/05-eval.md` | Port | Done (manual `ai:eval` command) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Contacts | `docs/35-ai-assistant/06-contacts.md` | Port | Done (directory, explicit guest links, merge repointing and retention) — see [ai-assistant.md](specs/ai-assistant.md) |

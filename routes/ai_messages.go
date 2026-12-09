@@ -39,7 +39,7 @@ func registerStaffAIRoutes(route *routing.Router) {
 
 func registerConciergeCheckoutAPI(route *routing.Router) {
 	route.Prefix("/concierge/{code}/quotes/{quote}").
-		Middleware(middleware.ThrottlePerMinute(40).WithBucket("concierge-checkout"), bookingapi.ConciergeQuoteAccess{}).
+		Middleware(middleware.ThrottlePerMinute(40).WithBucket("concierge-checkout"), middleware.EncryptCookies{}, bookingapi.ConciergeQuoteAccess{}).
 		Group(func(route *routing.Router) {
 			route.Post("/holds", bookingapi.StoreConciergeHold).Limits(aiMessageLimits).Name("concierge.quotes.holds.store")
 			route.Get("/holds/{hold}", bookingapi.Show).Name("concierge.quotes.holds.show")

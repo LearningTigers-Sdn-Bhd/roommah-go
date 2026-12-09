@@ -2,20 +2,29 @@ package booking
 
 import (
 	"context"
+	"crypto/subtle"
+	"errors"
 	"fmt"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 
+	"app/actions/core"
 	"app/models"
 )
 
+var (
+	ErrConciergeQuoteInCheckout = errors.New("Someone is already checking out this quote. Ask for a new quote in the chat.")
+	ErrConciergeQuoteBooked     = errors.New("This quote is booked. We sent the stay link to the booker's email.")
+)
+
 type ConciergeCheckout struct {
-	Hold  models.BookingHold
-	Token string
+	Hold          models.BookingHold
+	Token         string
+	BrowserSecret string
 }
 
-func HoldConciergeQuote(ctx context.Context, prop *models.Property, quote models.ConciergeQuote, guest BookingGuest, version, ip string) (ConciergeCheckout, error) {
+func HoldConciergeQuote(ctx context.Context, prop *models.Property, quote models.ConciergeQuote, guest BookingGuest, version, ip, secret string) (ConciergeCheckout, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (ConciergeCheckout, error) {
 		locked, err := db.SelectOne[models.Property](ctx, "select * from properties where id = ? for update", prop.ID)
 		if err != nil {
@@ -25,7 +34,7 @@ func HoldConciergeQuote(ctx context.Context, prop *models.Property, quote models
 		if err != nil {
 			return ConciergeCheckout{}, err
 		}
-		if checkout, err := CurrentConciergeCheckout(ctx, quote); err != nil || checkout.Hold.ID != 0 {
+		if checkout, err := CurrentConciergeCheckout(ctx, quote, secret); err != nil || checkout.Hold.ID != 0 {
 			return checkout, err
 		}
 		return newConciergeHold(ctx, &locked, quote, guest, version, ip)
@@ -52,20 +61,22 @@ func newConciergeHold(ctx context.Context, prop *models.Property, quote models.C
 	if quote.BookingHoldID != nil {
 		prior = *quote.BookingHoldID
 	}
-	token := ConciergeHoldToken(ctx, quote, models.BookingHold{ConciergePriorHoldID: prior})
+	secret := core.RandomHexToken(32)
+	digest := bookingDigest(secret)
+	token := conciergeHoldToken(ctx, quote, secret)
 	hold, err := reserveBookingInventory(ctx, prop, settings, CreateBookingHoldInput{
 		BookingSearch: search, Guest: guest, Version: version, IP: ip, Token: token,
-		UnitTypeID: quote.UnitTypeID, RatePlanID: quote.RatePlanID, ConciergeQuoteID: &quote.ID, ConciergePriorHoldID: prior,
+		UnitTypeID: quote.UnitTypeID, RatePlanID: quote.RatePlanID, ConciergeQuoteID: &quote.ID,
+		ConciergePriorHoldID: prior, CheckoutSecretDigest: &digest,
 	})
 	if err != nil {
 		return ConciergeCheckout{}, err
 	}
-	// The hold token is derived from the quote and the previous hold ID, so it can be recovered after a reload.
 	_, err = db.Exec(ctx, "update concierge_quotes set booking_hold_id = ? where property_id = ? and id = ?", hold.ID, prop.ID, quote.ID)
-	return ConciergeCheckout{Hold: hold, Token: token}, err
+	return ConciergeCheckout{Hold: hold, Token: token, BrowserSecret: secret}, err
 }
 
-func CurrentConciergeCheckout(ctx context.Context, quote models.ConciergeQuote) (ConciergeCheckout, error) {
+func CurrentConciergeCheckout(ctx context.Context, quote models.ConciergeQuote, secret string) (ConciergeCheckout, error) {
 	if quote.BookingHoldID == nil {
 		return ConciergeCheckout{}, nil
 	}
@@ -73,7 +84,10 @@ func CurrentConciergeCheckout(ctx context.Context, quote models.ConciergeQuote) 
 	if err != nil {
 		return ConciergeCheckout{}, err
 	}
-	if !hold.IsOpen(date.Now(ctx)) && hold.Status != models.BookingConfirmed {
+	if hold.Status == models.BookingConfirmed {
+		return ConciergeCheckout{}, ErrConciergeQuoteBooked
+	}
+	if !hold.IsOpen(date.Now(ctx)) {
 		pending, err := db.SelectOne[bool](ctx, `
 			select exists (select 1 from gateway_payments where property_id = ? and booking_hold_id = ? and status = 'created')
 		`, quote.PropertyID, hold.ID)
@@ -81,9 +95,17 @@ func CurrentConciergeCheckout(ctx context.Context, quote models.ConciergeQuote) 
 			return ConciergeCheckout{}, err
 		}
 	}
-	return ConciergeCheckout{Hold: hold, Token: ConciergeHoldToken(ctx, quote, hold)}, nil
+	if !OwnsConciergeHold(hold, secret) {
+		return ConciergeCheckout{}, ErrConciergeQuoteInCheckout
+	}
+	return ConciergeCheckout{Hold: hold, Token: conciergeHoldToken(ctx, quote, secret)}, nil
 }
 
-func ConciergeHoldToken(ctx context.Context, quote models.ConciergeQuote, hold models.BookingHold) string {
-	return BookingHoldToken(ctx, fmt.Sprintf("concierge:%d:%d:%s", quote.ID, hold.ConciergePriorHoldID, quote.Token))
+func OwnsConciergeHold(hold models.BookingHold, secret string) bool {
+	return secret != "" && hold.CheckoutSecretDigest != nil &&
+		subtle.ConstantTimeCompare([]byte(*hold.CheckoutSecretDigest), []byte(bookingDigest(secret))) == 1
+}
+
+func conciergeHoldToken(ctx context.Context, quote models.ConciergeQuote, secret string) string {
+	return BookingHoldToken(ctx, fmt.Sprintf("concierge:%d:%s", quote.ID, secret))
 }

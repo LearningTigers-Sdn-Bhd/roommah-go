@@ -12,7 +12,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
-	"app/actions/core"
 	"app/models"
 )
 
@@ -91,7 +90,8 @@ func findHold(r *web.Request) (models.BookingHold, error) {
 	}
 	quote := currentQuote(r)
 	if quote.ID == 0 && hold.ConciergeQuoteID == nil ||
-		quote.ID != 0 && hold.ConciergeQuoteID != nil && *hold.ConciergeQuoteID == quote.ID {
+		quote.ID != 0 && hold.ConciergeQuoteID != nil && *hold.ConciergeQuoteID == quote.ID &&
+			booking.OwnsConciergeHold(hold, r.CookieValue(conciergeBrowserCookie(quote))) {
 		return hold, nil
 	}
 	return models.BookingHold{}, sql.ErrNoRows
@@ -119,15 +119,16 @@ func Destroy(r *web.Request) *web.Response {
 func holdResponse(r *web.Request, hold models.BookingHold) *web.Response {
 	out := map[string]any{"hold": booking.ReadBookingHold(r, hold)}
 	if hold.Status == models.BookingConfirmed {
-		s := scope(r)
-		link, err := booking.BookingManageURL(r, &s.Property, hold.ID)
-		if hold.ConciergeQuoteID != nil && hold.StayID != nil {
-			link, err = core.BuildGuestConciergeURL(r, &s.Property, *hold.StayID)
+		if hold.ConciergeQuoteID != nil {
+			out["message"] = booking.ErrConciergeQuoteBooked.Error()
+		} else {
+			s := scope(r)
+			link, err := booking.BookingManageURL(r, &s.Property, hold.ID)
+			if err != nil {
+				return web.Fail(err)
+			}
+			out["manage_url"] = link
 		}
-		if err != nil {
-			return web.Fail(err)
-		}
-		out["manage_url"] = link
 	}
 	return web.JSON(out).WithHeader("Cache-Control", "no-store")
 }

@@ -3,15 +3,17 @@ package bookingapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"go.laravel.com/cookie"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
 	"app/actions/booking"
-	"app/actions/core"
 	"app/models"
 )
 
@@ -43,16 +45,14 @@ func (ConciergeQuoteAccess) Handle(r *web.Request, next web.Next) *web.Response 
 func ShowConciergeQuote(r *web.Request) *web.Response {
 	s := scope(r)
 	quote := currentQuote(r)
-	checkout, err := booking.CurrentConciergeCheckout(r, quote)
+	checkout, err := booking.CurrentConciergeCheckout(r, quote, r.CookieValue(conciergeBrowserCookie(quote)))
+	if errors.Is(err, booking.ErrConciergeQuoteBooked) || errors.Is(err, booking.ErrConciergeQuoteInCheckout) {
+		return inertia.Render("Guest/ConciergeQuote", inertia.Props{
+			"property": s.Property.Name, "lobby": "/stay/" + s.Property.Code, "message": err.Error(),
+		})
+	}
 	if err != nil {
 		return web.Fail(err)
-	}
-	if checkout.Hold.StayID != nil && checkout.Hold.Status == models.BookingConfirmed {
-		link, err := core.BuildGuestConciergeURL(r, &s.Property, *checkout.Hold.StayID)
-		if err != nil {
-			return web.Fail(err)
-		}
-		return web.Redirect(link)
 	}
 	return renderConciergeQuote(r, &s.Property, quote, checkout)
 }
@@ -101,14 +101,32 @@ func StoreConciergeHold(r *web.Request) *web.Response {
 		return apiError(http.StatusUnprocessableEntity, "invalid_fields", "Enter the lead guest's two-letter nationality code.")
 	}
 	s := scope(r)
-	checkout, err := booking.HoldConciergeQuote(r, &s.Property, currentQuote(r), form.Guest, form.Version, r.IP())
-	if errors.Is(err, booking.ErrConciergeQuoteExpired) {
+	quote := currentQuote(r)
+	name := conciergeBrowserCookie(quote)
+	checkout, err := booking.HoldConciergeQuote(r, &s.Property, quote, form.Guest, form.Version, r.IP(), r.CookieValue(name))
+	switch {
+	case errors.Is(err, booking.ErrConciergeQuoteExpired):
 		return apiError(http.StatusGone, "quote_expired", err.Error())
-	}
-	if err != nil {
+	case errors.Is(err, booking.ErrConciergeQuoteInCheckout):
+		return apiError(http.StatusConflict, "quote_in_checkout", err.Error())
+	case errors.Is(err, booking.ErrConciergeQuoteBooked):
+		return apiError(http.StatusConflict, "quote_booked", err.Error())
+	case err != nil:
 		return bookingError(err)
 	}
-	return web.JSON(map[string]any{"token": checkout.Token, "hold": booking.ReadBookingHold(r, checkout.Hold)}).WithStatus(http.StatusCreated)
+	res := web.JSON(map[string]any{"token": checkout.Token, "hold": booking.ReadBookingHold(r, checkout.Hold)}).WithStatus(http.StatusCreated)
+	if checkout.BrowserSecret != "" {
+		browser := cookie.New(name, checkout.BrowserSecret, 24*time.Hour)
+		browser.Path = "/"
+		browser.Secure = true
+		browser.SameSite = http.SameSiteLaxMode
+		res.WithCookie(browser)
+	}
+	return res
+}
+
+func conciergeBrowserCookie(quote models.ConciergeQuote) string {
+	return fmt.Sprintf("concierge_checkout_%d", quote.ID)
 }
 
 func currentQuote(r *web.Request) models.ConciergeQuote {

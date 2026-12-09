@@ -13,7 +13,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/booking"
-	"app/actions/core"
 	"app/actions/ledger"
 	"app/models"
 	"app/services"
@@ -68,19 +67,18 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if hold.Status == models.BookingConfirmed {
+	props := inertia.Props{"property": prop.Name, "expired": booking.ReadBookingHold(r, hold).Status == models.BookingExpired}
+	if hold.Status == models.BookingConfirmed && hold.ConciergeQuoteID != nil {
+		props["message"] = booking.ErrConciergeQuoteBooked.Error()
+	} else if hold.Status == models.BookingConfirmed {
 		link, err := booking.BookingManageURL(r, &prop, hold.ID)
-		if hold.ConciergeQuoteID != nil && hold.StayID != nil {
-			link, err = core.BuildGuestConciergeURL(r, &prop, *hold.StayID)
-		}
 		if err != nil {
 			return web.Fail(err)
 		}
 		return web.Redirect(link).WithHeader("Referrer-Policy", "no-referrer")
 	}
-	return inertia.Render("Booking/PaymentReturn", inertia.Props{
-		"property": prop.Name, "expired": booking.ReadBookingHold(r, hold).Status == models.BookingExpired,
-	}).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer").WithHeader("X-Robots-Tag", "noindex")
+	return inertia.Render("Booking/PaymentReturn", props).
+		WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer").WithHeader("X-Robots-Tag", "noindex")
 }
 
 func load(r *web.Request) (models.Property, models.BookingHold, error) {

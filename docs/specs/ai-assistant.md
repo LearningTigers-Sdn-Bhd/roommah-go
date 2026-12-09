@@ -97,8 +97,8 @@ This module ships in three slices:
 
 - The lobby, signed stay page and staff header open a chat Sheet. The hosted booking website uses the same component. Chats use buffered JSON, and reopening the Sheet restores the last 24 visible messages. Stay chat keeps the signed URL intact and sends the thread ID in `X-Chat-Thread` for history. A guest request requires explicit confirmation of a server-issued draft tied to the prior message.
 - Lobby messages allow 10 per minute per address and property. Signed stay messages allow 20 per minute per stay. Booking website messages allow 20 per minute per guest address and thread, with entry limits for requests without a thread and the existing booking client limits. Chat API connections allow 60 messages per minute.
-- Chat turns can show structured unit offers and the current choice from server pricing. Quote links expire after 24 hours. A new link supersedes earlier unused quotes in the same chat. An active hold can be resumed from its quote.
-- Concierge and booking website quote links open Roommah checkout with fixed dates, party, unit type and rate plan. The server prices the quote on view, at hold creation and at payment. It preserves child ages and asks the guest to accept the new price when it changes. Quoted checkout collects 100% of the online booking amount and shows taxes collected at the property separately. It uses the existing 20-minute booking hold, inventory locks and hold limits. A confirmed quote opens the signed guest stay page.
+- Chat turns can show structured unit offers and the current choice from server pricing. Quote links expire after 24 hours. A new link supersedes earlier unused quotes in the same chat. Only the browser that starts checkout can resume or act on its active hold. Other visitors see a message asking them to request a new quote in the chat.
+- Concierge and booking website quote links open Roommah checkout with fixed dates, party, unit type and rate plan. The server prices the quote on view, at hold creation and at payment. It preserves child ages and asks the guest to accept the new price when it changes. Quoted checkout collects 100% of the online booking amount and shows taxes collected at the property separately. It uses the existing 20-minute booking hold, inventory locks and hold limits. A confirmed quote shows a booked message. The booking confirmation email carries the signed stay link and the booking-management link.
 - The final reply transaction attaches the quote to its turn. When checkout confirms the stay, it changes the attached turn to Booked and records the stay in the same transaction. A duplicate confirmation keeps the original stay. A late payment without inventory follows the existing refund path and is excluded from Booked.
 - `POST /api/ai/v1/messages` takes `channel`, `thread`, `message` and optional `guest_name`. It uses the property's connection-owned `ai:chat` token. The success response is `{thread_id, reply, escalated}`. Refused or failing OpenAI keys and reached caps use the configured handover message. Provider outages return `503 ai_failed`.
 - The Chat API uses the replay transaction in [API access](api-access.md). Before returning provider text, it checks the draft for internal notes and unsafe formatting with a structured, tool-free model call. A cleaned draft must keep every link and pass a second check. If the check cannot verify the reply, the turn hands over and the guest sees the configured message. The judge's tokens count toward usage.
@@ -157,7 +157,7 @@ All tables are scoped by `property_id` (FK -> `properties(id)`). No `jsonb` colu
 
 - `ai_contacts` stores the property and channel HMAC, encrypted phone, current name, optional same-property guest link, and first and last activity.
 - `ai_threads` stores the optional contact, connection, booking client, and external reference hash.
-- `concierge_quotes` stores token, thread, turn, latest hold, dates, unit type, plan, party, quoted total and expiry. `concierge_quote_children` stores each age. Booking holds retain their originating quote.
+- `concierge_quotes` stores token, thread, turn, latest hold, dates, unit type, plan, party, quoted total and expiry. `concierge_quote_children` stores each age. A quote hold keeps its originating quote and the digest of a random browser secret. Checkout sets the secret in a quote-specific HttpOnly, Secure, SameSite=Lax cookie and requires it alongside the hold token on hold endpoints. Holds created before the cookie was introduced can finish processing an existing payment or expire.
 
 ## Pages and routes
 
@@ -170,7 +170,9 @@ All tables are scoped by `property_id` (FK -> `properties(id)`). No `jsonb` colu
 | `GET/POST /api/booking/{code}/ai/messages` | Hosted property or its authenticated booking client |
 | `GET/POST /p/{code}/ai/messages` | Active property staff |
 | `POST /api/ai/v1/messages` | Connection-owned `ai:chat` token |
-| `GET /stay/{code}/quote/{quote}` | Quote bearer link for the property |
+| `GET /stay/{code}/quote/{quote}` | Quote link for viewing the offer and starting checkout. Only the browser with the hold cookie can resume checkout. |
+| `POST /api/concierge/{code}/quotes/{quote}/holds` | Quote link starts checkout. Repeating an active hold requires its browser cookie. |
+| `GET/DELETE /api/concierge/{code}/quotes/{quote}/holds/{hold}`, `POST …/payment`, `POST …/confirm` | Hold token and its browser cookie |
 | `GET /p/{code}/ai-chats/contacts[/{contact}[/details]]` | `reservations.view` |
 | `POST/DELETE /p/{code}/ai-chats/contacts/{contact}/link` | `reservations.view` and `guests.manage` |
 
@@ -218,7 +220,7 @@ Adapted from Estatell `resources/js/pages/settings/ai-assistant/{general,places,
 
 - `api_messages_test.go` covers connection isolation, contact privacy, replay and concurrent duplicates, changed input, expiry, reply cleanup and replay rollback.
 - `contact_links_test.go` covers linking, unlinking, merge repointing and personal-data retention.
-- `quote_redemption_test.go` covers the RM260.00 quote, server repricing, hold retry and booking attribution.
+- `quote_redemption_test.go` covers the RM260.00 quote, server repricing, browser-bound hold access, booking attribution, and delivery of the signed stay link by email.
 - `chat_places_test.go` covers public limits and staff transcript isolation. `eval_test.go` verifies the eval against fake OpenAI HTTP.
 
 ### Slice 2 (`tests/feature/aiassistant/`)

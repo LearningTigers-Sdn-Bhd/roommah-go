@@ -34,7 +34,7 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
     const [expiry, setExpiry] = useState(initialHold?.hold.expires_at ?? '');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
-    const [manage, setManage] = useState('');
+    const [confirmation, setConfirmation] = useState<Hold>();
     const [waiting, setWaiting] = useState(initialHold?.hold.status === 'expired');
     const holdRequest = useRef<{ body: string; key: string } | undefined>(undefined);
     const holdURL = `${api}/holds/${token}`;
@@ -76,8 +76,8 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
 
     async function checkStatus() {
         const result = await bookingRequest<Hold>(holdURL);
-        if (result.manage_url) {
-            setManage(result.manage_url);
+        if (result.hold.status === 'confirmed') {
+            setConfirmation(result);
             setWaiting(false);
             return;
         }
@@ -94,7 +94,7 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
                 const result = await bookingRequest<Hold>(`${holdURL}/confirm`, 'POST', {
                     quote_version: offer.quote_version,
                 });
-                if (result.manage_url) setManage(result.manage_url);
+                setConfirmation(result);
                 return;
             }
             const order = await bookingRequest<CheckoutOrder>(`${holdURL}/payment`, 'POST', {
@@ -137,7 +137,7 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
         <Card>
             <CardHeader>
                 <CardTitle>
-                    {manage
+                    {confirmation
                         ? 'Booking confirmed'
                         : selections.length > 1
                           ? `${selections.length} units`
@@ -145,10 +145,12 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
                 </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                {manage ? (
-                    <a href={manage} className={buttonVariants()}>
+                {confirmation?.manage_url ? (
+                    <a href={confirmation.manage_url} className={buttonVariants()}>
                         Manage your booking
                     </a>
+                ) : confirmation ? (
+                    <p role="status">{confirmation.message}</p>
                 ) : (
                     <>
                         <dl className="grid gap-2 text-sm tabular-nums">

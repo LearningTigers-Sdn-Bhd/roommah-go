@@ -41,6 +41,7 @@ type BookingGuest struct {
 }
 
 type CreateBookingHoldInput struct {
+	CheckoutSecretDigest *string
 	ConciergePriorHoldID int64
 	ConciergeQuoteID     *int64
 	Lines                []BookingSelection
@@ -123,7 +124,8 @@ func writeBookingHold(ctx context.Context, prop *models.Property, settings model
 	unit := units[0]
 	hold := models.BookingHold{
 		PropertyID: prop.ID, ConciergeQuoteID: input.ConciergeQuoteID, ConciergePriorHoldID: input.ConciergePriorHoldID, UnitID: unit.UnitID, UnitTypeID: unit.UnitTypeID, RatePlanID: unit.RatePlanID,
-		TokenDigest: bookingDigest(input.Token), ClientID: input.ClientID,
+		CheckoutSecretDigest: input.CheckoutSecretDigest,
+		TokenDigest:          bookingDigest(input.Token), ClientID: input.ClientID,
 		GuestDetails: &encrypted, GuestIPDigest: &ipDigest, Status: models.BookingHeld,
 		ForeignGuest: input.Nationality != "" && input.Nationality != prop.CountryCode,
 		ArrivalDate:  input.Arrival, DepartureDate: input.Departure, Adults: unit.Adults, Children: unit.Children,

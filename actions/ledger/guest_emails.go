@@ -29,6 +29,7 @@ type GuestEmailOptions struct {
 	Amount         string
 	ActionLabel    string
 	ActionURL      string
+	StayURL        string
 	IdempotencyKey *string
 	SkipIfNoEmail  bool
 }
@@ -196,6 +197,7 @@ func buildGuestEmailPayload(prop *models.Property, stay models.Stay, subjectTpl,
 		DoorCodeWindow: doorWindow,
 		ActionLabel:    opts.ActionLabel,
 		ActionURL:      opts.ActionURL,
+		StayURL:        opts.StayURL,
 		ReplyToEmail:   replyTo,
 	}
 }

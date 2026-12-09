@@ -124,9 +124,16 @@ func sendDirectBookingConfirmation(ctx context.Context, prop *models.Property, h
 	if err != nil {
 		return err
 	}
+	var stayLink string
+	if hold.ConciergeQuoteID != nil {
+		stayLink, err = core.BuildGuestConciergeURL(ctx, prop, stay.ID)
+		if err != nil {
+			return err
+		}
+	}
 	key := fmt.Sprintf("booking_confirmation:%d", stay.ID)
 	if _, err := ledger.QueueGuestEmail(ctx, prop, nil, stay.ID, models.EmailBookingConfirmation, ledger.GuestEmailOptions{
-		IdempotencyKey: &key, ActionLabel: "Manage your booking", ActionURL: link, BookingCode: stay.ShortCode,
+		IdempotencyKey: &key, ActionLabel: "Manage your booking", ActionURL: link, BookingCode: stay.ShortCode, StayURL: stayLink,
 	}); err != nil {
 		return err
 	}

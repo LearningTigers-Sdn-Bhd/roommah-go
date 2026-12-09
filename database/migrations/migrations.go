@@ -116,4 +116,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_093200_create_ai_messages", Run: createAIMessages},
 	{Name: "2026_12_09_093300_add_ai_contacts", Run: addAIContacts},
 	{Name: "2026_12_09_093400_create_concierge_quotes", Run: createConciergeQuotes},
+	{Name: "2026_12_09_093500_bind_concierge_holds_to_browsers", Run: bindConciergeHoldsToBrowsers},
 }

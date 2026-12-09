@@ -38,6 +38,7 @@ export type Offer = {
 export type Hold = {
     hold: { status: 'held' | 'expired' | 'confirmed'; expires_at: string; quote_version: string };
     manage_url?: string;
+    message?: string;
 };
 
 export type CheckoutOrder = {

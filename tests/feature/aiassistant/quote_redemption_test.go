@@ -3,23 +3,32 @@ package aiassistant_test
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"go.laravel.com/db"
 	"go.laravel.com/httpclienttest"
+	"go.laravel.com/mail"
+	"go.laravel.com/mailtest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/urls"
 
 	"app/actions/aiassistant"
 	"app/actions/booking"
 	"app/actions/inventory"
 	"app/database/factories"
+	"app/mails"
 	"app/models"
 )
 
+const quoteBookedMessage = "This quote is booked. We sent the stay link to the booker's email."
+
 func TestConciergeQuoteRepricesBeforeHoldAndAttributesOneBooking(t *testing.T) {
 	f, quote, link, turn := sentConciergeQuote(t)
+	email := mailtest.New(f.client)
 	ctx := f.client.Context()
 	newPrice := numeric.MustParse("160.00")
 	if _, err := db.Exec(ctx, "update rate_plans set nightly_rate = ? where property_id = ? and id = ?", newPrice, f.prop.ID, quote.RatePlanID); err != nil {
@@ -59,12 +68,79 @@ func TestConciergeQuoteRepricesBeforeHoldAndAttributesOneBooking(t *testing.T) {
 	}
 	f.client.PostJSON(api+"/holds", body).AssertCreated().AssertJSONPath("token", checkout.Token)
 	holdAPI := api + "/holds/" + checkout.Token
-	f.client.PostJSON(holdAPI+"/confirm", body).AssertOK().AssertJSONPath("hold.status", "confirmed")
+	f.client.PostJSON(holdAPI+"/confirm", body).AssertOK().AssertJSONPath("hold.status", "confirmed").
+		AssertJSONPath("message", quoteBookedMessage).AssertJSONMissingPath("manage_url")
 	f.client.PostJSON(holdAPI+"/confirm", body).AssertOK()
-	f.client.Get(link).AssertRedirectContains("/guest/" + f.prop.Code + "/stays/")
+	browser := f.client.NewBrowser()
+	browser.Get(link).AssertOK().AssertHeaderMissing("Location").AssertInertia("Guest/ConciergeQuote").
+		AssertProp("message", quoteBookedMessage).AssertPropMissing("checkout")
+	browser.PostJSON(api+"/holds", body).AssertConflict().AssertJSONPath("error.code", "quote_booked").
+		AssertJSONMissingPath("token").AssertJSONMissingPath("hold")
+	f.client.Get(holdAPI).AssertOK().AssertJSONPath("message", quoteBookedMessage).AssertJSONMissingPath("manage_url")
 	f.client.AssertDatabaseCount("booking_holds", 1)
 	f.client.AssertDatabaseCount("stays", 1)
 	f.client.AssertDatabaseHas("ai_turns", db.Values{"id": turn.ID, "outcome": models.AIOutcomeBooked})
+	email.AssertQueued(func(m mails.BookingConfirmation, queued mail.QueuedEmail) bool {
+		return queued.HasTo(guest["email"]) && strings.Contains(m.ActionURL, "/book/"+f.prop.Code+"/manage/") &&
+			strings.Contains(m.StayURL, "/guest/"+f.prop.Code+"/stays/") && strings.Contains(m.StayURL, "signature=")
+	})
+	assertConciergeQuotePaymentReturn(t, f)
+}
+
+func TestConciergeQuoteCheckoutIsBoundToItsBrowser(t *testing.T) {
+	f, quote, link, _ := sentConciergeQuote(t)
+	api := "/api/concierge/" + f.prop.Code + "/quotes/" + quote.Token
+	price, _, err := booking.ConciergeQuotePrice(f.client.Context(), &f.prop, quote)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest := map[string]string{"name": "Aisha Rahman", "email": "private@example.test", "phone": "0123456789", "nationality": "MY"}
+	body := map[string]any{"guest": guest, "quote_version": price.Digest}
+	response := f.client.PostJSON(api+"/holds", body).AssertCreated()
+	name := fmt.Sprintf("concierge_checkout_%d", quote.ID)
+	binding := response.Cookie(name)
+	if binding == nil || binding.Value == "" || !binding.HttpOnly || !binding.Secure || binding.SameSite != http.SameSiteLaxMode {
+		t.Fatalf("checkout did not set a protected browser cookie")
+	}
+	var checkout struct{ Token string }
+	if err := json.Unmarshal([]byte(response.Body), &checkout); err != nil || checkout.Token == "" {
+		t.Fatalf("hold token missing: %v", err)
+	}
+	f.client.Get(link).AssertOK().AssertInertia("Guest/ConciergeQuote").AssertProp("checkout.token", checkout.Token)
+	holdAPI := api + "/holds/" + checkout.Token
+	f.client.Get(holdAPI).AssertOK().AssertJSONPath("hold.status", "held")
+
+	browser := f.client.NewBrowser()
+	page := browser.Get(link).AssertOK().AssertInertia("Guest/ConciergeQuote").
+		AssertProp("message", "Someone is already checking out this quote. Ask for a new quote in the chat.").
+		AssertPropMissing("checkout")
+	page.AssertDontSee(checkout.Token).AssertDontSee(guest["email"])
+	browser.PostJSON(api+"/holds", body).AssertConflict().AssertJSONPath("error.code", "quote_in_checkout").
+		AssertJSONMissingPath("token").AssertJSONMissingPath("hold").AssertCookieMissing(name)
+	browser.Get(holdAPI).AssertNotFound()
+	browser.Delete(holdAPI).AssertNotFound()
+	browser.PostJSON(holdAPI+"/payment", body).AssertNotFound()
+	browser.PostJSON(holdAPI+"/confirm", body).AssertNotFound()
+	f.client.Delete(holdAPI).AssertNoContent()
+
+	replacement := browser.PostJSON(api+"/holds", body).AssertCreated().AssertCookiePresent(name)
+	replacement.AssertDontSee(checkout.Token)
+	f.client.Get(link).AssertOK().AssertInertia("Guest/ConciergeQuote").AssertPropMissing("checkout")
+}
+
+func assertConciergeQuotePaymentReturn(t *testing.T, f aiFixture) {
+	t.Helper()
+	ctx := f.client.Context()
+	hold, err := model.Query[models.BookingHold]().WhereEq("property_id", f.prop.ID).WhereNotNull("concierge_quote_id").First(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := urls.SignedRoute(ctx, "booking.payment.return", "code", f.prop.Code, "hold", hold.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.client.NewBrowser().Get(link).AssertOK().AssertHeaderMissing("Location").AssertInertia("Booking/PaymentReturn").
+		AssertProp("message", quoteBookedMessage)
 }
 
 func sentConciergeQuote(t *testing.T) (aiFixture, models.ConciergeQuote, string, models.AITurn) {

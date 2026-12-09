@@ -12,6 +12,9 @@
 {{if and .ActionLabel .ActionURL}}
 {{template "mail::button" (dict "Label" .ActionLabel "URL" .ActionURL)}}
 {{end}}
+{{if .StayURL}}
+{{template "mail::button" (dict "Label" "Open your stay page" "URL" .StayURL)}}
+{{end}}
 {{end}}
 
 {{define "details"}}

@@ -20,6 +20,7 @@ type GuestEmailPayload struct {
 	DoorCodeWindow string
 	ActionLabel    string
 	ActionURL      string
+	StayURL        string
 	ReplyToEmail   string
 }
 

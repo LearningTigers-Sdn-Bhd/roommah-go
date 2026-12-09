@@ -115,6 +115,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 104 | 2026-12-09 | Keep Chat API conversations private to each connection. Share the contact within the property for staff follow-up | Multiple channels and credentials can serve one property without sharing conversation history between connections |
 | 105 | 2026-12-09 | Run the live assistant eval against an explicit local test property with in-memory conversations | Exercises real guide and pricing tools without creating chat records, bookings, notifications or webhooks |
 | 106 | 2026-12-09 | Phase 9 builds the server side only: kiosk pairing, settings and revoke, kiosk check-in endpoints, signing and keys, eLock lock support and the MyKad desk reader flow. The kiosk app and the Keyport agent are ported later; where they live is decided then | Server work is testable with fakes. The client apps need real hardware and their own toolchains |
+| 107 | 2026-12-09 | Assistant quote links let guests view an offer and start checkout. Require an encrypted browser cookie to access each quote hold. Deliver the signed stay link in the booking confirmation email | Quote links can be forwarded or appear in external chat transcripts. The browser cookie protects checkout and the booker's email receives access to the stay. |
 
 ## Open
 
