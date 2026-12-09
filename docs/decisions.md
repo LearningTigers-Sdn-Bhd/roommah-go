@@ -97,6 +97,10 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 86 | 2026-12-08 | AR invoices ship before AR payments, credit control and billing sync. Until then the credit warning uses open AR invoices plus open folios. Paying a group check-out to the city ledger stays open until a spec defines it | Lets AR invoices merge on their own |
 | 87 | 2026-12-08 | Release units on an overdue agent booking cancels every confirmed unit of the booking in one transaction, reusing staff cancel. Checked-in units stay. The action shows only when a confirmed unit exists. Fees follow the Estatell test | Fits the existing one-stay cancel flow without partial releases |
 | 88 | 2026-12-08 | Agent payment reminders go to the company contact without a booking link until the company portal ships. The portal task adds the link | Reminders work now and do not wait for the portal |
+| 89 | 2026-12-09 | Staff with `settings.manage` issue and revoke property tokens from Settings. Support sessions cannot access the page. Tokens have one explicit ability, initially `ai:chat` or `kiosk:*`, and use the `rmh_live_` prefix. Booking clients keep their own credential flow | Reuses property settings access and gives each integration a limited bearer credential |
+| 90 | 2026-12-09 | Store the bearer digest on the token record and encrypt the property-specific session flash that carries the secret across the creation redirect | Lets staff copy the secret once and keeps plaintext out of the session store |
+| 91 | 2026-12-09 | API write replies are replayable for 24 hours by property, token, HTTP method, path and key. Hash the raw body, query and content type and reject changed input with `409`. Reject an invalid supplied key with `400` | Prevents a reused key from silently returning the answer to a different request |
+| 92 | 2026-12-09 | Serialize keyed writes with PostgreSQL transaction locks and save the buffered JSON or empty `204` response in the write transaction. Prune expired responses daily | Keeps retries safe across processes and after an interrupted response |
 
 ## Open
 

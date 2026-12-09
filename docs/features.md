@@ -340,12 +340,12 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| API tokens | `docs/28-api-access/01-api-tokens.md` | Port | |
+| API tokens | `docs/28-api-access/01-api-tokens.md` | Port | Done — property token settings and scoped bearer middleware. See [api-access.md](specs/api-access.md) |
 | Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | |
 | Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | |
 | Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | Done — see [booking-engine.md](specs/booking-engine.md) |
 | Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Port | |
-| Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | |
+| Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | Done — transactional replay and `409` for changed input. See [api-access.md](specs/api-access.md) |
 
 ## 29 Booking engine (direct bookings)
 

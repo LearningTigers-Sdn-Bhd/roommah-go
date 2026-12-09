@@ -20,4 +20,5 @@ var All = []laravel.Command{
 	&RecoverAccountingJournals{},
 	&PruneSignIns{},
 	&SweepSupport{},
+	&PruneAPIIdempotency{},
 }

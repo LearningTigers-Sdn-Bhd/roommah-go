@@ -123,6 +123,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerOnboardingRoutes(route)
 		registerPropertySettingsRoutes(route)
 		registerBookingWebsiteRoutes(route)
+		registerAPITokenSettings(route)
 		registerUnitRoutes(route)
 		registerCleaningRoutes(route)
 		registerRateRoutes(route)

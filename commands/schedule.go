@@ -25,4 +25,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("accounting:recover").Hourly().OnOneRunner().WithoutOverlapping()
 	s.Command("sign-ins:prune").DailyAt("03:40").OnOneRunner().WithoutOverlapping()
 	s.Command("support:sweep").EveryMinute().OnOneRunner().WithoutOverlapping()
+	s.Command("api-idempotency:prune").DailyAt("03:45").OnOneRunner().WithoutOverlapping()
 }

@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/commissions"
+	"app/actions/core"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -94,8 +95,16 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 	if guards.HasPermission(r, models.PermReportsView) {
 		items = append(items, navItemProp{Label: "Reports", Area: "Reports", Href: base + "/reports"})
 	}
-	if guards.HasPermission(r, models.PermSettingsManage) {
-		items = append(items, navItemProp{Label: "Settings", Area: "Settings", Href: base + "/settings/property"})
+	return append(items, propertySettingsNav(r, base)...)
+}
+
+func propertySettingsNav(r *web.Request, base string) []navItemProp {
+	if !guards.HasPermission(r, models.PermSettingsManage) {
+		return nil
+	}
+	items := []navItemProp{{Label: "Settings", Area: "Settings", Href: base + "/settings/property"}}
+	if core.CurrentSupportSession(r) == nil {
+		items = append(items, navItemProp{Label: "API tokens", Area: "Settings", Href: base + "/settings/api-tokens"})
 	}
 	return items
 }

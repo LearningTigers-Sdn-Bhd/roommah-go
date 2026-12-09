@@ -110,4 +110,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_000160_create_rate_plan_inclusions", Run: createRatePlanInclusions},
 	{Name: "2026_12_08_000161_create_package_pricing_tables", Run: createPackagePricingTables},
 	{Name: "2026_12_08_000162_create_package_activities_and_cross_property", Run: createPackageActivitiesAndCrossProperty},
+	{Name: "2026_12_09_000010_create_api_access_tables", Run: createAPIAccessTables},
 }
