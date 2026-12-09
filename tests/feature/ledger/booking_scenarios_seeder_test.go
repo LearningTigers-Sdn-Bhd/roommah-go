@@ -96,6 +96,7 @@ func TestBookingScenariosSeederBuildsPropertyAndRollsForwardToToday(t *testing.T
 	if prop.Status != models.PropertyLive {
 		t.Fatalf("expected live property, got %s", prop.Status)
 	}
+	client.AssertDatabaseHas("users", db.Values{"email": "owner@kinabalu-hostel.test", "email_device_check": false})
 
 	units, _ := model.Query[models.Unit]().WhereEq("property_id", prop.ID).Count(client.Context())
 	if units != 21 {

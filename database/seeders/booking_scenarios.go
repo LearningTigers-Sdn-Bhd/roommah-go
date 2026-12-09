@@ -146,6 +146,10 @@ func (b *scenarioBench) seedStaffAccounts(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		// .test addresses never receive mail, so a new-device code would lock the demo staff out.
+		if _, err := db.Exec(ctx, "update users set email_device_check = false where id = ?", u.ID); err != nil {
+			return err
+		}
 		if a.role == models.RoleOwner {
 			b.owner = u
 		}
