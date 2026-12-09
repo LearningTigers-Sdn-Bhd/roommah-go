@@ -113,4 +113,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_000010_create_api_access_tables", Run: createAPIAccessTables},
 	{Name: "2026_12_09_093000_create_outgoing_webhooks", Run: createOutgoingWebhooks},
 	{Name: "2026_12_09_093100_create_ai_assistant_foundation", Run: createAIAssistantFoundation},
+	{Name: "2026_12_09_093200_create_ai_messages", Run: createAIMessages},
 }

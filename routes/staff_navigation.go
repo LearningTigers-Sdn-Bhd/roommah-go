@@ -49,9 +49,7 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			navItemProp{Label: "Reservations", Area: "Calendar", Href: base + "/stays"},
 		)
 	}
-	if guards.HasPermission(r, models.PermGuestRequestsView) {
-		items = append(items, navItemProp{Label: "Requests", Area: "Today", Href: base + "/requests"})
-	}
+	items = append(items, guestServiceNav(r, base)...)
 	if guards.HasPermission(r, models.PermCleaningView) {
 		items = append(items, navItemProp{Label: "Cleaning", Area: "Units", Href: base + "/cleaning"})
 	}
@@ -99,6 +97,17 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 		items = append(items, navItemProp{Label: "Reports", Area: "Reports", Href: base + "/reports"})
 	}
 	return append(items, propertySettingsNav(r, base)...)
+}
+
+func guestServiceNav(r *web.Request, base string) []navItemProp {
+	var items []navItemProp
+	if guards.HasPermission(r, models.PermGuestRequestsView) {
+		items = append(items, navItemProp{Label: "Requests", Area: "Today", Href: base + "/requests"})
+	}
+	if item := aiChatsNavItem(r, base); item != nil {
+		items = append(items, *item)
+	}
+	return items
 }
 
 func propertySettingsNav(r *web.Request, base string) []navItemProp {

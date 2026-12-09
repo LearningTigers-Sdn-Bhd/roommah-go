@@ -30,6 +30,7 @@ type BookingSearch struct {
 	Departure   date.Date
 	Adults      int
 	Children    int
+	ChildAges   []int
 	Nationality string
 }
 
@@ -109,7 +110,7 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	}); err != nil {
 		return BookingQuote{}, err
 	}
-	price, err := inventory.QuoteStay(ctx, plan, kind, search.Arrival, search.Departure, search.Adults, search.Children)
+	price, err := inventory.QuoteStay(ctx, plan, kind, search.Arrival, search.Departure, search.Adults, search.Children, search.ChildAges...)
 	if err != nil {
 		return BookingQuote{}, err
 	}

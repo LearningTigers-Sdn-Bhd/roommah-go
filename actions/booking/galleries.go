@@ -73,6 +73,39 @@ func PublicBookingGalleries(ctx context.Context, prop *models.Property) ([]Booki
 	return out, nil
 }
 
+type PublicUnitType struct {
+	Name           string   `json:"name"`
+	Description    *string  `json:"description,omitempty"`
+	MaxAdults      int      `json:"max_adults"`
+	MaxChildren    int      `json:"max_children"`
+	SmokingAllowed bool     `json:"smoking_allowed"`
+	PetsAllowed    bool     `json:"pets_allowed"`
+	Amenities      []string `json:"amenities,omitempty"`
+	ID             int64    `json:"-"`
+}
+
+func PublicBookingUnitTypes(ctx context.Context, prop *models.Property) ([]PublicUnitType, error) {
+	rows, err := db.Select[PublicUnitType](ctx, `
+		select ut.id, ut.name, ut.description, ut.max_adults, ut.max_children, ut.smoking_allowed, ut.pets_allowed
+		from unit_types ut where ut.property_id = ? and `+publicGalleryTypeSQL+` order by ut.position, ut.id
+	`, prop.ID)
+	if err != nil {
+		return nil, err
+	}
+	amenities, err := publicUnitAmenities(ctx, prop.ID)
+	if err != nil {
+		return nil, err
+	}
+	byType := make(map[int64][]string)
+	for _, amenity := range amenities {
+		byType[amenity.UnitTypeID] = append(byType[amenity.UnitTypeID], amenity.Name)
+	}
+	for i := range rows {
+		rows[i].Amenities = byType[rows[i].ID]
+	}
+	return rows, nil
+}
+
 const publicGalleryTypeSQL = `
 	ut.archived_at is null and exists (
 		select 1 from rate_plan_unit_types link join rate_plans rp on rp.id = link.rate_plan_id and rp.property_id = ut.property_id

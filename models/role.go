@@ -23,6 +23,7 @@ const (
 	PermGuestsBlacklist           Permission = "guests.blacklist"
 	PermGuestsAnonymize           Permission = "guests.anonymize"
 	PermReservationsView          Permission = "reservations.view"
+	PermAIChatsClose              Permission = "ai-chats.close"
 	PermReservationsManage        Permission = "reservations.manage"
 	PermReservationsChangePrice   Permission = "reservations.change-price"
 	PermFolioPostCharge           Permission = "folio.post-charge"
@@ -86,7 +87,7 @@ func AllPermissions() []Permission {
 		PermUnitsView, PermUnitsManage, PermUnitsBlock,
 		PermRatesView, PermRatesManage, PermRatesOverride,
 		PermGuestsView, PermGuestsManage, PermGuestsMerge, PermGuestsViewDocuments, PermGuestsBlacklist, PermGuestsAnonymize,
-		PermReservationsView, PermReservationsManage, PermReservationsChangePrice,
+		PermReservationsView, PermReservationsManage, PermReservationsChangePrice, PermAIChatsClose,
 		PermFolioPostCharge, PermFolioManual, PermFolioTransfer, PermFolioReverse, PermFolioClose, PermFolioReopen, PermFolioPrintVoucher, PermFolioVoid, PermFolioDiscount, PermFolioDiscountOpen, PermFolioWaiveTax,
 		PermPaymentRecord, PermPaymentRefund, PermPaymentRefundOtherMethod,
 		PermNightAuditRun, PermNightAuditForce,

@@ -1,7 +1,7 @@
 # AI assistant
 
 **Scope:** Port (from [features.md](../features.md#35-ai-assistant))
-**Status:** Building (Slice 1: Foundation)
+**Status:** Building (Slice 2: Agent and handover)
 
 ## Source in Estatell
 
@@ -36,8 +36,8 @@ This module ships in three slices:
 
 | Slice | Scope | Status |
 | --- | --- | --- |
-| **Slice 1 — Foundation** | `AiAssistant` property feature flag, encrypted per-property OpenAI key (save/test/remove/mark failing), platform experimental switches, admin scope allow/stop & property scope enable/disable, handover message setting, AI connections (create/revoke with one-time bearer token stored as a digest), usage & cost recording (`ai_threads`, `ai_turns`, `ai_turn_tools`), monthly USD cap & 80% near-cap warning notification, monthly usage report, staff Settings › AI assistant pages (General, Places, Capabilities, Usage + status rail), and Admin property AI scopes & Chat API connections UI. | **Building (this task)** |
-| **Slice 2 — Agent, tools, threads, handover and escalation** | Plain `net/http` OpenAI Responses/Chat agent loop (max 4 tool calls per turn, `store: false`), `ai_messages` table with `jsonb` raw AI provider messages, `AssistantInstructions` from Concierge guide & sellable unit types, tools (`PropertyFacts`, `CheckUnitsAndPrices`, `SendQuoteLink`, `ReadMyStay`, `MakeGuestRequest`, `HandOver`, `DailyNumbers`, `HowTo`), `ReplyInAiThread`, `EscalateAiThread`, `AddToAiHandover`, `ResolveAiThread`, `CloseAiThread`, `CloseQuietAiThreads` (7d/24h), `PurgeAiMessageText` (90d), `ai.escalated` webhook event, and Chat handovers staff inbox (`/p/{code}/ai-chats`). | Planned |
+| **Slice 1 — Foundation** | `AiAssistant` property feature flag, encrypted per-property OpenAI key (save/test/remove/mark failing), platform experimental switches, admin scope allow/stop & property scope enable/disable, handover message setting, AI connections (create/revoke with one-time bearer token stored as a digest), usage & cost recording (`ai_threads`, `ai_turns`, `ai_turn_tools`), monthly USD cap & 80% near-cap warning notification, monthly usage report, staff Settings › AI assistant pages (General, Places, Capabilities, Usage + status rail), and Admin property AI scopes & Chat API connections UI. | Done |
+| **Slice 2 — Agent, tools, threads, handover and escalation** | OpenAI Responses agent loop, tool calls and accounting, local messages, handover and post-commit `ai.escalated` event, daily close and purge, and the Chat handovers staff inbox. | Done |
 | **Slice 3 — Places and routes, contacts, eval, API threads** | Guest Concierge lobby & stay chat UI, quote links (`concierge_quotes` + checkout confirm), Booking website chat route, Staff helper (`Ask Roommah`), Chat API (`POST /api/ai/v1/messages` using API tokens & idempotency, `FindOrStartApiThread`, encrypted WhatsApp phone extraction, `GuestReplyCheck` reply cleaner), Chat contacts (`ai_contacts`, linking/unlinking to guests, guest merge repointing), and manual opt-in Go eval suite (never run in CI). | Planned |
 
 ## What changes for short-term rentals
@@ -81,9 +81,18 @@ This module ships in three slices:
    - Defaults to current month in the property's time zone; invalid `month` fails validation.
    - Aggregates totals (`spentUsd`, `capPercent`, `turns`, `threads`), by place, by thread language, all outcomes in enum order, tool runs & failures, and stays booked from quotes (`ai_turns.stay_id`) with unit totals in property currency. Shows counts and amounts only, never message text.
 
-### Slice 2 & Slice 3 (Summary)
+### Slice 2 (Agent and handover)
 
-- **Slice 2:** OpenAI tool-calling agent loop (max 4 tools per turn), `ai_messages` (`raw_payload jsonb` for raw AI provider messages), knowledge builder from Concierge guide & unit types, read-only tools & `HandOver`, handover escalation + `ai.escalated` webhook, daily `CloseQuietAiThreads` (7d open / 24h API) & `PurgeAiMessageText` (90d), staff Chat handovers inbox (`/p/{code}/ai-chats`, `ai-chats.close` permission).
+- The existing fixed OpenAI Responses endpoint receives bounded local chat history with `store: false`. The loop enforces four tool calls per turn. It records one usage turn with tokens from every provider response and short-circuits on a reached cap or failing key.
+- Thread creation and replies take a verified place and stay or staff identity. Thread IDs are generated on the server. Each reply serializes against its own thread's replies and staff transitions. The provider receives the public guide and sellable unit information. Stay and staff tools expose only facts from their authorized context.
+- The quote-link tool delegates issuance to a trusted caller when a checkout implementation is available. Concierge checkout and attribution wiring ship in Slice 3. Guests must confirm a guest-request draft before the domain action can submit it.
+- The staff helper searches a short Roommah staff guide and checks `reports.view` for daily numbers. Staff conversations are private to the staff member. HandOver in a staff chat points to the property administrator.
+- The inbox shows guest threads for the current property. Staff with `reservations.view` can read them, and `ai-chats.close` grants resolve and close. Resolving starts a new quiet period and allows later handovers to send a new notification and webhook.
+- A first handover stores a short summary, notifies the property's operations staff, and dispatches `AIEscalated` after commit. Subsequent handovers in the same escalation add a note with no additional notification.
+- Scheduled maintenance closes Open threads after seven quiet days (24 hours for API threads) and purges visible and raw provider messages after 90 days. The usage and thread records stay.
+
+### Slice 3 (Summary)
+
 - **Slice 3:** Concierge lobby & stay chat endpoints/Sheet, quote links (`concierge_quotes`), Booking website chat endpoint, Staff helper (`Ask Roommah`), `POST /api/ai/v1/messages` with idempotency + `GuestReplyCheck`, `ai_contacts` directory/contact page/guest linking & merge repointing, and opt-in live Go eval suite (`AI_EVAL_OPENAI_KEY`).
 
 ## Rules
@@ -102,7 +111,7 @@ This module ships in three slices:
   - Near-cap threshold is `capMicros - capMicros / 5` using integer division. This rounds 80% up to the next whole micro without overflow.
   - Example from Estatell `AiUsageTest`: cap `10,000` micros; `6,000 + 1,000 = 7,000` (70%) sends nothing; `+ 1,000 = 8,000` (80%) sends 1 notification (`spentUsd: "0.01"`, `capUsd: "0.01"`); `+ 1,000 = 9,000` sends nothing more that month; next calendar month in `Asia/Kuala_Lumpur` (`2026-10-31 16:30 UTC` = `2026-11-01 00:30 MYT`) resets and sends again at `7,000 + 1,000 = 8,000`.
 - **Time zone boundaries:** Calendar months are computed in `property_settings.time_zone` (converted to UTC bounds `[monthStart, nextMonthStart)`). Example from Estatell: `2026-09-30 17:00 UTC` = `2026-10-01 01:00 MYT` (counts in October); `2026-09-30 15:00 UTC` = `2026-09-30 23:00 MYT` (counts in September).
-- **Planned for Slice 2, thread status transitions:** `open` -> `escalated | closed`; `escalated` -> `open | closed`; `closed` -> none.
+- **Thread status transitions:** `open` -> `escalated | closed`. `escalated` -> `open | closed`. Closed threads are final.
 - **Key status (`AIKeyStatus`):** `nil` (not tested), `working` (green), `failing` ("Not working", red).
 
 ## Data
@@ -122,16 +131,27 @@ All tables are scoped by `property_id` (FK -> `properties(id)`). No `jsonb` colu
 
 - `property_ai_scopes`: `id`, `property_id`, `scope` (`varchar(40)`), `allowed` (`bool default false`), `enabled` (`bool default false`), `timestamps`. Unique `(property_id, scope)`.
 - `ai_connections`: `id`, `property_id`, `api_token_id` (required). A unique composite foreign key links the token to the same property. Name and revocation state come from `api_tokens`.
-- `ai_threads`: `id` (UUIDv7 string), `property_id`, `place`, `language` (optional). Unique `(property_id, id)` supports the turn foreign key.
+- `ai_threads`: `id` (UUIDv7 string), `property_id`, `place`, `language` (optional). Unique `(property_id, id)` supports the message and turn foreign keys. Slice 2 adds status, optional stay and staff IDs, last-message time, handover summary and time, and resolver and resolution time.
 - `ai_turns`: `id`, `property_id`, `ai_thread_id` (same-property foreign key), `model`, input/output/cached token counts, `cost_micros`, `outcome`, `duration_ms`, `stay_id` (optional same-property booking), `created_at`. Indexes `(property_id, created_at)` and `(ai_thread_id)`.
 - `ai_turn_tools`: `id`, `ai_turn_id` (FK -> `ai_turns` cascade delete), `tool` (`varchar(40)`), `succeeded` (`bool`). Index `(ai_turn_id)`.
 
-### Planned tables (Slices 2–3)
+### Chat messages (Slice 2)
 
-- Slice 2: `ai_messages` (`id`, `property_id`, `ai_thread_id`, `role`, `content`, `raw_payload jsonb`, `created_at`).
-- Slice 3: `ai_contacts`, `concierge_quotes`, `concierge_quote_children`.
+- `ai_messages` stores visible messages by role (`user`, `assistant`) and raw Responses output items (`provider`). The transcript shows only visible messages. The agent replays the last 24 visible items and uses full provider items only within the turn for tool continuations.
+- The retention job removes both kinds of messages and clears expired handover summaries. It preserves usage totals.
+- Slice 3 will add `ai_contacts`, `concierge_quotes`, and `concierge_quote_children`.
 
 ## Pages and routes
+
+### Slice 2 Staff inbox
+
+| Method and path | Permission | Result |
+| --- | --- | --- |
+| `GET /p/{code}/ai-chats` | `reservations.view` | Handed over and All tabs. Filter by place and last-message date in the property time zone. Open the transcript with `?thread={id}`. |
+| `PATCH /p/{code}/ai-chats/{thread}` | `reservations.view` and `ai-chats.close` | Resolve a handover and reopen the thread. |
+| `DELETE /p/{code}/ai-chats/{thread}` | `reservations.view` and `ai-chats.close` | Close the thread and retain it in the All tab. |
+
+The inbox requires the AI assistant feature flag. Transcript links for another property or a private staff thread return 404.
 
 ### Slice 1 Staff Settings (`RequireFeature{AiAssistant}` + `settings.manage`)
 
@@ -162,6 +182,12 @@ Adapted from Estatell `resources/js/pages/settings/ai-assistant/{general,places,
 | `DELETE /admin/properties/{code}/chat-api/connections/{connection}` | `adminaiconnections.Destroy` | Redirect back + flash |
 
 ## Tests
+
+### Slice 2 (`tests/feature/aiassistant/`)
+
+- `agent_test.go` covers continuation inputs, accumulated usage, cap and key blocking, disabled tools, and the four-tool limit.
+- `tools_test.go` ports the RM200.00 and RM260.00 offers in `AiQuoteToolsTest` and checks confirmed requests and unit visibility from `AiStayToolsTest`.
+- `handover_test.go` covers transactional webhook delivery, duplicate handovers, resolve, close, staff route isolation, and retention from `AiChatsInboxTest`, `AiHandoverTest` and `AiUsageTest`.
 
 ### Slice 1 (`tests/feature/aiassistant/`)
 

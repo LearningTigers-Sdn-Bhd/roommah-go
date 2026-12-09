@@ -29,6 +29,7 @@ const (
 	NotifOnlineRefundAttention       NotificationType = "online_refund_needs_attention"
 	NotifAIKeyFailing                NotificationType = "ai_key_failing"
 	NotifAICapNearlyReached          NotificationType = "ai_cap_nearly_reached"
+	NotifAIThreadEscalated           NotificationType = "ai_thread_escalated"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -51,6 +52,7 @@ func AllNotificationTypes() []NotificationType {
 		NotifWebhookEndpointDisabled,
 		NotifAIKeyFailing,
 		NotifAICapNearlyReached,
+		NotifAIThreadEscalated,
 	}
 }
 
@@ -111,6 +113,8 @@ func (t NotificationType) Label() string {
 		return "AI key stopped working"
 	case NotifAICapNearlyReached:
 		return "AI monthly cap nearly reached"
+	case NotifAIThreadEscalated:
+		return "Chat handed over"
 	default:
 		return string(t)
 	}
@@ -156,6 +160,8 @@ func (t NotificationType) Description() string {
 		return "Sent to settings managers when OpenAI refuses the property's API key."
 	case NotifAICapNearlyReached:
 		return "Sent once a month to settings managers when AI spend reaches 80% of the monthly cap."
+	case NotifAIThreadEscalated:
+		return "Sent to reservations staff when a guest chat is handed over."
 	default:
 		return ""
 	}

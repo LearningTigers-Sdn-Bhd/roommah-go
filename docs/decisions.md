@@ -108,6 +108,8 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 97 | 2026-12-09 | Send a stay welcome once the door PIN is available or after 20 minutes. For direct booking baskets and staff groups, coalesce booking changes made in the same transaction | Keeps one booking-level event per operation and lets guest automations start when the welcome is ready |
 | 98 | 2026-12-09 | AI assistant calls OpenAI over `go.laravel.com/httpclient` at the fixed OpenAI endpoint, uses Roommah domain terms (`unit-quotes`, "Ask Roommah", "our team"), and treats Concierge as always enabled (Decision 36) | Keeps property keys on the OpenAI origin and avoids an SDK dependency |
 | 99 | 2026-12-09 | Each Chat API connection owns one property-scoped `ai:chat` API token. The staff API tokens page manages kiosk tokens only. This supersedes staff issuance of AI chat tokens in Decision 89 | Matches Estatell’s connection ownership and shares the token lifecycle for issuance, authentication and revocation |
+| 100 | 2026-12-09 | Keep AI conversation history in Roommah and send OpenAI bounded visible history with storage disabled. Serialize replies within a thread. Require a verified stay or staff identity for sensitive tools and trusted confirmation for guest requests | Keeps tool access tied to the caller, keeps the transcript aligned with completed turns, and supports local retention |
+| 101 | 2026-12-09 | Use `reservations.view` for the Chat handovers inbox and `ai-chats.close` for resolve and close. Keep staff helper chats private. Enable the quote-link tool when its caller supplies a checkout link issuer | Gives operations staff a guest inbox and lets the assistant validate prices before handing off to the Slice 3 checkout |
 
 ## Open
 

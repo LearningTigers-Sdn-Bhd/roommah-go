@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"go.laravel.com/schedule"
+
+	"app/actions/aiassistant"
 )
 
 func Schedule(ctx context.Context, s *schedule.Schedule) {
@@ -28,4 +30,6 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("api-idempotency:prune").DailyAt("03:45").OnOneRunner().WithoutOverlapping()
 	s.Command("webhooks:recover").EveryFiveMinutes().OnOneRunner().WithoutOverlapping()
 	s.Command("webhooks:prune").DailyAt("03:55").OnOneRunner().WithoutOverlapping()
+	s.Call("ai-assistant:close-quiet-threads", aiassistant.CloseQuietThreads).DailyAt("03:25").OnOneRunner().WithoutOverlapping()
+	s.Call("ai-assistant:purge-messages", aiassistant.PurgeMessageText).DailyAt("03:35").OnOneRunner().WithoutOverlapping()
 }

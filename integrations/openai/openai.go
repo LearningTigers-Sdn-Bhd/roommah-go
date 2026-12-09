@@ -61,6 +61,15 @@ func (g *HTTPGateway) CheckKey(ctx context.Context, apiKey string) error {
 		Store:           false,
 	}
 
+	_, err := postResponse(ctx, apiKey, payload)
+	return err
+}
+
+func (g *HTTPGateway) Model() string {
+	return g.model
+}
+
+func postResponse(ctx context.Context, apiKey string, payload any) (*httpclient.Response, error) {
 	res, err := httpclient.Timeout(15*time.Second).
 		CheckRedirect(func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -70,15 +79,15 @@ func (g *HTTPGateway) CheckKey(ctx context.Context, apiKey string) error {
 		JSON(payload).
 		Post(ctx, DefaultBaseURL+"/responses")
 	if err != nil {
-		return ErrProviderUnavailable
+		return nil, ErrProviderUnavailable
 	}
 	if res.Successful() {
-		return nil
+		return res, nil
 	}
 	if refusedResponse(res) {
-		return fmt.Errorf("%w: HTTP %d", ErrKeyRefused, res.Status)
+		return nil, fmt.Errorf("%w: HTTP %d", ErrKeyRefused, res.Status)
 	}
-	return fmt.Errorf("%w: HTTP %d", ErrProviderUnavailable, res.Status)
+	return nil, fmt.Errorf("%w: HTTP %d", ErrProviderUnavailable, res.Status)
 }
 
 func refusedResponse(res *httpclient.Response) bool {

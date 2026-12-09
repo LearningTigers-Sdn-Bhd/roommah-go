@@ -124,13 +124,18 @@ func RemoveKey(ctx context.Context, actor *models.User, prop *models.Property) (
 }
 
 func MarkKeyFailing(ctx context.Context, prop *models.Property) (bool, error) {
+	return markKeyFailing(ctx, prop, nil)
+}
+
+func markKeyFailing(ctx context.Context, prop *models.Property, expected *string) (bool, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (bool, error) {
 		now := date.Now(ctx)
 		result, err := db.Exec(ctx, `
 			update property_settings
 			set ai_key_status = ?, ai_key_checked_at = ?, updated_at = ?
 			where property_id = ? and ai_openai_key_encrypted is not null and ai_key_status is distinct from ?
-		`, models.AIKeyFailing, now, now, prop.ID, models.AIKeyFailing)
+				and (?::text is null or ai_openai_key_encrypted = ?)
+		`, models.AIKeyFailing, now, now, prop.ID, models.AIKeyFailing, expected, expected)
 		if err != nil {
 			return false, err
 		}
