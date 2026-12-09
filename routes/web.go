@@ -108,6 +108,7 @@ func registerGuestPortalRoutes(route *routing.Router) {
 	).Group(func(route *routing.Router) {
 		route.Get("/guest/{code}/stays/{stay}", guestconcierge.Show).Name("guest.concierge.show")
 		route.Post("/guest/{code}/stays/{stay}", guestconcierge.Store).Name("guest.concierge.store")
+		registerConciergeStayActions(route)
 	})
 
 	route.Prefix("/guest/{code}/stays/{stay}").

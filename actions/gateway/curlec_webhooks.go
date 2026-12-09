@@ -92,7 +92,7 @@ func processCurlecPaymentEventTx(ctx context.Context, env ledger.CurlecWebhookEn
 
 	paid := env.Payload.Payment.Entity.Amount
 	if paid == nil || !numeric.New(*paid, 2).Equal(gp.Amount) ||
-		(gp.BookingHoldID != nil && (env.Payload.Payment.Entity.Currency != prop.Currency ||
+		((gp.BookingHoldID != nil || gp.StayPaymentPurpose != nil) && (env.Payload.Payment.Entity.Currency != prop.Currency ||
 			env.Payload.Payment.Entity.OrderID != gp.OrderID || strings.TrimSpace(env.Payload.Payment.Entity.ID) == "")) {
 		// Never post an amount the gateway did not confirm; leave the order for staff to check.
 		gp.GatewayPayload = &rawPayload

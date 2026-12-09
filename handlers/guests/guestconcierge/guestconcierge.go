@@ -37,5 +37,8 @@ func Show(r *web.Request) *web.Response {
 		}
 		props["requestUrl"] = requestURL
 	}
-	return inertia.Render("Guest/Concierge", props)
+	if err := addStayActions(r, props, view); err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Guest/Concierge", props).WithHeader("Cache-Control", "no-store").WithHeader("Referrer-Policy", "no-referrer")
 }

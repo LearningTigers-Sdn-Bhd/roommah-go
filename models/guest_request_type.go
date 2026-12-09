@@ -7,6 +7,8 @@ const (
 	GuestRequestMaintenance  GuestRequestType = "maintenance"
 	GuestRequestComplaint    GuestRequestType = "complaint"
 	GuestRequestOther        GuestRequestType = "other"
+	GuestRequestCheckOut     GuestRequestType = "check_out"
+	GuestRequestRefund       GuestRequestType = "refund"
 )
 
 func GuestRequestTypeOptions(checkedOut bool) []EnumOption {
@@ -18,9 +20,18 @@ func GuestRequestTypeOptions(checkedOut bool) []EnumOption {
 }
 
 func (t GuestRequestType) Valid() bool {
-	return t == GuestRequestHousekeeping || t == GuestRequestMaintenance || t == GuestRequestComplaint || t == GuestRequestOther
+	return t == GuestRequestHousekeeping || t == GuestRequestMaintenance || t == GuestRequestComplaint ||
+		t == GuestRequestOther || t == GuestRequestCheckOut || t == GuestRequestRefund
 }
 
 func (t GuestRequestType) Accepts(status StayStatus) bool {
+	if t == GuestRequestRefund {
+		return status == StayCheckedOut
+	}
 	return status == StayCheckedIn || (status == StayCheckedOut && (t == GuestRequestComplaint || t == GuestRequestOther))
+}
+
+func StaffGuestRequestTypeOptions() []EnumOption {
+	return append(GuestRequestTypeOptions(false), EnumOption{Value: string(GuestRequestCheckOut), Label: "Check-out"},
+		EnumOption{Value: string(GuestRequestRefund), Label: "Refund"})
 }

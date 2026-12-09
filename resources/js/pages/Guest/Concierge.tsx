@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 
 import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
 import { ConciergeFolioSummary, type ConciergeFolio } from '@/components/pms/concierge/folio-summary';
+import { ConciergeStayActions, type StayActions } from '@/components/pms/concierge/stay-actions';
 import type { Choice } from '@/components/pms/guest-requests/fields';
 import { GuestRequestIntake } from '@/components/pms/guest-requests/guest-intake';
 import { StatusBadge } from '@/components/pms/status-badge';
@@ -12,6 +13,7 @@ import { GuestLayout } from '@/layouts/guest-layout';
 import type { BadgeData } from '@/types/pms';
 
 type ConciergeProps = {
+    actions: StayActions;
     chatUrl?: string;
     requestUrl?: string;
     requestTypes?: Choice[];
@@ -63,7 +65,7 @@ type ConciergeProps = {
     };
 };
 
-export default function GuestConcierge({ concierge, chatUrl, requestUrl, requestTypes }: ConciergeProps) {
+export default function GuestConcierge({ concierge, chatUrl, requestUrl, requestTypes, actions }: ConciergeProps) {
     const { stay, doorCode, wifiNetworks, folio, links } = concierge;
 
     return (
@@ -245,6 +247,7 @@ export default function GuestConcierge({ concierge, chatUrl, requestUrl, request
             )}
 
             <ConciergeFolioSummary folio={folio} />
+            <ConciergeStayActions actions={actions} currency={folio.currency} propertyName={concierge.propertyName} />
 
             {(concierge.propertyAddress ||
                 concierge.contactPhone ||

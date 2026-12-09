@@ -27,6 +27,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if f.Type == models.GuestRequestCheckOut || f.Type == models.GuestRequestRefund {
+		return web.Invalid("details", guestrequests.ErrType.Error())
+	}
 	gs := guards.CurrentGuestStay(r)
 	_, err = guestrequests.Open(r, &gs.Property, nil, guestrequests.Intake{
 		StayID: new(gs.Stay.ID), Type: f.Type, Details: f.Details,

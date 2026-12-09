@@ -9,6 +9,9 @@ import { AppLayout } from '@/layouts/app-layout';
 
 type ConciergeSettingsProps = {
     settings: {
+        refundRequestsEnabled: boolean;
+        testPaymentsEnabled: boolean;
+        securityDepositAmount: string;
         welcomeMessage: string | null;
         arrivalInstructions: string | null;
         departureInstructions: string | null;
@@ -36,8 +39,17 @@ export default function ConciergeSettings({ settings, wifiNetworks, urls }: Conc
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <Form action={urls.updateSettings} method="put" className="flex flex-col gap-4">
-                            {({ processing }) => (
+                        <Form
+                            action={urls.updateSettings}
+                            method="put"
+                            className="flex flex-col gap-4"
+                            transform={(data) => ({
+                                ...data,
+                                refund_requests_enabled: data.refund_requests_enabled === 'true',
+                                test_payments_enabled: data.test_payments_enabled === 'true',
+                            })}
+                        >
+                            {({ processing, errors }) => (
                                 <>
                                     <div className="flex flex-col gap-1.5">
                                         <Label htmlFor="welcome_message">Welcome message</Label>
@@ -94,9 +106,45 @@ export default function ConciergeSettings({ settings, wifiNetworks, urls }: Conc
                                             placeholder="Host mobile +60 12-345 6789 (24/7 urgent issues)"
                                         />
                                     </div>
+                                    <div className="flex flex-col gap-2 border-t pt-4">
+                                        <Label htmlFor="security_deposit_amount">
+                                            Security deposit for guest check-in
+                                        </Label>
+                                        <Input
+                                            id="security_deposit_amount"
+                                            name="security_deposit_amount"
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            defaultValue={settings.securityDepositAmount}
+                                        />
+                                        {errors.security_deposit_amount && (
+                                            <p role="alert" className="text-sm text-destructive">
+                                                {errors.security_deposit_amount}
+                                            </p>
+                                        )}
+                                        <Label className="flex items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                name="refund_requests_enabled"
+                                                value="true"
+                                                defaultChecked={settings.refundRequestsEnabled}
+                                            />
+                                            Accept refund requests after check-out
+                                        </Label>
+                                        <Label className="flex items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                name="test_payments_enabled"
+                                                value="true"
+                                                defaultChecked={settings.testPaymentsEnabled}
+                                            />
+                                            Use Curlec test checkout for Concierge payments
+                                        </Label>
+                                    </div>
                                     <div>
                                         <Button type="submit" loading={processing}>
-                                            Save concierge guide
+                                            Save Concierge settings
                                         </Button>
                                     </div>
                                 </>

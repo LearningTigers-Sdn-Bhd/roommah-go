@@ -10,6 +10,10 @@ import (
 )
 
 func PostCurlecStayPayment(ctx context.Context, prop *models.Property, stay models.Stay, amount numeric.Decimal, orderID, ref, key string) (PaymentResult, error) {
+	return postCurlecStayPayment(ctx, prop, stay, amount, orderID, ref, key, models.PurposeAdvance)
+}
+
+func postCurlecStayPayment(ctx context.Context, prop *models.Property, stay models.Stay, amount numeric.Decimal, orderID, ref, key string, purpose models.PaymentPurpose) (PaymentResult, error) {
 	if result, ok, err := FindRecordedPayment(ctx, prop.ID, stay.ID, key); err != nil || ok {
 		return result, err
 	}
@@ -19,6 +23,6 @@ func PostCurlecStayPayment(ctx context.Context, prop *models.Property, stay mode
 	}
 	quote := PaymentQuoteResult{BillAmount: amount, TotalToCollect: amount}
 	return WritePaymentLedger(ctx, prop, nil, folio, stay.ID, nil, models.PaymentOnline, "Online (Curlec)", quote, RecordPaymentInput{
-		Purpose: models.PurposeAdvance, Amount: amount, Reference: core.TrimOptional(&ref), IdempotencyKey: orderID,
+		Purpose: purpose, Amount: amount, Reference: core.TrimOptional(&ref), IdempotencyKey: orderID,
 	}, prop.BusinessDate, key)
 }

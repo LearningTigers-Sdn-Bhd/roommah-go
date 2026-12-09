@@ -50,7 +50,7 @@ func Options() laravel.Options {
 			})
 		},
 		Views:  resources.Views,
-		Errors: web.Errors{DontFlash: []string{"id_number", "ic_number", "number", "photo_base64", "lines.*.guests.*.id_number", "key"}},
+		Errors: web.Errors{DontFlash: []string{"id_number", "ic_number", "number", "photo_base64", "tin", "id_value", "lines.*.guests.*.id_number", "key"}},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,

@@ -246,7 +246,11 @@ func SettleCurlecOrderPaidTx(ctx context.Context, gp *models.GatewayPayment, gat
 	if err != nil {
 		return err
 	}
-	res, err := PostCurlecStayPayment(ctx, &prop, stay, gp.Amount, gp.OrderID, gatewayPaymentID, "curlec:"+gp.OrderID)
+	purpose := models.PurposeAdvance
+	if gp.StayPaymentPurpose != nil {
+		purpose = *gp.StayPaymentPurpose
+	}
+	res, err := postCurlecStayPayment(ctx, &prop, stay, gp.Amount, gp.OrderID, gatewayPaymentID, "curlec:"+gp.OrderID, purpose)
 	if err != nil {
 		return err
 	}

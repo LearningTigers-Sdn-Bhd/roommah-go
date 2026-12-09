@@ -53,7 +53,7 @@ func Index(r *web.Request) *web.Response {
 	props := inertia.Props{
 		"rows": rows[:min(50, len(rows))], "status": q.Status, "focus": q.Request, "page": q.Page, "more": len(rows) > 50,
 		"canManage": manage, "canResolve": guards.HasPermission(r, models.PermGuestRequestsResolve),
-		"url": "/p/" + p.Code + "/requests", "typeOptions": models.GuestRequestTypeOptions(false),
+		"url": "/p/" + p.Code + "/requests", "typeOptions": models.StaffGuestRequestTypeOptions(),
 		"sourceOptions": models.GuestRequestSourceOptions(),
 	}
 	if manage {

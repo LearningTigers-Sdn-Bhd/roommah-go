@@ -38,6 +38,7 @@ const (
 )
 
 type EInvoiceSubmission struct {
+	RequestedByGuest  bool            `json:"requested_by_guest"`
 	ID                int64           `json:"id"`
 	PropertyID        int64           `json:"-"`
 	FolioID           *int64          `json:"folio_id"`

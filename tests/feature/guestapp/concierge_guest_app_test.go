@@ -161,7 +161,7 @@ func TestConciergeGuestStayPageShowsRealDataAndHidesSecretsAfterCheckout(t *test
 	expiredURL, _ := urls.TemporarySignedRouteUntil(ctx, "guest.concierge.show", time.Now().Add(-time.Hour), "code", prop.Code, "stay", stay.ID)
 	client.Get(expiredURL).AssertForbidden().AssertInertia("Guest/Error")
 
-	// Signed link without staff session -> 200 with real data, no forbidden copy.
+	// Signed link shows stay details and offers e-invoicing only for eligible closed stays.
 	expectedStmt, _ := ledger.BuildFolioStatement(ctx, &prop, &stay)
 	res := client.Get(signedURL).AssertOK().AssertInertia("Guest/Concierge").
 		AssertProp("auth.user", nil).
@@ -170,7 +170,8 @@ func TestConciergeGuestStayPageShowsRealDataAndHidesSecretsAfterCheckout(t *test
 		AssertProp("concierge.doorCode.code", "654912").
 		AssertProp("concierge.houseRules", "No parties. Remove shoes inside.").
 		AssertProp("concierge.checkOutTime", "11:00").
-		AssertProp("concierge.folio.balance", *expectedStmt.Balance)
+		AssertProp("concierge.folio.balance", *expectedStmt.Balance).
+		AssertPropMissing("actions.invoiceUrl")
 
 	if !strings.Contains(res.Body, "Home-Main-WiFi") || !strings.Contains(res.Body, "WifiPass7788") {
 		t.Fatalf("expected active Wi-Fi credentials on concierge page")

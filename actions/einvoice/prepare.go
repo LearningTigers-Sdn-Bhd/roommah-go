@@ -17,6 +17,10 @@ import (
 )
 
 func PrepareFolio(ctx context.Context, p *models.Property, actor *models.User, stayID int64, requestKey string) (models.EInvoiceSubmission, error) {
+	return prepareFolio(ctx, p, actor, stayID, requestKey, nil)
+}
+
+func prepareFolio(ctx context.Context, p *models.Property, actor *models.User, stayID int64, requestKey string, guestBuyer *partyDetails) (models.EInvoiceSubmission, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.EInvoiceSubmission, error) {
 		if err := lockPropertyTx(ctx, p.ID); err != nil {
 			return models.EInvoiceSubmission{}, err
@@ -29,11 +33,14 @@ func PrepareFolio(ctx context.Context, p *models.Property, actor *models.User, s
 		if err != nil {
 			return models.EInvoiceSubmission{}, err
 		}
-		return prepareFolioTx(ctx, p, actor, folio, requestKey)
+		if guestBuyer != nil && !guestInvoiceMonthOpen(ctx, p, folio) {
+			return models.EInvoiceSubmission{}, ErrGuestInvoiceWindow
+		}
+		return prepareFolioTx(ctx, p, actor, folio, requestKey, guestBuyer)
 	})
 }
 
-func prepareFolioTx(ctx context.Context, p *models.Property, actor *models.User, folio models.Folio, requestKey string) (models.EInvoiceSubmission, error) {
+func prepareFolioTx(ctx context.Context, p *models.Property, actor *models.User, folio models.Folio, requestKey string, guestBuyer *partyDetails) (models.EInvoiceSubmission, error) {
 	key := fmt.Sprintf("folio:%d:%s", folio.ID, requestKey)
 	existing, err := ByFolio(ctx, p.ID, folio.ID)
 	if err != nil || existing.ID != 0 {
@@ -50,19 +57,24 @@ func prepareFolioTx(ctx context.Context, p *models.Property, actor *models.User,
 	if err != nil {
 		return models.EInvoiceSubmission{}, err
 	}
-	guest, err := guestForFolio(ctx, p.ID, folio.ID)
-	if err != nil {
-		return models.EInvoiceSubmission{}, err
-	}
-	buyer, err := Buyer(ctx, p, guest)
-	if err != nil {
-		return models.EInvoiceSubmission{}, err
+	var buyer partyDetails
+	if guestBuyer != nil {
+		buyer = *guestBuyer
+	} else {
+		guest, err := guestForFolio(ctx, p.ID, folio.ID)
+		if err != nil {
+			return models.EInvoiceSubmission{}, err
+		}
+		buyer, err = Buyer(ctx, p, guest)
+		if err != nil {
+			return models.EInvoiceSubmission{}, err
+		}
 	}
 	lines, err := saleLines(ctx, p, folio)
 	if err != nil {
 		return models.EInvoiceSubmission{}, err
 	}
-	record := models.EInvoiceSubmission{FolioID: &folio.ID, Kind: models.EInvoiceInvoice, IdempotencyKey: key}
+	record := models.EInvoiceSubmission{FolioID: &folio.ID, Kind: models.EInvoiceInvoice, IdempotencyKey: key, RequestedByGuest: guestBuyer != nil}
 	spec := invoiceSpec{Currency: p.Currency, Kind: record.Kind}
 	return createSubmissionTx(ctx, p, settings, actor, record, spec, invoiceSnapshot{
 		Buyer: buyer, Supplier: supplier(p, settings), Lines: lines, Class: "022",

@@ -15,21 +15,22 @@ const (
 )
 
 type GatewayPayment struct {
-	ID               int64                `json:"id"`
-	PropertyID       int64                `json:"property_id"`
-	BookingHoldID    *int64               `json:"-"`
-	StayID           *int64               `json:"stay_id"`
-	FolioID          *int64               `json:"folio_id"`
-	GatewayAccount   string               `json:"gateway_account"`
-	Mode             string               `json:"mode"`
-	OrderID          string               `json:"order_id"`
-	GatewayPaymentID *string              `json:"gateway_payment_id"`
-	Amount           numeric.Decimal      `json:"amount"`
-	Status           GatewayPaymentStatus `json:"status"`
-	GatewayPayload   *string              `json:"gateway_payload"`
-	CreatedBy        *int64               `json:"created_by"`
-	CreatedAt        time.Time            `json:"created_at"`
-	UpdatedAt        time.Time            `json:"updated_at"`
+	ID                 int64                `json:"id"`
+	PropertyID         int64                `json:"property_id"`
+	BookingHoldID      *int64               `json:"-"`
+	StayID             *int64               `json:"stay_id"`
+	FolioID            *int64               `json:"folio_id"`
+	StayPaymentPurpose *PaymentPurpose      `json:"-"`
+	GatewayAccount     string               `json:"gateway_account"`
+	Mode               string               `json:"mode"`
+	OrderID            string               `json:"order_id"`
+	GatewayPaymentID   *string              `json:"gateway_payment_id"`
+	Amount             numeric.Decimal      `json:"amount"`
+	Status             GatewayPaymentStatus `json:"status"`
+	GatewayPayload     *string              `json:"gateway_payload"`
+	CreatedBy          *int64               `json:"created_by"`
+	CreatedAt          time.Time            `json:"created_at"`
+	UpdatedAt          time.Time            `json:"updated_at"`
 }
 
 type GatewayRefundStatus string

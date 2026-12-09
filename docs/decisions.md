@@ -136,6 +136,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 125 | 2026-12-09 | Use the Occupancy report's unit-night calculations on the Performance tab. Measure grouped booking lead time from the group creation timestamp | The dashboard matches the report for Roommah's supply and free-stay rules, and a unit added later retains the original group booking date for lead time |
 | 126 | 2026-12-09 | Share the saved Cleaning column order and visibility across the property. Use the existing PDF and CSV downloads with Cleaning view permission | Managers set one board and print layout, and cleaners can export selected turnover tasks from their own board |
 | 127 | 2026-12-09 | Archive transport routes, vehicles, crew and facilities in place. Refuse archive during open use and keep the rows and historical references. Transport names can be reused. Facility names and codes stay reserved by their linked charge items | Staff can clean up settings and pickers while stays, dispatch runs, facilities bookings and ledger entries retain their original references |
+| 150 | 2026-12-09 | Follow Estatell for Concierge stay actions and walk-in booking. Offer eligible MyInvois requests on the signed stay page and walk-in booking from the property lobby. | Roommah now has MyInvois and the booking engine. Guests can complete these flows through the existing property-scoped services. |
 
 ## Open
 

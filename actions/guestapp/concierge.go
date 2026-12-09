@@ -7,12 +7,16 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 
 	"app/actions/core"
 	"app/models"
 )
 
 type ConciergeSettingsInput struct {
+	RefundRequestsEnabled *bool
+	TestPaymentsEnabled   *bool
+	SecurityDepositAmount *numeric.Decimal
 	WelcomeMessage        *string
 	ArrivalInstructions   *string
 	DepartureInstructions *string
@@ -51,6 +55,16 @@ func SaveConciergeSettings(ctx context.Context, prop *models.Property, actor *mo
 	row.DepartureInstructions = core.TrimOptional(input.DepartureInstructions)
 	row.HouseRules = core.TrimOptional(input.HouseRules)
 	row.EmergencyContact = core.TrimOptional(input.EmergencyContact)
+
+	if input.RefundRequestsEnabled != nil {
+		row.RefundRequestsEnabled = *input.RefundRequestsEnabled
+	}
+	if input.TestPaymentsEnabled != nil {
+		row.TestPaymentsEnabled = *input.TestPaymentsEnabled
+	}
+	if input.SecurityDepositAmount != nil {
+		row.SecurityDepositAmount = input.SecurityDepositAmount.Round(2)
+	}
 
 	if isNew {
 		err = model.Create(ctx, &row)

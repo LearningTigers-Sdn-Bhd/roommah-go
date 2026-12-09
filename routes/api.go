@@ -17,6 +17,7 @@ import (
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 	registerBookingAPI(route)
+	registerConciergePaymentReturn(route)
 	registerConciergeCheckoutAPI(route)
 	registerKeyportAPI(route)
 	registerKioskAPI(route)

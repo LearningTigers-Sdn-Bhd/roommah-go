@@ -38,6 +38,32 @@ type RefusalError struct {
 func (e *RefusalError) Error() string { return e.Message }
 
 func CheckInShortfall(ctx context.Context, prop *models.Property, stay models.Stay) (numeric.Decimal, error) {
+	return checkInShortfall(ctx, prop, stay, numeric.Decimal{})
+}
+
+func checkInShortfall(ctx context.Context, prop *models.Property, stay models.Stay, deposit numeric.Decimal) (numeric.Decimal, error) {
+	required, err := collectedTaxDue(ctx, prop, stay)
+	if err != nil {
+		return numeric.Decimal{}, err
+	}
+	if stay.IsFree() {
+		return numeric.FromInt(0).Round(2), nil
+	}
+	required = required.Add(deposit)
+	if required.Sign() <= 0 {
+		return numeric.FromInt(0).Round(2), nil
+	}
+	paid, err := unitFolioNetPaid(ctx, prop.ID, stay.ID)
+	if err != nil {
+		return numeric.Decimal{}, err
+	}
+	if paid.Cmp(required) >= 0 {
+		return numeric.FromInt(0).Round(2), nil
+	}
+	return required.Sub(paid).Round(2), nil
+}
+
+func collectedTaxDue(ctx context.Context, prop *models.Property, stay models.Stay) (numeric.Decimal, error) {
 	zero := numeric.FromInt(0).Round(2)
 	if stay.IsFree() {
 		return zero, nil
@@ -57,6 +83,9 @@ func CheckInShortfall(ctx context.Context, prop *models.Property, stay models.St
 	}
 	if len(collectedIDs) == 0 {
 		return zero, nil
+	}
+	if stay.IsDayUse() {
+		return ledger.CollectedDayUseTaxes(ctx, prop, stay)
 	}
 
 	nights, err := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
@@ -82,17 +111,7 @@ func CheckInShortfall(ctx context.Context, prop *models.Property, stay models.St
 			}
 		}
 	}
-	if required.Sign() <= 0 {
-		return zero, nil
-	}
-	paid, err := unitFolioNetPaid(ctx, prop.ID, stay.ID)
-	if err != nil {
-		return zero, err
-	}
-	if paid.Cmp(required) >= 0 {
-		return zero, nil
-	}
-	return required.Sub(paid).Round(2), nil
+	return required, nil
 }
 
 func CheckEligibility(ctx context.Context, prop *models.Property, stay models.Stay) (EligibilityView, error) {
@@ -162,6 +181,10 @@ func validateKioskCheckInGates(ctx context.Context, prop *models.Property, stay 
 	if !elig.Eligible {
 		return refusalForEligibility(elig.Reason)
 	}
+	return validateSelfCheckInCard(ctx, prop, stay)
+}
+
+func validateSelfCheckInCard(ctx context.Context, prop *models.Property, stay models.Stay) error {
 	hasTerms, err := hasActiveRegistrationTerms(ctx, prop.ID)
 	if err != nil {
 		return err

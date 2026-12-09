@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -15,6 +16,10 @@ import (
 )
 
 type SettingsForm struct {
+	RefundRequestsEnabled *bool            `json:"refund_requests_enabled"`
+	TestPaymentsEnabled   *bool            `json:"test_payments_enabled"`
+	SecurityDepositAmount *numeric.Decimal `json:"security_deposit_amount"`
+
 	WelcomeMessage        *string `json:"welcome_message"`
 	ArrivalInstructions   *string `json:"arrival_instructions"`
 	DepartureInstructions *string `json:"departure_instructions"`
@@ -24,6 +29,7 @@ type SettingsForm struct {
 
 func (f *SettingsForm) Rules() validation.Rules {
 	return validation.For(f,
+		rule.Field(&f.SecurityDepositAmount, rule.Min(0), rule.Max(9999999999)),
 		rule.Field(&f.WelcomeMessage, rule.Max(2000)),
 		rule.Field(&f.ArrivalInstructions, rule.Max(2000)),
 		rule.Field(&f.DepartureInstructions, rule.Max(2000)),
@@ -59,6 +65,9 @@ func Edit(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Settings/Concierge", inertia.Props{
 		"settings": map[string]any{
+			"refundRequestsEnabled": settings.RefundRequestsEnabled,
+			"testPaymentsEnabled":   settings.TestPaymentsEnabled,
+			"securityDepositAmount": settings.SecurityDepositAmount.String(),
 			"welcomeMessage":        settings.WelcomeMessage,
 			"arrivalInstructions":   settings.ArrivalInstructions,
 			"departureInstructions": settings.DepartureInstructions,
@@ -80,6 +89,9 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if _, err := guestapp.SaveConciergeSettings(r, prop, models.CurrentUser(r), guestapp.ConciergeSettingsInput{
+		RefundRequestsEnabled: form.RefundRequestsEnabled,
+		TestPaymentsEnabled:   form.TestPaymentsEnabled,
+		SecurityDepositAmount: form.SecurityDepositAmount,
 		WelcomeMessage:        form.WelcomeMessage,
 		ArrivalInstructions:   form.ArrivalInstructions,
 		DepartureInstructions: form.DepartureInstructions,

@@ -19,17 +19,18 @@ import (
 )
 
 var (
-	ErrDetails          = errors.New("Describe the request in 1 to 1000 characters.")
-	ErrType             = errors.New("Choose a request type.")
-	ErrSource           = errors.New("Choose how the guest contacted you.")
-	ErrLocation         = errors.New("Choose the stay or unit that needs attention.")
-	ErrStayStatus       = errors.New("This booking cannot accept this request. Contact your host if you still need help.")
-	ErrUnitMismatch     = errors.New("Choose a unit assigned to this stay.")
-	ErrTransition       = errors.New("This request has already moved to another status. Refresh the queue and try again.")
-	ErrResolutionClosed = errors.New("This request was resolved on a closed business date. Open a new request.")
-	ErrReason           = errors.New("Enter a cancellation reason of 1 to 500 characters.")
-	ErrNoteTooLong      = errors.New("Use at most 500 characters for the resolution note.")
-	ErrAssignee         = errors.New("Choose an active staff member who can resolve requests.")
+	ErrStayRequestPending = errors.New("You already have an open request of this type. Your host will respond to that request.")
+	ErrDetails            = errors.New("Describe the request in 1 to 1000 characters.")
+	ErrType               = errors.New("Choose a request type.")
+	ErrSource             = errors.New("Choose how the guest contacted you.")
+	ErrLocation           = errors.New("Choose the stay or unit that needs attention.")
+	ErrStayStatus         = errors.New("This booking cannot accept this request. Contact your host if you still need help.")
+	ErrUnitMismatch       = errors.New("Choose a unit assigned to this stay.")
+	ErrTransition         = errors.New("This request has already moved to another status. Refresh the queue and try again.")
+	ErrResolutionClosed   = errors.New("This request was resolved on a closed business date. Open a new request.")
+	ErrReason             = errors.New("Enter a cancellation reason of 1 to 500 characters.")
+	ErrNoteTooLong        = errors.New("Use at most 500 characters for the resolution note.")
+	ErrAssignee           = errors.New("Choose an active staff member who can resolve requests.")
 )
 
 type Intake struct {
@@ -105,6 +106,17 @@ func requestUnit(ctx context.Context, p *models.Property, input Intake) (*int64,
 		}
 		if !input.Type.Accepts(stay.Status) {
 			return nil, ErrStayStatus
+		}
+		if input.Type == models.GuestRequestCheckOut || input.Type == models.GuestRequestRefund {
+			exists, err := model.Query[models.GuestRequest]().WhereEq("property_id", p.ID).
+				WhereEq("stay_id", stay.ID).WhereEq("type", input.Type).
+				WhereIn("status", []models.GuestRequestStatus{models.GuestRequestOpen, models.GuestRequestInProgress}).Exists(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if exists {
+				return nil, ErrStayRequestPending
+			}
 		}
 		if unit == nil {
 			unit = stay.UnitID

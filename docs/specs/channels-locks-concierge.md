@@ -44,6 +44,10 @@ Paths are relative to `../estatell/estatell/`.
   - `tests/Feature/Concierge/ConciergeStayTest.php`
   - `tests/Feature/Concierge/ConciergeGuideContentTest.php`
   - `tests/Feature/Concierge/ConciergeSettingsTest.php`
+  - `tests/Feature/Concierge/ConciergePaymentTest.php`
+  - `tests/Feature/Concierge/ConciergeInStayTest.php`
+  - `tests/Feature/Concierge/ConciergeCheckOutAskTest.php`
+  - `tests/Feature/Concierge/ConciergeEInvoiceTest.php`
 
 ## What changes for short-term rentals
 
@@ -51,7 +55,7 @@ Paths are relative to `../estatell/estatell/`.
 - **No dorm beds or day-use strategies:** Roommah sells whole units and unit types (`per_room` or `per_person` sell modes). Dorm bed strategies and day-use plans stay deferred.
 - **Pre-arrival + check-in TTLock passcodes:** STR properties have no front desk, so properties can issue timed passcodes either at check-in or pre-arrival (still valid strictly from check-in time on arrival date to check-out time on departure date in the property time zone). Keyport/eLock card encoders and IC cards stay deferred as **Decide** items.
 - **Passcode reveal auditing:** Staff with `locks.view` or `locks.manage` see masked passcodes by default and reveal the code via a logged endpoint so every staff view is audited in `activity_logs` without ever logging the code value.
-- **Focused Concierge guest page:** Lives behind the existing signed guest stay link (`guards/guest_link.go`), rate limited, showing only data Roommah holds (stay details, door code, Wi-Fi, house rules, arrival/departure instructions, check-out time, folio balance, and links to pre-check-in/registration card). The optional assistant adds chat and quote checkout through the [AI assistant module](ai-assistant.md). Walk-in booking, vendor offers, the marketplace and e-invoices remain outside the guest stay page.
+- **Focused Concierge guest page:** Lives behind the existing signed guest stay link (`guards/guest_link.go`), rate limited, showing only data Roommah holds (stay details, door code, Wi-Fi, house rules, arrival/departure instructions, check-out time, folio balance, and links to pre-check-in/registration card). The optional assistant adds chat and quote checkout through the [AI assistant module](ai-assistant.md). The signed stay page also handles check-in, payment, check-out requests, refund requests and e-invoice requests. The property lobby is the entry point for walk-in bookings.
 
 ## Behaviour
 
@@ -89,7 +93,11 @@ Paths are relative to `../estatell/estatell/`.
 2. Staff with `reservations.manage` generate/copy or email the signed guest stay link (`guest.concierge.show`) from `Stays/Show`.
 3. Guests open `GET /guest/{code}/stays/{stay}?expires=...&signature=...` (rate limited at 30 req/min, verified by `VerifyGuestStayLink`, no staff session).
 4. The page renders only Roommah data: stay dates/unit/reference, check-in & check-out times, door code (or specific error + host contact if not ready), Wi-Fi networks (for active stays), house rules (concierge rules or active registration card terms), arrival/departure instructions, host contact, server-computed folio balance & summary, and signed links to pre-check-in and registration card.
-5. Never mentions vendor offers, marketplace, or AI chat. E-invoices are not offered (only noted as "later" where applicable).
+5. Keep vendor offers and the marketplace off Concierge pages. The optional assistant is governed by the AI assistant spec.
+6. On the signed stay page, guests complete existing pre-check-in, upload an ID and sign the card. Confirmed stays can check in after the property's check-in time and after paying collected taxes and the configured deposit. Use the existing stay transition and lock lifecycle.
+7. Live Curlec checkout is the default. Staff can explicitly select Concierge test payments. Before check-in the server collects the required shortfall. In house it collects the positive posted folio balance. Curlec confirmation and the webhook share one idempotent posting. In-house payments are settlements.
+8. A checked-in guest can ask staff to check them out. After check-out they can request a refund if the property enables it. Each type allows one open request per stay and uses the staff request queue. The guest sees the request status and resolution. A request does not post a refund.
+9. After check-out, a guest can request an individual MyInvois e-invoice on a closed folio in the month it closed. The guest supplies buyer details for the invoice snapshot. Staff-side buyer data is not overwritten or exposed. Existing submissions prevent a duplicate send. Document creation, queueing and ledgers use the existing MyInvois actions.
 
 ## Rules
 
@@ -171,7 +179,7 @@ Paths are relative to `../estatell/estatell/`.
 | `tests/feature/channex_ari_sync_test.go` | `RecordChannelAriChangeTest`, `FlushChannelAriTest` | Domain mutations queue ARI, coalesced single-call availability + restrictions push, 429/5xx backoff without dropping, 500-day full sync |
 | `tests/feature/channex_booking_ingestion_test.go` | `ChannexWebhookTest`, `IngestChannelBookingTest`, `PostOtaCollectedPaymentTest` | HMAC verification, replay & out-of-order idempotency, overbooking unassigned + alert + staff notification, modification repricing posted nights via reversals, cancellation, OTA-collected payment |
 | `tests/feature/ttlock_door_locks_test.go` | `DoorLockSettingsTest`, `StayPasscodesTest`, `TtlockApiTest` | Feature gate 404, missing keys graceful off, permissions 403 & cross-property 404, token exchange (no password stored), property TZ validity window, check-in/pre-arrival/checkout/cancel/unit-move lifecycle, TTLock failure keeps check-in + retry, reveal audit log, check-in email passcode |
-| `tests/feature/concierge_guest_app_test.go` | `ConciergeStayTest`, `ConciergeGuideContentTest`, `ConciergeSettingsTest` | Signed link isolation, rate limiting, stay details + door code (and specific error) + Wi-Fi + house rules + check-out time + folio balance, staff settings CRUD + 403/404, no forbidden vendor/AI/e-invoice copy |
+| `tests/feature/concierge_guest_app_test.go` | `ConciergeStayTest`, `ConciergeGuideContentTest`, `ConciergeSettingsTest` | Signed link isolation, rate limiting, stay details + door code (and specific error) + Wi-Fi + house rules + check-out time + folio balance, staff settings CRUD + 403/404, no vendor, marketplace or AI-chat copy for properties with the assistant off |
 
 ## Open questions
 
