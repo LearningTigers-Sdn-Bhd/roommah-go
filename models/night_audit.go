@@ -60,15 +60,16 @@ type NightAuditStep struct {
 }
 
 type NightAuditException struct {
-	ID           int64      `json:"id"`
-	PropertyID   int64      `json:"property_id"`
-	NightAuditID int64      `json:"night_audit_id"`
-	Step         string     `json:"step"`
-	StayID       *int64     `json:"stay_id"`
-	Type         string     `json:"type"`
-	Message      string     `json:"message"`
-	ResolvedAt   *time.Time `json:"resolved_at"`
-	ResolvedBy   *int64     `json:"resolved_by"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	ID                int64      `json:"id"`
+	PropertyID        int64      `json:"property_id"`
+	NightAuditID      int64      `json:"night_audit_id"`
+	Step              string     `json:"step"`
+	StayID            *int64     `json:"stay_id"`
+	FacilityBookingID *int64     `json:"facility_booking_id"`
+	Type              string     `json:"type"`
+	Message           string     `json:"message"`
+	ResolvedAt        *time.Time `json:"resolved_at"`
+	ResolvedBy        *int64     `json:"resolved_by"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }

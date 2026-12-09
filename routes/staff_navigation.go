@@ -123,6 +123,14 @@ func propertySettingsNav(r *web.Request, base string) []navItemProp {
 	if item := aiAssistantNavItem(r, base); item != nil {
 		items = append(items, *item)
 	}
+	if prop := guards.CurrentProperty(r); prop != nil {
+		if active, err := feature.For(prop).Active(r, features.Facilities); err == nil && active {
+			items = append(items,
+				navItemProp{Label: "Facilities", Area: "Settings", Href: base + "/settings/facilities"},
+				navItemProp{Label: "Activities", Area: "Settings", Href: base + "/settings/activities"},
+			)
+		}
+	}
 	items = append(items, navItemProp{Label: "Settings", Area: "Settings", Href: base + "/settings/property"})
 	if core.CurrentSupportSession(r) == nil {
 		items = append(items, navItemProp{Label: "API tokens", Area: "Settings", Href: base + "/settings/api-tokens"})

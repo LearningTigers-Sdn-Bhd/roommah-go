@@ -274,6 +274,11 @@ func runStayTransitionSideEffectsTx(ctx context.Context, prop *models.Property, 
 			return err
 		}
 	}
+	if next == models.StayCancelled || next == models.StayNoShow {
+		if err := CancelEndedStayFacilityBookingsTx(ctx, prop, actor, stay.ID); err != nil {
+			return err
+		}
+	}
 	return recordStayTransitionWebhook(ctx, prop, stay, next)
 }
 

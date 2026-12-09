@@ -247,7 +247,8 @@ func WritePaymentLedger(
 		serviceDate = *input.ServiceDate
 	}
 
-	surchargeLineID, err := writeSurchargeLines(ctx, prop, userID, folio.ID, stayID, methodCfg, quote, lineKey, serviceDate, input.ManualBatchID)
+	sourceType, sourceID := paymentSurchargeSource(folio, stayID)
+	surchargeLineID, err := writeSurchargeLines(ctx, prop, userID, folio.ID, sourceType, sourceID, methodCfg, quote, lineKey, serviceDate, input.ManualBatchID)
 	if err != nil {
 		return PaymentResult{}, err
 	}
@@ -283,11 +284,20 @@ func WritePaymentLedger(
 	return PaymentResult{Folio: folio, Payment: payment, Line: line}, err
 }
 
+func paymentSurchargeSource(folio models.Folio, stayID int64) (string, int64) {
+	if folio.EventID != nil {
+		return "event", *folio.EventID
+	}
+	return "stay", stayID
+}
+
 func writeSurchargeLines(
 	ctx context.Context,
 	prop *models.Property,
 	userID *int64,
-	folioID, stayID int64,
+	folioID int64,
+	sourceType string,
+	sourceID int64,
 	methodCfg *models.PaymentMethodConfig,
 	quote PaymentQuoteResult,
 	lineKey string,
@@ -298,7 +308,6 @@ func writeSurchargeLines(
 		return nil, nil
 	}
 	surchargeKey := lineKey + ":surcharge"
-	sourceType := "stay"
 	var itemID *int64
 	desc := "Payment surcharge"
 	if methodCfg != nil {
@@ -310,7 +319,7 @@ func writeSurchargeLines(
 		FolioID: folioID, ChargeItemID: itemID, Kind: models.TransactionCharge,
 		Description: desc, Quantity: 1, UnitAmount: quote.Surcharge.Round(2),
 		Amount: quote.TaxResult.Net.Round(2), PostingDate: prop.BusinessDate, ServiceDate: serviceDate,
-		SourceType: &sourceType, SourceID: new(stayID), ManualBatchID: manualBatchID, IdempotencyKey: surchargeKey, UserID: userID,
+		SourceType: &sourceType, SourceID: new(sourceID), ManualBatchID: manualBatchID, IdempotencyKey: surchargeKey, UserID: userID,
 	}
 	if err := model.Create(ctx, &charge); err != nil {
 		return nil, err

@@ -214,6 +214,9 @@ func Show(r *web.Request) *web.Response {
 			}
 		}
 	}
+	if active, fErr := feature.For(prop).Active(r, features.Facilities); fErr == nil && active {
+		props["facilitiesUrl"] = fmt.Sprintf("/p/%s/stays/%d/facilities", prop.Code, stayID)
+	}
 	return inertia.Render("Stays/Show", props)
 }
 

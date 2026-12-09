@@ -217,6 +217,9 @@ func applyChannexCancelTx(
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, 0, nil, err
 	}
+	if err := ledger.CancelEndedStayFacilityBookingsTx(ctx, prop, nil, stay.ID); err != nil {
+		return models.Stay{}, 0, nil, err
+	}
 	if stay.StayGroupID != nil && stay.BedID != nil {
 		_, _ = db.Exec(ctx, `
 			update stays set status = 'cancelled', cancelled_at = ?, overbooked = false, updated_at = ?

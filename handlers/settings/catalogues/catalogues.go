@@ -2,6 +2,7 @@ package catalogues
 
 import (
 	"fmt"
+	"slices"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -18,12 +19,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	items, err := model.Query[models.ChargeItem]().
-		WhereEq("property_id", prop.ID).
-		With("transaction_code").
-		OrderBy("position").
-		OrderBy("id").
-		Get(r)
+	items, err := loadCatalogueChargeItems(r, prop.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -80,6 +76,21 @@ func Index(r *web.Request) *web.Response {
 		"dayUseTaxIds":         dayUseTaxes,
 		"urls":                 catalogueURLs(prop.Code),
 	})
+}
+
+func loadCatalogueChargeItems(r *web.Request, propertyID int64) ([]models.ChargeItem, error) {
+	items, err := model.Query[models.ChargeItem]().
+		WhereEq("property_id", propertyID).
+		With("transaction_code").
+		OrderBy("position").
+		OrderBy("id").
+		Get(r)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(items, func(item models.ChargeItem) bool {
+		return item.TransactionCode != nil && item.TransactionCode.Category == models.CatFacility
+	}), nil
 }
 
 func taxLinks(r *web.Request, propertyID int64) (map[int64][]int64, []int64, error) {

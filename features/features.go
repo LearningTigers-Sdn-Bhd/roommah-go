@@ -23,6 +23,7 @@ var (
 	Kiosks                = feature.Define("kiosks", defaultOff)
 	Boats                 = feature.Define("boats", defaultOff)
 	LandTransfers         = feature.Define("land-transfers", defaultOff)
+	Facilities            = feature.Define("facilities", defaultOff)
 )
 
 var All = []feature.Definition{
@@ -36,6 +37,7 @@ var All = []feature.Definition{
 	Kiosks,
 	Boats,
 	LandTransfers,
+	Facilities,
 }
 
 type Info struct {
@@ -57,6 +59,7 @@ func Catalog() []Info {
 		{Name: "kiosks", Label: "Kiosks", Description: "Self check-in kiosks, pairing codes, walk-in holds and PIN delivery.", Flag: Kiosks},
 		{Name: "boats", Label: "Boats", Description: "Boat routes, sailings, the Boat Trips board and the Boat Manifest.", Flag: Boats},
 		{Name: "land-transfers", Label: "Land transfers", Description: "Road routes, van runs, the Transfers page and the Transfer Manifest.", Flag: LandTransfers},
+		{Name: "facilities", Label: "Facilities and events", Description: "Book halls, equipment and activities, bill non-room events, and run guides and boats.", Flag: Facilities},
 	}
 }
 

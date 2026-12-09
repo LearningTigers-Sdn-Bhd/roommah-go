@@ -27,6 +27,7 @@ const (
 	CatRefund       TransactionCategory = "refund"
 	CatAdjustment   TransactionCategory = "adjustment"
 	CatOther        TransactionCategory = "other"
+	CatFacility     TransactionCategory = "facility"
 )
 
 type TransactionCode struct {

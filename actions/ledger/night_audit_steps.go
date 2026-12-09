@@ -121,6 +121,9 @@ func markStayNoShowForAudit(ctx context.Context, prop *models.Property, stayID i
 		if err := model.Save(ctx, &stay); err != nil {
 			return err
 		}
+		if err := CancelEndedStayFacilityBookingsTx(ctx, prop, nil, stay.ID); err != nil {
+			return err
+		}
 		if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingNoShow); err != nil {
 			return err
 		}

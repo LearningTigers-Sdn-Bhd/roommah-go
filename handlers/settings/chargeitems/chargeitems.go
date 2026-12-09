@@ -42,6 +42,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if models.TransactionCategory(form.Category) == models.CatFacility {
+		return web.Invalid("category", "Add facilities in Settings › Facilities instead.")
+	}
 
 	item, err := access.CreateChargeItem(r, prop, models.CurrentUser(r), toChargeItemInput(form))
 	if err != nil {
@@ -62,6 +65,9 @@ func Update(r *web.Request) *web.Response {
 	form, err := r.Validate[ChargeItemForm]()
 	if err != nil {
 		return web.Fail(err)
+	}
+	if models.TransactionCategory(form.Category) == models.CatFacility {
+		return web.Invalid("category", "Edit facilities in Settings › Facilities instead.")
 	}
 
 	item, err := access.UpdateChargeItem(r, prop, models.CurrentUser(r), itemID, toChargeItemInput(form))

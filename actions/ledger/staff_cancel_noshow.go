@@ -113,6 +113,9 @@ func cancelStayTx(ctx context.Context, prop *models.Property, actor *models.User
 	if err := model.Save(ctx, &stay); err != nil {
 		return staffCancelOutcome{}, err
 	}
+	if err := CancelEndedStayFacilityBookingsTx(ctx, prop, actor, stay.ID); err != nil {
+		return staffCancelOutcome{}, err
+	}
 	refundFolio, refunded, online, err := refundCancelledStayCreditTx(ctx, prop, actor, stay.ID, input, reason)
 	if err != nil {
 		return staffCancelOutcome{}, err
@@ -190,6 +193,9 @@ func markStayNoShowTx(ctx context.Context, prop *models.Property, actor *models.
 	}
 	stay.Status = models.StayNoShow
 	if err := model.Save(ctx, &stay); err != nil {
+		return StaffCancelResult{}, err
+	}
+	if err := CancelEndedStayFacilityBookingsTx(ctx, prop, actor, stay.ID); err != nil {
 		return StaffCancelResult{}, err
 	}
 	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingNoShow); err != nil {

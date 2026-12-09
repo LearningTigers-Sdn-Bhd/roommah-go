@@ -79,6 +79,9 @@ const (
 	PermCityLedgerCreditNote      Permission = "city-ledger.credit-note"
 	PermCityLedgerPayment         Permission = "city-ledger.payment"
 	PermCityLedgerAllocate        Permission = "city-ledger.allocate"
+	PermEventsView                Permission = "events.view"
+	PermEventsManage              Permission = "events.manage"
+	PermFacilitiesBook            Permission = "facilities.book"
 )
 
 func AllPermissions() []Permission {
@@ -104,6 +107,7 @@ func AllPermissions() []Permission {
 		PermReportsView, PermReportsViewDocuments,
 		PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
 		PermCompanyView, PermCompanyManage, PermCompanyCreditOverride, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
+		PermEventsView, PermEventsManage, PermFacilitiesBook,
 	}
 }
 
@@ -173,6 +177,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermReportsView, PermReportsViewDocuments,
 			PermGuestRequestsView, PermGuestRequestsManage, PermGuestRequestsResolve,
 			PermCompanyView, PermCompanyManage, PermCompanyCreditOverride, PermCityLedgerInvoice, PermCityLedgerCreditNote, PermCityLedgerPayment, PermCityLedgerAllocate,
+			PermEventsView, PermEventsManage, PermFacilitiesBook,
 		}
 	case RoleOperations:
 		return []Permission{
@@ -187,6 +192,7 @@ func (r DefaultRole) DefaultPermissions() []Permission {
 			PermRegistrationCardView, PermRegistrationCardSendLink,
 			PermLocksView,
 			PermCompanyView,
+			PermEventsView, PermEventsManage, PermFacilitiesBook,
 		}
 	case RoleCleaning:
 		return []Permission{PermUnitsView, PermCleaningView, PermCleaningUpdate, PermNotificationsView, PermGuestRequestsView, PermGuestRequestsResolve}

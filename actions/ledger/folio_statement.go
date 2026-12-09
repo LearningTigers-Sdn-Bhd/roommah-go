@@ -96,6 +96,14 @@ func BuildFolioStatement(ctx context.Context, prop *models.Property, stay *model
 	}
 	schedRows = append(schedRows, dayUseRows...)
 	schedTotal = schedTotal.Add(dayUseTotal)
+	if hasFolio {
+		facRows, facTotal, err := scheduledFacilityRows(ctx, prop, folio, posted.keys)
+		if err != nil {
+			return FolioStatement{}, err
+		}
+		schedRows = append(schedRows, facRows...)
+		schedTotal = schedTotal.Add(facTotal)
+	}
 	nextNightStr, canPostNext := nextNightAction(prop.BusinessDate, stay.Status, folio.Status, hasFolio, nextNight)
 
 	var pendingStr *string

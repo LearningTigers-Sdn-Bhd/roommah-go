@@ -128,6 +128,10 @@ func RunNightAudit(
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
+	facilityErrs, err := runPostFacilityChargesStep(ctx, &auditProp, audit.ID, bd.Date)
+	if err != nil {
+		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
+	}
 	dirtyUnits, err := runMarkUnitsDirtyStep(ctx, auditProp.ID, audit.ID, bd.Date)
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
@@ -136,7 +140,7 @@ func RunNightAudit(
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)
 	}
 
-	totalExceptions := missedErrs + overdueErrs + postErrs + addOnErrs
+	totalExceptions := missedErrs + overdueErrs + postErrs + addOnErrs + facilityErrs
 	nextDate, finishedAudit, err := runCloseAndOpenNextStep(ctx, &auditProp, actor, bd, audit, posted, totalExceptions, dirtyUnits)
 	if err != nil {
 		return NightAuditResult{}, failNightAudit(ctx, audit.ID, err)

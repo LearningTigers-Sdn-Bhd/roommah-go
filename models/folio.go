@@ -59,6 +59,7 @@ type Folio struct {
 	ThirdPartyStayGroupID *int64      `json:"third_party_stay_group_id"`
 	PayerCompanyID        *int64      `json:"payer_company_id"`
 	PayerGuestID          *int64      `json:"payer_guest_id"`
+	EventID               *int64      `json:"event_id"`
 	Number                string      `json:"number"`
 	InvoiceNumber         *string     `json:"invoice_number"`
 	LegacyNumber          *string     `json:"legacy_number"`
