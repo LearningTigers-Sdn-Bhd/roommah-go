@@ -134,6 +134,7 @@ func TestAPITokenGuardChecksAbilityPropertyExpiryAndSession(t *testing.T) {
 
 func TestAPITokenGuardLimitsTokenAndRejectedIP(t *testing.T) {
 	client := newAPIClient(t)
+	client.Freeze() // keep all 240 requests inside one rate-limit window on a slow machine
 	property := client.Create(factories.Property)
 	first := issueToken(t, client.Context(), property.ID, models.APIAbilityAIChat)
 	second := issueToken(t, client.Context(), property.ID, models.APIAbilityAIChat)
