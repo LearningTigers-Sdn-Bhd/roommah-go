@@ -143,6 +143,7 @@ func registerAdminRoutes(route *routing.Router) {
 		registerAdminPartnerReads(route)
 		registerAdminEnquiryReads(route)
 		registerAdminAIAssistantReads(route)
+		registerAdminChannelRoutes(route)
 		route.Get("", admindashboard.Show).Name("admin.dashboard")
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")

@@ -26,7 +26,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	rpMappings, err := model.Query[models.ChannelRatePlanMapping]().
-		WhereEq("channel_property_id", cp.ID).OrderBy("id").Get(r)
+		WhereEq("property_id", prop.ID).WhereEq("channel_property_id", cp.ID).OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -36,25 +36,26 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	revisions, err := model.Query[models.ChannelBookingRevision]().
-		WhereEq("channel_property_id", cp.ID).OrderByDesc("id").Limit(20).Get(r)
+		WhereEq("property_id", prop.ID).WhereEq("channel_property_id", cp.ID).OrderByDesc("id").Limit(20).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 	alerts, err := model.Query[models.ChannelAlert]().
-		WhereEq("channel_property_id", cp.ID).WhereNull("resolved_at").OrderByDesc("id").Get(r)
+		WhereEq("property_id", prop.ID).WhereEq("channel_property_id", cp.ID).WhereNull("resolved_at").OrderByDesc("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 	pendingARI, err := model.Query[models.ChannelARIChange]().
-		WhereEq("channel_property_id", cp.ID).WhereNull("sent_at").Count(r)
+		WhereEq("property_id", prop.ID).WhereEq("channel_property_id", cp.ID).WhereNull("sent_at").Count(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	base := fmt.Sprintf("/p/%s/settings/channels", prop.Code)
-	return inertia.Render("Settings/Channels", inertia.Props{
+	base := Path(r)
+	admin := guards.IsAdminPropertyScope(r)
+	props := inertia.Props{
 		"channexConfigured": services.From(r).ChannexConfigured(),
-		"canManage":         guards.HasPermission(r, models.PermChannelsManage),
+		"canManage":         admin || guards.HasPermission(r, models.PermChannelsManage),
 		"channelProperty": map[string]any{
 			"id":                 cp.ID,
 			"externalPropertyId": cp.ExternalPropertyID,
@@ -75,8 +76,21 @@ func Index(r *web.Request) *web.Response {
 		"structureSyncUrl": base + "/structure-sync",
 		"fullSyncUrl":      base + "/full-sync",
 		"connectUrl":       base + "/connections",
-		"certificationUrl": base + "/certification",
-	})
+	}
+	if admin {
+		return renderAdminChannels(r, prop, cp.ID, props)
+	}
+	props["certificationUrl"] = base + "/certification"
+	return inertia.Render("Settings/Channels", props)
+}
+
+func renderAdminChannels(r *web.Request, prop *models.Property, channelPropertyID int64, props inertia.Props) *web.Response {
+	mappings, err := channexRoomMappings(r, prop.ID, channelPropertyID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["adminCode"], props["propertyName"], props["roomMappings"] = prop.Code, prop.Name, mappings
+	return inertia.Render("Settings/Channels", props)
 }
 
 func formatConnections(base string, rows []models.ChannelConnection) []map[string]any {

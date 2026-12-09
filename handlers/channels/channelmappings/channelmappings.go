@@ -2,7 +2,6 @@ package channelmappings
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 
 	"go.laravel.com/db"
@@ -11,6 +10,7 @@ import (
 
 	"app/actions/channels"
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/integrations/channex"
 	"app/models"
 )
@@ -57,5 +57,5 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Channel mappings saved.")
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

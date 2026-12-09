@@ -2,13 +2,13 @@ package channelstructuresyncs
 
 import (
 	"app/integrations/channex"
-	"fmt"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/jobs"
 	"app/models"
 	"app/services"
@@ -27,5 +27,5 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Structure sync queued for Channex.")
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

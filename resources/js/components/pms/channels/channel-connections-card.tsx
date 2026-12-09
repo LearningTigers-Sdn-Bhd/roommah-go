@@ -1,5 +1,8 @@
 import { Form } from '@inertiajs/react';
 
+import { ChannelMappingForm, type OTAMapping } from './channel-mapping-form';
+import type { RoomMapping } from './channex-room-mappings';
+
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,9 +36,19 @@ type Props = {
     connectUrl: string;
     canManage: boolean;
     disabledReason: string | null;
+    roomMappings?: RoomMapping[];
+    otaMappings?: OTAMapping[];
 };
 
-export function ChannelConnectionsCard({ connections, otaOptions, connectUrl, canManage, disabledReason }: Props) {
+export function ChannelConnectionsCard({
+    connections,
+    otaOptions,
+    connectUrl,
+    canManage,
+    disabledReason,
+    roomMappings,
+    otaMappings,
+}: Props) {
     const selectItems = otaOptions.map((o) => ({ value: o.code, label: o.name }));
 
     return (
@@ -43,7 +56,9 @@ export function ChannelConnectionsCard({ connections, otaOptions, connectUrl, ca
             <CardHeader>
                 <CardTitle>Connected OTAs</CardTitle>
                 <CardDescription>
-                    Airbnb, Booking.com, Agoda, Expedia, and Hostelworld connections via Channex.
+                    {roomMappings
+                        ? 'Connect the OTA, map its room and rate codes, then activate.'
+                        : 'Airbnb, Booking.com, Agoda, Expedia, and Hostelworld connections via Channex.'}
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
@@ -68,19 +83,44 @@ export function ChannelConnectionsCard({ connections, otaOptions, connectUrl, ca
                                 </div>
                                 {canManage && (
                                     <Form action={conn.activationUrl} method={conn.isActive ? 'delete' : 'post'}>
-                                        {({ processing }) => (
-                                            <Button
-                                                type="submit"
-                                                size="sm"
-                                                variant={conn.isActive ? 'outline' : 'default'}
-                                                disabled={Boolean(disabledReason)}
-                                                title={disabledReason ?? undefined}
-                                                loading={processing}
-                                            >
-                                                {conn.isActive ? 'Pause' : 'Activate'}
-                                            </Button>
+                                        {({ processing, errors }) => (
+                                            <>
+                                                <Button
+                                                    type="submit"
+                                                    size="sm"
+                                                    variant={conn.isActive ? 'outline' : 'default'}
+                                                    disabled={
+                                                        Boolean(disabledReason) ||
+                                                        Boolean(
+                                                            roomMappings &&
+                                                            !conn.isActive &&
+                                                            !otaMappings?.some(
+                                                                (row) => row.channel_connection_id === conn.id,
+                                                            ),
+                                                        )
+                                                    }
+                                                    title={disabledReason ?? undefined}
+                                                    loading={processing}
+                                                >
+                                                    {conn.isActive ? 'Pause' : 'Activate'}
+                                                </Button>
+                                                {errors.connection && (
+                                                    <p role="alert" className="text-xs text-destructive">
+                                                        {errors.connection}
+                                                    </p>
+                                                )}
+                                            </>
                                         )}
                                     </Form>
+                                )}
+                                {roomMappings && canManage && !disabledReason && (
+                                    <ChannelMappingForm
+                                        action={conn.mappingsUrl}
+                                        rooms={roomMappings}
+                                        saved={
+                                            otaMappings?.filter((row) => row.channel_connection_id === conn.id) ?? []
+                                        }
+                                    />
                                 )}
                             </li>
                         ))}

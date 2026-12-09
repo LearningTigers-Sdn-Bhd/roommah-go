@@ -1,7 +1,6 @@
 package channelalertresolutions
 
 import (
-	"fmt"
 	"net/http"
 
 	"go.laravel.com/db"
@@ -10,6 +9,7 @@ import (
 
 	"app/actions/channels"
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/models"
 )
 
@@ -26,5 +26,5 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Alert resolved.")
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

@@ -11,6 +11,7 @@ import (
 
 	"app/actions/channels"
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/integrations/channex"
 	"app/models"
 )
@@ -47,5 +48,5 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", fmt.Sprintf("%s connected. Map unit types and rates before activating.", conn.OTAName))
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

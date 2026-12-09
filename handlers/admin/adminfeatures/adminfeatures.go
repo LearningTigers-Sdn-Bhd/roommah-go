@@ -57,11 +57,14 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	rows := make([]featureRow, 0, len(features.All))
-	var aiActive bool
+	var aiActive, channelsActive bool
 	for _, item := range features.Catalog() {
 		active, err := feature.For(&prop).Active(r, item.Flag)
 		if err != nil {
 			return web.Fail(err)
+		}
+		if item.Name == "channel-manager" {
+			channelsActive = active
 		}
 		if item.Name == "ai-assistant" {
 			aiActive = active
@@ -79,7 +82,7 @@ func Edit(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Admin/PropertyFeatures", inertia.Props{
-		"code": prop.Code, "name": prop.Name, "features": rows, "aiAssistant": aiProp,
+		"code": prop.Code, "name": prop.Name, "features": rows, "aiAssistant": aiProp, "channelsActive": channelsActive,
 	})
 }
 

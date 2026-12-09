@@ -1,7 +1,6 @@
 package channelrevisionretries
 
 import (
-	"fmt"
 	"net/http"
 
 	"go.laravel.com/db"
@@ -11,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/jobs"
 	"app/models"
 )
@@ -33,5 +33,5 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	inertia.Flash(r, "toast", "Booking revision queued for retry.")
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

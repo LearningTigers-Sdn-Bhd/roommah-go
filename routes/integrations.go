@@ -50,16 +50,30 @@ func registerChannelManagerRoutes(route *routing.Router) {
 			route.Get("/settings/channels/certification", channelcertifications.Index).Name("settings.channels.certification")
 		})
 		route.Middleware(can(models.PermChannelsManage)).Group(func(route *routing.Router) {
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/channels/structure-sync", channelstructuresyncs.Store).Name("settings.channels.structure-sync")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/channels/full-sync", channelfullsyncs.Store).Name("settings.channels.full-sync")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/channels/connections", channelconnections.Store).Name("settings.channels.connections.store")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Put("/settings/channels/connections/{connection}/mappings", channelmappings.Update).Name("settings.channels.mappings.update")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/channels/connections/{connection}/activation", channelactivations.Store).Name("settings.channels.activation.store")
-			route.Delete("/settings/channels/connections/{connection}/activation", channelactivations.Destroy).Name("settings.channels.activation.destroy")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/channels/revisions/{revision}/retry", channelrevisionretries.Store).Name("settings.channels.revisions.retry")
-			route.Post("/settings/channels/alerts/{alert}/resolve", channelalertresolutions.Store).Name("settings.channels.alerts.resolve")
+			registerChannelWrites(route, "/settings/channels", "settings.channels")
 		})
 	})
+}
+
+func registerAdminChannelRoutes(route *routing.Router) {
+	route.Middleware(guards.ScopeAdminProperty{}, guards.RequireFeature{Flag: features.ChannelManager}).
+		Prefix("/properties/{code}/channels").Group(func(route *routing.Router) {
+		route.Get("", channels.Index).Name("admin.properties.channels.index")
+		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
+			registerChannelWrites(route, "", "admin.properties.channels")
+		})
+	})
+}
+
+func registerChannelWrites(route *routing.Router, path, name string) {
+	route.Middleware(guards.EnsurePropertyIsLive{}).Post(path+"/structure-sync", channelstructuresyncs.Store).Name(name + ".structure-sync")
+	route.Middleware(guards.EnsurePropertyIsLive{}).Post(path+"/full-sync", channelfullsyncs.Store).Name(name + ".full-sync")
+	route.Middleware(guards.EnsurePropertyIsLive{}).Post(path+"/connections", channelconnections.Store).Name(name + ".connections.store")
+	route.Middleware(guards.EnsurePropertyIsLive{}).Put(path+"/connections/{connection}/mappings", channelmappings.Update).Name(name + ".mappings.update")
+	route.Middleware(guards.EnsurePropertyIsLive{}).Post(path+"/connections/{connection}/activation", channelactivations.Store).Name(name + ".activation.store")
+	route.Delete(path+"/connections/{connection}/activation", channelactivations.Destroy).Name(name + ".activation.destroy")
+	route.Middleware(guards.EnsurePropertyIsLive{}).Post(path+"/revisions/{revision}/retry", channelrevisionretries.Store).Name(name + ".revisions.retry")
+	route.Post(path+"/alerts/{alert}/resolve", channelalertresolutions.Store).Name(name + ".alerts.resolve")
 }
 
 func registerDoorLockRoutes(route *routing.Router) {

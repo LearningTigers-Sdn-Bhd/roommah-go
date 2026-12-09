@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { AdminPropertyTabs } from '@/components/pms/admin/property-tabs';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,17 +30,16 @@ type Props = {
     code: string;
     name: string;
     features: { name: string; label: string; description: string; active: boolean }[];
+    channelsActive: boolean;
     aiAssistant?: AiAssistantAdmin | null;
 };
 
-export default function PropertyFeatures({ code, name, features, aiAssistant }: Props) {
+export default function PropertyFeatures({ code, name, features, channelsActive, aiAssistant }: Props) {
     return (
         <AppLayout title={`${name} · Features`}>
             <Head title={`${name} · Features`} />
             <div className="flex flex-wrap items-center gap-3">
-                <Link href="/admin/properties" className="text-sm underline">
-                    All properties
-                </Link>
+                <AdminPropertyTabs code={code} channels={channelsActive} current="features" />
                 {aiAssistant?.chatApiOn && (
                     <Link href={aiAssistant.chatApiUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
                         Chat API ({aiAssistant.chatApiConnections} active)

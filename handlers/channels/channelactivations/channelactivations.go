@@ -11,6 +11,7 @@ import (
 
 	"app/actions/channels"
 	"app/guards"
+	channelpage "app/handlers/channels/channels"
 	"app/integrations/channex"
 	"app/models"
 )
@@ -44,5 +45,5 @@ func toggle(r *web.Request, activate bool) *web.Response {
 		msg = fmt.Sprintf("%s is now live.", conn.OTAName)
 	}
 	inertia.Flash(r, "toast", msg)
-	return web.Redirect(fmt.Sprintf("/p/%s/settings/channels", prop.Code))
+	return web.Redirect(channelpage.Path(r))
 }

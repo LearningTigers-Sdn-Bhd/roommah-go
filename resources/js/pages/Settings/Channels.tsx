@@ -1,4 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
+
+import { AdminPropertyTabs } from '@/components/pms/admin/property-tabs';
+import { ChannexRoomMappings, type RoomMapping } from '@/components/pms/channels/channex-room-mappings';
+import type { OTAMapping } from '@/components/pms/channels/channel-mapping-form';
 
 import {
     ChannelConnectionsCard,
@@ -46,7 +50,11 @@ type Props = {
     structureSyncUrl: string;
     fullSyncUrl: string;
     connectUrl: string;
-    certificationUrl: string;
+    certificationUrl?: string;
+    adminCode?: string;
+    propertyName?: string;
+    roomMappings?: RoomMapping[];
+    otaMappings: OTAMapping[];
 };
 
 export default function Channels({
@@ -61,19 +69,33 @@ export default function Channels({
     fullSyncUrl,
     connectUrl,
     certificationUrl,
+    adminCode,
+    propertyName,
+    roomMappings,
+    otaMappings,
 }: Props) {
+    const error = usePage().props.errors.channex;
     const disabledReason = channexConfigured ? null : 'Channel manager is off: Channex keys are not set.';
 
+    const title = propertyName ? `${propertyName} · Channels` : 'Channel manager';
     return (
         <AppLayout
-            title="Channel manager"
+            title={title}
             actions={
-                <Link href={certificationUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                    Certification checklist
-                </Link>
+                certificationUrl && (
+                    <Link href={certificationUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+                        Certification checklist
+                    </Link>
+                )
             }
         >
-            <Head title="Channel manager" />
+            <Head title={title} />
+            {adminCode && <AdminPropertyTabs code={adminCode} channels current="channels" />}
+            {error && (
+                <p role="alert" className="text-sm text-destructive">
+                    {error}
+                </p>
+            )}
             {disabledReason && (
                 <div
                     role="alert"
@@ -94,6 +116,24 @@ export default function Channels({
                             Pending ARI updates: {channelProperty.pendingAriCount}
                             {channelProperty.lastError ? ` · ${channelProperty.lastError}` : ''}
                         </CardDescription>
+                        {adminCode && (
+                            <CardDescription className="flex flex-wrap gap-x-3 tabular-nums">
+                                {channelProperty.structureSyncedAt && (
+                                    <span>
+                                        Structure synced {new Date(channelProperty.structureSyncedAt).toLocaleString()}
+                                    </span>
+                                )}
+                                {channelProperty.changesSentAt && (
+                                    <span>Changes sent {new Date(channelProperty.changesSentAt).toLocaleString()}</span>
+                                )}
+                                {channelProperty.fullSyncedAt && (
+                                    <span>Full refresh {new Date(channelProperty.fullSyncedAt).toLocaleString()}</span>
+                                )}
+                                {channelProperty.pausedUntil && new Date(channelProperty.pausedUntil) > new Date() && (
+                                    <span>Paused until {new Date(channelProperty.pausedUntil).toLocaleString()}</span>
+                                )}
+                            </CardDescription>
+                        )}
                     </div>
                     {canManage && (
                         <div className="flex flex-wrap gap-2">
@@ -116,7 +156,10 @@ export default function Channels({
                                         type="submit"
                                         size="sm"
                                         variant="outline"
-                                        disabled={Boolean(disabledReason)}
+                                        disabled={
+                                            Boolean(disabledReason) ||
+                                            (Boolean(adminCode) && !channelProperty.externalPropertyId)
+                                        }
                                         title={disabledReason ?? undefined}
                                         loading={processing}
                                     >
@@ -164,8 +207,14 @@ export default function Channels({
                 otaOptions={otaOptions}
                 connectUrl={connectUrl}
                 canManage={canManage}
-                disabledReason={disabledReason}
+                disabledReason={
+                    disabledReason ??
+                    (adminCode && !channelProperty.externalPropertyId ? 'Sync the property to Channex first.' : null)
+                }
+                roomMappings={roomMappings}
+                otaMappings={otaMappings}
             />
+            {roomMappings && <ChannexRoomMappings rooms={roomMappings} />}
 
             <Card>
                 <CardHeader>
@@ -197,14 +246,14 @@ export default function Channels({
                                                   : 'Pending'}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            {rev.stayUrl ? (
+                                            {rev.stayUrl && !adminCode ? (
                                                 <Link
                                                     href={rev.stayUrl}
                                                     className={buttonVariants({ size: 'sm', variant: 'outline' })}
                                                 >
                                                     View stay
                                                 </Link>
-                                            ) : canManage ? (
+                                            ) : canManage && !rev.stayUrl ? (
                                                 <Form action={rev.retryUrl} method="post">
                                                     {({ processing }) => (
                                                         <Button type="submit" size="sm" loading={processing}>
