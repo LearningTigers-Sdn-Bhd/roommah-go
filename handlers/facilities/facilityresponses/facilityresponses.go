@@ -24,7 +24,8 @@ var staffErrors = []error{
 	ledger.ErrReferenceRequired, ledger.ErrPaymentKeyConflict, ledger.ErrReceivedOnInFuture, ledger.ErrPurposeInvalid,
 	ledger.ErrBusinessDateAuditing, ledger.ErrBusinessDateClosed, ledger.ErrAlreadyReversed, ledger.ErrLineIsChild,
 	ledger.ErrLineIsReversal, ledger.ErrPaymentLine, ledger.ErrNationalityRequired, ledger.ErrFolioHasArInvoice,
-	ledger.ErrFolioHasEInvoice, access.ErrDuplicateCode, access.ErrTaxNotFound, access.ErrInclusiveTaxExceedsAmount,
+	ledger.ErrFolioHasEInvoice, ledger.ErrNoCompanyPayer, ledger.ErrDirectBillNotAllowed, ledger.ErrNothingToSettle,
+	ledger.ErrNoArBusinessDate, access.ErrDuplicateCode, access.ErrTaxNotFound, access.ErrInclusiveTaxExceedsAmount,
 }
 
 // Respond redirects to path with an optional toast, or reports the error on the "facility" field.

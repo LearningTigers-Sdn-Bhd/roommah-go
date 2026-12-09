@@ -151,4 +151,18 @@ func (w world) taxedHall() models.Facility {
 	return hall
 }
 
+func (w world) staff(def models.DefaultRole) models.User {
+	w.t.Helper()
+	ctx := w.client.Context()
+	u := w.client.Create(factories.User.State(factories.ForProperty(*w.prop)))
+	role, err := model.Query[models.Role]().WhereEq("property_id", w.prop.ID).WhereEq("default_role", def).First(ctx)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if err := model.Create(ctx, &models.PropertyMembership{PropertyID: w.prop.ID, UserID: u.ID, RoleID: role.ID}); err != nil {
+		w.t.Fatal(err)
+	}
+	return u
+}
+
 func itoa(id int64) string { return strconv.FormatInt(id, 10) }

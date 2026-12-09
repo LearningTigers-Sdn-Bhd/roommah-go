@@ -62,6 +62,17 @@ func openFolioTx(ctx context.Context, prop *models.Property, actor *models.User,
 	if err := model.Save(ctx, &folio); err != nil {
 		return folio, err
 	}
+	if folio.EventID != nil {
+		event, err := lockEvent(ctx, prop.ID, *folio.EventID)
+		if err != nil {
+			return folio, err
+		}
+		if event.Status == models.EventCompleted {
+			if err := setEventStatusTx(ctx, prop, actor, &event, models.EventConfirmed, "events.reopened"); err != nil {
+				return folio, err
+			}
+		}
+	}
 	return folio, core.LogActivity(ctx, &prop.ID, actor, "folio.reopened", "folio", folio.ID, map[string]any{"number": folio.Number})
 }
 

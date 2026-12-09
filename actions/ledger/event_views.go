@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"go.laravel.com/date"
@@ -62,4 +63,39 @@ func FindEventPayer(ctx context.Context, propertyID int64, event models.Event) (
 		return db.SelectOne[EventPayer](ctx, "select name, null::text as phone, 'company' as kind from companies where property_id = ? and id = ?", propertyID, *event.PayerCompanyID)
 	}
 	return db.SelectOne[EventPayer](ctx, "select name, phone, 'guest' as kind from guests where property_id = ? and id = ?", propertyID, *event.PayerGuestID)
+}
+
+// BuildEventFolioStatement builds the event folio's posted and scheduled rows with event-scoped action URLs.
+func BuildEventFolioStatement(ctx context.Context, prop *models.Property, event models.Event) (FolioStatement, error) {
+	folio, err := eventFolio(ctx, prop.ID, event.ID, false)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+	posted, err := summarizePostedFolio(ctx, prop, 0, folio, true)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+	for i := range posted.rows {
+		r := &posted.rows[i]
+		r.AddTaxURL, r.RemoveTaxURL, r.RefundURL, r.VoidPaymentURL = nil, nil, nil, nil
+		r.CanRefund, r.CanVoidPayment = false, false
+		if r.CanReverse && r.LineID != nil && !r.RemovesDiscount {
+			r.ReverseURL = new(fmt.Sprintf("/p/%s/events/%d/lines/%d/reversal", prop.Code, event.ID, *r.LineID))
+		} else {
+			r.CanReverse, r.ReverseURL = false, nil
+		}
+	}
+	schedRows, schedTotal, err := scheduledFacilityRows(ctx, prop, folio, posted.keys)
+	if err != nil {
+		return FolioStatement{}, err
+	}
+	return FolioStatement{
+		Status: posted.status, Number: posted.number, InvoiceNumber: folio.InvoiceNumber,
+		Balance: posted.balance, ProjectedTotal: posted.total.Add(schedTotal).Round(2).String(),
+		LineCount: posted.count, Currency: prop.Currency,
+		IsOpen: folio.Status == models.FolioOpen, IsClosed: folio.Status == models.FolioClosed,
+		CanClose:  folio.Status == models.FolioOpen && posted.total.IsZero(),
+		CanReopen: folio.Status == models.FolioClosed,
+		Rows:      append(posted.rows, schedRows...),
+	}, nil
 }

@@ -53,6 +53,7 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			navItemProp{Label: "Reservations", Area: "Calendar", Href: base + "/stays"},
 		)
 	}
+	items = append(items, facilitiesNav(r, base)...)
 	items = append(items, guestServiceNav(r, base)...)
 	items = append(items, transportNav(r, base)...)
 	if guards.HasPermission(r, models.PermCleaningView) {
@@ -188,6 +189,21 @@ func bookingNavItem(r *web.Request, base string) *navItemProp {
 		return &navItemProp{Label: "Booking API", Area: "Settings", Href: base + "/settings/booking-website/client"}
 	}
 	return nil
+}
+
+func facilitiesNav(r *web.Request, base string) []navItemProp {
+	prop := guards.CurrentProperty(r)
+	if prop == nil {
+		return nil
+	}
+	if active, err := feature.For(prop).Active(r, features.Facilities); err != nil || !active {
+		return nil
+	}
+	var items []navItemProp
+	if guards.HasPermission(r, models.PermEventsView) {
+		items = append(items, navItemProp{Label: "Non-room reservations", Area: "Calendar", Href: base + "/events"})
+	}
+	return items
 }
 
 func aiAssistantNavItem(r *web.Request, base string) *navItemProp {

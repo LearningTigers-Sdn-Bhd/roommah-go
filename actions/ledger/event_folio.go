@@ -87,7 +87,11 @@ func findReplayedEventCharge(ctx context.Context, folio models.Folio, key string
 	if line.FolioID != folio.ID {
 		return nil, false, ErrChargeIdempotencyMismatch
 	}
-	return []models.FolioLine{line}, true, nil
+	children, err := model.Query[models.FolioLine]().WhereEq("parent_line_id", line.ID).OrderBy("id").Get(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	return append([]models.FolioLine{line}, children...), true, nil
 }
 
 // RecordEventPayment records a payment on the event folio: an advance before the event starts, a settlement from
@@ -126,7 +130,10 @@ func RecordEventPayment(ctx context.Context, prop *models.Property, actor *model
 		if err != nil {
 			return PaymentResult{}, err
 		}
-		if cfg != nil && cfg.Type == models.MethodOtaCollected {
+		if cfg != nil && (cfg.Type == models.MethodOtaCollected || cfg.Type == models.MethodOldSystem || cfg.Type == models.MethodDirectBill) {
+			return PaymentResult{}, ErrMethodNotAvailable
+		}
+		if method == models.PaymentOnline {
 			return PaymentResult{}, ErrMethodNotAvailable
 		}
 		quote, err := QuotePayment(ctx, prop, cfg, input.Amount)
@@ -141,45 +148,42 @@ func RecordEventPayment(ctx context.Context, prop *models.Property, actor *model
 	})
 }
 
-// CloseEventFolio closes the event folio at 0.00. A Confirmed event becomes Completed.
+// CloseEventFolio closes the event folio at 0.00. A Confirmed event becomes Completed inside closeLockedFolioTx.
 func CloseEventFolio(ctx context.Context, prop *models.Property, actor *models.User, eventID int64) (models.Folio, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return models.Folio{}, err
 		}
-		event, err := lockEvent(ctx, prop.ID, eventID)
-		if err != nil {
-			return models.Folio{}, err
-		}
-		folio, err := eventFolio(ctx, prop.ID, event.ID, true)
+		folio, err := eventFolio(ctx, prop.ID, eventID, true)
 		if err != nil {
 			return folio, err
 		}
-		if folio, err = closeLockedFolioTx(ctx, prop, actor, folio); err != nil || event.Status != models.EventConfirmed {
-			return folio, err
-		}
-		return folio, setEventStatusTx(ctx, prop, actor, &event, models.EventCompleted, "events.completed")
+		return closeLockedFolioTx(ctx, prop, actor, folio)
 	})
 }
 
-// ReopenEventFolio reopens the event folio. A Completed event becomes Confirmed again.
+// ReopenEventFolio reopens the event folio. A Completed event becomes Confirmed again inside openFolioTx.
 func ReopenEventFolio(ctx context.Context, prop *models.Property, actor *models.User, eventID int64) (models.Folio, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Folio, error) {
 		if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
 			return models.Folio{}, err
 		}
-		event, err := lockEvent(ctx, prop.ID, eventID)
-		if err != nil {
-			return models.Folio{}, err
-		}
-		folio, err := eventFolio(ctx, prop.ID, event.ID, true)
+		folio, err := eventFolio(ctx, prop.ID, eventID, true)
 		if err != nil {
 			return folio, err
 		}
-		if folio, err = reopenLockedFolioTx(ctx, prop, actor, folio); err != nil || event.Status != models.EventCompleted {
-			return folio, err
+		return reopenLockedFolioTx(ctx, prop, actor, folio)
+	})
+}
+
+// SettleEventToCityLedger settles a company-payer event folio to AR, closing the folio and completing the event.
+func SettleEventToCityLedger(ctx context.Context, prop *models.Property, actor *models.User, eventID int64) (models.ArInvoice, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.ArInvoice, error) {
+		folio, err := eventFolio(ctx, prop.ID, eventID, true)
+		if err != nil {
+			return models.ArInvoice{}, err
 		}
-		return folio, setEventStatusTx(ctx, prop, actor, &event, models.EventConfirmed, "events.reopened")
+		return settleCityLedgerTx(ctx, prop, actor, folio)
 	})
 }
 

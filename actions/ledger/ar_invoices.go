@@ -62,7 +62,7 @@ func checkCityLedgerSettlement(ctx context.Context, prop *models.Property, folio
 	if err := checkFolioCanClose(ctx, prop, folio); err != nil {
 		return models.Company{}, numeric.Decimal{}, err
 	}
-	if folio.PayerCompanyID == nil || (folio.MasterStayGroupID == nil && folio.ThirdPartyStayGroupID == nil) {
+	if folio.PayerCompanyID == nil || (folio.MasterStayGroupID == nil && folio.ThirdPartyStayGroupID == nil && folio.EventID == nil) {
 		return models.Company{}, numeric.Decimal{}, ErrNoCompanyPayer
 	}
 	company, err := db.SelectOne[models.Company](ctx, "select * from companies where property_id = ? and id = ? for share", prop.ID, *folio.PayerCompanyID)
