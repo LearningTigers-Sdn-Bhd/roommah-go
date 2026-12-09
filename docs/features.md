@@ -151,7 +151,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Change night price | `docs/12-reservations/09-change-night-price.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Day use | `docs/12-reservations/10-day-use.md` | Port | Done for whole-unit selling ([spec](specs/day-use.md)) |
 | Booking sources | `docs/12-reservations/11-booking-sources.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | Built (`docs/specs/past-and-migrated-stays.md`): `PostMissedNights` (and late-arrival catch-up), `ErrNightBeforeGoLive`, `QuoteStayWithGoLive` (0.00 fallback before go-live), `CreatePastStay`, `CreateMigratedStay`, `CreateOldStay` (closed folio without invoice number), `/stays/{past,migrated,old}` routes and page |
+| Past and migrated stays | `docs/12-reservations/12-past-and-migrated-stays.md` | Port | Done. Historical, migrated and old stays with go-live posting rules. See [past and migrated stays](specs/past-and-migrated-stays.md). |
 | Sales person | `docs/12-reservations/12-sales-person.md` | Port | Done — see [spec](specs/reservation-sales-person.md) |
 | Arrival import | `docs/12-reservations/13-arrival-import.md` | Port | Done — see [spec](specs/arrival-import.md) |
 | Change guests | `docs/12-reservations/14-change-guests.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
@@ -171,7 +171,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Folio page | `docs/13-folio/05-folio-page.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Folio invoice | `docs/13-folio/06-folio-invoice.md` | Core | Done (Inertia invoice page and PDF download) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Move charges, transfer, split lines | `docs/13-folio/07-move-charges.md` | Port | Done (posted moves, splits and scheduled-charge routing choices) — see [spec](specs/folio-moves-and-splits.md) |
-| Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | Built (`docs/specs/manual-folio.md`): `folio_manual_batches` table, `service_date <= posting_date` check, atomic `PostManualBatch` (charges/payments/refunds + optional close), `PreviewEditFolioLine`/`EditFolioLine`, `RecalculateLineTax`, Manual Folio Editor page |
+| Manual folio and manual batches | `docs/13-folio/08-manual-folio.md` | Port | Done. Atomic manual batches, service dates, adjustments and settlement. See [manual folio](specs/manual-folio.md). |
 | Folio test cases | `docs/13-folio/09-folio-test-cases.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Tax waivers (unit and group), line tax edits, collected-tax moves | `app/Actions/Folio/Waive*`, `*LineTax*`, `MoveCollectedTaxes.php` | Port | Done (waivers, add and remove line tax, collected-tax routing, moves and undo) — see [spec](specs/tax-waivers.md) |
 | Opening balance and old folios | `app/Actions/Folio/*OpeningBalance*`, `*OldFolio*` | Port | Done (one amount and copy line by line) — see [spec](specs/opening-balances.md) |
@@ -211,14 +211,14 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Account creation | `docs/17-onboarding/01-account-creation.md` | Core | Self-service sign-up with verified email. See the [Phase 4a spec](specs/onboarding.md) |
-| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Unit-first steps with saved progress, existing settings and optional channel planning. See the [Phase 4a spec](specs/onboarding.md) |
-| Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Admin approval opens the first business date. See the [Phase 4a spec](specs/onboarding.md) |
-| Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Stage board and 24-hour and 72-hour reminders. See the [Phase 4a spec](specs/onboarding.md) |
+| Account creation | `docs/17-onboarding/01-account-creation.md` | Core | Done. Self-service sign-up with verified email. See [onboarding](specs/onboarding.md). |
+| Wizard steps | `docs/17-onboarding/02-wizard-steps.md` | Adapt | Done. Unit-first steps with saved progress, existing settings and optional channel planning. See [onboarding](specs/onboarding.md). |
+| Go-live request, approve, reject | `docs/17-onboarding/03-go-live.md` | Port | Done. Admin approval opens the first business date. See [onboarding](specs/onboarding.md). |
+| Engagement and admin board, reminders | `docs/17-onboarding/04-engagement-and-admin-board.md` | Port | Done. Stage board and 24-hour and 72-hour reminders. See [onboarding](specs/onboarding.md). |
 | Partners | `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
-| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Isolated booking, folio and arrival walkthrough. See the [Phase 4a spec](specs/onboarding.md) |
+| Test drive | `docs/17-onboarding/06-test-drive.md` | Adapt | Done. Isolated booking, folio and arrival walkthrough. See [onboarding](specs/onboarding.md). |
 | Migration from wastays (import setup, guests, stays, balances, replay) | `docs/17-onboarding/07-migration.md`, `docs/migration-plan/` | Out | Roommah customers start fresh |
-| Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | First-owner invitation uses the staff invitation flow. See the [Phase 4a spec](specs/onboarding.md) |
+| Owner setup link (create property for owner) | `docs/17-onboarding/01-account-creation.md` | Port | Done. First-owner invitation uses the staff invitation flow. See [onboarding](specs/onboarding.md). |
 
 ## 18 Front desk → Operations
 
@@ -366,7 +366,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview | `docs/30-commission-fees/01-overview.md` | Port | Platform fee on bookings. See [spec](specs/commissions-einvoice-accounting.md) |
+| Overview | `docs/30-commission-fees/01-overview.md` | Port | Done. Platform fee on direct and channel bookings. See [commissions](specs/commissions-einvoice-accounting.md). |
 | Commission rules and periods | `docs/30-commission-fees/02-commission-rules.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 | Ledger | `docs/30-commission-fees/03-ledger.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 | Payout vouchers | `docs/30-commission-fees/04-payout-vouchers.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
@@ -473,14 +473,14 @@ the reference product rule that carries over: concierge pages never mention vend
 | --- | --- | --- | --- |
 | Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (login, reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
 | Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | Done (sessions, sign out other devices, trusted device list and forget) — see [spec](specs/sign-in-sessions.md) |
-| Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | |
+| Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | Done. Account password form replaces the current password and clears temporary credentials. See [password tests](../tests/feature/access/passwords_test.go) and [partner credential tests](../tests/feature/partners/partner_management_test.go). |
 
 ## Kiosk (in the reference product)
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Kiosk check-in, check-out, walk-in, identity, sign card, register card, pre-check-in token (Flag `Kiosks`) | `app/Actions/Kiosk/` | Port | Done (server side, PIN-only; IC cards and kiosk client deferred). See [kiosks.md](specs/kiosks.md) |
-| Online pre-check-in (ID, signature, PIN before arrival) | `app/Actions/Kiosk/IssueBookingPreCheckInToken.php` | Core | Reuse the flow without the kiosk hardware |
+| Online pre-check-in (ID, signature, PIN before arrival) | `app/Actions/Kiosk/IssueBookingPreCheckInToken.php` | Core | Done. Signed pre-check-in link for ID and signature, with timed pre-arrival PINs on configured locks. See [operations](specs/operations.md) and [door locks](specs/channels-locks-concierge.md). |
 
 ## Sibling apps
 
@@ -495,11 +495,11 @@ the reference product rule that carries over: concierge pages never mention vend
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Soft delete rules | `docs/soft-delete.md` | Core | |
-| Routing (property code in URLs) | `docs/routing.md` | Core | |
-| Design system | `DESIGN.md`, `docs/design-system.md` | Core | Self-hosted Geist and Geist Mono, sidebar and permission-filtered property switcher — see [reports-requests-group.md](specs/reports-requests-group.md) |
+| Routing (property code in URLs) | `docs/routing.md` | Core | Done. Staff routes scope access by property code and return 404 across properties. See the [property access guard](../guards/property.go) and [access tests](../tests/feature/access/auth_test.go). |
+| Design system | `DESIGN.md`, `docs/design-system.md` | Core | Done. Local Geist fonts, themed components, and permission-filtered sidebar and property switcher. See [DESIGN.md](../DESIGN.md) and [navigation tests](../tests/feature/group/group_scope_test.go). |
 | Deployment and demo environment | `docs/deployment/` | Core | |
 | Scheduled jobs and commands (about 23 jobs, 17 commands) | `app/Jobs/`, `app/Console/` | Port | Ongoing (ships with each module): night audit, channel sync, booking expiry, onboarding reminders, sign-in log retention, and online refund checks are wired with their respective modules |
-| Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | |
+| Activity log (audit diffs) | `app/Services/Reports/ActivityLog.php` | Core | Done. Property-scoped audit trail and reports, including diffs for settings changes. See [foundation](specs/foundation.md) and [reports](specs/reports-requests-group.md). |
 
 ## the reference product code folders
 
