@@ -48,6 +48,9 @@ func ConfirmFreeBooking(ctx context.Context, prop *models.Property, hold models.
 		if err != nil {
 			return hold, err
 		}
+		if err := ledger.RecordBookingWebhook(ctx, prop, stays[0].Stay, models.WebhookBookingCreated); err != nil {
+			return hold, err
+		}
 		return hold, sendDirectBookingConfirmation(ctx, prop, hold, stays[0].Stay)
 	})
 }
@@ -72,6 +75,9 @@ func SettleBookingPaymentTx(ctx context.Context, prop *models.Property, gp *mode
 	}
 	payments, err := settleBookingBasketPayment(ctx, prop, gp, stays, paymentRef, payload)
 	if err != nil {
+		return err
+	}
+	if err := ledger.RecordBookingWebhook(ctx, prop, stays[0].Stay, models.WebhookBookingCreated); err != nil {
 		return err
 	}
 	if stays[0].Stay.Overbooked {

@@ -93,6 +93,9 @@ func CreateStayGroup(ctx context.Context, prop *models.Property, actor *models.U
 				return group, err
 			}
 		}
+		if err := RecordBookingWebhook(ctx, prop, stays[0], models.WebhookBookingCreated); err != nil {
+			return group, err
+		}
 		return group, core.LogActivity(ctx, &prop.ID, actor, "reservation.group_created", "stay_group", group.ID, nil)
 	})
 	if err != nil {
@@ -230,7 +233,10 @@ func AddStayGroupUnit(ctx context.Context, prop *models.Property, actor *models.
 		if err != nil {
 			return stay, err
 		}
-		return stay, syncGroupRouting(ctx, prop, group)
+		if err := syncGroupRouting(ctx, prop, group); err != nil {
+			return stay, err
+		}
+		return stay, RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated)
 	})
 	if err == nil {
 		publishStaffBooking(ctx, prop, actor, stay)

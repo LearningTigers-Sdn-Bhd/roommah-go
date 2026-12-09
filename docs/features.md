@@ -393,7 +393,7 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Outgoing webhooks (endpoints, secrets, retries, auto-disable, test) | `docs/32-webhooks/01-outgoing-webhooks.md` | Port | |
+| Outgoing webhooks (endpoints, secrets, retries, auto-disable, test) | `docs/32-webhooks/01-outgoing-webhooks.md` | Port | Done. The AI assistant supplies the live escalation producer. See [spec](specs/outgoing-webhooks.md) |
 
 ## 33 Facilities and events
 

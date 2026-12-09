@@ -42,7 +42,13 @@ func importArrivalStay(ctx context.Context, prop *models.Property, actor *models
 			return err
 		}
 	}
-	return recordOldSystemDepositTx(ctx, prop, actor, stay, row.Reference, row.Deposit)
+	if err := recordOldSystemDepositTx(ctx, prop, actor, stay, row.Reference, row.Deposit); err != nil {
+		return err
+	}
+	if row.Outcome.IsPast() {
+		return nil
+	}
+	return RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCreated)
 }
 
 func quoteImportedArrival(ctx context.Context, prop *models.Property, row ArrivalImportRow, input CreateStayInput) (models.UnitType, models.RatePlan, inventory.StayQuote, error) {

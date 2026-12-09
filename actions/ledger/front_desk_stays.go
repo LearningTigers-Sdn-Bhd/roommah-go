@@ -165,6 +165,9 @@ func earlyCheckOutStayTx(ctx context.Context, prop *models.Property, actor *mode
 	if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
 		return earlyCheckOutOutcome{}, err
 	}
+	if err := recordStayTransitionWebhook(ctx, prop, stay, models.StayCheckedOut); err != nil {
+		return earlyCheckOutOutcome{}, err
+	}
 	err = core.LogActivity(ctx, &prop.ID, actor, "reservation.unit_early_checked_out", "stay", stay.ID, map[string]any{
 		"previous_departure": prevDeparture.String(), "new_departure": newDeparture.String(),
 		"fee": fee.String(), "fee_gross": feeGross.String(), "fee_folio_line_id": feeLineID,

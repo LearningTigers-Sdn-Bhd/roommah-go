@@ -143,6 +143,9 @@ func createStayTx(ctx context.Context, prop *models.Property, actor *models.User
 			return stay, err
 		}
 	}
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCreated); err != nil {
+		return stay, err
+	}
 	if input.DayUseWalkIn != nil {
 		return completeDayUseWalkInTx(ctx, prop, actor, stay, *input.DayUseWalkIn)
 	}

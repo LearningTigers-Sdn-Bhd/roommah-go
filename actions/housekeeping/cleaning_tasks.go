@@ -222,6 +222,11 @@ func UpdateCleaningTaskStatus(ctx context.Context, prop *models.Property, actor 
 			return models.CleaningTask{}, err
 		}
 
+		if next == models.CleaningClean {
+			if err := recordRoomWebhook(ctx, prop.ID, task, models.WebhookRoomCleaned); err != nil {
+				return task, err
+			}
+		}
 		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.status_changed", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "from": prev, "to": next,
 		})
@@ -307,6 +312,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 		} else {
 			task.Remark = &cleanRemark
 		}
+		newFlag := raiseMaintenance && !task.NeedsMaintenance
 		if raiseMaintenance {
 			task.NeedsMaintenance = true
 		}
@@ -314,6 +320,11 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 			return models.CleaningTask{}, err
 		}
 
+		if newFlag {
+			if err := recordRoomWebhook(ctx, prop.ID, task, models.WebhookRoomMaintenanceFlagged); err != nil {
+				return task, err
+			}
+		}
 		err = core.LogActivity(ctx, new(prop.ID), actor, "cleaning_task.notes_updated", "cleaning_task", task.ID, map[string]any{
 			"unit_id": task.UnitID, "needs_maintenance": task.NeedsMaintenance,
 		})

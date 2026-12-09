@@ -125,6 +125,9 @@ func applyChannexNewDormTx(
 	if err := postOTACollectedPaymentTx(ctx, prop, firstStay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}
+	if err := ledger.RecordBookingWebhook(ctx, prop, firstStay, models.WebhookBookingCreated); err != nil {
+		return models.Stay{}, 0, nil, err
+	}
 	if !firstStay.Overbooked {
 		_ = NotifyChannelBookingReceived(ctx, prop, firstStay, parsed.OTAName)
 	}

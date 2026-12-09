@@ -104,6 +104,9 @@ func assignStayBedTx(ctx context.Context, prop *models.Property, actor *models.U
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, 0, err
 	}
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+		return stay, 0, err
+	}
 	ev := "reservation.bed_moved"
 	if isFirst {
 		ev = "reservation.bed_assigned"

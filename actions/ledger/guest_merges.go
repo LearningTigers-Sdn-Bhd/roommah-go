@@ -50,6 +50,11 @@ func mergeGuestRecords(ctx context.Context, prop *models.Property, actor *models
 	if err := clearMergedGuest(ctx, prop.ID, duplicate.ID, survivor.ID); err != nil {
 		return err
 	}
+	if err := core.RecordWebhook(ctx, prop.ID, models.WebhookGuestMerged, map[string]any{
+		"guest": core.WebhookGuest(survivor), "removed_guest_id": duplicate.ID,
+	}); err != nil {
+		return err
+	}
 	counts["duplicate_id"], counts["fields_filled"] = duplicate.ID, changes
 	return core.LogActivity(ctx, &prop.ID, actor, "guest.merged", "guest", survivor.ID, counts)
 }

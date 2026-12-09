@@ -21,4 +21,6 @@ var All = []laravel.Command{
 	&PruneSignIns{},
 	&SweepSupport{},
 	&PruneAPIIdempotency{},
+	&RecoverOutgoingWebhooks{},
+	&PruneOutgoingWebhooks{},
 }

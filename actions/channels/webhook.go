@@ -159,17 +159,6 @@ func RecordChannelAlert(ctx context.Context, propID, cpID int64, ev models.Chann
 }
 
 func recordChannelAlertOnce(ctx context.Context, propID, cpID int64, ev models.ChannelAlertEvent, bookingID, revID *string, rawPayload string) (bool, error) {
-	if revID != nil && *revID != "" {
-		exists, err := db.SelectOne[bool](ctx, `
-			select exists(
-				select 1 from channel_alerts
-				where channel_property_id = ? and event = ? and revision_id = ? and resolved_at is null
-			)
-		`, cpID, string(ev), *revID)
-		if err != nil || exists {
-			return false, err
-		}
-	}
 	if strings.TrimSpace(rawPayload) == "" {
 		rawPayload = "{}"
 	}
@@ -182,7 +171,28 @@ func recordChannelAlertOnce(ctx context.Context, propID, cpID int64, ev models.C
 		Payload:           rawPayload,
 		CreatedAt:         date.Now(ctx),
 	}
-	return true, model.Create(ctx, &alert)
+	return db.TransactionValue(ctx, func(ctx context.Context) (bool, error) {
+		if revID != nil && *revID != "" {
+			if _, err := db.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended(?, ?))", string(ev)+":"+*revID, cpID); err != nil {
+				return false, err
+			}
+			exists, err := db.SelectOne[bool](ctx, `
+				select exists(
+					select 1 from channel_alerts
+					where property_id = ? and channel_property_id = ? and event = ? and revision_id = ? and resolved_at is null
+				)
+			`, propID, cpID, string(ev), *revID)
+			if err != nil || exists {
+				return false, err
+			}
+		}
+		if err := model.Create(ctx, &alert); err != nil {
+			return false, err
+		}
+		return true, core.RecordWebhook(ctx, propID, models.WebhookChannelAlert, map[string]any{"alert": map[string]any{
+			"id": alert.ID, "event": ev, "label": ev.Label(), "external_booking_id": bookingID, "revision_id": revID, "created_at": alert.CreatedAt,
+		}})
+	})
 }
 
 func PullChannelRevisions(ctx context.Context, channelPropertyID int64) (int, error) {

@@ -82,6 +82,9 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 			}
 		}
 	}
+	if role := guards.CurrentRole(r); role != nil && role.IsOwner() && core.CurrentSupportSession(r) == nil {
+		items = append(items, navItemProp{Label: "Webhooks", Area: "Settings", Href: base + "/settings/webhooks"})
+	}
 	if item := bookingNavItem(r, base); item != nil {
 		items = append(items, *item)
 	}

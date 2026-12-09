@@ -82,16 +82,19 @@ func ChangeNightPrice(
 			logNights = append(logNights, entry)
 		}
 
-		if res.Changed > 0 {
-			err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
-				"reason": cleanReason, "nights": logNights,
-			})
-			if err != nil {
-				return NightPriceChangeResult{}, err
-			}
+		if res.Changed == 0 {
+			return res, nil
 		}
+		return res, recordNightPriceChange(ctx, prop, actor, stay, cleanReason, logNights)
+	})
+}
 
-		return res, nil
+func recordNightPriceChange(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, reason string, nights []map[string]any) error {
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+		return err
+	}
+	return core.LogActivity(ctx, new(prop.ID), actor, "reservation.night_price_changed", "stay", stay.ID, map[string]any{
+		"reason": reason, "nights": nights,
 	})
 }
 

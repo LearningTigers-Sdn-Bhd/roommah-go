@@ -62,6 +62,9 @@ func ChangeStayParty(ctx context.Context, prop *models.Property, actor *models.U
 		if err := writeStayChildAges(ctx, stay.ID, childAges); err != nil {
 			return models.Stay{}, err
 		}
+		if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+			return stay, err
+		}
 		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.party_changed", "stay", stay.ID, map[string]any{
 			"adults": adults, "children": len(childAges),
 		})

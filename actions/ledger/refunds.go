@@ -212,10 +212,8 @@ func writeRefundLedger(
 
 	amt := input.Amount.Round(2)
 	desc := "Refund"
-	event := "payment.refunded"
 	if input.Void {
 		desc = "Void payment"
-		event = "payment.voided"
 	}
 
 	serviceDate := prop.BusinessDate
@@ -245,18 +243,23 @@ func writeRefundLedger(
 		return PaymentResult{}, err
 	}
 
-	err = core.LogActivity(ctx, new(prop.ID), actor, event, "payment", refund.ID, map[string]any{
-		"refund_number": refundNo, "refund_of_id": orig.ID,
-		"method": string(methodKind), "amount": amt.String(), "reason": reason,
-	})
-	if err == nil {
-		kind := models.SupportRefund
-		if input.Void {
-			kind = models.SupportPaymentVoid
-		}
-		err = core.RecordSupportCorrection(ctx, prop, &folio, kind, amt)
+	return PaymentResult{Folio: folio, Payment: refund, Line: line}, recordRefundEffects(ctx, prop, actor, folio, refund)
+}
+
+func recordRefundEffects(ctx context.Context, prop *models.Property, actor *models.User, folio models.Folio, refund models.Payment) error {
+	activity, kind := "payment.refunded", models.SupportRefund
+	if refund.Voided {
+		activity, kind = "payment.voided", models.SupportPaymentVoid
+	} else if err := recordPaymentWebhook(ctx, prop, folio, refund, models.WebhookPaymentRefunded); err != nil {
+		return err
 	}
-	return PaymentResult{Folio: folio, Payment: refund, Line: line}, err
+	if err := core.LogActivity(ctx, new(prop.ID), actor, activity, "payment", refund.ID, map[string]any{
+		"refund_number": refund.RefundNumber, "refund_of_id": refund.RefundOfID,
+		"method": string(refund.Method), "amount": refund.Amount.String(), "reason": refund.RefundReason,
+	}); err != nil {
+		return err
+	}
+	return core.RecordSupportCorrection(ctx, prop, &folio, kind, refund.Amount)
 }
 
 func findPaymentForStay(ctx context.Context, propertyID, stayID, paymentID int64) (models.Payment, error) {

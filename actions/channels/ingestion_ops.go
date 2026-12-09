@@ -98,6 +98,9 @@ func applyChannexNewTx(
 	if err := postOTACollectedPaymentTx(ctx, prop, stay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}
+	if err := ledger.RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCreated); err != nil {
+		return models.Stay{}, 0, nil, err
+	}
 	notifyNewChannelStay(ctx, prop, rev, stay, overbooked, parsed.OTAName)
 	return stay, stay.UnitTypeID, []dateSpan{{from: stay.ArrivalDate, to: stay.DepartureDate.AddDays(-1)}}, nil
 }
@@ -172,6 +175,9 @@ func applyChannexModifyTx(
 	if err := postOTACollectedPaymentTx(ctx, prop, stay, rev.RevisionID, parsed); err != nil {
 		recordOTAPaymentAlert(ctx, prop.ID, rev.ChannelPropertyID, rev.ExternalBookingID, rev.RevisionID, err)
 	}
+	if err := ledger.RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+		return models.Stay{}, 0, nil, err
+	}
 	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_modified", "stay", stay.ID, map[string]any{
 		"revision_id": rev.RevisionID, "arrival": stay.ArrivalDate.String(), "departure": stay.DepartureDate.String(),
 	})
@@ -216,6 +222,9 @@ func applyChannexCancelTx(
 			update stays set status = 'cancelled', cancelled_at = ?, overbooked = false, updated_at = ?
 			where property_id = ? and stay_group_id = ? and id <> ? and status <> 'cancelled'
 		`, now, now, prop.ID, *stay.StayGroupID, stay.ID)
+	}
+	if err := ledger.RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCancelled); err != nil {
+		return models.Stay{}, 0, nil, err
 	}
 	_ = core.LogActivity(ctx, new(prop.ID), nil, "channel.booking_cancelled", "stay", stay.ID, map[string]any{
 		"from": prev, "revision_id": rev.RevisionID,

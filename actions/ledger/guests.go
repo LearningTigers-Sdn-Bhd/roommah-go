@@ -61,6 +61,9 @@ func CreateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 		if err := model.Create(ctx, &guest); err != nil {
 			return models.Guest{}, err
 		}
+		if err := core.RecordWebhook(ctx, prop.ID, models.WebhookGuestCreated, map[string]any{"guest": core.WebhookGuest(guest)}); err != nil {
+			return guest, err
+		}
 		err := core.LogActivity(ctx, new(prop.ID), actor, "guest.created", "guest", guest.ID, nil)
 		return guest, err
 	})
@@ -95,6 +98,9 @@ func UpdateGuest(ctx context.Context, prop *models.Property, actor *models.User,
 
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.Guest{}, err
+		}
+		if err := core.RecordWebhook(ctx, prop.ID, models.WebhookGuestUpdated, map[string]any{"guest": core.WebhookGuest(guest)}); err != nil {
+			return guest, err
 		}
 		err = core.LogActivity(ctx, new(prop.ID), actor, "guest.updated", "guest", guest.ID, nil)
 		return guest, err
@@ -264,6 +270,9 @@ func AnonymizeGuest(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.Guest{}, err
 		}
 
+		if err := core.RecordWebhook(ctx, prop.ID, models.WebhookGuestAnonymized, map[string]any{"guest": map[string]any{"id": g.ID}}); err != nil {
+			return g, err
+		}
 		return model.Find[models.Guest](ctx, g.ID)
 	})
 	if err != nil {

@@ -274,6 +274,9 @@ func WritePaymentLedger(
 		return PaymentResult{}, err
 	}
 
+	if err := recordPaymentWebhook(ctx, prop, folio, payment, models.WebhookPaymentReceived); err != nil {
+		return PaymentResult{}, err
+	}
 	err = core.LogActivity(ctx, new(prop.ID), actor, "payment.recorded", "payment", payment.ID, map[string]any{
 		"receipt_number": receiptNo, "method": string(methodKind), "amount": collected.String(),
 	})

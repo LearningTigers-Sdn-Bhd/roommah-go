@@ -189,6 +189,9 @@ func moveDayUseTx(ctx context.Context, prop *models.Property, actor *models.User
 	if err != nil {
 		return stay, err
 	}
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+		return stay, err
+	}
 	return stay, core.LogActivity(ctx, &prop.ID, actor, "reservation.unit_moved", "stay", stay.ID,
 		map[string]any{"previous_unit_id": previous, "unit_id": target.ID, "reason": strings.TrimSpace(reason)})
 }

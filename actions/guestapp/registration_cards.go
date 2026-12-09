@@ -116,6 +116,9 @@ func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay mode
 		if err := model.Save(ctx, &guest); err != nil {
 			return models.RegistrationCard{}, err
 		}
+		if err := core.RecordWebhook(ctx, prop.ID, models.WebhookGuestUpdated, map[string]any{"guest": core.WebhookGuest(guest)}); err != nil {
+			return models.RegistrationCard{}, err
+		}
 
 		card.VehiclePlate = core.TrimOptional(input.VehiclePlate)
 		card.ExpectedArrivalTime = core.TrimOptional(input.ExpectedArrivalTime)

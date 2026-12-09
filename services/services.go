@@ -5,9 +5,11 @@ import (
 	"app/integrations/channex"
 	"app/integrations/curlec"
 	"app/integrations/myinvois"
+	"app/integrations/outgoingwebhooks"
 	"app/integrations/ttlock"
 	"context"
 	"log/slog"
+	"net/http"
 	"strings"
 	"sync"
 
@@ -24,6 +26,7 @@ var (
 )
 
 type Services struct {
+	SendOutgoingWebhook     func(*http.Request) (int, error)
 	Bukku                   bukku.Gateway
 	MyInvois                myinvois.Gateway
 	SupportRequireTwoFactor bool
@@ -68,6 +71,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	ttClientSecret := strings.TrimSpace(env.String("TTLOCK_CLIENT_SECRET", ""))
 
 	svc := Services{
+		SendOutgoingWebhook:     outgoingwebhooks.Send,
 		Bukku:                   buildBukku(env),
 		MyInvois:                buildMyInvois(env),
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),

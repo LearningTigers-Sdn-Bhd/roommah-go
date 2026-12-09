@@ -252,6 +252,9 @@ func closeSettledUnitFolioTx(ctx context.Context, prop *models.Property, actor *
 	}); err != nil {
 		return err
 	}
+	if err := recordFolioClosedWebhook(ctx, prop, folio); err != nil {
+		return err
+	}
 	stayID := *folio.StayID
 	return db.AfterCommit(ctx, func(ctx context.Context) error {
 		return event.Dispatch(ctx, events.FolioClosed{PropertyID: prop.ID, StayID: stayID})

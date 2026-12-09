@@ -317,6 +317,11 @@ func runCloseAndOpenNextStep(
 		if err != nil {
 			return audit, err
 		}
+		if err := core.RecordWebhook(ctx, prop.ID, models.WebhookNightAuditCompleted, map[string]any{"night_audit": map[string]any{
+			"id": audit.ID, "business_date": bd.Date, "status": audit.Status, "trigger": audit.Trigger, "forced": audit.Forced,
+		}}); err != nil {
+			return audit, err
+		}
 		return audit, db.AfterCommit(ctx, func(ctx context.Context) error {
 			// After commit: an e-invoice or accounting listener must never undo the close.
 			return event.Dispatch(ctx, events.BusinessDateClosed{PropertyID: prop.ID, BusinessDateID: bd.ID})

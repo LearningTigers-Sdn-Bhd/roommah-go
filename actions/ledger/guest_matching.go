@@ -147,8 +147,10 @@ func FindOrCreateGuest(ctx context.Context, propertyID int64, name string, email
 		}
 		guest := models.Guest{PropertyID: propertyID, Name: name, NameKey: &key, Email: email,
 			Phone: core.TrimOptional(phone), NationalityCode: NormalizeCountryOpt(nationality)}
-		err = model.Create(ctx, &guest)
-		return guest, err
+		if err := model.Create(ctx, &guest); err != nil {
+			return guest, err
+		}
+		return guest, core.RecordWebhook(ctx, propertyID, models.WebhookGuestCreated, map[string]any{"guest": core.WebhookGuest(guest)})
 	})
 }
 

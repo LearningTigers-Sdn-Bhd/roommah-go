@@ -106,6 +106,9 @@ func closeLockedFolioTx(ctx context.Context, prop *models.Property, actor *model
 	if err != nil {
 		return folio, err
 	}
+	if err := recordFolioClosedWebhook(ctx, prop, folio); err != nil {
+		return folio, err
+	}
 	if folio.StayID == nil {
 		return folio, nil
 	}

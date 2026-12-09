@@ -34,6 +34,7 @@ func registerIntegrationRoutes(route *routing.Router) {
 	registerChannelManagerRoutes(route)
 	registerDoorLockRoutes(route)
 	registerConciergeRoutes(route)
+	registerWebhookRoutes(route)
 }
 
 func registerChannelManagerRoutes(route *routing.Router) {

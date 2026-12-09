@@ -135,7 +135,6 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 			return models.Stay{}, err
 		}
 
-		oldUnitID := stay.UnitID
 		oldTypeID, oldArr, oldDep = stay.UnitTypeID, stay.ArrivalDate, stay.DepartureDate
 		stay.UnitID = new(targetUnit.ID)
 		stay.Overbooked = false
@@ -149,15 +148,7 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 			return models.Stay{}, err
 		}
 
-		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.timeline_updated", "stay", stay.ID, map[string]any{
-			"old_unit_id": oldUnitID, "new_unit_id": targetUnit.ID,
-			"old_arrival": oldArr.String(), "new_arrival": stay.ArrivalDate.String(),
-			"old_departure": oldDep.String(), "new_departure": stay.DepartureDate.String(),
-			"added_nights": len(tp.added), "removed_nights": len(tp.removed),
-			"old_total": tp.oldTotal.String(), "new_total": tp.newTotal.String(),
-			"reason": strings.TrimSpace(core.DerefString(input.Reason)),
-		})
-		return stay, err
+		return stay, recordTimelineChange(ctx, prop, actor, stay, tp, input.Reason)
 	})
 	if err != nil {
 		return models.Stay{}, err
@@ -172,6 +163,22 @@ func UpdateStayTimeline(ctx context.Context, prop *models.Property, actor *model
 	})
 	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: updated.ID})
 	return updated, nil
+}
+
+func recordTimelineChange(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, plan timelinePlan, reason *string) error {
+	if plan.datesChanged || plan.unitChanged {
+		if err := ledger.RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingUpdated); err != nil {
+			return err
+		}
+	}
+	return core.LogActivity(ctx, new(prop.ID), actor, "reservation.timeline_updated", "stay", stay.ID, map[string]any{
+		"old_unit_id": plan.stay.UnitID, "new_unit_id": stay.UnitID,
+		"old_arrival": plan.stay.ArrivalDate.String(), "new_arrival": stay.ArrivalDate.String(),
+		"old_departure": plan.stay.DepartureDate.String(), "new_departure": stay.DepartureDate.String(),
+		"added_nights": len(plan.added), "removed_nights": len(plan.removed),
+		"old_total": plan.oldTotal.String(), "new_total": plan.newTotal.String(),
+		"reason": strings.TrimSpace(core.DerefString(reason)),
+	})
 }
 
 func lockTimelineUnitTypes(ctx context.Context, propertyID, typeA, typeB int64) error {

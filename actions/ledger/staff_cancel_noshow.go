@@ -117,6 +117,9 @@ func cancelStayTx(ctx context.Context, prop *models.Property, actor *models.User
 	if err != nil {
 		return staffCancelOutcome{}, err
 	}
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCancelled); err != nil {
+		return staffCancelOutcome{}, err
+	}
 	err = core.LogActivity(ctx, &prop.ID, actor, "reservation.unit_cancelled", "stay", stay.ID, map[string]any{
 		"fee": fee.String(), "fee_gross": feeGross.String(), "fee_folio_line_id": feeLineID,
 		"did_not_charge": input.DoNotCharge, "within_free_window": withinFree, "reason": reason,
@@ -187,6 +190,9 @@ func markStayNoShowTx(ctx context.Context, prop *models.Property, actor *models.
 	}
 	stay.Status = models.StayNoShow
 	if err := model.Save(ctx, &stay); err != nil {
+		return StaffCancelResult{}, err
+	}
+	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingNoShow); err != nil {
 		return StaffCancelResult{}, err
 	}
 	err = core.LogActivity(ctx, &prop.ID, actor, "reservation.unit_no_show", "stay", stay.ID, map[string]any{

@@ -112,6 +112,9 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err := model.Save(ctx, &locked); err != nil {
 			return err
 		}
+		if err := RecordBookingWebhook(ctx, prop, locked, models.WebhookBookingUpdated); err != nil {
+			return err
+		}
 		return core.LogActivity(ctx, new(prop.ID), nil, "reservation.extended_by_audit", "stay", locked.ID, map[string]any{
 			"reference": locked.Reference, "new_departure_date": nextDep.String(),
 		})

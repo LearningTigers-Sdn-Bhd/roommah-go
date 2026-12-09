@@ -15,4 +15,6 @@ var All = []any{
 	ConsolidateEInvoices{},
 	PushDailyJournal{},
 	ReconcileCompanyBilling{},
+	DeliverOutgoingWebhook{},
+	SendStayWebhookWelcome{},
 }

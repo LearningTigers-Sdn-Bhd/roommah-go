@@ -94,7 +94,7 @@ func runResolveMissedArrivalsStep(ctx context.Context, prop *models.Property, au
 
 	processed, failed := 0, 0
 	for _, s := range stays {
-		if err := markStayNoShowForAudit(ctx, prop.ID, s.ID, bizDate); err != nil {
+		if err := markStayNoShowForAudit(ctx, prop, s.ID, bizDate); err != nil {
 			failed++
 			_ = createAuditException(ctx, prop.ID, auditID, "resolve_missed_arrivals", s.ID, "missed_arrival", err.Error())
 			continue
@@ -104,7 +104,8 @@ func runResolveMissedArrivalsStep(ctx context.Context, prop *models.Property, au
 	return processed, failed, upsertAuditStep(ctx, prop.ID, auditID, "resolve_missed_arrivals", processed, failed)
 }
 
-func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDate date.Date) error {
+func markStayNoShowForAudit(ctx context.Context, prop *models.Property, stayID int64, bizDate date.Date) error {
+	propertyID := prop.ID
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		stay, err := LockStay(ctx, propertyID, stayID)
 		if err != nil {
@@ -118,6 +119,9 @@ func markStayNoShowForAudit(ctx context.Context, propertyID, stayID int64, bizDa
 		}
 		stay.Status = models.StayNoShow
 		if err := model.Save(ctx, &stay); err != nil {
+			return err
+		}
+		if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingNoShow); err != nil {
 			return err
 		}
 		return core.LogActivity(ctx, new(propertyID), nil, "reservation.no_show", "stay", stay.ID, map[string]any{

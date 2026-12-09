@@ -12,4 +12,7 @@ var All = []laravel.Listener{
 	laravel.Listen(HandleFolioClosed),
 	laravel.Listen(HandleBusinessDateClosed),
 	laravel.Listen(HandleCompanyBillingChanged),
+	laravel.Listen(QueueWebhookDelivery),
+	laravel.Listen(QueueWebhookWelcome),
+	laravel.ListenAtDispatch(RecordAIEscalationWebhook),
 }

@@ -242,16 +242,19 @@ func runStayTransitionSideEffectsTx(ctx context.Context, prop *models.Property, 
 			return err
 		}
 		if stay.IsDayUse() {
-			return postDayUse(ctx, prop, actor, stay)
-		}
-		if _, err := PostMissedNightsTx(ctx, prop, actor, stay); err != nil {
+			if err := postDayUse(ctx, prop, actor, stay); err != nil {
+				return err
+			}
+		} else if _, err := PostMissedNightsTx(ctx, prop, actor, stay); err != nil {
 			return err
 		}
 	}
 	if next == models.StayCheckedOut {
-		return housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay)
+		if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, prop, stay); err != nil {
+			return err
+		}
 	}
-	return nil
+	return recordStayTransitionWebhook(ctx, prop, stay, next)
 }
 
 func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) {

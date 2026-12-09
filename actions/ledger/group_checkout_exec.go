@@ -227,6 +227,9 @@ func (s *groupCheckOutState) checkOutUnitRowTx(ctx context.Context, stay *models
 	if err := housekeeping.CreateTurnoverTaskFromCheckout(ctx, s.prop, *stay); err != nil {
 		return err
 	}
+	if err := recordStayTransitionWebhook(ctx, s.prop, *stay, models.StayCheckedOut); err != nil {
+		return err
+	}
 	if err := core.LogActivity(ctx, &s.prop.ID, s.actor, "reservation.unit_checked_out", "stay", stay.ID, map[string]any{
 		"group_id": s.groupID, "business_date": s.prop.BusinessDate.String(),
 	}); err != nil {
