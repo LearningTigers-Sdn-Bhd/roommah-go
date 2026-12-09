@@ -25,7 +25,11 @@ func Index(mode models.TransportMode) func(*web.Request) *web.Response {
 		var board any
 		page := "Operations/Transfers"
 		if mode == models.TransportBoat {
-			board, err = transport.BoatBoardFor(r, prop, day)
+			boats, readErr := transport.BoatBoardFor(r, prop, day)
+			if !guards.HasPermission(r, models.PermGuestsView) {
+				boats.HideGuests()
+			}
+			board, err = boats, readErr
 			page = "Operations/Boats"
 		} else {
 			transfers, readErr := transport.TransfersFor(r, prop, day)

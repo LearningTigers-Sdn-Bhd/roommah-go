@@ -21,6 +21,9 @@ func boatSections(r *web.Request, form manifestForm) ([]reports.Section, error) 
 	if err != nil {
 		return nil, err
 	}
+	if !guards.HasPermission(r, models.PermGuestsView) {
+		board.HideGuests()
+	}
 	byRun := map[string][]transport.LegRow{}
 	for _, leg := range board.Legs {
 		if form.includes(leg.ID, leg.Direction) {

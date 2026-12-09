@@ -160,3 +160,13 @@ func BoatBoardFor(ctx context.Context, prop *models.Property, day date.Date) (Bo
 	board.Jobs, err = jobsOfDate(ctx, prop.ID, models.TransportBoat, day)
 	return board, err
 }
+
+// HideGuests blanks lead guest names and phones for staff without guest access.
+func (b *BoatBoard) HideGuests() {
+	for i := range b.Legs {
+		b.Legs[i].Guest, b.Legs[i].Phone = "", nil
+	}
+	for i := range b.NotSet {
+		b.NotSet[i].Guest, b.NotSet[i].Phone = "", nil
+	}
+}
