@@ -20,6 +20,7 @@ var (
 	AccountingIntegration = feature.Define("accounting-integration", defaultOff)
 	BedRoomTypes          = feature.Define("bed-room-types", defaultOff)
 	AiAssistant           = feature.Define("ai-assistant", defaultOff)
+	Kiosks                = feature.Define("kiosks", defaultOff)
 )
 
 var All = []feature.Definition{
@@ -30,6 +31,7 @@ var All = []feature.Definition{
 	AccountingIntegration,
 	BedRoomTypes,
 	AiAssistant,
+	Kiosks,
 }
 
 type Info struct {
@@ -48,6 +50,7 @@ func Catalog() []Info {
 		{Name: "accounting-integration", Label: "Accounting sync", Description: "Daily journal export to accounting providers.", Flag: AccountingIntegration},
 		{Name: "bed-room-types", Label: "Dorm beds", Description: "Sell shared dorm units per bed with bed-level housekeeping and channel sync.", Flag: BedRoomTypes},
 		{Name: "ai-assistant", Label: "AI assistant", Description: "Guest and staff AI assistant using the property's own OpenAI key.", Flag: AiAssistant},
+		{Name: "kiosks", Label: "Kiosks", Description: "Self check-in kiosks, pairing codes, walk-in holds and PIN delivery.", Flag: Kiosks},
 	}
 }
 

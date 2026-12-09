@@ -106,6 +106,11 @@ type Stay struct {
 	Notes                     *string          `json:"notes"`
 	RestrictionOverrideReason *string          `json:"restriction_override_reason"`
 	CheckedInAt               *time.Time       `json:"checked_in_at"`
+	KioskCheckedInByID        *int64           `json:"-"`
+	KioskCheckedInAt          *time.Time       `json:"-"`
+	KioskWalkInKioskID        *int64           `json:"-"`
+	KioskWalkInExpiresAt      *time.Time       `json:"-"`
+	KioskWalkInReleasedAt     *time.Time       `json:"-"`
 	CheckedOutAt              *time.Time       `json:"checked_out_at"`
 	CancelledAt               *time.Time       `json:"cancelled_at"`
 	CreatedBy                 *int64           `json:"created_by"`

@@ -125,6 +125,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerPropertySettingsRoutes(route)
 		registerBookingWebsiteRoutes(route)
 		registerAPITokenSettings(route)
+		registerKioskSettings(route)
 		registerUnitRoutes(route)
 		registerCleaningRoutes(route)
 		registerRateRoutes(route)

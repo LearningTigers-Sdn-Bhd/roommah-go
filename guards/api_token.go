@@ -20,7 +20,8 @@ import (
 type apiTokenContextKey struct{}
 
 type RequireAPIToken struct {
-	Ability models.APIAbility
+	Ability          models.APIAbility
+	UnauthorizedCode string
 }
 
 func (m RequireAPIToken) Handle(r *web.Request, next web.Next) *web.Response {
@@ -34,7 +35,11 @@ func (m RequireAPIToken) Handle(r *web.Request, next web.Next) *web.Response {
 		if _, err := rate.Attempt(r, "api-token:rejections:"+r.IP(), limit); err != nil {
 			return apiTokenRateError(err)
 		}
-		return apiAccessError(http.StatusUnauthorized, "unauthorized", "This API token is not valid.").
+		errCode := m.UnauthorizedCode
+		if errCode == "" {
+			errCode = "unauthorized"
+		}
+		return apiAccessError(http.StatusUnauthorized, errCode, "This API token is not valid.").
 			WithHeader("WWW-Authenticate", "Bearer")
 	}
 	if _, err := rate.Attempt(r, fmt.Sprintf("api-token:%d", token.ID), limit); err != nil {

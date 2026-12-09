@@ -99,6 +99,7 @@ func undoCheckInTx(ctx context.Context, prop *models.Property, actor *models.Use
 	}
 	checkedInAt := stay.CheckedInAt
 	stay.Status, stay.CheckedInAt = models.StayConfirmed, nil
+	stay.KioskCheckedInByID, stay.KioskCheckedInAt = nil, nil
 	if err := model.Save(ctx, &stay); err != nil {
 		return models.Stay{}, err
 	}

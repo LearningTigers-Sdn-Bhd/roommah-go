@@ -341,10 +341,10 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | API tokens | `docs/28-api-access/01-api-tokens.md` | Port | Done — staff kiosk credentials, admin AI connection tokens and scoped bearer middleware. See [api-access.md](specs/api-access.md) |
-| Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | |
-| Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | |
+| Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | Done — flag `kiosks`, 10-min one-use pairing codes, settings and device/token revocation. See [kiosks.md](specs/kiosks.md) |
+| Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | Done — reference & signed QR lookup, shared lockout, early arrivals found with `check_in_open: false` (ID, guest details and card signing allowed; check-in waits for arrival), nationality prompt before check-in. See [kiosks.md](specs/kiosks.md) |
 | Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | Done — see [booking-engine.md](specs/booking-engine.md) |
-| Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Port | |
+| Kiosk signing, check-in and keys | `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` | Port | Done (PIN-only) — registration card signing, eligibility, 30-min same-device room/PIN access, check-out & walk-in holds. See [kiosks.md](specs/kiosks.md) |
 | Idempotency keys for API writes | `app/Actions/ApiAccess/StoreIdempotentResponse.php` | Core | Done — transactional replay and `409` for changed input. See [api-access.md](specs/api-access.md) |
 
 ## 29 Booking engine (direct bookings)
@@ -479,7 +479,7 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Kiosk check-in, check-out, walk-in, identity, sign card, register card, pre-check-in token (Flag `Kiosks`) | `app/Actions/Kiosk/` | Port | Online pre-check-in may replace it |
+| Kiosk check-in, check-out, walk-in, identity, sign card, register card, pre-check-in token (Flag `Kiosks`) | `app/Actions/Kiosk/` | Port | Done (server side, PIN-only; IC cards and kiosk client deferred). See [kiosks.md](specs/kiosks.md) |
 | Online pre-check-in (ID, signature, PIN before arrival) | `app/Actions/Kiosk/IssueBookingPreCheckInToken.php` | Core | Reuse the flow without the kiosk hardware |
 
 ## Sibling apps

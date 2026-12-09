@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/schedule"
 
 	"app/actions/aiassistant"
+	"app/actions/kiosk"
 )
 
 func Schedule(ctx context.Context, s *schedule.Schedule) {
@@ -32,4 +33,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Command("webhooks:prune").DailyAt("03:55").OnOneRunner().WithoutOverlapping()
 	s.Call("ai-assistant:close-quiet-threads", aiassistant.CloseQuietThreads).DailyAt("03:25").OnOneRunner().WithoutOverlapping()
 	s.Call("ai-assistant:purge-messages", aiassistant.PurgeMessageText).DailyAt("03:35").OnOneRunner().WithoutOverlapping()
+	s.Call("kiosk:release-expired-holds", kiosk.ReleaseExpiredWalkInHolds).EveryMinute().OnOneRunner().WithoutOverlapping()
 }

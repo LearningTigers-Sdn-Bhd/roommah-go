@@ -84,7 +84,7 @@ func serveSupportRequest(r *web.Request, next web.Next, session *models.SupportS
 }
 
 func supportRouteBlocked(r *web.Request) bool {
-	if r.RouteIs("onboarding.go-live.*", "settings.unit-owners.*", "booking-website.client.*", "settings.api-tokens.*", "settings.webhooks.*") ||
+	if r.RouteIs("onboarding.go-live.*", "settings.unit-owners.*", "booking-website.client.*", "settings.api-tokens.*", "settings.webhooks.*", "settings.kiosks.*") ||
 		r.Is("p/*/finance/payouts/account", "p/*/settings/support") {
 		return true
 	}
