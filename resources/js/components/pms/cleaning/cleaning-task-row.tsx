@@ -39,29 +39,30 @@ type Props = {
     cleaners: { id: number; name: string }[];
     canUpdate: boolean;
     canAssign: boolean;
+    columns: string[];
+    selected: boolean;
+    onSelect: (selected: boolean) => void;
 };
 
-export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign }: Props) {
-    return (
-        <TableRow>
-            <TableCell>
-                <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-1.5">
-                        <span className="font-medium">{task.unitName}</span>
-                        {task.isPriority && <Badge variant="destructive">Priority</Badge>}
-                        {task.doNotDisturb && <Badge variant="outline">Do not disturb</Badge>}
-                        {task.needsMaintenance && <Badge variant="outline">Maintenance</Badge>}
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                        {task.unitTypeName} · {task.triggerLabel}
-                        {task.stayReference ? ` (${task.stayReference})` : ''}
-                    </span>
+export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign, columns, selected, onSelect }: Props) {
+    const cells = {
+        unit: (
+            <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-1.5">
+                    <span className="font-medium">{task.unitName}</span>
+                    {task.isPriority && <Badge variant="destructive">Priority</Badge>}
+                    {task.doNotDisturb && <Badge variant="outline">Do not disturb</Badge>}
+                    {task.needsMaintenance && <Badge variant="outline">Maintenance</Badge>}
                 </div>
-            </TableCell>
-            <TableCell>
-                {task.isBlocked ? <Badge variant="destructive">Blocked</Badge> : <StatusBadge badge={task.status} />}
-            </TableCell>
-            <TableCell className="text-xs text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground">
+                    {task.unitTypeName} · {task.triggerLabel}
+                    {task.stayReference ? ` (${task.stayReference})` : ''}
+                </span>
+            </div>
+        ),
+        status: task.isBlocked ? <Badge variant="destructive">Blocked</Badge> : <StatusBadge badge={task.status} />,
+        schedule: (
+            <div className="text-xs text-muted-foreground tabular-nums">
                 <div>Due {task.scheduledDate}</div>
                 {task.nextArrival && <div>Next arrival: {task.nextArrival}</div>}
                 {task.startedAt && (
@@ -70,13 +71,24 @@ export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign }: Props)
                         {task.finishedAt ? ` to ${task.finishedAt}` : ' (in progress)'}
                     </div>
                 )}
-            </TableCell>
+            </div>
+        ),
+        cleaner: task.assigneeName ?? 'Unassigned',
+        remark: <span className="text-xs text-muted-foreground">{task.remark}</span>,
+    };
+    return (
+        <TableRow data-state={selected ? 'selected' : undefined}>
             <TableCell>
-                <span className="text-sm">{task.assigneeName ?? 'Unassigned'}</span>
+                <input
+                    type="checkbox"
+                    checked={selected}
+                    aria-label={`Select task for ${task.unitName}`}
+                    onChange={(e) => onSelect(e.target.checked)}
+                />
             </TableCell>
-            <TableCell>
-                <span className="text-xs text-muted-foreground">{task.remark}</span>
-            </TableCell>
+            {columns.map((column) => (
+                <TableCell key={column}>{cells[column as keyof typeof cells]}</TableCell>
+            ))}
             <TableCell className="text-right">
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {canAssign && <CleaningAssignment task={task} cleaners={cleaners} />}

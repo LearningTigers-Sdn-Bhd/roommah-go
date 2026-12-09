@@ -129,6 +129,7 @@ func registerPropertyRoutes(route *routing.Router) {
 		registerTransportation(route)
 		registerUnitRoutes(route)
 		registerCleaningRoutes(route)
+		registerCleaningPrintRoutes(route)
 		registerRateRoutes(route)
 		registerPackageRoutes(route)
 		registerGuestCRMRoutes(route)

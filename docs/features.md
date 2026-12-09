@@ -239,7 +239,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Room status board | `docs/19-housekeeping/01-room-status-board.md` | Adapt | Done (turnover board with departure/audit task creation, cleaner My tasks view, clean/inspect workflow) — see [operations.md](specs/operations.md) |
-| Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | |
+| Print and layout | `docs/19-housekeeping/02-print-and-layout.md` | Port | Done. Saved property columns, row selection and cleaner PDF/CSV downloads. See [cleaning-print-and-layout.md](specs/cleaning-print-and-layout.md). |
 | Cleaning times, assign housekeeper | `docs/19-housekeeping/03-cleaning-times.md` | Core | Done (start/finish/inspect timestamps, cleaner assignment, priority, remarks, maintenance alerts) — see [operations.md](specs/operations.md) |
 | Dorm beds | `docs/19-housekeeping/04-dorm-beds.md` | Port | Done — see [dorm-beds.md](specs/dorm-beds.md) |
 | Do not disturb, maintenance flag, priority, remarks | `app/Actions/Housekeeping/` | Port | Done. Business-date unit flags and staff controls for turnover priority, maintenance and notes. See [cleaning flags](specs/cleaning-flags.md). |

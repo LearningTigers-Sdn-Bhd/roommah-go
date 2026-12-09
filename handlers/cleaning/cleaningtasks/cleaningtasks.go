@@ -48,12 +48,21 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	layout, err := operations.LoadCleaningLayout(r, prop.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+
 	return inertia.Render("Cleaning/Index", inertia.Props{
-		"board":      board,
-		"canUpdate":  canUpdate,
-		"canAssign":  canAssign,
-		"canInspect": canInspect,
-		"baseUrl":    "/p/" + prop.Code,
+		"layout":        layout,
+		"columns":       operations.CleaningColumns,
+		"statuses":      models.CleaningTaskStatusOptions(),
+		"canEditLayout": guards.HasPermission(r, models.PermSettingsManage),
+		"board":         board,
+		"canUpdate":     canUpdate,
+		"canAssign":     canAssign,
+		"canInspect":    canInspect,
+		"baseUrl":       "/p/" + prop.Code,
 	})
 }
 

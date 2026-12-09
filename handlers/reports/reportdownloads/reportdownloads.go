@@ -23,6 +23,7 @@ type Download struct {
 	Sections  []reports.Section
 	Header    []string
 	Format    string
+	Landscape *bool
 	Decrypted bool
 	Audit     map[string]any
 }
@@ -57,6 +58,9 @@ func Send(r *web.Request, property *models.Property, d Download) *web.Response {
 		for _, section := range d.Sections {
 			doc.Landscape = doc.Landscape || len(section.Columns) > 6
 			doc.Tables = append(doc.Tables, pdfTable(section))
+		}
+		if d.Landscape != nil {
+			doc.Landscape = *d.Landscape
 		}
 		data, err := pdfdoc.Render(doc)
 		if err != nil {
