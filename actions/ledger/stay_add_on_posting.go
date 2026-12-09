@@ -44,6 +44,13 @@ func postStayAddOnLocked(ctx context.Context, prop *models.Property, actor *mode
 		}
 		description += " · " + label
 	}
+	label, err := stayTransportAddOnLabel(ctx, prop.ID, row.ID)
+	if err != nil {
+		return err
+	}
+	if label != "" {
+		description += " · " + label
+	}
 	target, err := itemChargeRoutingKey(ctx, prop.ID, &item)
 	if err != nil {
 		return err

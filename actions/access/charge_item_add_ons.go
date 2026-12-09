@@ -40,8 +40,13 @@ func SaveChargeItemAddOnSettings(ctx context.Context, prop *models.Property, act
 		if err != nil {
 			return err
 		}
-		if autoAdd && item.DefaultAmount == nil {
-			return ErrAutoAddNeedsPrice
+		if autoAdd {
+			if item.DefaultAmount == nil {
+				return ErrAutoAddNeedsPrice
+			}
+			if err := checkTransportFareAutoAdd(ctx, prop.ID, id); err != nil {
+				return err
+			}
 		}
 		if prices != nil {
 			if err := saveChargeItemChildPrices(ctx, prop.ID, item, prices); err != nil {

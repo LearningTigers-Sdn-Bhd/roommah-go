@@ -15,6 +15,7 @@ const (
 	CatFee          TransactionCategory = "fee"
 	CatCleaning     TransactionCategory = "cleaning"
 	CatLaundry      TransactionCategory = "laundry"
+	CatTransport    TransactionCategory = "transport"
 	CatTax          TransactionCategory = "tax"
 	CatDiscount     TransactionCategory = "discount"
 	CatCash         TransactionCategory = "cash"

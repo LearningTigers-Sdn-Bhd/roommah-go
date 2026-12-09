@@ -40,11 +40,16 @@ func AddStayAddOn(ctx context.Context, prop *models.Property, actor *models.User
 		if err != nil {
 			return err
 		}
-		return addStayAddOnLocked(ctx, prop, actor, stay, input)
+		return addStayAddOnLocked(ctx, prop, actor, stay, input, nil)
 	})
 }
 
-func addStayAddOnLocked(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, input StayAddOnInput) error {
+// AddStayAddOnTx links each add-on before it can post, under the caller's transaction and stay lock.
+func AddStayAddOnTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, input StayAddOnInput, link func(int64) error) error {
+	return addStayAddOnLocked(ctx, prop, actor, stay, input, link)
+}
+
+func addStayAddOnLocked(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, input StayAddOnInput, link func(int64) error) error {
 	item, err := model.Query[models.ChargeItem]().WhereEq("property_id", prop.ID).WhereEq("id", input.ChargeItemID).WhereEq("active", true).First(ctx)
 	if db.IsNotFound(err) {
 		return ErrChargeNotFound
@@ -62,6 +67,11 @@ func addStayAddOnLocked(ctx context.Context, prop *models.Property, actor *model
 	for i := range rows {
 		if err := model.Create(ctx, &rows[i]); err != nil {
 			return err
+		}
+		if link != nil {
+			if err := link(rows[i].ID); err != nil {
+				return err
+			}
 		}
 		if stay.IsDayUse() && stay.Status == models.StayCheckedIn {
 			if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {

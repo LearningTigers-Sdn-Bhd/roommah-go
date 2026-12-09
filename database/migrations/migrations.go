@@ -119,4 +119,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_093500_bind_concierge_holds_to_browsers", Run: bindConciergeHoldsToBrowsers},
 	{Name: "2026_12_09_100000_create_elock_and_keyport_tables", Run: createElockAndKeyportTables},
 	{Name: "2026_12_09_110000_create_kiosks", Run: createKiosks},
+	{Name: "2026_12_09_130000_create_transportation", Run: createTransportation},
 }

@@ -28,13 +28,13 @@ func saveStaffBookingAddOns(ctx context.Context, prop *models.Property, actor *m
 				return err
 			}
 		} else if !slices.ContainsFunc(input.AddOns, func(row StayAddOnInput) bool { return row.ChargeItemID == item.ID }) {
-			if err := addStayAddOnLocked(ctx, prop, actor, stay, StayAddOnInput{ChargeItemID: item.ID}); err != nil {
+			if err := addStayAddOnLocked(ctx, prop, actor, stay, StayAddOnInput{ChargeItemID: item.ID}, nil); err != nil {
 				return fmt.Errorf("Automatic add-on %s: %w", item.Name, err)
 			}
 		}
 	}
 	for _, row := range input.AddOns {
-		if err := addStayAddOnLocked(ctx, prop, actor, stay, row); err != nil {
+		if err := addStayAddOnLocked(ctx, prop, actor, stay, row, nil); err != nil {
 			return err
 		}
 	}

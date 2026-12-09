@@ -21,6 +21,8 @@ var (
 	BedRoomTypes          = feature.Define("bed-room-types", defaultOff)
 	AiAssistant           = feature.Define("ai-assistant", defaultOff)
 	Kiosks                = feature.Define("kiosks", defaultOff)
+	Boats                 = feature.Define("boats", defaultOff)
+	LandTransfers         = feature.Define("land-transfers", defaultOff)
 )
 
 var All = []feature.Definition{
@@ -32,6 +34,8 @@ var All = []feature.Definition{
 	BedRoomTypes,
 	AiAssistant,
 	Kiosks,
+	Boats,
+	LandTransfers,
 }
 
 type Info struct {
@@ -51,6 +55,8 @@ func Catalog() []Info {
 		{Name: "bed-room-types", Label: "Dorm beds", Description: "Sell shared dorm units per bed with bed-level housekeeping and channel sync.", Flag: BedRoomTypes},
 		{Name: "ai-assistant", Label: "AI assistant", Description: "Guest and staff AI assistant using the property's own OpenAI key.", Flag: AiAssistant},
 		{Name: "kiosks", Label: "Kiosks", Description: "Self check-in kiosks, pairing codes, walk-in holds and PIN delivery.", Flag: Kiosks},
+		{Name: "boats", Label: "Boats", Description: "Boat routes, sailings, the Boat Trips board and the Boat Manifest.", Flag: Boats},
+		{Name: "land-transfers", Label: "Land transfers", Description: "Road routes, van runs, the Transfers page and the Transfer Manifest.", Flag: LandTransfers},
 	}
 }
 

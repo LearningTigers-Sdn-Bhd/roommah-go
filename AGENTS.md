@@ -150,7 +150,7 @@ Rules:
   - layer 0: `core` (activity log, sequences, settings, notifications, mail log, signed guest links, shared helpers)
   - layer 1: `access`, `inventory`, `doorlocks`, `housekeeping`
   - layer 2: `ledger` (stays, guests, folios, payments, refunds, night audit, guest emails)
-  - layer 3: `booking`, `channels`, `owners`, `guestapp`, `operations`, `reports`
+  - layer 3: `booking`, `channels`, `owners`, `guestapp`, `operations`, `reports`, `transport`
   - layer 4: `onboarding`, `gateway`, `kiosk`
 
   Put new code in the lowest package that has everything it needs. If two packages in one layer need each other, move the shared part down a layer. Functions ending in `Tx` expect the caller's transaction and locks; only code inside `actions/` may call them (`tests/architecture` checks this).

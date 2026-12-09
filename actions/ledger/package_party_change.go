@@ -59,6 +59,9 @@ func ChangeStayParty(ctx context.Context, prop *models.Property, actor *models.U
 		if err := model.Save(ctx, &stay); err != nil {
 			return models.Stay{}, err
 		}
+		if _, err := db.Exec(ctx, "delete from stay_child_ages where stay_id = ?", stay.ID); err != nil {
+			return stay, err
+		}
 		if err := writeStayChildAges(ctx, stay.ID, childAges); err != nil {
 			return models.Stay{}, err
 		}

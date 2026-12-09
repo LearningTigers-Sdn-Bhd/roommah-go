@@ -38,6 +38,11 @@ func CreateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 	allowOverride := input.AllowOverride || input.DefaultAmount == nil
 
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.ChargeItem, error) {
+		if input.Category == models.CatTransport {
+			if err := checkTransportFareName(ctx, prop.ID, 0, input.Name); err != nil {
+				return models.ChargeItem{}, err
+			}
+		}
 		code := strings.ToUpper(strings.TrimSpace(input.Code))
 		tc := models.TransactionCode{
 			PropertyID: prop.ID,
@@ -91,6 +96,9 @@ func UpdateChargeItem(ctx context.Context, prop *models.Property, actor *models.
 			return models.ChargeItem{}, err
 		}
 
+		if err := checkTransportFareUpdate(ctx, tc, item, input); err != nil {
+			return models.ChargeItem{}, err
+		}
 		newCode := strings.ToUpper(strings.TrimSpace(input.Code))
 		newName := strings.TrimSpace(input.Name)
 		if err := updateCodeWithVersion(ctx, actor, &tc, newCode, newName, input.Active); err != nil {
