@@ -59,6 +59,7 @@ interface StaySummaryProps {
     canViewRegistrationCard?: boolean;
     doorPasscodes?: StayDoorPasscodesProps;
     folioUrl: string;
+    transportUrl?: string;
     groupUrl?: string;
     companies?: BookingCompanyOption[];
     companyId?: number | null;
@@ -89,6 +90,7 @@ export default function StayShow({
     canViewRegistrationCard,
     doorPasscodes,
     folioUrl,
+    transportUrl,
     groupUrl,
     companies = [],
     companyId,
@@ -130,6 +132,14 @@ export default function StayShow({
                             {groupUrl && (
                                 <Link href={groupUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
                                     View group
+                                </Link>
+                            )}
+                            {transportUrl && (
+                                <Link
+                                    href={transportUrl}
+                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                >
+                                    Transport
                                 </Link>
                             )}
                             <Link href={folioUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>

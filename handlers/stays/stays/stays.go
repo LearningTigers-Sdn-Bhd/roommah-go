@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -18,6 +19,7 @@ import (
 	"app/actions/doorlocks"
 	"app/actions/inventory"
 	"app/actions/ledger"
+	"app/actions/transport"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -169,6 +171,11 @@ func Show(r *web.Request) *web.Response {
 		"folioUrl":                fmt.Sprintf("/p/%s/stays/%d/folio", prop.Code, stayID),
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
 		"conciergeLinkUrl":        fmt.Sprintf("/p/%s/stays/%d/concierge-link", prop.Code, stayID),
+	}
+	if modes, err := transport.Modes(r, prop); err != nil {
+		return web.Fail(err)
+	} else if slices.Contains(modes, models.TransportRoad) || (len(modes) > 0 && !summary.Stay.IsDayUse()) {
+		props["transportUrl"] = fmt.Sprintf("/p/%s/stays/%d/transport", prop.Code, stayID)
 	}
 	if summary.Stay.StayGroupID != nil {
 		props["groupUrl"] = fmt.Sprintf("/p/%s/stay-groups/%d", prop.Code, *summary.Stay.StayGroupID)

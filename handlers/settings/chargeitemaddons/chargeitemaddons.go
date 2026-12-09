@@ -64,7 +64,7 @@ func Update(r *web.Request) *web.Response {
 			return web.Abort(http.StatusNotFound)
 		case errors.Is(err, access.ErrChargeChildPrice):
 			return web.Invalid("prices", err.Error())
-		case errors.Is(err, access.ErrAutoAddNeedsPrice):
+		case errors.Is(err, access.ErrAutoAddNeedsPrice), errors.Is(err, access.ErrTransportFareAutoAdd):
 			return web.Invalid("auto_add", err.Error())
 		default:
 			return web.Fail(err)

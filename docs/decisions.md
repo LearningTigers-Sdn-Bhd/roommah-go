@@ -125,6 +125,12 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 114 | 2026-12-09 | Kiosks use existing TTLock door PINs. Card requests get a PIN-specific refusal. Check-out queues passcode removal through the existing stay event. IC cards and synchronous TTLock calls remain deferred | Keeps the [door-lock rules](specs/channels-locks-concierge.md) in force despite the card operations in `estatell-kiosk/docs/KIOSK_API.md` and `docs/28-api-access/05-kiosk-signing-check-in-and-keys.md` |
 | 115 | 2026-12-09 | Kiosk check-in requires a signed registration card whenever the property has active published `registration_card_terms`, and computes required check-in payment from scheduled `collect_at_check_in` taxes via `ledger.TaxesForStay` net of completed unit-folio payments | Reuses Roommah's existing registration terms and unified tax nationality rule without introducing separate kiosk-only card or deposit settings |
 
+| 116 | 2026-12-09 | Enable Boats and Land transfers with independent boolean property flags. Shared settings and the stay Transport page open when either flag is on | Uses the existing flag storage and retains each mode’s data when turned off |
+| 117 | 2026-12-09 | Keep vessels and vans in generic `transport_vehicles`. Put transport actions in layer 3 and read a leg’s date from the stay and a scheduled boat time from its sailing or timetable | Keeps dispatch data in one place and lets Facilities reference a vessel later |
+| 118 | 2026-12-09 | Use Transport charge items and the existing child pricing, taxes, and folio reversal flows. Configure child rates and taxes in the existing catalogue | Fare writes stay atomic with stay add-ons and post through the ledger |
+| 119 | 2026-12-09 | Export one-date boat and transfer manifests in CSV and PDF from their boards. Transfer guest names and phones require `guests.view` | Reuses Roommah’s print and export pipeline with property-scoped rows |
+| 120 | 2026-12-09 | Start transport entry on the stay Transport page and dispatch on the two boards. Reserve booking and portal pickers, group leg copies, bulk Set boats, additional board views, type-or-create pickers, Excel and saved columns, and arrivals/dashboard summaries for follow-up | Keeps the resort transport release focused on staff configuration, per-stay trips, daily dispatch and manifests |
+
 ## Open
 
 Decisions still waiting for the user. Move each one to the table when it is made.

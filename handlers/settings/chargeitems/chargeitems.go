@@ -100,6 +100,12 @@ func mapChargeItemError(err error) *web.Response {
 	switch {
 	case errors.Is(err, access.ErrDuplicateCode), errors.Is(err, access.ErrTransactionCodeFormat):
 		return web.Invalid("code", err.Error())
+	case errors.Is(err, access.ErrTransportFareName):
+		return web.Invalid("name", err.Error())
+	case errors.Is(err, access.ErrTransportFareInUse):
+		return web.Invalid("active", err.Error())
+	case errors.Is(err, access.ErrTransportFareAutoAdd):
+		return web.Invalid("auto_add", err.Error())
 	case errors.Is(err, access.ErrAutoAddNeedsPrice):
 		return web.Invalid("default_amount", err.Error())
 	default:

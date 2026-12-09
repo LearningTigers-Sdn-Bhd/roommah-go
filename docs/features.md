@@ -290,7 +290,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | Done: Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Done: Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Agent payments due | `app/Services/Reports/AgentPaymentsReport.php` | Port | Done. See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
-| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | Meal counts done — see [meals.md](specs/meals.md); facility bookings, boat and transfer manifests follow their modules |
+| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | [Meal counts](specs/meals.md) and [boat and transfer manifests](specs/transportation.md#manifests) done. Facility bookings follow their module |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Done: Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
@@ -304,15 +304,15 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview and data model (Flag `Transportation`) | `docs/24-transportation/01-overview.md`, `02-data-model.md` | Port | Island-resort feature |
-| Routes | `docs/24-transportation/03-routes.md` | Port | |
-| Fares | `docs/24-transportation/04-fares.md` | Port | |
-| Vehicles and crew | `docs/24-transportation/05-vehicles-crew.md` | Port | |
-| Legs (per-stay trips, charges) | `docs/24-transportation/06-legs.md` | Port | |
-| Runs | `docs/24-transportation/07-runs.md` | Port | |
-| Boat trips board, departures, sailings | `docs/24-transportation/08-boat-trips-board.md`, `app/Actions/Boats/` | Port | |
-| Transfers page | `docs/24-transportation/09-transfers-page.md`, `app/Actions/Transfers/` | Port | Airport pickup could still matter |
-| Manifests | `docs/24-transportation/10-manifests.md` | Port | |
+| Overview and data model (Flag `Transportation`) | `docs/24-transportation/01-overview.md`, `02-data-model.md` | Port | Done. Roommah uses two property flags, Boats and Land transfers. See [transportation.md](specs/transportation.md) |
+| Routes | `docs/24-transportation/03-routes.md` | Port | Done. Route defaults and boat timetables in Transportation settings |
+| Fares | `docs/24-transportation/04-fares.md` | Port | Done. Transport charge items with catalogued child prices and taxes |
+| Vehicles and crew | `docs/24-transportation/05-vehicles-crew.md` | Port | Done. Shared property lists for boats and road transfers |
+| Legs (per-stay trips, charges) | `docs/24-transportation/06-legs.md` | Port | Done. Stay Transport page and linked folio add-ons |
+| Runs | `docs/24-transportation/07-runs.md` | Port | Done. Daily sailings, van runs and vehicle jobs |
+| Boat trips board, departures, sailings | `docs/24-transportation/08-boat-trips-board.md`, `app/Actions/Boats/` | Port | Done. Daily dispatch and booking moves |
+| Transfers page | `docs/24-transportation/09-transfers-page.md`, `app/Actions/Transfers/` | Port | Done. Assign vans and drivers and review time overlaps |
+| Manifests | `docs/24-transportation/10-manifests.md` | Port | Done. CSV and PDF from the two boards |
 
 ## 25 Guest requests
 

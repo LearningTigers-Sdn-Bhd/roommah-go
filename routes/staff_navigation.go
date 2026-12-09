@@ -54,6 +54,7 @@ func buildPropertyNav(r *web.Request, code string) []navItemProp {
 		)
 	}
 	items = append(items, guestServiceNav(r, base)...)
+	items = append(items, transportNav(r, base)...)
 	if guards.HasPermission(r, models.PermCleaningView) {
 		items = append(items, navItemProp{Label: "Cleaning", Area: "Units", Href: base + "/cleaning"})
 	}

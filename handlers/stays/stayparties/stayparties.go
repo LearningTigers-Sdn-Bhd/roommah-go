@@ -11,6 +11,7 @@ import (
 
 	"app/actions/inventory"
 	"app/actions/ledger"
+	"app/actions/transport"
 	"app/guards"
 	"app/models"
 )
@@ -30,8 +31,11 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := ledger.ChangeStayParty(r, prop, models.CurrentUser(r), stayID, form.Adults, form.ChildAges); err != nil {
+	if _, err := transport.ChangeStayParty(r, prop, models.CurrentUser(r), stayID, form.Adults, form.ChildAges); err != nil {
+		var refusal *transport.Refusal
 		switch {
+		case errors.As(err, &refusal):
+			return web.Invalid("adults", refusal.Message)
 		case db.IsNotFound(err):
 			return web.Abort(http.StatusNotFound)
 		case errors.Is(err, inventory.ErrStayAdultsInvalid), errors.Is(err, inventory.ErrAdultsExceedUnitMax):
