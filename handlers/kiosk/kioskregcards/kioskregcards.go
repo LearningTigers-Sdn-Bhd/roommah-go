@@ -15,13 +15,18 @@ type signBody struct {
 }
 
 func Show(r *web.Request) *web.Response {
-	if _, fail := kioskapi.LookupStay(r, kiosk.StayLookupOptions{
+	stay, fail := kioskapi.LookupStay(r, kiosk.StayLookupOptions{
 		Statuses: []models.StayStatus{models.StayConfirmed},
 		Early:    true,
-	}); fail != nil {
+	})
+	if fail != nil {
 		return fail
 	}
-	terms, err := kiosk.GetRegistrationCard(r, guards.CurrentProperty(r))
+	var requested *models.Locale
+	if loc, ok := models.ParseAcceptLanguage(r.Header.Get("Accept-Language")); ok {
+		requested = &loc
+	}
+	terms, err := kiosk.GetRegistrationCard(r, guards.CurrentProperty(r), stay, requested)
 	if err != nil {
 		return kioskapi.MapLookupError(err)
 	}
@@ -44,7 +49,11 @@ func Store(r *web.Request) *web.Response {
 	if fail != nil {
 		return fail
 	}
-	signed, err := kiosk.SignRegistrationCard(r, guards.CurrentProperty(r), stay, body.TermsVersion, pngBytes)
+	var requested *models.Locale
+	if loc, ok := models.ParseAcceptLanguage(r.Header.Get("Accept-Language")); ok {
+		requested = &loc
+	}
+	signed, err := kiosk.SignRegistrationCard(r, guards.CurrentProperty(r), stay, requested, body.TermsVersion, pngBytes)
 	if err != nil {
 		return web.Fail(err)
 	}

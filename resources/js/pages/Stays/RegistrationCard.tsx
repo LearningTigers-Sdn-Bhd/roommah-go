@@ -29,11 +29,22 @@ type Props = {
         snapshot: {
             maskedId?: string;
             idDocType?: string;
+            termsDocumentName?: string;
+            termsLocale?: string;
+            termsVersion?: number;
             termsTitle?: string;
             signerName?: string;
             signedAt?: string;
         } | null;
     };
+    resolvedTerms: {
+        document: { id: number; name: string };
+        locale: string;
+        locales: string[];
+        terms: { version: number; title: string; body: string };
+    } | null;
+    termsChanged: boolean;
+    cardUrl: string;
     guestLink: string;
     canSendLink: boolean;
     canVoid: boolean;
@@ -45,6 +56,9 @@ type Props = {
 export default function StayRegistrationCard({
     stay,
     card,
+    resolvedTerms,
+    termsChanged,
+    cardUrl,
     guestLink,
     canSendLink,
     canVoid,
@@ -83,6 +97,13 @@ export default function StayRegistrationCard({
                     <StatusBadge badge={card.status} />
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4 text-sm">
+                    {termsChanged && (
+                        <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">
+                            The unit type now uses a different terms document than the signed card. The signed card
+                            stays valid; void it below if you want the guest to re-sign.
+                        </div>
+                    )}
+
                     {canSendLink && (
                         <div className="flex flex-col gap-2 rounded-md border p-3">
                             <Label htmlFor="guest_pre_check_in_link">
@@ -112,6 +133,12 @@ export default function StayRegistrationCard({
                     {card.isSigned && card.snapshot ? (
                         <div className="flex flex-col gap-1 rounded-md border p-3">
                             <div>Signed by: {card.snapshot.signerName}</div>
+                            {card.snapshot.termsDocumentName && (
+                                <div className="text-xs text-muted-foreground">
+                                    Terms: {card.snapshot.termsDocumentName} v{card.snapshot.termsVersion ?? 1} (
+                                    {card.snapshot.termsLocale ?? 'en'})
+                                </div>
+                            )}
                             {card.snapshot.maskedId && (
                                 <div>
                                     ID: {card.snapshot.idDocType} {card.snapshot.maskedId}
@@ -122,9 +149,41 @@ export default function StayRegistrationCard({
                             </div>
                         </div>
                     ) : (
-                        <div className="text-muted-foreground">
-                            Waiting for guest signature. Vehicle plate: {card.vehiclePlate ?? 'None'} · Expected
-                            arrival: {card.expectedArrivalTime ?? 'Not set'}.
+                        <div className="flex flex-col gap-3 rounded-md border p-3">
+                            <div className="text-muted-foreground">
+                                Waiting for guest signature. Vehicle plate: {card.vehiclePlate ?? 'None'} · Expected
+                                arrival: {card.expectedArrivalTime ?? 'Not set'}.
+                            </div>
+                            {resolvedTerms && (
+                                <div className="flex flex-col gap-2 border-t pt-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-medium">
+                                            {resolvedTerms.document.name} · v{resolvedTerms.terms.version} (
+                                            {resolvedTerms.locale})
+                                        </span>
+                                        {resolvedTerms.locales.length > 1 && (
+                                            <div className="flex gap-1">
+                                                {resolvedTerms.locales.map((loc) => (
+                                                    <Link
+                                                        key={loc}
+                                                        href={`${cardUrl}?locale=${loc}`}
+                                                        className={buttonVariants({
+                                                            size: 'sm',
+                                                            variant:
+                                                                loc === resolvedTerms.locale ? 'default' : 'outline',
+                                                        })}
+                                                    >
+                                                        {loc.toUpperCase()}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <p className="whitespace-pre-line text-xs text-muted-foreground">
+                                        {resolvedTerms.terms.body}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     )}
 

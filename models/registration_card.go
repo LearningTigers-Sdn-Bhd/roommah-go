@@ -55,16 +55,51 @@ func (s RegistrationCardStatus) CanTransitionTo(next RegistrationCardStatus) boo
 	}
 }
 
+type TermsDocumentKind string
+
+const (
+	TermsKindRegistration       TermsDocumentKind = "registration_terms"
+	TermsKindConfirmationLetter TermsDocumentKind = "confirmation_letter"
+)
+
+func (k TermsDocumentKind) Valid() bool {
+	return k == TermsKindRegistration || k == TermsKindConfirmationLetter
+}
+
+func (k TermsDocumentKind) Label() string {
+	switch k {
+	case TermsKindRegistration:
+		return "Registration terms"
+	case TermsKindConfirmationLetter:
+		return "Confirmation letter"
+	default:
+		return string(k)
+	}
+}
+
+type TermsDocument struct {
+	ID         int64             `json:"id"`
+	PropertyID int64             `json:"property_id"`
+	Kind       TermsDocumentKind `json:"kind" db:",default"`
+	Name       string            `json:"name"`
+	IsDefault  bool              `json:"is_default" db:",default"`
+	CreatedAt  time.Time         `json:"created_at"`
+	UpdatedAt  time.Time         `json:"updated_at"`
+}
+
 type RegistrationCardTerms struct {
-	ID         int64     `json:"id"`
-	PropertyID int64     `json:"property_id"`
-	Locale     string    `json:"locale" db:",default"`
-	Version    int       `json:"version" db:",default"`
-	Title      string    `json:"title"`
-	Body       string    `json:"body"`
-	IsActive   bool      `json:"is_active" db:",default"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
+	ID              int64      `json:"id"`
+	PropertyID      int64      `json:"property_id"`
+	TermsDocumentID int64      `json:"terms_document_id"`
+	Locale          string     `json:"locale" db:",default"`
+	Version         int        `json:"version" db:",default"`
+	Title           string     `json:"title"`
+	Body            string     `json:"body"`
+	IsActive        bool       `json:"is_active" db:",default"`
+	PublishedAt     *time.Time `json:"published_at"`
+	PublishedBy     *int64     `json:"published_by"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 type RegistrationCardTermItem struct {
@@ -91,6 +126,9 @@ type RegistrationCardSnapshot struct {
 	VehiclePlate        string   `json:"vehiclePlate,omitempty"`
 	ExpectedArrivalTime string   `json:"expectedArrivalTime,omitempty"`
 	Remarks             string   `json:"remarks,omitempty"`
+	TermsDocumentName   string   `json:"termsDocumentName,omitempty"`
+	TermsLocale         string   `json:"termsLocale,omitempty"`
+	TermsVersion        int      `json:"termsVersion,omitempty"`
 	TermsTitle          string   `json:"termsTitle"`
 	TermsBody           string   `json:"termsBody"`
 	TickedItems         []string `json:"tickedItems"`

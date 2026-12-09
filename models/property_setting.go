@@ -1,6 +1,7 @@
 package models
 
 import (
+	"strings"
 	"time"
 
 	"go.laravel.com/numeric"
@@ -12,6 +13,47 @@ const (
 	LocaleEnglish Locale = "en"
 	LocaleMalay   Locale = "ms"
 )
+
+func AllLocales() []Locale {
+	return []Locale{LocaleEnglish, LocaleMalay}
+}
+
+func (l Locale) Valid() bool {
+	return l == LocaleEnglish || l == LocaleMalay
+}
+
+func (l Locale) Label() string {
+	switch l {
+	case LocaleEnglish:
+		return "English"
+	case LocaleMalay:
+		return "Bahasa Malaysia"
+	default:
+		return string(l)
+	}
+}
+
+func ParseLocale(raw string) (Locale, bool) {
+	clean := strings.ToLower(strings.TrimSpace(raw))
+	if clean == "" {
+		return "", false
+	}
+	if i := strings.IndexAny(clean, "-_"); i > 0 {
+		clean = clean[:i]
+	}
+	loc := Locale(clean)
+	return loc, loc.Valid()
+}
+
+func ParseAcceptLanguage(header string) (Locale, bool) {
+	for part := range strings.SplitSeq(header, ",") {
+		tag, _, _ := strings.Cut(part, ";")
+		if loc, ok := ParseLocale(tag); ok {
+			return loc, true
+		}
+	}
+	return "", false
+}
 
 type WeekendNights string
 

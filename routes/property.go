@@ -81,6 +81,7 @@ import (
 	"app/handlers/settings/propertysettings"
 	"app/handlers/settings/registrationcardsettings"
 	"app/handlers/settings/supportmoneysettings"
+	"app/handlers/settings/termsdocuments"
 	"app/handlers/stays/checkinundos"
 	"app/handlers/stays/dayusecheckouts"
 	"app/handlers/stays/dayuseoffers"
@@ -341,6 +342,8 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 		route.Get("/settings/mail-log", maillogs.Index).Name("settings.mail-log.index")
 		route.Get("/settings/registration-card", registrationcardsettings.Edit).Name("settings.registration-card.edit")
 		route.Put("/settings/registration-card", registrationcardsettings.Update).Name("settings.registration-card.update")
+		route.Post("/settings/registration-card/documents", termsdocuments.Store).Name("settings.registration-card.documents.store")
+		route.Delete("/settings/registration-card/documents/{document}", termsdocuments.Destroy).Name("settings.registration-card.documents.destroy")
 	})
 	registerAIAssistantRoutes(route)
 

@@ -7,14 +7,15 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
 	"app/actions/core"
 	"app/actions/guestapp"
+	"app/actions/ledger"
 	"app/guards"
 	"app/handlers/documents"
 	"app/models"
-	"go.laravel.com/storage"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -47,41 +48,64 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	resolved, err := resolveStayPreviewTerms(r, prop, stay)
+	if err != nil {
+		return web.Fail(err)
+	}
+	termsChanged, err := guestapp.CardTermsChanged(r, prop, stay, card)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Stays/RegistrationCard", buildShowProps(r, prop, stay, card, resolved, termsChanged, preLink))
+}
 
-	guestName := ""
-	hasGuestEmail := false
+func resolveStayPreviewTerms(r *web.Request, prop *models.Property, stay models.Stay) (*ledger.ResolvedTerms, error) {
+	var requested *models.Locale
+	if loc, ok := models.ParseLocale(r.URL.Query().Get("locale")); ok {
+		requested = &loc
+	}
+	resolved, err := ledger.ResolveRegistrationTermsForStay(r, prop, stay, requested)
+	if err != nil || resolved == nil {
+		return resolved, err
+	}
+	resolved.Terms.Body = ledger.RenderTermsText(r, prop, resolved.Terms.Body)
+	return resolved, nil
+}
+
+func buildShowProps(
+	r *web.Request,
+	prop *models.Property,
+	stay models.Stay,
+	card models.RegistrationCard,
+	resolved *ledger.ResolvedTerms,
+	termsChanged bool,
+	preLink string,
+) inertia.Props {
+	guestName, hasGuestEmail := "", false
 	if stay.Guest != nil {
 		guestName = stay.Guest.Name
 		hasGuestEmail = stay.Guest.Email != nil && *stay.Guest.Email != ""
 	}
-
-	return inertia.Render("Stays/RegistrationCard", inertia.Props{
+	return inertia.Props{
 		"stay": map[string]any{
-			"id":            stay.ID,
-			"reference":     stay.Reference,
-			"guestName":     guestName,
-			"hasGuestEmail": hasGuestEmail,
-			"arrivalDate":   stay.ArrivalDate.String(),
-			"departureDate": stay.DepartureDate.String(),
+			"id": stay.ID, "reference": stay.Reference, "guestName": guestName,
+			"hasGuestEmail": hasGuestEmail, "arrivalDate": stay.ArrivalDate.String(), "departureDate": stay.DepartureDate.String(),
 		},
 		"card": map[string]any{
-			"id":                  card.ID,
-			"number":              card.Number,
-			"status":              card.Status.Badge(),
-			"isSigned":            card.Status == models.RegistrationSigned,
-			"vehiclePlate":        card.VehiclePlate,
-			"expectedArrivalTime": card.ExpectedArrivalTime,
-			"remarks":             card.Remarks,
-			"signerName":          card.SignerName,
-			"snapshot":            card.Snapshot,
+			"id": card.ID, "number": card.Number, "status": card.Status.Badge(), "isSigned": card.Status == models.RegistrationSigned,
+			"vehiclePlate": card.VehiclePlate, "expectedArrivalTime": card.ExpectedArrivalTime,
+			"remarks": card.Remarks, "signerName": card.SignerName, "snapshot": card.Snapshot,
 		},
-		"guestLink":   preLink,
-		"canSendLink": guards.HasPermission(r, models.PermRegistrationCardSendLink),
-		"canVoid":     guards.HasPermission(r, models.PermRegistrationCardVoid),
-		"sendLinkUrl": fmt.Sprintf("/p/%s/stays/%d/pre-check-in-link", prop.Code, stay.ID),
-		"voidUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-cards/%d/void", prop.Code, stay.ID, card.ID),
-		"stayUrl":     fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
-	})
+		"resolvedTerms": resolved,
+		"termsChanged":  termsChanged,
+		"cardUrl":       fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stay.ID),
+		"guestLink":     preLink,
+		"canSendLink":   guards.HasPermission(r, models.PermRegistrationCardSendLink),
+		"canVoid":       guards.HasPermission(r, models.PermRegistrationCardVoid),
+		"sendLinkUrl":   fmt.Sprintf("/p/%s/stays/%d/pre-check-in-link", prop.Code, stay.ID),
+		"voidUrl":       fmt.Sprintf("/p/%s/stays/%d/registration-cards/%d/void", prop.Code, stay.ID, card.ID),
+		"stayUrl":       fmt.Sprintf("/p/%s/stays/%d", prop.Code, stay.ID),
+	}
 }
 
 func signedPDF(r *web.Request, propertyID, stayID int64) *web.Response {

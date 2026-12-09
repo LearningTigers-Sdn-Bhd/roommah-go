@@ -34,6 +34,7 @@ type Guest struct {
 	AddressLine1       *string    `json:"address_line1"`
 	City               *string    `json:"city"`
 	CountryCode        *string    `json:"country_code"`
+	PreferredLocale    *Locale    `json:"preferred_locale"`
 	IsVIP              bool       `json:"is_vip" db:",default"`
 	BlacklistedAt      *time.Time `json:"blacklisted_at"`
 	BlacklistReason    *string    `json:"blacklist_reason"`

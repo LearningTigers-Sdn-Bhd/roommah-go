@@ -8,32 +8,37 @@ import (
 	"strings"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 
 	"app/actions/guestapp"
+	"app/actions/ledger"
 	"app/models"
 )
 
 var ErrTermsNotReady = errors.New("The registration terms are not ready. Ask our team for help.")
 
 type RegistrationCardTermsView struct {
+	Locale       string `json:"locale"`
 	TermsVersion int    `json:"terms_version"`
 	TermsText    string `json:"terms_text"`
 }
 
-func GetRegistrationCard(ctx context.Context, prop *models.Property) (RegistrationCardTermsView, error) {
-	terms, items, err := loadActiveTerms(ctx, prop.ID)
+func GetRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay, requested *models.Locale) (RegistrationCardTermsView, error) {
+	resolved, err := ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, requested)
 	if err != nil {
 		return RegistrationCardTermsView{}, err
 	}
+	if resolved == nil {
+		return RegistrationCardTermsView{}, ErrTermsNotReady
+	}
 	var b strings.Builder
-	b.WriteString(strings.TrimSpace(terms.Body))
-	for _, item := range items {
+	b.WriteString(strings.TrimSpace(ledger.RenderTermsText(ctx, prop, resolved.Terms.Body)))
+	for _, item := range resolved.Items {
 		b.WriteString("\n- [ ] ")
 		b.WriteString(item.Label)
 	}
 	return RegistrationCardTermsView{
-		TermsVersion: terms.Version,
+		Locale:       string(resolved.Locale),
+		TermsVersion: resolved.Terms.Version,
 		TermsText:    b.String(),
 	}, nil
 }
@@ -58,7 +63,7 @@ func DecodeSignaturePNG(raw string) ([]byte, bool) {
 	return pngBytes, true
 }
 
-func SignRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay, termsVersion int, pngBytes []byte) (bool, error) {
+func SignRegistrationCard(ctx context.Context, prop *models.Property, stay models.Stay, requested *models.Locale, termsVersion int, pngBytes []byte) (bool, error) {
 	if len(pngBytes) == 0 {
 		return false, nil
 	}
@@ -69,14 +74,11 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 	if signed {
 		return true, nil
 	}
-	terms, items, err := loadActiveTerms(ctx, prop.ID)
-	if errors.Is(err, ErrTermsNotReady) {
-		return false, nil
-	}
+	resolved, err := ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, requested)
 	if err != nil {
 		return false, err
 	}
-	if terms.Version != termsVersion {
+	if resolved == nil || resolved.Terms.Version != termsVersion {
 		return false, nil
 	}
 	guest, err := StayGuest(ctx, prop.ID, stay)
@@ -100,11 +102,13 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 		}
 	}
 
-	ticked := make([]int64, len(items))
-	for i, item := range items {
+	ticked := make([]int64, len(resolved.Items))
+	for i, item := range resolved.Items {
 		ticked[i] = item.ID
 	}
+	loc := resolved.Locale
 	_, err = guestapp.SignRegistrationCard(ctx, prop, stay, guestapp.SignRegistrationCardInput{
+		Locale:        &loc,
 		SignerName:    guest.Name,
 		TickedItemIDs: ticked,
 		SignaturePNG:  pngBytes,
@@ -121,22 +125,9 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 	return true, nil
 }
 
-func loadActiveTerms(ctx context.Context, propertyID int64) (models.RegistrationCardTerms, []models.RegistrationCardTermItem, error) {
-	terms, err := model.Query[models.RegistrationCardTerms]().
-		WhereEq("property_id", propertyID).WhereEq("is_active", true).OrderByDesc("version").First(ctx)
-	if db.IsNotFound(err) {
-		return models.RegistrationCardTerms{}, nil, ErrTermsNotReady
-	}
-	if err != nil {
-		return models.RegistrationCardTerms{}, nil, err
-	}
-	items, err := model.Query[models.RegistrationCardTermItem]().
-		WhereEq("terms_id", terms.ID).OrderBy("position").OrderBy("id").Get(ctx)
-	return terms, items, err
-}
-
-func hasActiveRegistrationTerms(ctx context.Context, propertyID int64) (bool, error) {
-	return db.SelectOne[bool](ctx, "select exists(select 1 from registration_card_terms where property_id = ? and is_active = true)", propertyID)
+func hasActiveRegistrationTermsForStay(ctx context.Context, prop *models.Property, stay models.Stay) (bool, error) {
+	resolved, err := ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, nil)
+	return resolved != nil, err
 }
 
 func hasSignedRegistrationCard(ctx context.Context, propertyID, stayID int64) (bool, error) {

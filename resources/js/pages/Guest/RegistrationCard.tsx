@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -19,6 +19,9 @@ type SnapshotData = {
     departureDate: string;
     guestName: string;
     maskedId?: string;
+    termsDocumentName?: string;
+    termsLocale?: string;
+    termsVersion?: number;
     termsTitle: string;
     termsBody: string;
     tickedItems: string[];
@@ -26,34 +29,59 @@ type SnapshotData = {
     signedAt: string;
 };
 
+type LocaleLink = { value: string; label: string; url: string };
+
 type Props = {
     propertyName: string;
     stay: { reference: string; arrivalDate: string; departureDate: string };
     guestName: string;
     card: { number: string; status: BadgeData; isSigned: boolean; snapshot: SnapshotData | null };
     terms: {
+        document: { id: number; name: string };
         terms: { id: number; title: string; body: string; version: number };
         items: { id: number; label: string }[];
     };
+    locale: string;
+    locales: LocaleLink[];
+    labels: Record<string, string>;
     urls: { preCheckIn: string; signCard: string };
 };
 
-export default function GuestRegistrationCard({ propertyName, stay, guestName, card, terms, urls }: Props) {
+export default function GuestRegistrationCard({
+    propertyName,
+    stay,
+    guestName,
+    card,
+    terms,
+    locale,
+    locales,
+    labels,
+    urls,
+}: Props) {
     const [ticked, setTicked] = useState<number[]>([]);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const [drawing, setDrawing] = useState(false);
 
     const form = useForm<{
+        locale: string;
         signer_name: string;
         ticked_item_ids: number[];
         marketing_consent: boolean;
         signature: File | null;
     }>({
+        locale,
         signer_name: guestName,
         ticked_item_ids: [],
         marketing_consent: false,
         signature: null,
     });
+
+    useEffect(() => {
+        // Reset ticks whenever the resolved terms version or language changes because wording changed.
+        setTicked([]);
+        form.setData('locale', locale);
+        form.setData('ticked_item_ids', []);
+    }, [terms.terms.id, locale]);
 
     function toggleItem(id: number) {
         setTicked((prev) => {
@@ -78,42 +106,73 @@ export default function GuestRegistrationCard({ propertyName, stay, guestName, c
             return;
         }
         canvas.toBlob((blob) => {
-            if (blob) {
-                form.transform((data) => ({
-                    ...data,
-                    ticked_item_ids: ticked,
-                    signature: new File([blob], 'signature.png', { type: 'image/png' }),
-                }));
-            }
+            form.transform((data) => ({
+                ...data,
+                locale,
+                ticked_item_ids: ticked,
+                signature: blob ? new File([blob], 'signature.png', { type: 'image/png' }) : null,
+            }));
             form.post(urls.signCard, { forceFormData: true });
         }, 'image/png');
     }
 
+    const t = (key: string, fallback: string) => labels?.[key] ?? fallback;
+
     return (
         <GuestLayout propertyName={propertyName}>
-            <Head title={`Registration card · ${card.number}`} />
+            <Head title={`${t('title', 'Registration card')} · ${card.number}`} />
 
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                     <div>
-                        <CardTitle>Registration card {card.number}</CardTitle>
+                        <CardTitle>
+                            {t('title', 'Registration card')} {card.number}
+                        </CardTitle>
                         <CardDescription className="tabular-nums">
                             {stay.reference} · {stay.arrivalDate} to {stay.departureDate}
                         </CardDescription>
                     </div>
-                    <StatusBadge badge={card.status} />
+                    <div className="flex items-center gap-2">
+                        {!card.isSigned && locales.length > 1 && (
+                            <div className="flex items-center gap-1" aria-label={t('language', 'Language')}>
+                                {locales.map((item) => (
+                                    <Link
+                                        key={item.value}
+                                        href={item.url}
+                                        preserveState
+                                        preserveScroll
+                                        className={buttonVariants({
+                                            size: 'sm',
+                                            variant: item.value === locale ? 'default' : 'outline',
+                                        })}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                        <StatusBadge badge={card.status} />
+                    </div>
                 </CardHeader>
                 {card.isSigned && card.snapshot ? (
                     <CardContent className="flex flex-col gap-3 text-sm">
                         <p className="font-medium text-success">
-                            Pre-check-in complete. Your registration card is signed.
+                            {t('signedBanner', 'Pre-check-in complete. Your registration card is signed.')}
                         </p>
                         <div className="rounded-md border p-3">
-                            <div>Guest: {card.snapshot.guestName}</div>
-                            {card.snapshot.maskedId && <div>Identity: {card.snapshot.maskedId}</div>}
-                            <div>Signed by: {card.snapshot.signerName}</div>
+                            <div>
+                                {t('guest', 'Guest')}: {card.snapshot.guestName}
+                            </div>
+                            {card.snapshot.maskedId && (
+                                <div>
+                                    {t('identity', 'Identity')}: {card.snapshot.maskedId}
+                                </div>
+                            )}
+                            <div>
+                                {t('signedBy', 'Signed by')}: {card.snapshot.signerName}
+                            </div>
                             <div className="text-xs text-muted-foreground tabular-nums">
-                                Signed at: {card.snapshot.signedAt}
+                                {t('signedAt', 'Signed at')}: {card.snapshot.signedAt}
                             </div>
                         </div>
                     </CardContent>
@@ -143,7 +202,9 @@ export default function GuestRegistrationCard({ propertyName, stay, guestName, c
                             </div>
 
                             <div className="flex flex-col gap-1">
-                                <Label htmlFor="signer_name">Full name (signature confirmation)</Label>
+                                <Label htmlFor="signer_name">
+                                    {t('signerName', 'Full name (signature confirmation)')}
+                                </Label>
                                 <Input
                                     id="signer_name"
                                     value={form.data.signer_name}
@@ -157,9 +218,9 @@ export default function GuestRegistrationCard({ propertyName, stay, guestName, c
 
                             <div className="flex flex-col gap-1">
                                 <div className="flex items-center justify-between">
-                                    <Label>Signature</Label>
+                                    <Label>{t('signature', 'Signature')}</Label>
                                     <Button type="button" size="sm" variant="ghost" onClick={clearPad}>
-                                        Clear
+                                        {t('clear', 'Clear')}
                                     </Button>
                                 </div>
                                 <canvas
@@ -194,14 +255,14 @@ export default function GuestRegistrationCard({ propertyName, stay, guestName, c
                                     href={urls.preCheckIn}
                                     className={buttonVariants({ size: 'sm', variant: 'outline' })}
                                 >
-                                    Back to details
+                                    {t('backToDetails', 'Back to details')}
                                 </Link>
                                 <Button
                                     type="submit"
                                     disabled={ticked.length < terms.items.length || !form.data.signer_name.trim()}
                                     loading={form.processing}
                                 >
-                                    Sign registration card
+                                    {t('signButton', 'Sign registration card')}
                                 </Button>
                             </div>
                         </form>

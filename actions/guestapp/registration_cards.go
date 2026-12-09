@@ -45,6 +45,7 @@ type PreCheckInInput struct {
 }
 
 type SignRegistrationCardInput struct {
+	Locale           *models.Locale
 	SignerName       string
 	TickedItemIDs    []int64
 	MarketingConsent bool
@@ -62,7 +63,7 @@ func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay mo
 		return models.RegistrationCard{}, err
 	}
 
-	activeTerms, err := ledger.ActiveRegistrationTerms(ctx, prop)
+	resolved, err := resolveOrSeedTermsForStay(ctx, prop, stay, nil)
 	if err != nil {
 		return models.RegistrationCard{}, err
 	}
@@ -72,16 +73,35 @@ func PrepareRegistrationCard(ctx context.Context, prop *models.Property, stay mo
 		if err != nil {
 			return models.RegistrationCard{}, err
 		}
+		var termsID *int64
+		if resolved != nil {
+			termsID = new(resolved.Terms.ID)
+		}
 		card := models.RegistrationCard{
 			PropertyID: prop.ID, StayID: stay.ID, GuestID: stay.GuestID,
 			Number: fmt.Sprintf("REG-%s-%05d", prop.Code, seq),
-			Status: models.RegistrationDraft, TermsID: new(activeTerms.Terms.ID),
+			Status: models.RegistrationDraft, TermsID: termsID,
 		}
 		if err := model.Create(ctx, &card); err != nil {
 			return models.RegistrationCard{}, err
 		}
 		return card, nil
 	})
+}
+
+func CardTermsChanged(ctx context.Context, prop *models.Property, stay models.Stay, card models.RegistrationCard) (bool, error) {
+	if card.Status != models.RegistrationSigned || card.TermsID == nil {
+		return false, nil
+	}
+	signedTerms, err := model.Query[models.RegistrationCardTerms]().WhereEq("id", *card.TermsID).WhereEq("property_id", prop.ID).First(ctx)
+	if err != nil {
+		return false, err
+	}
+	current, err := ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, nil)
+	if err != nil || current == nil {
+		return false, err
+	}
+	return signedTerms.TermsDocumentID != current.Document.ID, nil
 }
 
 func UpdateGuestPreCheckIn(ctx context.Context, prop *models.Property, stay models.Stay, input PreCheckInInput) (models.RegistrationCard, error) {
@@ -162,11 +182,14 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 		return models.RegistrationCard{}, ErrSignerNameRequired
 	}
 
-	activeTerms, err := ledger.ActiveRegistrationTerms(ctx, prop)
+	resolved, err := resolveOrSeedTermsForStay(ctx, prop, stay, input.Locale)
 	if err != nil {
 		return models.RegistrationCard{}, err
 	}
-	tickedLabels, ok := verifyAllTermsTicked(activeTerms.Items, input.TickedItemIDs)
+	if resolved == nil {
+		return models.RegistrationCard{}, ledger.ErrTermsEmpty
+	}
+	tickedLabels, ok := verifyAllTermsTicked(resolved.Items, input.TickedItemIDs)
 	if !ok {
 		return models.RegistrationCard{}, ErrChecklistIncomplete
 	}
@@ -181,37 +204,7 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 	}
 
 	signed, err := db.TransactionValue(ctx, func(ctx context.Context) (models.RegistrationCard, error) {
-		card, err := PrepareRegistrationCard(ctx, prop, stay)
-		if err != nil {
-			return models.RegistrationCard{}, err
-		}
-		if card.Status != models.RegistrationDraft {
-			return models.RegistrationCard{}, ErrCardAlreadySigned
-		}
-
-		snap, err := buildFrozenCardSnapshot(ctx, prop, stay, card, activeTerms, tickedLabels, signerName)
-		if err != nil {
-			return models.RegistrationCard{}, err
-		}
-		now := date.Now(ctx)
-		snap.SignedAt = now.Format(time.RFC3339)
-		encoded := db.NewJSON(snap)
-
-		card.Status = models.RegistrationSigned
-		card.TermsID = new(activeTerms.Terms.ID)
-		card.MarketingConsent = input.MarketingConsent
-		card.SignerName = &signerName
-		card.SignedAt = &now
-		card.SignaturePath = sigPath
-		card.Snapshot = &encoded
-		if err := model.Save(ctx, &card); err != nil {
-			return models.RegistrationCard{}, err
-		}
-
-		err = core.LogActivity(ctx, new(prop.ID), nil, "registration_card.signed", "stay", stay.ID, map[string]any{
-			"card_id": card.ID, "card_number": card.Number,
-		})
-		return card, err
+		return saveSignedCardTx(ctx, prop, stay, *resolved, tickedLabels, signerName, input.MarketingConsent, sigPath)
 	})
 	if err != nil {
 		return models.RegistrationCard{}, err
@@ -220,6 +213,45 @@ func SignRegistrationCard(ctx context.Context, prop *models.Property, stay model
 	_ = core.NotifyPreCheckInCompleted(ctx, prop, stay)
 	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
 	return signed, nil
+}
+
+func saveSignedCardTx(
+	ctx context.Context,
+	prop *models.Property,
+	stay models.Stay,
+	resolved ledger.ResolvedTerms,
+	tickedLabels []string,
+	signerName string,
+	marketingConsent bool,
+	sigPath *string,
+) (models.RegistrationCard, error) {
+	card, err := PrepareRegistrationCard(ctx, prop, stay)
+	if err != nil {
+		return models.RegistrationCard{}, err
+	}
+	if card.Status != models.RegistrationDraft {
+		return models.RegistrationCard{}, ErrCardAlreadySigned
+	}
+	snap, err := buildFrozenCardSnapshot(ctx, prop, stay, card, resolved, tickedLabels, signerName)
+	if err != nil {
+		return models.RegistrationCard{}, err
+	}
+	now := date.Now(ctx)
+	snap.SignedAt = now.Format(time.RFC3339)
+	encoded := db.NewJSON(snap)
+
+	card.Status, card.TermsID, card.MarketingConsent = models.RegistrationSigned, new(resolved.Terms.ID), marketingConsent
+	card.SignerName, card.SignedAt, card.SignaturePath, card.Snapshot = &signerName, &now, sigPath, &encoded
+	if err := model.Save(ctx, &card); err != nil {
+		return models.RegistrationCard{}, err
+	}
+	if _, err := db.Exec(ctx, "update guests set preferred_locale = ?, updated_at = ? where id = ? and property_id = ?",
+		string(resolved.Locale), now, stay.GuestID, prop.ID); err != nil {
+		return models.RegistrationCard{}, err
+	}
+	return card, core.LogActivity(ctx, new(prop.ID), nil, "registration_card.signed", "stay", stay.ID, map[string]any{
+		"card_id": card.ID, "card_number": card.Number, "terms_locale": string(resolved.Locale), "terms_version": resolved.Terms.Version,
+	})
 }
 
 func VoidRegistrationCard(ctx context.Context, prop *models.Property, actor *models.User, stayID, cardID int64, reason string) (models.RegistrationCard, error) {
@@ -286,12 +318,23 @@ func storePrivateSignature(ctx context.Context, propertyID, stayID int64, pngByt
 	return path, nil
 }
 
+func resolveOrSeedTermsForStay(ctx context.Context, prop *models.Property, stay models.Stay, requested *models.Locale) (*ledger.ResolvedTerms, error) {
+	resolved, err := ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, requested)
+	if err != nil || resolved != nil {
+		return resolved, err
+	}
+	if err := ledger.SeedDefaultRegistrationTerms(ctx, prop); err != nil {
+		return nil, err
+	}
+	return ledger.ResolveRegistrationTermsForStay(ctx, prop, stay, requested)
+}
+
 func buildFrozenCardSnapshot(
 	ctx context.Context,
 	prop *models.Property,
 	stay models.Stay,
 	card models.RegistrationCard,
-	terms ledger.ActiveTermsView,
+	resolved ledger.ResolvedTerms,
 	tickedLabels []string,
 	signerName string,
 ) (models.RegistrationCardSnapshot, error) {
@@ -338,8 +381,11 @@ func buildFrozenCardSnapshot(
 		VehiclePlate:        core.DerefString(card.VehiclePlate),
 		ExpectedArrivalTime: core.DerefString(card.ExpectedArrivalTime),
 		Remarks:             core.DerefString(card.Remarks),
-		TermsTitle:          terms.Terms.Title,
-		TermsBody:           terms.Terms.Body,
+		TermsDocumentName:   resolved.Document.Name,
+		TermsLocale:         string(resolved.Locale),
+		TermsVersion:        resolved.Terms.Version,
+		TermsTitle:          resolved.Terms.Title,
+		TermsBody:           ledger.RenderTermsText(ctx, prop, resolved.Terms.Body),
 		TickedItems:         tickedLabels,
 		SignerName:          signerName,
 	}, nil

@@ -204,7 +204,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Card fields | `docs/16-registration/01-card-fields.md` | Core | Done (online pre-check-in guest fields + Phase 2 encrypted ID uploads) — see [operations.md](specs/operations.md) |
 | Terms documents and presets | `docs/16-registration/02-terms-documents-and-presets.md` | Core | Done (versioned house rules & checklist items per property) — see [operations.md](specs/operations.md) |
-| Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | |
+| Terms resolution and locales | `docs/16-registration/03-terms-resolution-and-locales.md` | Port | Done (named terms documents per unit type, `en`/`ms` versioned resolution across staff, guest, kiosk API and PDF with frozen snapshots and `guests.preferred_locale`) — see [terms-resolution-and-locales.md](specs/terms-resolution-and-locales.md) |
 | Signing flow, PDF, void | `docs/16-registration/04-signing-flow.md` | Core | Done (signed expiring guest links, private PNG signature, frozen snapshot, staff void and signed PDF) — see [operations.md](specs/operations.md) |
 
 ## 17 Onboarding

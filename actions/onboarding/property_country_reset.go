@@ -42,7 +42,9 @@ func resetCountryBoundSetup(ctx context.Context, propertyID int64) error {
 		"update rate_plans set nightly_rate=0,extra_adult_amount=0,extra_child_amount=0,single_supplement=0 where property_id=?",
 		"delete from rate_plan_stay_discounts where discount_type='amount' and rate_plan_id in (select id from rate_plans where property_id=?)",
 		"update unit_revenue_policies set charge_type='free',charge_value=0 where property_id=? and charge_type='fixed'",
+		"update unit_types set terms_document_id=null where property_id=?",
 		"delete from registration_card_terms where property_id=?",
+		"delete from terms_documents where property_id=?",
 		"delete from property_onboarding_steps where property_id=? and step in ('rates','taxes','payment-methods','check-in','house-rules')",
 	} {
 		if _, err := db.Exec(ctx, stmt, propertyID); err != nil {

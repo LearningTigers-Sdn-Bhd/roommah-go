@@ -39,22 +39,31 @@ func Invoice(invoice ledger.FolioInvoice) *web.Response {
 }
 
 func Registration(s models.RegistrationCardSnapshot, signature []byte) *web.Response {
-	doc := pdfdoc.Document{Title: "Registration card " + s.CardNumber, Subtitle: s.PropertyName, Signature: signature}
+	loc, ok := models.ParseLocale(s.TermsLocale)
+	if !ok {
+		loc = models.LocaleEnglish
+	}
+	lbl := ledger.RegistrationCardLabels(loc)
+	subtitle := s.PropertyName
+	if s.TermsDocumentName != "" && s.TermsVersion > 0 {
+		subtitle = subtitle + " | " + s.TermsDocumentName + " v" + strconv.Itoa(s.TermsVersion) + " (" + loc.Label() + ")"
+	}
+	doc := pdfdoc.Document{Title: lbl["title"] + " " + s.CardNumber, Subtitle: subtitle, Signature: signature}
 	doc.Tables = []pdfdoc.Table{
-		details("Guest and stay", [][]string{
-			{"Reservation", s.StayReference}, {"Guest", s.GuestName}, {"Email", s.GuestEmail}, {"Phone", s.GuestPhone},
-			{"Nationality", s.NationalityCode}, {"Identity", s.IDDocType + " " + s.MaskedID}, {"Unit", s.UnitName + " " + s.UnitTypeName},
-			{"Arrival", s.ArrivalDate}, {"Departure", s.DepartureDate}, {"Expected arrival", s.ExpectedArrivalTime},
-			{"Vehicle plate", s.VehiclePlate}, {"Remarks", s.Remarks},
+		details(lbl["guestAndStay"], [][]string{
+			{lbl["reservation"], s.StayReference}, {lbl["guest"], s.GuestName}, {"Email", s.GuestEmail}, {"Phone", s.GuestPhone},
+			{lbl["nationality"], s.NationalityCode}, {lbl["identity"], s.IDDocType + " " + s.MaskedID}, {lbl["unit"], s.UnitName + " " + s.UnitTypeName},
+			{lbl["arrival"], s.ArrivalDate}, {lbl["departure"], s.DepartureDate}, {lbl["expectedArrival"], s.ExpectedArrivalTime},
+			{lbl["vehiclePlate"], s.VehiclePlate}, {lbl["remarks"], s.Remarks},
 		}),
 		{Note: s.TermsTitle + "\n" + s.TermsBody},
 	}
 	var checks [][]string
 	for _, item := range s.TickedItems {
-		checks = append(checks, []string{item, "Accepted"})
+		checks = append(checks, []string{item, lbl["accepted"]})
 	}
-	checks = append(checks, []string{"Signed by", s.SignerName}, []string{"Signed at", s.SignedAt})
-	doc.Tables = append(doc.Tables, details("Acceptance", checks))
+	checks = append(checks, []string{lbl["signedBy"], s.SignerName}, []string{lbl["signedAt"], s.SignedAt})
+	doc.Tables = append(doc.Tables, details(lbl["acceptance"], checks))
 	return response(s.CardNumber, doc)
 }
 

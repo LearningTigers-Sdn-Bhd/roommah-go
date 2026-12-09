@@ -13,21 +13,23 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions/inventory"
+	"app/actions/ledger"
 	"app/features"
 	"app/guards"
 	"app/models"
 )
 
 type UnitTypeForm struct {
-	Name           string          `json:"name"`
-	SellUnit       models.SellUnit `json:"sell_unit"`
-	Description    *string         `json:"description"`
-	MaxAdults      int             `json:"max_adults"`
-	MaxChildren    int             `json:"max_children"`
-	BaseOccupancy  int             `json:"base_occupancy"`
-	SmokingAllowed bool            `json:"smoking_allowed"`
-	PetsAllowed    bool            `json:"pets_allowed"`
-	PrintLabel     *string         `json:"print_label"`
+	Name            string          `json:"name"`
+	SellUnit        models.SellUnit `json:"sell_unit"`
+	Description     *string         `json:"description"`
+	MaxAdults       int             `json:"max_adults"`
+	MaxChildren     int             `json:"max_children"`
+	BaseOccupancy   int             `json:"base_occupancy"`
+	SmokingAllowed  bool            `json:"smoking_allowed"`
+	PetsAllowed     bool            `json:"pets_allowed"`
+	PrintLabel      *string         `json:"print_label"`
+	TermsDocumentID *int64          `json:"terms_document_id"`
 }
 
 func (f *UnitTypeForm) Rules() validation.Rules {
@@ -46,11 +48,13 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	bedsEnabled, _ := feature.For(prop).Active(r, features.BedRoomTypes)
+	termsDocs, _ := ledger.ListTermsDocuments(r, prop.ID, models.TermsKindRegistration)
 	return inertia.Render("Units/Types", inertia.Props{
-		"unitTypes":   types,
-		"canManage":   guards.HasPermission(r, models.PermUnitsManage),
-		"bedsEnabled": bedsEnabled,
-		"sellUnits":   models.SellUnitOptions(),
+		"unitTypes":      types,
+		"canManage":      guards.HasPermission(r, models.PermUnitsManage),
+		"bedsEnabled":    bedsEnabled,
+		"sellUnits":      models.SellUnitOptions(),
+		"termsDocuments": termsDocs,
 	})
 }
 
@@ -88,15 +92,16 @@ func Update(r *web.Request) *web.Response {
 
 func toInput(form UnitTypeForm) inventory.UnitTypeInput {
 	return inventory.UnitTypeInput{
-		Name:           form.Name,
-		SellUnit:       form.SellUnit,
-		Description:    form.Description,
-		MaxAdults:      form.MaxAdults,
-		MaxChildren:    form.MaxChildren,
-		BaseOccupancy:  form.BaseOccupancy,
-		SmokingAllowed: form.SmokingAllowed,
-		PetsAllowed:    form.PetsAllowed,
-		PrintLabel:     form.PrintLabel,
+		Name:            form.Name,
+		SellUnit:        form.SellUnit,
+		Description:     form.Description,
+		MaxAdults:       form.MaxAdults,
+		MaxChildren:     form.MaxChildren,
+		BaseOccupancy:   form.BaseOccupancy,
+		SmokingAllowed:  form.SmokingAllowed,
+		PetsAllowed:     form.PetsAllowed,
+		PrintLabel:      form.PrintLabel,
+		TermsDocumentID: form.TermsDocumentID,
 	}
 }
 
@@ -109,6 +114,9 @@ func handleErr(err error) *web.Response {
 	}
 	if errors.Is(err, inventory.ErrBedFeatureInactive) || errors.Is(err, inventory.ErrSellUnitInvalid) || errors.Is(err, inventory.ErrSellUnitImmutable) {
 		return web.Invalid("sell_unit", err.Error())
+	}
+	if errors.Is(err, inventory.ErrTermsDocumentInvalid) {
+		return web.Invalid("terms_document_id", err.Error())
 	}
 	return web.Fail(err)
 }

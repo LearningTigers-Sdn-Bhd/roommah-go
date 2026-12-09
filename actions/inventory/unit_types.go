@@ -21,18 +21,20 @@ var (
 	ErrUnitTypeHasFutureStay = errors.New("cannot archive a unit type with upcoming or in-house stays")
 	ErrSellUnitInvalid       = errors.New("choose a valid sell unit")
 	ErrSellUnitImmutable     = errors.New("selling mode is fixed when a unit type is created")
+	ErrTermsDocumentInvalid  = errors.New("choose a registration terms document belonging to this property")
 )
 
 type UnitTypeInput struct {
-	Name           string
-	SellUnit       models.SellUnit
-	Description    *string
-	MaxAdults      int
-	MaxChildren    int
-	BaseOccupancy  int
-	SmokingAllowed bool
-	PetsAllowed    bool
-	PrintLabel     *string
+	Name            string
+	SellUnit        models.SellUnit
+	Description     *string
+	MaxAdults       int
+	MaxChildren     int
+	BaseOccupancy   int
+	SmokingAllowed  bool
+	PetsAllowed     bool
+	PrintLabel      *string
+	TermsDocumentID *int64
 }
 
 func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.User, input UnitTypeInput) (models.UnitType, error) {
@@ -61,23 +63,28 @@ func CreateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.UnitType{}, ErrUnitTypeNameTaken
 		}
 
+		if err := validateUnitTypeTermsDoc(ctx, prop.ID, input.TermsDocumentID); err != nil {
+			return models.UnitType{}, err
+		}
+
 		maxPos, err := db.SelectOne[int](ctx, "select coalesce(max(position), 0) from unit_types where property_id = ?", prop.ID)
 		if err != nil {
 			return models.UnitType{}, err
 		}
 
 		ut := models.UnitType{
-			PropertyID:     prop.ID,
-			Name:           name,
-			SellUnit:       sellUnit,
-			Description:    core.TrimOptional(input.Description),
-			MaxAdults:      max(1, input.MaxAdults),
-			MaxChildren:    max(0, input.MaxChildren),
-			BaseOccupancy:  max(1, input.BaseOccupancy),
-			SmokingAllowed: input.SmokingAllowed,
-			PetsAllowed:    input.PetsAllowed,
-			PrintLabel:     normalizePrintLabel(input.PrintLabel),
-			Position:       maxPos + 1,
+			PropertyID:      prop.ID,
+			Name:            name,
+			SellUnit:        sellUnit,
+			Description:     core.TrimOptional(input.Description),
+			MaxAdults:       max(1, input.MaxAdults),
+			MaxChildren:     max(0, input.MaxChildren),
+			BaseOccupancy:   max(1, input.BaseOccupancy),
+			SmokingAllowed:  input.SmokingAllowed,
+			PetsAllowed:     input.PetsAllowed,
+			PrintLabel:      normalizePrintLabel(input.PrintLabel),
+			TermsDocumentID: input.TermsDocumentID,
+			Position:        maxPos + 1,
 		}
 		if err := model.Create(ctx, &ut); err != nil {
 			return models.UnitType{}, err
@@ -110,6 +117,10 @@ func UpdateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 			return models.UnitType{}, ErrUnitTypeNameTaken
 		}
 
+		if err := validateUnitTypeTermsDoc(ctx, prop.ID, input.TermsDocumentID); err != nil {
+			return models.UnitType{}, err
+		}
+
 		ut.Name = name
 		ut.Description = core.TrimOptional(input.Description)
 		ut.MaxAdults = max(1, input.MaxAdults)
@@ -118,6 +129,7 @@ func UpdateUnitType(ctx context.Context, prop *models.Property, actor *models.Us
 		ut.SmokingAllowed = input.SmokingAllowed
 		ut.PetsAllowed = input.PetsAllowed
 		ut.PrintLabel = normalizePrintLabel(input.PrintLabel)
+		ut.TermsDocumentID = input.TermsDocumentID
 
 		if err := model.Save(ctx, &ut); err != nil {
 			return models.UnitType{}, err
@@ -207,4 +219,23 @@ func normalizePrintLabel(raw *string) *string {
 		upper = upper[:12]
 	}
 	return &upper
+}
+
+func validateUnitTypeTermsDoc(ctx context.Context, propertyID int64, docID *int64) error {
+	if docID == nil {
+		return nil
+	}
+	ok, err := db.SelectOne[bool](ctx, `
+		select exists(
+			select 1 from terms_documents
+			where id = ? and property_id = ? and kind = ?
+		)
+	`, *docID, propertyID, models.TermsKindRegistration)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrTermsDocumentInvalid
+	}
+	return nil
 }

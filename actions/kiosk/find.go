@@ -222,7 +222,7 @@ func computeStepsRequired(ctx context.Context, prop *models.Property, stay model
 			return StepsRequired{}, err
 		}
 	}
-	hasTerms, err := hasActiveRegistrationTerms(ctx, prop.ID)
+	hasTerms, err := hasActiveRegistrationTermsForStay(ctx, prop, stay)
 	if err != nil {
 		return StepsRequired{}, err
 	}

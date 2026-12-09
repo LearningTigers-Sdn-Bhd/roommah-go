@@ -185,7 +185,7 @@ func validateKioskCheckInGates(ctx context.Context, prop *models.Property, stay 
 }
 
 func validateSelfCheckInCard(ctx context.Context, prop *models.Property, stay models.Stay) error {
-	hasTerms, err := hasActiveRegistrationTerms(ctx, prop.ID)
+	hasTerms, err := hasActiveRegistrationTermsForStay(ctx, prop, stay)
 	if err != nil {
 		return err
 	}
