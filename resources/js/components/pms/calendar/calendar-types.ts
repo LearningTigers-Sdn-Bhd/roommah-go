@@ -68,6 +68,25 @@ export type CalendarRateMap = {
     rates: Record<number, Record<string, string | null>>;
 };
 
+export type CalendarFacilityRow = {
+    id: number;
+    name: string;
+    kind: 'activity' | 'facility';
+    bookedBy: 'item' | 'person';
+    capacity: number;
+    single: boolean;
+    active: boolean;
+};
+
+export type CalendarFacilityCell = {
+    facilityId: number;
+    date: string;
+    booked: number;
+    full: boolean;
+    bookings: number;
+    tentative: number;
+};
+
 export type StayCalendarData = {
     start: string;
     end: string;
@@ -82,6 +101,8 @@ export type StayCalendarData = {
     blocks: CalendarBlock[];
     ratePlans: CalendarRateMap[];
     occupancy: CalendarDayOccupancy[];
+    facilities?: CalendarFacilityRow[] | null;
+    facilityCells?: CalendarFacilityCell[];
 };
 
 export type TimelinePreview = {

@@ -82,19 +82,21 @@ type CalendarRateMap struct {
 }
 
 type StayCalendarData struct {
-	Start        string                 `json:"start"`
-	End          string                 `json:"end"`
-	Days         int                    `json:"days"`
-	BusinessDate string                 `json:"businessDate"`
-	Currency     string                 `json:"currency"`
-	Dates        []string               `json:"dates"`
-	Units        []CalendarUnit         `json:"units"`
-	UnitTypes    []CalendarOption       `json:"unitTypes"`
-	UnitGroups   []CalendarOption       `json:"unitGroups"`
-	Stays        []CalendarStay         `json:"stays"`
-	Blocks       []CalendarBlock        `json:"blocks"`
-	RatePlans    []CalendarRateMap      `json:"ratePlans"`
-	Occupancy    []CalendarDayOccupancy `json:"occupancy"`
+	Start         string                 `json:"start"`
+	End           string                 `json:"end"`
+	Days          int                    `json:"days"`
+	BusinessDate  string                 `json:"businessDate"`
+	Currency      string                 `json:"currency"`
+	Dates         []string               `json:"dates"`
+	Units         []CalendarUnit         `json:"units"`
+	UnitTypes     []CalendarOption       `json:"unitTypes"`
+	UnitGroups    []CalendarOption       `json:"unitGroups"`
+	Stays         []CalendarStay         `json:"stays"`
+	Blocks        []CalendarBlock        `json:"blocks"`
+	RatePlans     []CalendarRateMap      `json:"ratePlans"`
+	Occupancy     []CalendarDayOccupancy `json:"occupancy"`
+	Facilities    []CalendarFacilityRow  `json:"facilities"`
+	FacilityCells []CalendarFacilityCell `json:"facilityCells"`
 }
 
 func BuildStayCalendar(ctx context.Context, prop *models.Property, start date.Date, days int) (StayCalendarData, error) {
@@ -130,12 +132,17 @@ func BuildStayCalendar(ctx context.Context, prop *models.Property, start date.Da
 	if err != nil {
 		return StayCalendarData{}, err
 	}
+	facilities, facilityCells, err := BuildFacilityTimeline(ctx, prop, start, end)
+	if err != nil {
+		return StayCalendarData{}, err
+	}
 
 	return StayCalendarData{
 		Start: start.String(), End: end.AddDays(-1).String(), Days: days,
 		BusinessDate: prop.BusinessDate.String(), Currency: prop.Currency,
 		Dates: dates, Units: units, UnitTypes: unitTypes, UnitGroups: unitGroups,
 		Stays: stays, Blocks: blocks, RatePlans: ratePlans, Occupancy: occ,
+		Facilities: facilities, FacilityCells: facilityCells,
 	}, nil
 }
 

@@ -1,5 +1,11 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import {
+    FacilityBookingsFilterInputs,
+    FacilityBookingsTabs,
+    facilityReportPayload,
+    type FacilityReportMeta,
+} from '@/components/pms/reports/facility-bookings-controls';
 import { ReportDownloads } from '@/components/pms/reports/report-downloads';
 import { type DatePreset, ReportPresets } from '@/components/pms/reports/report-presets';
 import { type Chart, ReportCharts } from '@/components/pms/reports/report-charts';
@@ -32,9 +38,10 @@ type Props = {
     pages: number;
     print: boolean;
     presets?: DatePreset[];
+    facilityReport?: FacilityReportMeta;
 };
 
-export default function ReportPage({ result, baseUrl, propertyName, page, pages, print, presets }: Props) {
+export default function ReportPage({ result, baseUrl, propertyName, page, pages, print, presets, facilityReport }: Props) {
     const { report, filters, sections, charts } = result;
     const path = `${baseUrl}/${report.key}`;
     const search = new URLSearchParams({ from: filters.from, to: filters.to });
@@ -46,6 +53,9 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
     if (filters.market_segment) search.set('market_segment', 'true');
     if (filters.sales_person) search.set('sales_person', 'true');
     if (filters.tab) search.set('tab', filters.tab);
+    if (facilityReport?.tab && facilityReport.tab !== 'all') search.set('tab', facilityReport.tab);
+    if (facilityReport?.facilities) search.set('facilities', facilityReport.facilities);
+    if (facilityReport?.statuses?.length) search.set('statuses', facilityReport.statuses.join(','));
     const filterQuery = search.toString();
     const content = (
         <div className="flex flex-col gap-4">
@@ -79,7 +89,11 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
             actions={
                 <>
                     {filters.tab !== 'overview' && (
-                        <ReportDownloads url={`${path}/export`} payload={filters} name={report.key} />
+                        <ReportDownloads
+                            url={`${path}/export`}
+                            payload={facilityReportPayload(filters, facilityReport)}
+                            name={report.key}
+                        />
                     )}
                     <Link
                         href={`${path}?${filterQuery}&print=true`}
@@ -95,10 +109,13 @@ export default function ReportPage({ result, baseUrl, propertyName, page, pages,
                 All reports
             </Link>
             {filters.tab && <RoomsOnBooksTabs path={path} filters={filters} />}
+            {facilityReport && (
+                <FacilityBookingsTabs path={path} from={filters.from} to={filters.to} meta={facilityReport} />
+            )}
             {presets && presets.length > 0 && (
                 <ReportPresets presets={presets} path={path} from={filters.from} to={filters.to} />
             )}
-            <ReportFilters report={report} filters={filters} path={path} />
+            <ReportFilters report={report} filters={filters} path={path} facilityReport={facilityReport} />
             {content}
             {pages > 1 && (
                 <nav aria-label="Report pages" className="flex items-center gap-3">
@@ -155,7 +172,7 @@ function RoomsOnBooksTabs({ path, filters }: { path: string; filters: Filters })
     );
 }
 
-function ReportFilters({ report, filters, path }: { report: Report; filters: Filters; path: string }) {
+function ReportFilters({ report, filters, path, facilityReport }: { report: Report; filters: Filters; path: string; facilityReport?: FacilityReportMeta }) {
     const payments = report.key === 'payments';
     const performance = report.key === 'booking-performance';
     const grouping = performance
@@ -178,6 +195,7 @@ function ReportFilters({ report, filters, path }: { report: Report; filters: Fil
             {({ errors, processing }) => (
                 <>
                     {filters.tab && <input type="hidden" name="tab" value={filters.tab} />}
+                    {facilityReport && <FacilityBookingsFilterInputs meta={facilityReport} />}
                     <div className="flex flex-col gap-1">
                         <Label htmlFor="report-from">{report.days === 1 ? 'Date' : 'From'}</Label>
                         <Input id="report-from" name="from" type="date" defaultValue={filters.from} required />

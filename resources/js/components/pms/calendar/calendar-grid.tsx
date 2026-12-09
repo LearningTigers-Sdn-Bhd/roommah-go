@@ -1,7 +1,15 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 
-import type { CalendarBlock, CalendarDayOccupancy, CalendarStay, CalendarUnit } from './calendar-types';
+import { CalendarFacilitiesSection } from './calendar-facilities';
+import type {
+    CalendarBlock,
+    CalendarDayOccupancy,
+    CalendarFacilityCell,
+    CalendarFacilityRow,
+    CalendarStay,
+    CalendarUnit,
+} from './calendar-types';
 import { addDaysISO, diffDaysISO } from './calendar-types';
 
 type Props = {
@@ -11,6 +19,9 @@ type Props = {
     stays: CalendarStay[];
     blocks: CalendarBlock[];
     occupancy: CalendarDayOccupancy[];
+    facilities?: CalendarFacilityRow[] | null;
+    facilityCells?: CalendarFacilityCell[];
+    showFacilities?: boolean;
     canManage: boolean;
     baseUrl: string;
     onSelectStay: (stay: CalendarStay) => void;
@@ -30,6 +41,9 @@ export function CalendarGrid({
     stays,
     blocks,
     occupancy,
+    facilities,
+    facilityCells = [],
+    showFacilities = true,
     canManage,
     baseUrl,
     onSelectStay,
@@ -238,6 +252,15 @@ export function CalendarGrid({
                         </div>
                     );
                 })}
+
+                {showFacilities && facilities && facilities.length > 0 && (
+                    <CalendarFacilitiesSection
+                        dates={dates}
+                        facilities={facilities}
+                        cells={facilityCells}
+                        baseUrl={baseUrl}
+                    />
+                )}
 
                 <div className="sticky left-0 z-10 border-r bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
                     Occupancy

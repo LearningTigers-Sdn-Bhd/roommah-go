@@ -24,17 +24,20 @@ type Report struct {
 }
 
 type Filters struct {
-	Tab           RoomBooksTab `json:"tab,omitempty"`
-	MarketSegment bool         `json:"market_segment"`
-	SalesPerson   bool         `json:"sales_person"`
-	From          date.Date    `json:"from"`
-	To            date.Date    `json:"to"`
-	Code          string       `json:"code"`
-	Group         string       `json:"group"`
-	Refunds       bool         `json:"refunds"`
-	Staff         int64        `json:"staff"`
-	Search        string       `json:"search"`
-	RowKeys       []string     `json:"row_keys,omitempty"`
+	Tab              RoomBooksTab `json:"tab,omitempty"`
+	FacilityTab      string       `json:"facility_tab,omitempty"`
+	FacilityIDs      []int64      `json:"facility_ids,omitempty"`
+	FacilityStatuses []string     `json:"facility_statuses,omitempty"`
+	MarketSegment    bool         `json:"market_segment"`
+	SalesPerson      bool         `json:"sales_person"`
+	From             date.Date    `json:"from"`
+	To               date.Date    `json:"to"`
+	Code             string       `json:"code"`
+	Group            string       `json:"group"`
+	Refunds          bool         `json:"refunds"`
+	Staff            int64        `json:"staff"`
+	Search           string       `json:"search"`
+	RowKeys          []string     `json:"row_keys,omitempty"`
 }
 
 type Column struct {
@@ -88,6 +91,7 @@ func Catalog() []Report {
 		{"house-status", "House status", "Operations", 1, false, houseStatus},
 		{"housekeeping-log", "Housekeeping log", "Operations", 31, false, activityReport("housekeeping-log")},
 		{"housekeeping-tasks", "Housekeeping tasks", "Operations", 1, false, housekeepingTasks},
+		{FacilityBookingsKey, FacilityBookingsTitle, "Operations", 31, false, facilityBookingsReport},
 		{MealCountsKey, MealCountsTitle, "Kitchen", 31, false, mealCountsReport},
 		{"night-audit-history", "Night audit history", "Audit", 366, false, nightAuditHistory},
 		{"night-audit-packet", "Night audit packet", "Audit", 1, false, nightAuditPacket},

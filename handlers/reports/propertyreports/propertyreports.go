@@ -6,10 +6,12 @@ import (
 	"strings"
 
 	"go.laravel.com/date"
+	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
 	"app/actions/reports"
+	"app/features"
 	"app/guards"
 	"app/handlers/reports/reportdownloads"
 	"app/models"
@@ -17,6 +19,8 @@ import (
 
 type query struct {
 	Tab           string   `json:"tab"`
+	Facilities    string   `json:"facilities"`
+	Statuses      string   `json:"statuses"`
 	MarketSegment bool     `json:"market_segment"`
 	SalesPerson   bool     `json:"sales_person"`
 	Format        string   `json:"format"`
@@ -33,13 +37,17 @@ type query struct {
 }
 
 func Index(r *web.Request) *web.Response {
+	prop := guards.CurrentProperty(r)
 	catalog := reports.Catalog()
 	if !guards.HasPermission(r, models.PermCompanyView) {
 		catalog = slices.DeleteFunc(catalog, func(report reports.Report) bool { return report.Key == reports.ArAgingKey })
 	}
+	if active, err := feature.For(prop).Active(r, features.Facilities); err != nil || !active {
+		catalog = slices.DeleteFunc(catalog, func(report reports.Report) bool { return report.Key == reports.FacilityBookingsKey })
+	}
 	return inertia.Render("Reports/Index", inertia.Props{
 		"catalog": catalog,
-		"baseUrl": "/p/" + guards.CurrentProperty(r).Code + "/reports",
+		"baseUrl": "/p/" + prop.Code + "/reports",
 	})
 }
 
@@ -54,6 +62,11 @@ func Show(r *web.Request) *web.Response {
 			return web.Abort(http.StatusForbidden)
 		}
 		return web.Redirect("/p/" + property.Code + "/finance/city-ledger/aging")
+	}
+	if report.Key == reports.FacilityBookingsKey {
+		if active, fErr := feature.For(property).Active(r, features.Facilities); fErr != nil || !active {
+			return web.Abort(http.StatusNotFound)
+		}
 	}
 	q, err := r.Query[query]()
 	if err != nil || q.Page < 0 {
@@ -83,8 +96,18 @@ func Show(r *web.Request) *web.Response {
 		"pages":        pages,
 		"print":        q.Print,
 	}
-	if report.Key == reports.MealCountsKey {
+	if report.Key == reports.MealCountsKey || report.Key == reports.FacilityBookingsKey {
 		props["presets"] = reports.MealCountsPresets(property.BusinessDate)
+	}
+	if report.Key == reports.FacilityBookingsKey {
+		options, showTabs, err := reports.FacilityReportOptions(r, property.ID, f.FacilityTab)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["facilityReport"] = map[string]any{
+			"tab": f.FacilityTab, "showTabs": showTabs, "options": options,
+			"facilities": q.Facilities, "statuses": f.FacilityStatuses,
+		}
 	}
 	return inertia.Render("Reports/Show", props)
 }
@@ -143,6 +166,11 @@ func reportFilters(report reports.Report, p *models.Property, q query) (reports.
 	if report.Key == reports.MealCountsKey && len(q.RowKeys) > 0 {
 		f.RowKeys = q.RowKeys
 	}
+	if report.Key == reports.FacilityBookingsKey {
+		f.FacilityTab = reports.ParseFacilityTab(q.Tab)
+		f.FacilityIDs = reports.ParseFacilityIDs(q.Facilities)
+		f.FacilityStatuses = reports.ParseFacilityStatuses(q.Statuses)
+	}
 	return f, nil
 }
 
@@ -154,6 +182,11 @@ func Store(r *web.Request) *web.Response {
 	}
 	if report.Key == reports.ArAgingKey {
 		return web.Abort(http.StatusNotFound)
+	}
+	if report.Key == reports.FacilityBookingsKey {
+		if active, fErr := feature.For(property).Active(r, features.Facilities); fErr != nil || !active {
+			return web.Abort(http.StatusNotFound)
+		}
 	}
 	q, err := r.Bind[query]()
 	if err != nil {

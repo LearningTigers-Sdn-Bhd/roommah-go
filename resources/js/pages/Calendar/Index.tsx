@@ -30,6 +30,7 @@ export default function CalendarIndex({ calendar, canManage, canOverrideRate, ho
     const [search, setSearch] = useState('');
     const [unitTypeFilter, setUnitTypeFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
+    const [showFacilities, setShowFacilities] = useState(true);
     const [peekStay, setPeekStay] = useState<CalendarStay | null>(null);
     const [pending, setPending] = useState<PendingTimelineChange | null>(null);
 
@@ -175,6 +176,16 @@ export default function CalendarIndex({ calendar, canManage, canOverrideRate, ho
                             ))}
                         </SelectContent>
                     </Select>
+                    {calendar.facilities != null && (
+                        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <input
+                                type="checkbox"
+                                checked={showFacilities}
+                                onChange={(e) => setShowFacilities(e.target.checked)}
+                            />
+                            Show activities &amp; facilities
+                        </label>
+                    )}
                 </div>
             </div>
 
@@ -190,6 +201,9 @@ export default function CalendarIndex({ calendar, canManage, canOverrideRate, ho
                     stays={calendar.stays}
                     blocks={calendar.blocks}
                     occupancy={calendar.occupancy}
+                    facilities={calendar.facilities}
+                    facilityCells={calendar.facilityCells}
+                    showFacilities={showFacilities}
                     canManage={canManage}
                     baseUrl={baseUrl}
                     onSelectStay={setPeekStay}
