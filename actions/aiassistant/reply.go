@@ -3,11 +3,13 @@ package aiassistant
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"go.laravel.com"
+	"go.laravel.com/cache"
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -19,7 +21,12 @@ import (
 	"app/services"
 )
 
-var ErrReplyText = errors.New("Enter a message of 1 to 4000 characters.")
+var (
+	ErrReplyText = errors.New("Enter a message of 1 to 4000 characters.")
+	ErrReplyBusy = errors.New("This chat is already answering a message. Wait a moment and try again.")
+)
+
+const replyLockTTL = 2 * time.Minute
 
 type ReplyInput struct {
 	ThreadID   string
@@ -38,75 +45,101 @@ type Reply struct {
 	RequestDraft *GuestRequestDraft
 }
 
+// ReplyInThread manages its own transactions. Call it outside a transaction so
+// external requests can run while the database connection is free.
 func ReplyInThread(ctx context.Context, prop *models.Property, input ReplyInput) (Reply, error) {
 	input.Text = strings.TrimSpace(input.Text)
 	if n := utf8.RuneCountInString(input.Text); n == 0 || n > 4000 {
 		return Reply{}, ErrReplyText
 	}
-	if err := authorizePlace(ctx, prop, input.Access); err != nil {
+	lock := cache.Lock(fmt.Sprintf("ai-reply:%d:%s", prop.ID, input.ThreadID), replyLockTTL)
+	acquired, err := lock.Acquire(ctx)
+	if err != nil {
 		return Reply{}, err
 	}
-	// Record a billed response and its side effects even if the browser disconnects.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 55*time.Second)
-	defer cancel()
-	return db.TransactionValue(ctx, func(ctx context.Context) (Reply, error) {
-		thread, err := threadQuery(prop.ID).WhereEq("id", input.ThreadID).LockForUpdate().First(ctx)
-		if db.IsNotFound(err) {
-			return Reply{}, ErrThreadUnavailable
+	if !acquired {
+		return Reply{}, ErrReplyBusy
+	}
+	defer func() {
+		releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if _, err := lock.Release(releaseCtx); err != nil {
+			laravel.Report(releaseCtx, err)
 		}
+	}()
+	return reply(ctx, prop, input)
+}
+
+func reply(ctx context.Context, prop *models.Property, input ReplyInput) (Reply, error) {
+	ctx = context.WithoutCancel(ctx)
+	runCtx, cancel := context.WithTimeout(ctx, 55*time.Second)
+	defer cancel()
+	start, err := startReply(runCtx, prop, input)
+	if err != nil {
+		return Reply{}, err
+	}
+
+	turn := RecordTurnInput{Thread: start.thread, Model: "none", Outcome: start.blocked}
+	handover := HandoverMessageFor(&start.setting)
+	state := agentTurn{property: prop, thread: &start.thread, turn: &turn, handover: handover, input: input}
+	text := handover
+	if start.blocked == nil {
+		text, err = state.reply(runCtx, &start.setting)
+	}
+	if err != nil && len(state.providerOutput) == 0 {
+		return Reply{}, err
+	}
+	// Give billed usage its own write deadline even if the agent ran out of time.
+	finishCtx, cancelFinish := context.WithTimeout(ctx, 10*time.Second)
+	defer cancelFinish()
+	return state.finishReply(finishCtx, text, err)
+}
+
+type replyStart struct {
+	thread  models.AIThread
+	setting models.PropertySetting
+	blocked *models.AIOutcome
+}
+
+func startReply(ctx context.Context, prop *models.Property, input ReplyInput) (replyStart, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (replyStart, error) {
+		if err := authorizePlace(ctx, prop, input.Access); err != nil {
+			return replyStart{}, err
+		}
+		thread, err := lockThread(ctx, prop.ID, input.ThreadID)
 		if err != nil {
-			return Reply{}, err
+			return replyStart{}, err
 		}
 		if thread.Place != input.Access.Place || !equalOptionalInt64(thread.StayID, input.Access.StayID) ||
 			!equalOptionalInt64(thread.UserID, input.Access.UserID) {
-			return Reply{}, ErrThreadUnavailable
+			return replyStart{}, ErrThreadUnavailable
 		}
 		if thread.Status == models.AIThreadClosed {
-			return Reply{}, ErrThreadClosed
+			return replyStart{}, ErrThreadClosed
 		}
-		return replyLocked(ctx, prop, &thread, input)
+		setting, err := core.EnsurePropertySettings(ctx, prop.ID)
+		if err != nil {
+			return replyStart{}, err
+		}
+		blocked, err := BlockedOutcome(ctx, prop)
+		if err != nil {
+			return replyStart{}, err
+		}
+		err = saveUserMessageTx(ctx, &thread, input)
+		return replyStart{thread: thread, setting: setting, blocked: blocked}, err
 	})
 }
 
-func replyLocked(ctx context.Context, prop *models.Property, thread *models.AIThread, input ReplyInput) (Reply, error) {
-	now := date.Now(ctx)
+func saveUserMessageTx(ctx context.Context, thread *models.AIThread, input ReplyInput) error {
 	if thread.Language == nil {
 		thread.Language = chatLanguage(input.Language)
 	}
-	_, err := db.Exec(ctx, "update ai_threads set last_message_at = ?, language = ? where property_id = ? and id = ?",
-		now, thread.Language, prop.ID, thread.ID)
-	if err != nil {
-		return Reply{}, err
+	thread.LastMessageAt = date.Now(ctx)
+	if _, err := db.Exec(ctx, "update ai_threads set last_message_at = ?, language = ? where property_id = ? and id = ?",
+		thread.LastMessageAt, thread.Language, thread.PropertyID, thread.ID); err != nil {
+		return err
 	}
-	if err := saveChatMessage(ctx, thread, models.AIMessageUser, input.Text); err != nil {
-		return Reply{}, err
-	}
-
-	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
-	if err != nil {
-		return Reply{}, err
-	}
-	handover := HandoverMessageFor(&setting)
-	turn := RecordTurnInput{Thread: *thread, Model: "none"}
-	blocked, err := BlockedOutcome(ctx, prop)
-	if err != nil {
-		return Reply{}, err
-	}
-	state := agentTurn{property: prop, thread: thread, turn: &turn, handover: handover, input: input}
-	text := handover
-	if blocked != nil {
-		turn.Outcome = blocked
-	} else {
-		text, err = state.reply(ctx, &setting)
-		if err != nil {
-			return Reply{}, err
-		}
-	}
-	if err := saveChatMessage(ctx, thread, models.AIMessageAssistant, text); err != nil {
-		return Reply{}, err
-	}
-	recorded, err := RecordTurn(ctx, turn)
-	return Reply{Text: text, Turn: recorded, Status: thread.Status, RequestDraft: state.draft}, err
+	return saveChatMessage(ctx, thread, models.AIMessageUser, input.Text)
 }
 
 func (a *agentTurn) reply(ctx context.Context, setting *models.PropertySetting) (string, error) {

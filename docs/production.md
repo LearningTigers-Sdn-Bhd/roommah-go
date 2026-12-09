@@ -26,6 +26,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Cap queue concurrency.** Channel sync and email jobs can pile up. Set a fixed worker count per queue and measure memory per worker before raising it.
 - **Graceful shutdown.** On deploy, stop taking new requests and jobs, finish the current ones, then exit. Postings must not be cut halfway (they are idempotent, but a half-done sync is still noise).
 - **Timeouts on every outbound call** (OTA APIs, payment gateways, email). A slow partner must not hold workers forever.
+- **AI chat.** The per-thread cache lock covers the whole reply. PostgreSQL connections are released between writes while the OpenAI request is in flight. The framework takes atomic locks on the primary cache store when cache failover is configured.
 - **Outgoing webhooks.** The worker allows 10 seconds for each HTTPS request. The scheduler requeues overdue deliveries every five minutes and prunes delivery bodies and attempts after 30 days.
 
 ## Redis

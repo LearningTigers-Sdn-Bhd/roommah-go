@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"go.laravel.com/db"
+
 	"app/actions/guestrequests"
 	"app/models"
 )
@@ -37,7 +39,13 @@ func (a *agentTurn) makeGuestRequest(ctx context.Context, raw string) (any, erro
 		return map[string]any{"confirmation_required": true, "draft": draft}, nil
 	}
 	a.input.ConfirmedRequest = nil
-	request, err := guestrequests.OpenFromAssistant(ctx, a.property, *a.thread.StayID, draft.Type, draft.Details)
+	request, err := db.TransactionValue(ctx, func(ctx context.Context) (models.GuestRequest, error) {
+		thread, err := lockActiveThread(ctx, a.thread)
+		if err != nil {
+			return models.GuestRequest{}, err
+		}
+		return guestrequests.OpenFromAssistant(ctx, a.property, *thread.StayID, draft.Type, draft.Details)
+	})
 	if errors.Is(err, guestrequests.ErrStayStatus) || errors.Is(err, guestrequests.ErrOpenRequestLimit) {
 		return nil, toolRefusal(err.Error())
 	}

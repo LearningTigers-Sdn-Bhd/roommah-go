@@ -76,19 +76,22 @@ type RecordTurnInput struct {
 func RecordTurn(ctx context.Context, input RecordTurnInput) (models.AITurn, error) {
 	now := date.Now(ctx)
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.AITurn, error) {
-		propertyID := input.Thread.PropertyID
-		if input.StayID != nil {
-			_, err := model.Query[models.Stay]().WhereEq("property_id", propertyID).WhereEq("id", *input.StayID).First(ctx)
-			if err != nil {
-				return models.AITurn{}, err
-			}
-		}
-		row, err := insertTurn(ctx, input, now)
+		row, err := recordTurnTx(ctx, input, now)
 		if err != nil || row.CostMicros == 0 {
 			return row, err
 		}
-		return row, warnCapNearlyReachedTx(ctx, propertyID, now)
+		return row, warnCapNearlyReachedTx(ctx, input.Thread.PropertyID, now)
 	})
+}
+
+func recordTurnTx(ctx context.Context, input RecordTurnInput, now time.Time) (models.AITurn, error) {
+	if input.StayID != nil {
+		_, err := model.Query[models.Stay]().WhereEq("property_id", input.Thread.PropertyID).WhereEq("id", *input.StayID).First(ctx)
+		if err != nil {
+			return models.AITurn{}, err
+		}
+	}
+	return insertTurn(ctx, input, now)
 }
 
 func insertTurn(ctx context.Context, input RecordTurnInput, now time.Time) (models.AITurn, error) {

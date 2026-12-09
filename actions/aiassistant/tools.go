@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"go.laravel.com/db"
+
 	"app/actions/guestapp"
 	"app/integrations/openai"
 	"app/models"
@@ -69,19 +71,7 @@ func (a *agentTurn) callTool(ctx context.Context, tools []openai.Function, call 
 	}
 	tool := models.AITool(call.Name)
 	if tool == models.AIToolHandOver {
-		var args struct {
-			Summary    string `json:"summary"`
-			GuestReply string `json:"guest_reply"`
-		}
-		_ = json.Unmarshal([]byte(call.Arguments), &args)
-		text, err := a.escalate(ctx, args.Summary)
-		a.turn.Tools = append(a.turn.Tools, ToolRunInput{Tool: tool, Succeeded: err == nil})
-		if a.thread.Place == models.AIPlaceStaff {
-			a.turn.Outcome = new(models.AIOutcomeRefused)
-		}
-		if translated := trimRunes(strings.TrimSpace(args.GuestReply), 2000); err == nil && a.thread.Place != models.AIPlaceStaff && translated != "" {
-			text = translated
-		}
+		text, err := a.handoverTool(ctx, call.Arguments)
 		return "", text, err
 	}
 	run := ToolRunInput{Tool: tool}
@@ -89,6 +79,9 @@ func (a *agentTurn) callTool(ctx context.Context, tools []openai.Function, call 
 	run.Succeeded = err == nil
 	run.SentQuote = err == nil && tool == models.AIToolSendQuoteLink
 	a.turn.Tools = append(a.turn.Tools, run)
+	if errors.Is(err, ErrThreadClosed) {
+		return "", "", err
+	}
 	if err != nil {
 		text, handoverErr := a.escalate(ctx, "The assistant could not complete this request ("+tool.Label()+").")
 		var refusal toolRefusal
@@ -101,8 +94,30 @@ func (a *agentTurn) callTool(ctx context.Context, tools []openai.Function, call 
 	return string(raw), "", err
 }
 
+func (a *agentTurn) handoverTool(ctx context.Context, arguments string) (string, error) {
+	var args struct {
+		Summary    string `json:"summary"`
+		GuestReply string `json:"guest_reply"`
+	}
+	_ = json.Unmarshal([]byte(arguments), &args)
+	text, err := a.escalate(ctx, args.Summary)
+	a.turn.Tools = append(a.turn.Tools, ToolRunInput{Tool: models.AIToolHandOver, Succeeded: err == nil})
+	if a.thread.Place == models.AIPlaceStaff {
+		a.turn.Outcome = new(models.AIOutcomeRefused)
+	} else if translated := trimRunes(strings.TrimSpace(args.GuestReply), 2000); err == nil && translated != "" {
+		text = translated
+	}
+	return text, err
+}
+
 func (a *agentTurn) escalate(ctx context.Context, summary string) (string, error) {
-	text, err := handOver(ctx, a.property, a.thread, summary)
+	text, err := db.TransactionValue(ctx, func(ctx context.Context) (string, error) {
+		thread, err := lockActiveThread(ctx, a.thread)
+		if err != nil {
+			return "", err
+		}
+		return handOverTx(ctx, a.property, &thread, summary)
+	})
 	if text == "" {
 		text = a.handover
 	}

@@ -84,7 +84,9 @@ This module ships in three slices:
 ### Slice 2 (Agent and handover)
 
 - The existing fixed OpenAI Responses endpoint receives bounded local chat history with `store: false`. The loop enforces four tool calls per turn. It records one usage turn with tokens from every provider response and short-circuits on a reached cap or failing key.
-- Thread creation and replies take a verified place and stay or staff identity. Thread IDs are generated on the server. Each reply serializes against its own thread's replies and staff transitions. The provider receives the public guide and sellable unit information. Stay and staff tools expose only facts from their authorized context.
+- Thread creation and replies take a verified place and stay or staff identity. Thread IDs are generated on the server. A property-and-thread cache lock lets one reply run at a time. An overlapping reply asks the sender to wait and retry. The user message commits before calling OpenAI. Staff can close a thread during the wait. Handover, confirmed guest requests and reply finalization each check the current thread state under a short row lock.
+- Finalization saves the assistant reply, provider output and total usage. If a billed turn fails, including when staff close the thread while the reply is in flight, it records the available provider output and usage with a failed outcome.
+- The provider receives the public guide and sellable unit information. Stay and staff tools expose only facts from their authorized context.
 - The quote-link tool delegates issuance to a trusted caller when a checkout implementation is available. Concierge checkout and attribution wiring ship in Slice 3. Guests must confirm a guest-request draft before the domain action can submit it.
 - The staff helper searches a short Roommah staff guide and checks `reports.view` for daily numbers. Staff conversations are private to the staff member. HandOver in a staff chat points to the property administrator.
 - The inbox shows guest threads for the current property. Staff with `reservations.view` can read them, and `ai-chats.close` grants resolve and close. Resolving starts a new quiet period and allows later handovers to send a new notification and webhook.
@@ -186,6 +188,7 @@ Adapted from Estatell `resources/js/pages/settings/ai-assistant/{general,places,
 ### Slice 2 (`tests/feature/aiassistant/`)
 
 - `agent_test.go` covers continuation inputs, accumulated usage, cap and key blocking, disabled tools, and the four-tool limit.
+- `reply_transaction_test.go` covers concurrent replies, staff closure during a provider request, and billed usage when provider output cannot be stored.
 - `tools_test.go` ports the RM200.00 and RM260.00 offers in `AiQuoteToolsTest` and checks confirmed requests and unit visibility from `AiStayToolsTest`.
 - `handover_test.go` covers transactional webhook delivery, duplicate handovers, resolve, close, staff route isolation, and retention from `AiChatsInboxTest`, `AiHandoverTest` and `AiUsageTest`.
 

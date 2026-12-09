@@ -3,13 +3,10 @@ package aiassistant
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
 
-	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/integrations/openai"
@@ -19,13 +16,14 @@ import (
 const maxToolCalls = 4
 
 type agentTurn struct {
-	property *models.Property
-	thread   *models.AIThread
-	turn     *RecordTurnInput
-	handover string
-	input    ReplyInput
-	facts    propertyKnowledge
-	draft    *GuestRequestDraft
+	property       *models.Property
+	thread         *models.AIThread
+	turn           *RecordTurnInput
+	handover       string
+	input          ReplyInput
+	facts          propertyKnowledge
+	draft          *GuestRequestDraft
+	providerOutput [][]json.RawMessage
 }
 
 func (a *agentTurn) run(ctx context.Context, gateway *openai.HTTPGateway, key string, setting *models.PropertySetting) (string, error, error) {
@@ -52,9 +50,7 @@ func (a *agentTurn) runToolLoop(ctx context.Context, gateway *openai.HTTPGateway
 		if err != nil {
 			return "", err, nil
 		}
-		if err := a.recordProviderResponse(ctx, response); err != nil {
-			return "", nil, err
-		}
+		a.recordProviderResponse(response)
 		if response.Status != "" && response.Status != "completed" {
 			return "", openai.ErrProviderUnavailable, nil
 		}
@@ -91,11 +87,11 @@ func (a *agentTurn) toolLimitHandover(ctx context.Context) (string, error) {
 	return a.escalate(ctx, "The assistant needed more than four tools to answer the guest.")
 }
 
-func (a *agentTurn) recordProviderResponse(ctx context.Context, response openai.Response) error {
+func (a *agentTurn) recordProviderResponse(response openai.Response) {
 	a.turn.InputTokens += response.Usage.InputTokens
 	a.turn.OutputTokens += response.Usage.OutputTokens
 	a.turn.CachedInputTokens += response.Usage.InputTokensDetails.CachedTokens
-	return saveProviderOutput(ctx, a.thread, response.Output)
+	a.providerOutput = append(a.providerOutput, response.Output)
 }
 
 func (a *agentTurn) readOutput(raw []json.RawMessage) ([]openai.Item, string, error) {
@@ -146,16 +142,4 @@ func chatHistory(ctx context.Context, thread *models.AIThread) ([]any, error) {
 		input = append(input, openai.Message{Role: string(rows[i].Role), Content: rows[i].Content})
 	}
 	return input, nil
-}
-
-func saveProviderOutput(ctx context.Context, thread *models.AIThread, raw []json.RawMessage) error {
-	payload, err := json.Marshal(raw)
-	if err != nil {
-		return fmt.Errorf("encode AI provider output: %w", err)
-	}
-	_, err = db.Exec(ctx, `
-		insert into ai_messages(property_id, ai_thread_id, role, raw_payload, created_at)
-		values (?, ?, ?, ?::jsonb, ?)
-	`, thread.PropertyID, thread.ID, models.AIMessageProvider, string(payload), date.Now(ctx))
-	return err
 }

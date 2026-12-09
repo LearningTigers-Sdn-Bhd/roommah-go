@@ -14,7 +14,7 @@ import (
 	"app/notifications"
 )
 
-func handOver(ctx context.Context, prop *models.Property, thread *models.AIThread, summary string) (string, error) {
+func handOverTx(ctx context.Context, prop *models.Property, thread *models.AIThread, summary string) (string, error) {
 	summary = trimRunes(strings.TrimSpace(summary), 500)
 	if thread.Place == models.AIPlaceStaff {
 		return "Please ask your property administrator for help with this question.", nil

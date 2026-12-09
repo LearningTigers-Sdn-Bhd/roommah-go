@@ -91,6 +91,22 @@ func threadQuery(propertyID int64) *model.Builder[models.AIThread] {
 	return model.Query[models.AIThread]().WhereEq("property_id", propertyID)
 }
 
+func lockThread(ctx context.Context, propertyID int64, id string) (models.AIThread, error) {
+	thread, err := threadQuery(propertyID).WhereEq("id", id).LockForUpdate().First(ctx)
+	if db.IsNotFound(err) {
+		return thread, ErrThreadUnavailable
+	}
+	return thread, err
+}
+
+func lockActiveThread(ctx context.Context, thread *models.AIThread) (models.AIThread, error) {
+	current, err := lockThread(ctx, thread.PropertyID, thread.ID)
+	if err == nil && current.Status == models.AIThreadClosed {
+		err = ErrThreadClosed
+	}
+	return current, err
+}
+
 func chatLanguage(raw string) *string {
 	language, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(raw)), "-")
 	if len(language) != 2 || language[0] < 'a' || language[0] > 'z' || language[1] < 'a' || language[1] > 'z' {
