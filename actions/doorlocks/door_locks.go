@@ -25,6 +25,7 @@ var (
 	ErrDoorLockGatewayNeeded  = errors.New("this action needs a TTLock gateway installed at the lock")
 	ErrDoorLockUnitAlreadySet = errors.New("this unit is already linked to another lock")
 	ErrDoorLockPasswordNeeded = errors.New("enter your TTLock account password to connect")
+	ErrNotTTLock              = errors.New("that lock does not support TTLock actions")
 )
 
 type SaveDoorLockConnectionInput struct {
@@ -208,7 +209,7 @@ func SyncDoorLocks(ctx context.Context, prop *models.Property, actor *models.Use
 			name = fmt.Sprintf("Lock %d", dev.LockID)
 		}
 		existing, findErr := model.Query[models.DoorLock]().
-			WhereEq("property_id", prop.ID).WhereEq("ttlock_lock_id", dev.LockID).First(ctx)
+			WhereEq("property_id", prop.ID).WhereEq("provider", models.LockProviderTTLock).WhereEq("ttlock_lock_id", dev.LockID).First(ctx)
 		if findErr == nil {
 			existing.Name = name
 			existing.BatteryPercent = new(dev.ElectricQuantity)
@@ -220,7 +221,7 @@ func SyncDoorLocks(ctx context.Context, prop *models.Property, actor *models.Use
 			continue
 		}
 		lock := models.DoorLock{
-			PropertyID: prop.ID, TTLockLockID: dev.LockID, Name: name,
+			PropertyID: prop.ID, Provider: models.LockProviderTTLock, TTLockLockID: new(dev.LockID), Name: name,
 			BatteryPercent: new(dev.ElectricQuantity), HasGateway: dev.HasGateway == 1, SyncedAt: &now,
 		}
 		if err := model.Create(ctx, &lock); err != nil {
@@ -269,6 +270,9 @@ func UnlockDoorLock(ctx context.Context, prop *models.Property, actor *models.Us
 	if err != nil {
 		return err
 	}
+	if !lock.IsTTLock() || lock.TTLockLockID == nil {
+		return ErrNotTTLock
+	}
 	if !lock.HasGateway {
 		return ErrDoorLockGatewayNeeded
 	}
@@ -283,7 +287,7 @@ func UnlockDoorLock(ctx context.Context, prop *models.Property, actor *models.Us
 	if err != nil {
 		return err
 	}
-	if err := services.From(ctx).TTLock.Unlock(ctx, token, lock.TTLockLockID); err != nil {
+	if err := services.From(ctx).TTLock.Unlock(ctx, token, *lock.TTLockLockID); err != nil {
 		return err
 	}
 	return core.LogActivity(ctx, new(prop.ID), actor, "door_lock.unlocked", "door_lock", lock.ID, map[string]any{"lock_name": lock.Name})

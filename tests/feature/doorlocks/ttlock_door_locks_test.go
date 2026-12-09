@@ -64,7 +64,7 @@ func TestDoorLocksFeatureGateMissingKeysPermissionsAndTenantIsolation(t *testing
 	// 4. Cross-property isolation -> 404 for another property's lock, passcode, or stay.
 	otherProp := client.Create(factories.Property)
 	_ = feature.For(&otherProp).Activate(client.Context(), features.DoorLocks)
-	otherLock := models.DoorLock{PropertyID: otherProp.ID, TTLockLockID: 9999, Name: "Other Lock", HasGateway: true}
+	otherLock := models.DoorLock{PropertyID: otherProp.ID, Provider: models.LockProviderTTLock, TTLockLockID: new(int64(9999)), Name: "Other Lock", HasGateway: true}
 	_ = model.Create(client.Context(), &otherLock)
 	otherStay := client.Create(factories.Stay.For("property", otherProp))
 	otherPC := models.DoorPasscode{

@@ -54,6 +54,13 @@ type Services struct {
 	TTLockClientID     string
 	TTLockClientSecret string
 	TTLock             ttlock.Gateway
+
+	KeyportPollSeconds        int
+	KeyportJobMinutes         int
+	KeyportPairingMinutes     int
+	KeyportLeaseSeconds       int
+	MyKadReaderVersion        string
+	MyKadReaderReleaseBaseURL string
 }
 
 func New(env *config.Env, app *laravel.App) Services {
@@ -100,25 +107,36 @@ func New(env *config.Env, app *laravel.App) Services {
 		TTLockClientID:     ttClientID,
 		TTLockClientSecret: ttClientSecret,
 		TTLock:             ttlock.NewHTTPGateway(ttBaseURL, ttClientID, ttClientSecret),
+
+		KeyportPollSeconds:        keyportDefaultPollSeconds(env),
+		KeyportJobMinutes:         max(1, env.Int("KEYPORT_JOB_MINUTES", 10)),
+		KeyportPairingMinutes:     max(1, env.Int("KEYPORT_PAIRING_MINUTES", 10)),
+		KeyportLeaseSeconds:       max(10, env.Int("KEYPORT_LEASE_SECONDS", 120)),
+		MyKadReaderVersion:        strings.TrimSpace(env.String("MYKAD_READER_VERSION", "2.0.0")),
+		MyKadReaderReleaseBaseURL: strings.TrimRight(strings.TrimSpace(env.String("MYKAD_READER_RELEASE_BASE_URL", "https://github.com/roommah/mykad-reader/releases/download")), "/"),
 	}
 	if env.String("APP_ENV", "local") != "testing" {
-		if !svc.CurlecConfigured() {
-			curlecWarnOnce.Do(func() {
-				slog.Warn("Online payments are off: Curlec keys are not set.")
-			})
-		}
-		if !svc.ChannexConfigured() {
-			channexWarnOnce.Do(func() {
-				slog.Warn("Channel manager is off: Channex keys are not set.")
-			})
-		}
-		if !svc.TTLockConfigured() {
-			ttlockWarnOnce.Do(func() {
-				slog.Warn("Door locks are off: TTLock keys are not set.")
-			})
-		}
+		warnUnconfiguredIntegrations(&svc)
 	}
 	return svc
+}
+
+func warnUnconfiguredIntegrations(svc *Services) {
+	if !svc.CurlecConfigured() {
+		curlecWarnOnce.Do(func() {
+			slog.Warn("Online payments are off: Curlec keys are not set.")
+		})
+	}
+	if !svc.ChannexConfigured() {
+		channexWarnOnce.Do(func() {
+			slog.Warn("Channel manager is off: Channex keys are not set.")
+		})
+	}
+	if !svc.TTLockConfigured() {
+		ttlockWarnOnce.Do(func() {
+			slog.Warn("Door locks are off: TTLock keys are not set.")
+		})
+	}
 }
 
 func (s *Services) CurlecConfigured() bool {
@@ -146,6 +164,14 @@ func (s *Services) TTLockConfigured() bool {
 
 func From(ctx context.Context) *Services {
 	return laravel.ServicesOf[*Services](ctx)
+}
+
+func keyportDefaultPollSeconds(env *config.Env) int {
+	def := 25
+	if env.String("APP_ENV", "local") == "testing" {
+		def = 0
+	}
+	return max(0, env.Int("KEYPORT_POLL_SECONDS", def))
 }
 
 func (s *Services) CurlecFor(mode models.GatewayMode) (curlec.Gateway, string, string) {

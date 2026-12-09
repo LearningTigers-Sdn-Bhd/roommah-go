@@ -18,6 +18,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 	registerBookingAPI(route)
 	registerConciergeCheckoutAPI(route)
+	registerKeyportAPI(route)
 	route.Post("/ai/v1/messages", aiapimessages.Store).Limits(web.Limits{Body: 24 << 10}).
 		Name("ai-api.messages.store").Middleware(guards.RequireAPIToken{Ability: models.APIAbilityAIChat})
 	route.Post("/webhooks/curlec/test", curlecwebhooks.Store).Name("webhooks.curlec.test").

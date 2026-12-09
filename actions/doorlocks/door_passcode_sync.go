@@ -9,11 +9,9 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
 	"app/actions/core"
-	"app/features"
 	"app/models"
 	"app/notifications"
 	"app/services"
@@ -31,7 +29,7 @@ func SyncStayPasscodes(ctx context.Context, propertyID, stayID int64) error {
 	if err != nil || prop.Status != models.PropertyLive {
 		return nil
 	}
-	active, err := feature.For(&prop).Active(ctx, features.DoorLocks)
+	active, err := AllowsProvider(ctx, &prop, models.LockProviderTTLock)
 	if err != nil || !active {
 		return nil
 	}
@@ -57,7 +55,8 @@ func SyncStayPasscodes(ctx context.Context, propertyID, stayID int64) error {
 		return revokeAllStayPasscodes(ctx, &prop, stay.ID, 0)
 	}
 
-	lock, err := model.Query[models.DoorLock]().WhereEq("property_id", prop.ID).WhereEq("unit_id", *stay.UnitID).First(ctx)
+	lock, err := model.Query[models.DoorLock]().
+		WhereEq("property_id", prop.ID).WhereEq("unit_id", *stay.UnitID).WhereEq("provider", models.LockProviderTTLock).First(ctx)
 	if db.IsNotFound(err) {
 		return revokeAllStayPasscodes(ctx, &prop, stay.ID, 0)
 	}
@@ -103,11 +102,11 @@ func ensurePasscodeOnLock(
 		if existing.StartsAt.Equal(startsAt) && existing.EndsAt.Equal(endsAt) {
 			return nil
 		}
-		if existing.Kind == models.PasscodeKindCustom && lock.HasGateway && existing.TTLockPasscodeID != nil && existing.CodeEncrypted != nil {
+		if existing.Kind == models.PasscodeKindCustom && lock.HasGateway && lock.TTLockLockID != nil && existing.TTLockPasscodeID != nil && existing.CodeEncrypted != nil {
 			if plain, decErr := crypt.DecryptString(ctx, *existing.CodeEncrypted); decErr == nil {
 				if token, tErr := EnsureValidTTLockToken(ctx, conn); tErr == nil {
 					if err := services.From(ctx).TTLock.ChangePasscodeWindow(
-						ctx, token, lock.TTLockLockID, *existing.TTLockPasscodeID, plain,
+						ctx, token, *lock.TTLockLockID, *existing.TTLockPasscodeID, plain,
 						startsAt.UnixMilli(), endsAt.UnixMilli(),
 					); err == nil {
 						existing.StartsAt, existing.EndsAt = startsAt, endsAt
@@ -163,10 +162,10 @@ func ExpireDoorPasscodes(ctx context.Context) (int, error) {
 	count := 0
 	for _, row := range expired {
 		if row.TTLockPasscodeID != nil {
-			if lock, lErr := model.Find[models.DoorLock](ctx, row.DoorLockID); lErr == nil && lock.HasGateway {
+			if lock, lErr := model.Find[models.DoorLock](ctx, row.DoorLockID); lErr == nil && lock.HasGateway && lock.TTLockLockID != nil {
 				if conn, cErr := model.Query[models.DoorLockConnection]().WhereEq("property_id", row.PropertyID).First(ctx); cErr == nil {
 					if token, tErr := EnsureValidTTLockToken(ctx, &conn); tErr == nil {
-						_ = services.From(ctx).TTLock.DeletePasscode(ctx, token, lock.TTLockLockID, *row.TTLockPasscodeID)
+						_ = services.From(ctx).TTLock.DeletePasscode(ctx, token, *lock.TTLockLockID, *row.TTLockPasscodeID)
 					}
 				}
 			}
@@ -183,11 +182,12 @@ func DecryptStayActivePasscode(ctx context.Context, prop *models.Property, stay 
 	if stay.Status != models.StayConfirmed && stay.Status != models.StayCheckedIn {
 		return GuestDoorCodeView{Status: "none"}
 	}
-	activeFlag, err := feature.For(prop).Active(ctx, features.DoorLocks)
+	activeFlag, err := AllowsProvider(ctx, prop, models.LockProviderTTLock)
 	if err != nil || !activeFlag || stay.UnitID == nil {
 		return GuestDoorCodeView{Status: "none"}
 	}
-	lock, err := model.Query[models.DoorLock]().WhereEq("property_id", prop.ID).WhereEq("unit_id", *stay.UnitID).First(ctx)
+	lock, err := model.Query[models.DoorLock]().
+		WhereEq("property_id", prop.ID).WhereEq("unit_id", *stay.UnitID).WhereEq("provider", models.LockProviderTTLock).First(ctx)
 	if err != nil {
 		return GuestDoorCodeView{Status: "none"}
 	}

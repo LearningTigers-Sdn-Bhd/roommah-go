@@ -222,7 +222,7 @@ func TestConciergeCancelledStayErrorAndDoorCodeFailureCopyAndRateLimit(t *testin
 	}
 
 	// Simulate failed door passcode -> guest sees specific error naming the problem and next step.
-	lock := models.DoorLock{PropertyID: prop.ID, UnitID: new(u1.ID), TTLockLockID: 555, Name: "Front Door"}
+	lock := models.DoorLock{PropertyID: prop.ID, UnitID: new(u1.ID), Provider: models.LockProviderTTLock, TTLockLockID: new(int64(555)), Name: "Front Door"}
 	_ = model.Create(client.Context(), &lock)
 	failedPC := models.DoorPasscode{
 		PropertyID: prop.ID, DoorLockID: lock.ID, StayID: new(stay.ID),

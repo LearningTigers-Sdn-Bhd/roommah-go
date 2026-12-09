@@ -27,6 +27,7 @@ import (
 	"app/handlers/admin/adminbookingmode"
 	"app/handlers/admin/adminbookingregistry"
 	"app/handlers/admin/admindashboard"
+	"app/handlers/admin/admindoorlockproviders"
 	"app/handlers/admin/adminfeatures"
 	"app/handlers/admin/adminproperties"
 	"app/handlers/admin/adminpropertygroups"
@@ -160,6 +161,7 @@ func registerAdminRoutes(route *routing.Router) {
 			route.Delete("/properties/{code}/suspensions", adminpropertysuspensions.Destroy).Name("admin.properties.suspensions.destroy")
 			route.Put("/properties/{code}/booking-engine-mode", adminbookingmode.Update).Name("admin.properties.booking-engine-mode.update")
 			route.Put("/properties/{code}/features/{feature}", adminfeatures.Update).Name("admin.properties.features.update")
+			route.Put("/properties/{code}/door-lock-providers", admindoorlockproviders.Update).Name("admin.properties.door-lock-providers.update")
 			route.Post("/property-groups", adminpropertygroups.Store).Name("admin.property-groups.store")
 		})
 	})

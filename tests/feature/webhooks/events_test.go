@@ -272,7 +272,7 @@ func TestWelcomeWebhookIncludesReadyDoorPIN(t *testing.T) {
 	if _, err := ledger.TransitionStayStatus(ctx, &prop, &owner, stay.ID, models.StayCheckedIn); err != nil {
 		t.Fatal(err)
 	}
-	lock := models.DoorLock{PropertyID: prop.ID, UnitID: stay.UnitID, TTLockLockID: 101, Name: "Unit lock"}
+	lock := models.DoorLock{PropertyID: prop.ID, UnitID: stay.UnitID, Provider: models.LockProviderTTLock, TTLockLockID: new(int64(101)), Name: "Unit lock"}
 	if err := model.Create(ctx, &lock); err != nil {
 		t.Fatal(err)
 	}

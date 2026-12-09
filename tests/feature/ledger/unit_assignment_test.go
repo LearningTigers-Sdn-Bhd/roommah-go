@@ -31,7 +31,7 @@ func TestAutoAssignPrefersDoorLockThenCleanThenGroupAndUnitPosition(t *testing.T
 	if _, err := db.Exec(client.Context(), "update units set housekeeping_status = 'clean', position = 3 where id = ?", unitC.ID); err != nil {
 		t.Fatal(err)
 	}
-	lock := models.DoorLock{PropertyID: f.Prop.ID, UnitID: &f.UnitB.ID, TTLockLockID: 9001, Name: "Lock B"}
+	lock := models.DoorLock{PropertyID: f.Prop.ID, UnitID: &f.UnitB.ID, Provider: models.LockProviderTTLock, TTLockLockID: new(int64(9001)), Name: "Lock B"}
 	if err := model.Create(client.Context(), &lock); err != nil {
 		t.Fatal(err)
 	}

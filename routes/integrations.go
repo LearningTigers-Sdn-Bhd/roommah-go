@@ -23,6 +23,12 @@ import (
 	"app/handlers/doorlocks/doorpasscodereveals"
 	"app/handlers/doorlocks/doorpasscoderevokes"
 	"app/handlers/doorlocks/doorpasscodes"
+	"app/handlers/doorlocks/elocklocks"
+	"app/handlers/doorlocks/keyportdevicerevokes"
+	"app/handlers/doorlocks/keyportdevices"
+	"app/handlers/doorlocks/keyportjobcancels"
+	"app/handlers/doorlocks/keyportpairingcodes"
+	"app/handlers/doorlocks/staykeycards"
 	"app/handlers/doorlocks/staypasscodesyncs"
 	"app/handlers/settings/conciergesettings"
 	"app/handlers/settings/conciergewifi"
@@ -60,17 +66,35 @@ func registerDoorLockRoutes(route *routing.Router) {
 	route.Middleware(guards.RequireFeature{Flag: features.DoorLocks}).Group(func(route *routing.Router) {
 		route.Middleware(can(models.PermLocksView)).Group(func(route *routing.Router) {
 			route.Get("/settings/door-locks", doorlocks.Index).Name("settings.door-locks.index")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/passcodes/{passcode}/reveal", doorpasscodereveals.Store).Name("stays.passcodes.reveal")
 		})
-		route.Middleware(can(models.PermLocksManage)).Group(func(route *routing.Router) {
-			route.Put("/settings/door-locks/connection", doorlockconnections.Update).Name("settings.door-locks.connection.update")
-			route.Post("/settings/door-locks/sync", doorlocksyncs.Store).Name("settings.door-locks.sync")
-			route.Put("/settings/door-locks/locks/{lock}/unit", doorlockunits.Update).Name("settings.door-locks.locks.unit")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/locks/{lock}/unlock", doorlockunlocks.Store).Name("settings.door-locks.locks.unlock")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/passcodes", doorpasscodes.Store).Name("settings.door-locks.passcodes.store")
-			route.Post("/settings/door-locks/passcodes/{passcode}/revoke", doorpasscoderevokes.Store).Name("settings.door-locks.passcodes.revoke")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/passcodes/{passcode}/retry", doorpasscoderetries.Store).Name("settings.door-locks.passcodes.retry")
-			route.Middleware(guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/passcodes/sync", staypasscodesyncs.Store).Name("stays.passcodes.sync")
+		route.Middleware(guards.RequireDoorLockProvider{Provider: models.LockProviderTTLock}).Group(func(route *routing.Router) {
+			route.Middleware(can(models.PermLocksView), guards.EnsurePropertyIsLive{}).
+				Post("/stays/{stay}/passcodes/{passcode}/reveal", doorpasscodereveals.Store).Name("stays.passcodes.reveal")
+			route.Middleware(can(models.PermLocksManage)).Group(func(route *routing.Router) {
+				route.Put("/settings/door-locks/connection", doorlockconnections.Update).Name("settings.door-locks.connection.update")
+				route.Post("/settings/door-locks/sync", doorlocksyncs.Store).Name("settings.door-locks.sync")
+				route.Put("/settings/door-locks/locks/{lock}/unit", doorlockunits.Update).Name("settings.door-locks.locks.unit")
+				route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/locks/{lock}/unlock", doorlockunlocks.Store).Name("settings.door-locks.locks.unlock")
+				route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/passcodes", doorpasscodes.Store).Name("settings.door-locks.passcodes.store")
+				route.Post("/settings/door-locks/passcodes/{passcode}/revoke", doorpasscoderevokes.Store).Name("settings.door-locks.passcodes.revoke")
+				route.Middleware(guards.EnsurePropertyIsLive{}).Post("/settings/door-locks/passcodes/{passcode}/retry", doorpasscoderetries.Store).Name("settings.door-locks.passcodes.retry")
+				route.Middleware(guards.EnsurePropertyIsLive{}).Post("/stays/{stay}/passcodes/sync", staypasscodesyncs.Store).Name("stays.passcodes.sync")
+			})
+		})
+		route.Middleware(guards.RequireDoorLockProvider{Provider: models.LockProviderELock}).Group(func(route *routing.Router) {
+			route.Middleware(can(models.PermLocksManage)).Group(func(route *routing.Router) {
+				route.Post("/settings/door-locks/elocks", elocklocks.Store).Name("settings.door-locks.elocks.store")
+				route.Put("/settings/door-locks/elocks/{lock}", elocklocks.Update).Name("settings.door-locks.elocks.update")
+				route.Delete("/settings/door-locks/elocks/{lock}", elocklocks.Destroy).Name("settings.door-locks.elocks.destroy")
+				route.Post("/settings/door-locks/keyport/pairing-codes", keyportpairingcodes.Store).Name("settings.keyport.codes.store")
+				route.Post("/settings/door-locks/keyport/devices/{device}/revoke", keyportdevicerevokes.Store).Name("settings.keyport.devices.revoke")
+				route.Delete("/settings/door-locks/keyport/devices/{device}", keyportdevices.Destroy).Name("settings.keyport.devices.destroy")
+				route.Post("/settings/door-locks/keyport/jobs/{job}/cancel", keyportjobcancels.Store).Name("settings.keyport.jobs.cancel")
+			})
+			route.Middleware(can(models.PermReservationsManage), guards.EnsurePropertyIsLive{}).Group(func(route *routing.Router) {
+				route.Post("/stays/{stay}/key-cards", staykeycards.Store).Name("stays.key-cards.store")
+				route.Post("/stays/{stay}/key-cards/{job}/cancel", keyportjobcancels.Store).Name("stays.key-cards.cancel")
+			})
 		})
 	})
 }

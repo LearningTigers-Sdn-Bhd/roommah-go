@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/doorlocks"
 	"app/actions/inventory"
 	"app/actions/ledger"
 	"app/features"
@@ -193,9 +194,17 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	if guards.HasPermission(r, models.PermLocksView) {
+	if guards.HasPermission(r, models.PermLocksView) || guards.HasPermission(r, models.PermReservationsManage) {
 		if active, fErr := feature.For(prop).Active(r, features.DoorLocks); fErr == nil && active {
-			props["doorPasscodes"] = loadStayPasscodeProps(r, prop.Code, prop.ID, stayID)
+			if guards.HasPermission(r, models.PermLocksView) {
+				props["doorPasscodes"] = loadStayPasscodeProps(r, prop.Code, prop.ID, stayID)
+			}
+			if keyCards, kErr := doorlocks.BuildStayKeyCardsView(r, prop, summary.Stay); kErr == nil && keyCards != nil {
+				props["keyCards"] = keyCards
+			}
+			if labels := doorlocks.StayLockProviderLabels(r, prop, summary.Stay); len(labels) > 0 {
+				props["lockProviders"] = labels
+			}
 		}
 	}
 	return inertia.Render("Stays/Show", props)

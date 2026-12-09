@@ -25,7 +25,8 @@ func Store(r *web.Request) *web.Response {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
-		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, doorlocks.ErrDoorLockGatewayNeeded) || errors.Is(err, doorlocks.ErrDoorLockNotConnected) {
+		if errors.Is(err, ttlock.ErrNotConfigured) || errors.Is(err, doorlocks.ErrDoorLockGatewayNeeded) ||
+			errors.Is(err, doorlocks.ErrDoorLockNotConnected) || errors.Is(err, doorlocks.ErrNotTTLock) {
 			return web.Invalid("lock", err.Error())
 		}
 		return web.Fail(err)

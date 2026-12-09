@@ -258,8 +258,8 @@ func runStayTransitionSideEffectsTx(ctx context.Context, prop *models.Property, 
 }
 
 func dispatchPostStayTransitionEffects(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, next models.StayStatus) {
-	// Dispatch door lock sync first; any TTLock failure never blocks check-in or checkout.
-	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
+	// Dispatch door lock sync first; any lock failure never blocks check-in or checkout.
+	_ = event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID, CheckedIn: next == models.StayCheckedIn})
 
 	if next == models.StayCheckedIn {
 		key := fmt.Sprintf("check_in_details:%d", stay.ID)

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions/doorlocks"
 	"app/guards"
 	"app/models"
 	"app/services"
@@ -32,7 +33,8 @@ func Index(r *web.Request) *web.Response {
 		}
 	}
 
-	locks, err := model.Query[models.DoorLock]().WhereEq("property_id", prop.ID).With("unit").OrderBy("id").Get(r)
+	locks, err := model.Query[models.DoorLock]().
+		WhereEq("property_id", prop.ID).WhereEq("provider", models.LockProviderTTLock).With("unit").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -45,9 +47,24 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	providers, err := doorlocks.AllowedProviders(r, prop)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	base := fmt.Sprintf("/p/%s/settings/door-locks", prop.Code)
+	var keyportProp any
+	if elockOn, kErr := doorlocks.AllowsProvider(r, prop, models.LockProviderELock); kErr != nil {
+		return web.Fail(kErr)
+	} else if elockOn {
+		keyportProp, err = buildKeyportProp(r, prop, base)
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
 	return inertia.Render("Settings/DoorLocks", inertia.Props{
+		"providers":        providers,
+		"keyport":          keyportProp,
 		"ttlockConfigured": services.From(r).TTLockConfigured(),
 		"canManage":        guards.HasPermission(r, models.PermLocksManage),
 		"connection":       connProp,
@@ -59,7 +76,7 @@ func Index(r *web.Request) *web.Response {
 		"connectionUrl":    base + "/connection",
 		"syncUrl":          base + "/sync",
 		"issueUrl":         base + "/passcodes",
-	})
+	}).WithHeader("Cache-Control", "no-store")
 }
 
 func formatLockRows(base string, locks []models.DoorLock) []map[string]any {

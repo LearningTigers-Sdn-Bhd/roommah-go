@@ -21,8 +21,9 @@ type APIToken struct {
 type APIAbility string
 
 const (
-	APIAbilityAIChat APIAbility = "ai:chat"
-	APIAbilityKiosk  APIAbility = "kiosk:*"
+	APIAbilityAIChat  APIAbility = "ai:chat"
+	APIAbilityKiosk   APIAbility = "kiosk:*"
+	APIAbilityKeyport APIAbility = "keyport:agent"
 )
 
 func APIAbilityOptions() []EnumOption {
@@ -37,6 +38,8 @@ func (a APIAbility) Allows(required APIAbility) bool {
 		return required == APIAbilityAIChat
 	case APIAbilityKiosk:
 		return strings.HasPrefix(string(required), "kiosk:") && required != "kiosk:"
+	case APIAbilityKeyport:
+		return required == APIAbilityKeyport
 	default:
 		return false
 	}

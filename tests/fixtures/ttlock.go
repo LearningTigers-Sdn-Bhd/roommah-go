@@ -42,8 +42,8 @@ func SeedTTLockFixture(t *testing.T, client *laraveltest.Client, hasGateway bool
 	}); err != nil {
 		t.Fatal(err)
 	}
-	l1 := models.DoorLock{PropertyID: prop.ID, UnitID: new(u1.ID), TTLockLockID: 1001, Name: "Unit 1 Lock", HasGateway: hasGateway}
-	l2 := models.DoorLock{PropertyID: prop.ID, UnitID: new(u2.ID), TTLockLockID: 1002, Name: "Unit 2 Lock", HasGateway: hasGateway}
+	l1 := models.DoorLock{PropertyID: prop.ID, UnitID: new(u1.ID), Provider: models.LockProviderTTLock, TTLockLockID: new(int64(1001)), Name: "Unit 1 Lock", HasGateway: hasGateway}
+	l2 := models.DoorLock{PropertyID: prop.ID, UnitID: new(u2.ID), Provider: models.LockProviderTTLock, TTLockLockID: new(int64(1002)), Name: "Unit 2 Lock", HasGateway: hasGateway}
 	if err := model.Create(ctx, &l1); err != nil {
 		t.Fatal(err)
 	}

@@ -14,6 +14,7 @@ import (
 type SyncStayPasscodes struct {
 	PropertyID int64 `json:"property_id"`
 	StayID     int64 `json:"stay_id"`
+	CheckedIn  bool  `json:"checked_in,omitempty"`
 }
 
 func (SyncStayPasscodes) JobName() string { return "ttlock.sync_stay_passcodes" }
@@ -27,6 +28,11 @@ func (SyncStayPasscodes) JobOptions() queue.Options {
 }
 
 func (j SyncStayPasscodes) Handle(ctx context.Context) error {
+	if j.CheckedIn {
+		if err := doorlocks.QueueStayKeyCards(ctx, j.PropertyID, j.StayID); err != nil {
+			return err
+		}
+	}
 	return doorlocks.SyncStayPasscodes(ctx, j.PropertyID, j.StayID)
 }
 

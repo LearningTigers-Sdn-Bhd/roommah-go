@@ -97,18 +97,28 @@ type DoorLockConnection struct {
 }
 
 type DoorLock struct {
-	ID             int64      `json:"id"`
-	PropertyID     int64      `json:"property_id"`
-	UnitID         *int64     `json:"unit_id"`
-	TTLockLockID   int64      `json:"ttlock_lock_id" db:"ttlock_lock_id"`
-	Name           string     `json:"name"`
-	BatteryPercent *int       `json:"battery_percent"`
-	HasGateway     bool       `json:"has_gateway" db:",default"`
-	SyncedAt       *time.Time `json:"synced_at"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID             int64        `json:"id"`
+	PropertyID     int64        `json:"property_id"`
+	UnitID         *int64       `json:"unit_id"`
+	Provider       LockProvider `json:"provider" db:",default"`
+	TTLockLockID   *int64       `json:"ttlock_lock_id" db:"ttlock_lock_id"`
+	LockNo         *string      `json:"lock_no" db:"lock_no"`
+	Name           string       `json:"name"`
+	BatteryPercent *int         `json:"battery_percent"`
+	HasGateway     bool         `json:"has_gateway" db:",default"`
+	SyncedAt       *time.Time   `json:"synced_at"`
+	CreatedAt      time.Time    `json:"created_at"`
+	UpdatedAt      time.Time    `json:"updated_at"`
 
 	Unit *Unit `json:"unit,omitzero" model:"belongs_to"`
+}
+
+func (l DoorLock) IsTTLock() bool {
+	return l.Provider == "" || l.Provider == LockProviderTTLock
+}
+
+func (l DoorLock) IsELock() bool {
+	return l.Provider == LockProviderELock
 }
 
 type DoorPasscode struct {

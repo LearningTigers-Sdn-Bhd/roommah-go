@@ -68,7 +68,8 @@ func Store(r *web.Request) *web.Response {
 			errors.Is(err, doorlocks.ErrDoorLockGatewayNeeded) ||
 			errors.Is(err, doorlocks.ErrPasscodeWeak) ||
 			errors.Is(err, doorlocks.ErrPasscodeLengthInvalid) ||
-			errors.Is(err, doorlocks.ErrDoorLockNotConnected) {
+			errors.Is(err, doorlocks.ErrDoorLockNotConnected) ||
+			errors.Is(err, doorlocks.ErrNotTTLock) {
 			return web.Invalid("custom_code", err.Error())
 		}
 		return web.Fail(err)

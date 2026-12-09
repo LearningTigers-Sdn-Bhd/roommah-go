@@ -13,6 +13,7 @@ func HandleStayPasscodeSyncNeeded(ctx context.Context, e events.StayPasscodeSync
 	_, err := queue.Dispatch(ctx, jobs.SyncStayPasscodes{
 		PropertyID: e.PropertyID,
 		StayID:     e.StayID,
+		CheckedIn:  e.CheckedIn,
 	})
 	return err
 }

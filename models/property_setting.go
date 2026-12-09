@@ -103,6 +103,8 @@ type PropertySetting struct {
 	AIMonthlyCapMicros               *int64                 `json:"ai_monthly_cap_micros" db:"ai_monthly_cap_micros"`
 	AICapWarnedAt                    *time.Time             `json:"ai_cap_warned_at" db:"ai_cap_warned_at"`
 	AIHandoverMessage                *string                `json:"ai_handover_message" db:"ai_handover_message"`
+	DoorLockTTLockEnabled            bool                   `json:"door_lock_ttlock_enabled" db:"door_lock_ttlock_enabled,default"`
+	DoorLockELockEnabled             bool                   `json:"door_lock_elock_enabled" db:"door_lock_elock_enabled,default"`
 	CreatedAt                        time.Time              `json:"created_at"`
 	UpdatedAt                        time.Time              `json:"updated_at"`
 }

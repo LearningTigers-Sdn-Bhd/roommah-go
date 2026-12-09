@@ -333,8 +333,8 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, graceful off when keys missing; IC cards deferred) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
-| Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Port | Card locks are rare in rentals |
-| eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Port | |
+| Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Port | Done (server half only: pairing codes, `keyport:agent` API tokens, `/api/keyport/v1/*` claim/result/unpair endpoints, leases and sweeping; Keyport agent app deferred per Decision 106) — see [elock-keyport.md](specs/elock-keyport.md) |
+| eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Port | Done (server side: `door_locks.provider`, RF57 lock numbers, unit links, check-in card queueing, stay card jobs and per-provider gating) — see [elock-keyport.md](specs/elock-keyport.md) |
 
 ## 28 API access
 

@@ -22,6 +22,10 @@ func (*DoorLocksExpire) Run(ctx context.Context, c *console.Console) error {
 	if err != nil {
 		return err
 	}
-	c.Line(fmt.Sprintf("Expired %d door passcode(s).", n))
+	swept, err := doorlocks.SweepAllKeyportJobs(ctx)
+	if err != nil {
+		return err
+	}
+	c.Line(fmt.Sprintf("Expired %d door passcode(s) and swept %d key card job(s).", n, swept))
 	return nil
 }

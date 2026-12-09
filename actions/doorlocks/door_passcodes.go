@@ -82,6 +82,9 @@ func IssueDoorPasscode(ctx context.Context, prop *models.Property, actor *models
 	if err != nil {
 		return models.DoorPasscode{}, err
 	}
+	if !lock.IsTTLock() || lock.TTLockLockID == nil {
+		return models.DoorPasscode{}, ErrNotTTLock
+	}
 	if input.Kind == models.PasscodeKindCustom && !lock.HasGateway {
 		return models.DoorPasscode{}, ErrDoorLockGatewayNeeded
 	}
@@ -133,12 +136,15 @@ func RevokeDoorPasscode(ctx context.Context, prop *models.Property, actor *model
 		return models.DoorPasscode{}, err
 	}
 
+	if lock.TTLockLockID == nil {
+		return models.DoorPasscode{}, ErrNotTTLock
+	}
 	if lock.HasGateway && row.TTLockPasscodeID != nil {
-		if err := services.From(ctx).TTLock.DeletePasscode(ctx, token, lock.TTLockLockID, *row.TTLockPasscodeID); err != nil {
+		if err := services.From(ctx).TTLock.DeletePasscode(ctx, token, *lock.TTLockLockID, *row.TTLockPasscodeID); err != nil {
 			return models.DoorPasscode{}, err
 		}
 	} else {
-		if delCode, delErr := services.From(ctx).TTLock.GetDeletePasscode(ctx, token, lock.TTLockLockID); delErr == nil && delCode != "" {
+		if delCode, delErr := services.From(ctx).TTLock.GetDeletePasscode(ctx, token, *lock.TTLockLockID); delErr == nil && delCode != "" {
 			note := fmt.Sprintf("No gateway on lock. Type Delete PIN %s on the keypad to clear used passcodes.", delCode)
 			if enc, encErr := crypt.EncryptString(ctx, note); encErr == nil {
 				row.RevokeNoteEncrypted = &enc
@@ -252,12 +258,12 @@ func executeTTLockPasscodeIssue(
 			plainCode = generateRandomStrongPIN(max(4, min(9, input.PasscodeLength)))
 		}
 		ttlockPwdID, err = services.From(ctx).TTLock.AddCustomPasscode(
-			ctx, token, lock.TTLockLockID, plainCode, input.Label,
+			ctx, token, *lock.TTLockLockID, plainCode, input.Label,
 			input.StartsAt.UnixMilli(), input.EndsAt.UnixMilli(),
 		)
 	} else {
 		resp, gErr := services.From(ctx).TTLock.GetGeneratedPasscode(
-			ctx, token, lock.TTLockLockID, input.Label,
+			ctx, token, *lock.TTLockLockID, input.Label,
 			input.StartsAt.UnixMilli(), input.EndsAt.UnixMilli(),
 		)
 		err = gErr
