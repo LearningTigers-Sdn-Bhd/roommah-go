@@ -87,6 +87,7 @@ type Facility struct {
 	NeedsGuide    bool              `json:"needs_guide"`
 	NeedsBoat     bool              `json:"needs_boat"`
 	Position      int               `json:"position"`
+	ArchivedAt    *time.Time        `json:"-"`
 	Active        bool              `json:"active"`
 	CreatedAt     time.Time         `json:"created_at"`
 	UpdatedAt     time.Time         `json:"updated_at"`

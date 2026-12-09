@@ -118,7 +118,8 @@ func lockSailing(ctx context.Context, propertyID, runID int64) (models.Transport
 
 func lockBoatDeparture(ctx context.Context, propertyID, departureID int64) (models.TransportDeparture, error) {
 	dep, err := db.SelectOne[models.TransportDeparture](ctx, `select d.* from transport_departures d
-		join transport_routes r on r.id = d.route_id and r.mode = 'boat' where d.property_id = ? and d.id = ? for update of d`, propertyID, departureID)
+		join transport_routes r on r.property_id = d.property_id and r.id = d.route_id and r.mode = 'boat'
+		where d.property_id = ? and d.id = ? and r.archived_at is null for update of d`, propertyID, departureID)
 	if db.IsNotFound(err) {
 		return dep, ErrNotFound
 	}

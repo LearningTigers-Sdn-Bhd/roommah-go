@@ -42,13 +42,13 @@ func Routes(ctx context.Context, propertyID int64, modes []models.TransportMode)
 		left join charge_items pp on pp.id = r.per_person_charge_item_id
 		left join charge_items pr on pr.id = r.private_charge_item_id
 		left join transport_vehicles v on v.id = r.default_vehicle_id
-		where r.property_id = ? and r.mode = any(?)
+		where r.property_id = ? and r.archived_at is null and r.mode = any(?)
 		order by r.mode = 'road', lower(r.name), r.id`, propertyID, modeStrings(modes))
 }
 
 // FindRoute returns a route of a mode the property uses, or ErrNotFound.
 func FindRoute(ctx context.Context, prop *models.Property, id int64) (models.TransportRoute, error) {
-	route, err := db.SelectOne[models.TransportRoute](ctx, "select * from transport_routes where property_id = ? and id = ?", prop.ID, id)
+	route, err := db.SelectOne[models.TransportRoute](ctx, "select * from transport_routes where property_id = ? and id = ? and archived_at is null", prop.ID, id)
 	if db.IsNotFound(err) {
 		return route, ErrNotFound
 	}
@@ -70,6 +70,16 @@ func SaveRoute(ctx context.Context, prop *models.Property, actor *models.User, i
 			route = found
 		} else if err := requireMode(ctx, prop, route.Mode); err != nil {
 			return route, err
+		}
+		if err := lockDispatch(ctx, prop.ID, route.Mode); err != nil {
+			return route, err
+		}
+		if id > 0 {
+			var err error
+			route, err = FindRoute(ctx, prop, id)
+			if err != nil {
+				return route, err
+			}
 		}
 		if err := checkRouteInput(ctx, prop.ID, route, input); err != nil {
 			return route, err

@@ -140,7 +140,9 @@ export function StayLeg({ slot, routes, stayUrl }: { slot: LegSlot; routes: Rout
                 <div className="flex flex-col gap-1 text-sm tabular-nums">
                     <p className="font-medium">{charge ?? 'Trip not set'}</p>
                     <p>
-                        {sailing ? sailingLabel(sailing) : [route?.name, leg?.time, price].filter(Boolean).join(' · ')}
+                        {sailing
+                            ? sailingLabel(sailing)
+                            : [slot.route_name, leg?.time, price].filter(Boolean).join(' · ')}
                     </p>
                     {leg?.flight_number && (
                         <p>

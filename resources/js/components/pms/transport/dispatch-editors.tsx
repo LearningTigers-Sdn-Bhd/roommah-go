@@ -23,7 +23,9 @@ function MoveEditor({
         run_id: null as number | null,
         departure_id: null as number | null,
     });
-    const options = sailings.filter((sailing) => !sailing.cancelled && sailing.direction === direction);
+    const options = sailings.filter(
+        (sailing) => !sailing.cancelled && !sailing.route_archived && sailing.direction === direction,
+    );
     const selected = options.find((sailing) =>
         form.data.run_id !== null
             ? sailing.run_id === form.data.run_id

@@ -109,6 +109,15 @@ func CancelDepartureDate(ctx context.Context, prop *models.Property, actor *mode
 		if _, err := storeMainSailing(ctx, prop.ID, departureID, day); err != nil {
 			return err
 		}
+		if !cancelled {
+			archived, err := departureUsesArchivedFleet(ctx, prop.ID, departureID, day)
+			if err != nil {
+				return err
+			}
+			if archived {
+				return refuse("archived_fleet", "sailing", "Replace archived vehicles and crew before restoring this departure.")
+			}
+		}
 		event := "boat_sailing.restored"
 		var at *time.Time
 		if cancelled {
@@ -130,4 +139,17 @@ func CancelDepartureDate(ctx context.Context, prop *models.Property, actor *mode
 		}
 		return core.LogActivity(ctx, &prop.ID, actor, event, "boat_departure", departureID, map[string]any{"date": day.String()})
 	})
+}
+
+func departureUsesArchivedFleet(ctx context.Context, propertyID, departureID int64, day date.Date) (bool, error) {
+	return db.SelectOne[bool](ctx, `select exists(
+		select 1 from transport_runs r
+		left join transport_vehicles v on v.property_id = r.property_id and v.id = r.vehicle_id
+		where r.property_id = ? and r.departure_id = ? and r.date = ?
+			and (v.archived_at is not null or exists (
+				select 1 from transport_run_crew rc
+				join transport_crew c on c.property_id = rc.property_id and c.id = rc.crew_id
+				where rc.property_id = r.property_id and rc.run_id = r.id and c.archived_at is not null
+			))
+	)`, propertyID, departureID, day)
 }

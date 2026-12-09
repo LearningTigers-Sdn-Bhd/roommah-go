@@ -24,7 +24,7 @@ func SaveVehicle(ctx context.Context, prop *models.Property, actor *models.User,
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.TransportVehicle, error) {
 		vehicle := models.TransportVehicle{PropertyID: prop.ID, Mode: input.Mode, Active: true}
 		if id > 0 {
-			found, err := db.SelectOne[models.TransportVehicle](ctx, "select * from transport_vehicles where property_id = ? and id = ? for update", prop.ID, id)
+			found, err := db.SelectOne[models.TransportVehicle](ctx, "select * from transport_vehicles where property_id = ? and id = ? and archived_at is null for update", prop.ID, id)
 			if db.IsNotFound(err) {
 				return vehicle, ErrNotFound
 			}
@@ -69,7 +69,7 @@ func SaveCrewMember(ctx context.Context, prop *models.Property, actor *models.Us
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.TransportCrewMember, error) {
 		member := models.TransportCrewMember{PropertyID: prop.ID, Active: true}
 		if id > 0 {
-			found, err := db.SelectOne[models.TransportCrewMember](ctx, "select * from transport_crew where property_id = ? and id = ? for update", prop.ID, id)
+			found, err := db.SelectOne[models.TransportCrewMember](ctx, "select * from transport_crew where property_id = ? and id = ? and archived_at is null for update", prop.ID, id)
 			if db.IsNotFound(err) {
 				return member, ErrNotFound
 			}
@@ -131,13 +131,13 @@ func logSaved(ctx context.Context, prop *models.Property, actor *models.User, su
 // Vehicles lists the vehicles of the given modes, boats first, then by name.
 func Vehicles(ctx context.Context, propertyID int64, modes []models.TransportMode) ([]models.TransportVehicle, error) {
 	return db.Select[models.TransportVehicle](ctx, `
-		select * from transport_vehicles where property_id = ? and mode = any(?)
+		select * from transport_vehicles where property_id = ? and archived_at is null and mode = any(?)
 		order by mode = 'road', lower(name), id`, propertyID, modeStrings(modes))
 }
 
 // Crew lists every crew member by name.
 func Crew(ctx context.Context, propertyID int64) ([]models.TransportCrewMember, error) {
-	return db.Select[models.TransportCrewMember](ctx, "select * from transport_crew where property_id = ? order by lower(name), id", propertyID)
+	return db.Select[models.TransportCrewMember](ctx, "select * from transport_crew where property_id = ? and archived_at is null order by lower(name), id", propertyID)
 }
 
 func modeStrings(modes []models.TransportMode) []string {

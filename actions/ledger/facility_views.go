@@ -26,7 +26,7 @@ func FacilityRows(ctx context.Context, propertyID int64, kind models.FacilityKin
 	rows, err := db.Select[FacilityRow](ctx, `
 		select f.*, ci.default_amount, tc.code from facilities f
 		join charge_items ci on ci.id = f.charge_item_id join transaction_codes tc on tc.id = ci.transaction_code_id
-		where f.property_id = ? and (? = '' or f.kind = ?)
+		where f.property_id = ? and f.archived_at is null and (? = '' or f.kind = ?)
 		order by f.active desc, f.kind, f.position, f.id`, propertyID, kind, kind)
 	if err != nil {
 		return nil, err

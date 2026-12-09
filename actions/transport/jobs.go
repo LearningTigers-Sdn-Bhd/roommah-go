@@ -40,6 +40,9 @@ func SaveJob(ctx context.Context, prop *models.Property, actor *models.User, mod
 		} else if err := requireMode(ctx, prop, mode); err != nil {
 			return job, err
 		}
+		if err := lockDispatch(ctx, prop.ID, job.Mode); err != nil {
+			return job, err
+		}
 		if err := checkJobInput(ctx, prop, job, input, current); err != nil {
 			return job, err
 		}

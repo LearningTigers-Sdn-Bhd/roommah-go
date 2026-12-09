@@ -70,6 +70,7 @@ func registerFacilityKindSettings(route *routing.Router, prefix, name string) {
 	route.Put(prefix+"/order", facilityorders.Update).Name(name + ".order.update")
 	route.Get(prefix+"/{facility}", facilitysettings.Show).Name(name + ".show")
 	route.Put(prefix+"/{facility}", facilitysettings.Update).Name(name + ".update")
+	route.Delete(prefix+"/{facility}", facilitysettings.Destroy).Name(name + ".destroy")
 	route.Post(prefix+"/{facility}/kind", facilitykinds.Store).Name(name + ".kind.store")
 	route.Post(prefix+"/{facility}/sessions", facilitysessions.Store).Name(name + ".sessions.store")
 	route.Put(prefix+"/{facility}/sessions/{session}", facilitysessions.Update).Name(name + ".sessions.update")

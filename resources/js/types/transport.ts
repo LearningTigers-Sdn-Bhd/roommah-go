@@ -73,6 +73,7 @@ export type Sailing = {
     main: boolean;
     extra: boolean;
     cancelled: boolean;
+    route_archived: boolean;
     boats: number;
     crew: RunCrew[];
     pax: number;
@@ -100,6 +101,7 @@ export type LegSlot = {
     date: string;
     editable: boolean;
     leg: Leg | null;
+    route_name: string | null;
     charge_types: Option[];
     assigned: Sailing | null;
     departures: Sailing[];

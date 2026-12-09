@@ -28,3 +28,12 @@ func save(r *web.Request, id int64) *web.Response {
 	_, err = transport.SaveCrewMember(r, prop, actor, id, input)
 	return transporthttp.Saved(r, transporthttp.SettingsURL(r, "crew"), err)
 }
+
+func Destroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("crew")
+	if err != nil {
+		return web.Fail(err)
+	}
+	err = transport.ArchiveCrewMember(r, guards.CurrentProperty(r), models.CurrentUser(r), id)
+	return transporthttp.Saved(r, transporthttp.SettingsURL(r, "crew"), err)
+}

@@ -28,3 +28,12 @@ func save(r *web.Request, id int64) *web.Response {
 	_, err = transport.SaveVehicle(r, prop, actor, id, input)
 	return transporthttp.Saved(r, transporthttp.SettingsURL(r, "vehicles"), err)
 }
+
+func Destroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("vehicle")
+	if err != nil {
+		return web.Fail(err)
+	}
+	err = transport.ArchiveVehicle(r, guards.CurrentProperty(r), models.CurrentUser(r), id)
+	return transporthttp.Saved(r, transporthttp.SettingsURL(r, "vehicles"), err)
+}

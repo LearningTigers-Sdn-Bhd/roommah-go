@@ -494,7 +494,7 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Soft delete rules | `docs/soft-delete.md` | Core | |
+| Soft delete rules | `docs/soft-delete.md` | Core | Done. Transportation and Facilities settings archive unused items and retain history. See [settings-archives.md](specs/settings-archives.md). |
 | Routing (property code in URLs) | `docs/routing.md` | Core | Done. Staff routes scope access by property code and return 404 across properties. See the [property access guard](../guards/property.go) and [access tests](../tests/feature/access/auth_test.go). |
 | Design system | `DESIGN.md`, `docs/design-system.md` | Core | Done. Local Geist fonts, themed components, and permission-filtered sidebar and property switcher. See [DESIGN.md](../DESIGN.md) and [navigation tests](../tests/feature/group/group_scope_test.go). |
 | Deployment and demo environment | `docs/deployment/` | Core | |

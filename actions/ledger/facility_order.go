@@ -53,6 +53,9 @@ func sameIDs(a, b []int64) bool {
 func ChangeFacilityKind(ctx context.Context, prop *models.Property, actor *models.User, facilityID int64, kind models.FacilityKind) (models.Facility, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Facility, error) {
 		f, err := lockFacility(ctx, prop.ID, facilityID)
+		if err == nil && f.ArchivedAt != nil {
+			return f, errFacilityNotFound
+		}
 		if err != nil || f.Kind == kind || !kind.Valid() {
 			return f, err
 		}

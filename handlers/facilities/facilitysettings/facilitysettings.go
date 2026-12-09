@@ -174,3 +174,13 @@ func sessionLengths() []models.EnumOption {
 		{Value: "90", Label: "1½ hours"}, {Value: "120", Label: "2 hours"}, {Value: "180", Label: "3 hours"}, {Value: "240", Label: "4 hours"},
 	}
 }
+
+func Destroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("facility")
+	if err != nil {
+		return web.Fail(err)
+	}
+	kind := Kind(r)
+	err = ledger.ArchiveFacility(r, guards.CurrentProperty(r), models.CurrentUser(r), kind, id)
+	return facilityresponses.Respond(r, err, Path(r, kind), kind.Label()+" archived.")
+}

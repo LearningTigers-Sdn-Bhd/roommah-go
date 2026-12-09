@@ -65,3 +65,12 @@ func Show(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Settings/TransportRoute", props)
 }
+
+func Destroy(r *web.Request) *web.Response {
+	id, err := r.PathInt("route")
+	if err != nil {
+		return web.Fail(err)
+	}
+	err = transport.ArchiveRoute(r, guards.CurrentProperty(r), models.CurrentUser(r), id)
+	return transporthttp.Saved(r, transporthttp.SettingsURL(r, "routes"), err)
+}

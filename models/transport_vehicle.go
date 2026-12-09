@@ -10,6 +10,7 @@ type TransportVehicle struct {
 	Name         string        `json:"name"`
 	Registration *string       `json:"registration"`
 	Seats        *int          `json:"seats"`
+	ArchivedAt   *time.Time    `json:"-"`
 	Active       bool          `json:"active"`
 	CreatedAt    time.Time     `json:"-"`
 	UpdatedAt    time.Time     `json:"-"`

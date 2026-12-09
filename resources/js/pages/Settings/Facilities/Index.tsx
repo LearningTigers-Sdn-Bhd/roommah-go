@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
+import { ArchiveSetting } from '@/components/pms/archive-setting';
 import { FacilityFormDialog } from '@/components/pms/facilities/facility-form-dialog';
 import type { FacilityRow, FacilitySettingsShared } from '@/components/pms/facilities/types';
 import { Badge } from '@/components/ui/badge';
@@ -196,6 +197,7 @@ export default function FacilitiesIndex({
                                                     >
                                                         Edit
                                                     </Link>
+                                                    <ArchiveSetting url={`${basePath}/${f.id}`} name={f.name} />
                                                 </div>
                                             </TableCell>
                                         </TableRow>

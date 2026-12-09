@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { ArchiveSetting } from '@/components/pms/archive-setting';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { buttonVariants } from '@/components/ui/button';
@@ -35,6 +36,7 @@ type DisplayRow = {
     additional: string | number;
     active: boolean;
     actions?: ReactNode;
+    archiveName?: string;
 };
 
 export function SettingsList(props: SettingsProps) {
@@ -55,6 +57,7 @@ export function SettingsList(props: SettingsProps) {
             ),
             detail: label(row.mode) + ' · ' + row.place,
             additional: [row.per_person_fare, row.private_fare].filter(Boolean).join(' · ') || '—',
+            archiveName: row.name,
             actions: (
                 <Link href={url + '/' + row.id} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                     Open route
@@ -95,6 +98,7 @@ export function SettingsList(props: SettingsProps) {
             ...row,
             additional: row.seats ?? '—',
             detail: [label(row.mode), row.registration].filter(Boolean).join(' · '),
+            archiveName: row.name,
             actions: (
                 <EditorDialog label="Edit" title={'Edit ' + row.name}>
                     {(close) => (
@@ -115,6 +119,7 @@ export function SettingsList(props: SettingsProps) {
             ...row,
             detail: row.works_for ?? 'Own staff',
             additional: row.phone ?? '—',
+            archiveName: row.name,
             actions: (
                 <EditorDialog label="Edit" title={'Edit ' + row.name}>
                     {(close) => (
@@ -176,7 +181,14 @@ export function SettingsList(props: SettingsProps) {
                                 <TableCell>{row.detail}</TableCell>
                                 <TableCell>{row.additional}</TableCell>
                                 <TableCell>{row.active ? 'Available' : 'Off'}</TableCell>
-                                <TableCell>{row.actions}</TableCell>
+                                <TableCell>
+                                    <div className="flex flex-wrap gap-2">
+                                        {row.actions}
+                                        {row.archiveName && (
+                                            <ArchiveSetting url={url + '/' + row.id} name={row.archiveName} />
+                                        )}
+                                    </div>
+                                </TableCell>
                             </TableRow>
                         ))}
                         {rows.length === 0 && (

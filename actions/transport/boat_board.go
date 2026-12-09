@@ -19,23 +19,24 @@ type CrewOnRun struct {
 
 // Sailing is one boat on one date. A departure with no stored run is its unstored first sailing ("dep:5").
 type Sailing struct {
-	Key         string                    `json:"key"`
-	RunID       *int64                    `json:"run_id"`
-	DepartureID *int64                    `json:"departure_id"`
-	Direction   models.TransportDirection `json:"direction"`
-	LeavesAt    string                    `json:"leaves_at"`
-	ArrivesAt   string                    `json:"arrives_at"`
-	Changed     bool                      `json:"changed"`
-	Place       string                    `json:"place"`
-	VehicleID   *int64                    `json:"vehicle_id"`
-	VehicleName *string                   `json:"vehicle_name"`
-	Limit       *int                      `json:"limit"`
-	Main        bool                      `json:"main"`
-	Extra       bool                      `json:"extra"`
-	Cancelled   bool                      `json:"cancelled"`
-	Boats       int                       `json:"boats"`
-	Crew        []CrewOnRun               `json:"crew"`
-	Pax         int                       `json:"pax"`
+	Key           string                    `json:"key"`
+	RunID         *int64                    `json:"run_id"`
+	DepartureID   *int64                    `json:"departure_id"`
+	Direction     models.TransportDirection `json:"direction"`
+	LeavesAt      string                    `json:"leaves_at"`
+	ArrivesAt     string                    `json:"arrives_at"`
+	Changed       bool                      `json:"changed"`
+	Place         string                    `json:"place"`
+	VehicleID     *int64                    `json:"vehicle_id"`
+	VehicleName   *string                   `json:"vehicle_name"`
+	Limit         *int                      `json:"limit"`
+	Main          bool                      `json:"main"`
+	Extra         bool                      `json:"extra"`
+	Cancelled     bool                      `json:"cancelled"`
+	RouteArchived bool                      `json:"route_archived"`
+	Boats         int                       `json:"boats"`
+	Crew          []CrewOnRun               `json:"crew"`
+	Pax           int                       `json:"pax"`
 }
 
 // Sailings lists the boats of a date in time order: stored runs, then the unstored first sailing of every
@@ -48,7 +49,7 @@ func Sailings(ctx context.Context, propertyID int64, day date.Date) ([]Sailing, 
 			coalesce(r.pickup_point, d.pickup_point, rt.place, '') place, r.vehicle_id, v.name vehicle_name,
 			coalesce(v.seats, d.seats, rt.seats) "limit",
 			r.departure_id is not null and r.id = min(r.id) over (partition by r.departure_id) main,
-			r.departure_id is null extra, r.cancelled_at is not null cancelled,
+			r.departure_id is null extra, r.cancelled_at is not null cancelled, rt.archived_at is not null route_archived,
 			case when r.departure_id is null then 1 else count(*) over (partition by r.departure_id) end boats
 		from transport_runs r
 		left join transport_departures d on d.id = r.departure_id
@@ -57,7 +58,7 @@ func Sailings(ctx context.Context, propertyID int64, day date.Date) ([]Sailing, 
 		where r.property_id = ? and r.mode = 'boat' and r.kind = 'guests' and r.date = ?
 		union all
 		select 'dep:' || d.id, null, d.id, d.direction, d.leaves_at, d.arrives_at, false, coalesce(d.pickup_point, rt.place),
-			v.id, v.name, coalesce(v.seats, d.seats, rt.seats), true, false, false, 1
+			v.id, v.name, coalesce(v.seats, d.seats, rt.seats), true, false, false, rt.archived_at is not null, 1
 		from transport_departures d
 		join transport_routes rt on rt.id = d.route_id and rt.mode = 'boat'
 		left join transport_vehicles v on v.id = coalesce(d.default_vehicle_id, rt.default_vehicle_id)

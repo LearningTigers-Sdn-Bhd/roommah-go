@@ -16,9 +16,15 @@ type StayLegSlot struct {
 	Date        string                    `json:"date"`
 	Editable    bool                      `json:"editable"`
 	Leg         *models.StayTransportLeg  `json:"leg"`
+	RouteName   *string                   `json:"route_name"`
 	ChargeTypes []models.EnumOption       `json:"charge_types"`
 	Assigned    *Sailing                  `json:"assigned"`
 	Departures  []Sailing                 `json:"departures"`
+}
+
+type stayLegWithRoute struct {
+	models.StayTransportLeg
+	RouteName *string
 }
 
 func StayTransport(ctx context.Context, prop *models.Property, stay models.Stay, canEdit bool) ([]StayLegSlot, error) {
@@ -26,7 +32,10 @@ func StayTransport(ctx context.Context, prop *models.Property, stay models.Stay,
 	if err != nil {
 		return nil, err
 	}
-	legs, err := model.Query[models.StayTransportLeg]().WhereEq("property_id", prop.ID).WhereEq("stay_id", stay.ID).Get(ctx)
+	legs, err := db.Select[stayLegWithRoute](ctx, `select l.*, r.name route_name from stay_transport_legs l
+		left join transport_departures d on d.property_id = l.property_id and d.id = l.departure_id
+		left join transport_routes r on r.property_id = l.property_id and r.id = coalesce(l.route_id, d.route_id)
+		where l.property_id = ? and l.stay_id = ?`, prop.ID, stay.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -46,13 +55,13 @@ func StayTransport(ctx context.Context, prop *models.Property, stay models.Stay,
 	return slots, nil
 }
 
-func stayLegSlot(ctx context.Context, prop *models.Property, stay models.Stay, mode models.TransportMode, dir models.TransportDirection, legs []models.StayTransportLeg, canEdit bool) (StayLegSlot, error) {
+func stayLegSlot(ctx context.Context, prop *models.Property, stay models.Stay, mode models.TransportMode, dir models.TransportDirection, legs []stayLegWithRoute, canEdit bool) (StayLegSlot, error) {
 	day := legDate(stay, dir)
 	slot := StayLegSlot{Mode: mode, Direction: dir, Label: dir.Label(mode), Date: day.String(),
 		Editable: canEdit && legStayOpen(stay, dir), ChargeTypes: mode.ChargeTypeOptions(), Departures: []Sailing{}}
 	for i := range legs {
 		if legs[i].Mode == mode && legs[i].Direction == dir {
-			slot.Leg = &legs[i]
+			slot.Leg, slot.RouteName = &legs[i].StayTransportLeg, legs[i].RouteName
 			break
 		}
 	}
@@ -72,7 +81,7 @@ func stayLegSlot(ctx context.Context, prop *models.Property, stay models.Stay, m
 				slot.Assigned = sailing
 			}
 		}
-		if sailing.Direction == dir && sailing.DepartureID != nil && sailing.Main &&
+		if sailing.Direction == dir && sailing.DepartureID != nil && sailing.Main && !sailing.RouteArchived &&
 			(!sailing.Cancelled || (slot.Leg != nil && sameID(slot.Leg.DepartureID, sailing.DepartureID))) {
 			slot.Departures = append(slot.Departures, *sailing)
 		}

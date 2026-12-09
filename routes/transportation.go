@@ -56,6 +56,7 @@ func registerTransportSettings(route *routing.Router) {
 		route.Prefix("/routes/{route}").Where("route", routing.Number).Group(func(route *routing.Router) {
 			route.Get("", transportroutes.Show).Name("settings.transportation.routes.show")
 			route.Put("", transportroutes.Update).Name("settings.transportation.routes.update")
+			route.Delete("", transportroutes.Destroy).Name("settings.transportation.routes.destroy")
 			route.Post("/departures", transportdepartures.Store).Name("settings.transportation.departures.store")
 			route.Put("/departures/{departure}", transportdepartures.Update).Where("departure", routing.Number).Name("settings.transportation.departures.update")
 			route.Delete("/departures/{departure}", transportdepartures.Destroy).Where("departure", routing.Number).Name("settings.transportation.departures.destroy")
@@ -66,9 +67,11 @@ func registerTransportSettings(route *routing.Router) {
 		route.Get("/vehicles", transportsettings.Index("vehicles")).Name("settings.transportation.vehicles.index")
 		route.Post("/vehicles", transportvehicles.Store).Name("settings.transportation.vehicles.store")
 		route.Put("/vehicles/{vehicle}", transportvehicles.Update).Where("vehicle", routing.Number).Name("settings.transportation.vehicles.update")
+		route.Delete("/vehicles/{vehicle}", transportvehicles.Destroy).Where("vehicle", routing.Number).Name("settings.transportation.vehicles.destroy")
 		route.Get("/crew", transportsettings.Index("crew")).Name("settings.transportation.crew.index")
 		route.Post("/crew", transportcrew.Store).Name("settings.transportation.crew.store")
 		route.Put("/crew/{crew}", transportcrew.Update).Where("crew", routing.Number).Name("settings.transportation.crew.update")
+		route.Delete("/crew/{crew}", transportcrew.Destroy).Where("crew", routing.Number).Name("settings.transportation.crew.destroy")
 	})
 }
 

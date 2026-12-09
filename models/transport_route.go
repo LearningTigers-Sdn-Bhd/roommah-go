@@ -14,6 +14,7 @@ type TransportRoute struct {
 	PerPersonChargeItemID *int64        `json:"per_person_charge_item_id"`
 	PrivateChargeItemID   *int64        `json:"private_charge_item_id"`
 	DefaultVehicleID      *int64        `json:"default_vehicle_id"`
+	ArchivedAt            *time.Time    `json:"-"`
 	Active                bool          `json:"active"`
 	CreatedAt             time.Time     `json:"-"`
 	UpdatedAt             time.Time     `json:"-"`

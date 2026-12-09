@@ -33,6 +33,9 @@ func UpdateFacilityBooking(ctx context.Context, prop *models.Property, actor *mo
 		if posted {
 			return updatePostedFacilityBookingTx(ctx, prop, actor, f, b, input)
 		}
+		if f.ArchivedAt != nil && input.BookingDate != b.BookingDate {
+			return b, errFacilityInactive(f.Name)
+		}
 		owner, err := lockFacilityBookingOwner(ctx, prop, b, f, input.ChargeTo)
 		if err != nil {
 			return b, err

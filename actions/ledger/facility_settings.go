@@ -126,6 +126,9 @@ func UpdateFacility(ctx context.Context, prop *models.Property, actor *models.Us
 		if err != nil {
 			return f, err
 		}
+		if f.ArchivedAt != nil {
+			return f, errFacilityNotFound
+		}
 		input.Kind = f.Kind
 		if f.Kind == models.FacilityKindFacility {
 			input.NeedsGuide, input.NeedsBoat = f.NeedsGuide, f.NeedsBoat
