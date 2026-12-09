@@ -7,7 +7,7 @@ ignore ./node_modules
 require (
 	github.com/pquerna/otp v1.5.0
 	github.com/signintech/gopdf v0.38.7
-	go.laravel.com v0.2.0
+	go.laravel.com v0.3.0
 	golang.org/x/text v0.44.0
 )
 

@@ -7,7 +7,7 @@
 Bookings, channels, owners, cleaning and guest self check-in in one system. Built for Malaysia and Southeast Asia first.
 
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
-![Laravel for Go](https://img.shields.io/badge/Laravel%20for%20Go-v0.2.0%20beta-FF2D20?logo=laravel&logoColor=white)
+![Laravel for Go](https://img.shields.io/badge/Laravel%20for%20Go-v0.3.0%20beta-FF2D20?logo=laravel&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)
 <br>
@@ -89,7 +89,7 @@ See [docs/overview.md](docs/overview.md) and the full [feature inventory](docs/f
 | Layer | Choice | Notes |
 | --- | --- | --- |
 | Language | Go 1.27 | |
-| Framework | [Laravel for Go](https://laravel.com/go/docs) `go.laravel.com` v0.2.0 | **Beta.** APIs may change before 1.0. Docs ship inside the module (see [below](#framework-docs-offline)) |
+| Framework | [Laravel for Go](https://laravel.com/go/docs) `go.laravel.com` v0.3.0 | **Beta.** APIs may change before 1.0. Docs ship inside the module (see [below](#framework-docs-offline)) |
 | Database | PostgreSQL 18 | The DB user needs `CREATEDB`: tests create their own copies |
 | Cache and sessions | Redis 8 | Cache falls back to Postgres if Redis is down. Sessions are encrypted |
 | Queue | PostgreSQL | Jobs are sent only after their transaction commits |
