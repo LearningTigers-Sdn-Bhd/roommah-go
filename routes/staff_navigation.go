@@ -8,6 +8,7 @@ import (
 	"app/actions/aiassistant"
 	"app/actions/commissions"
 	"app/actions/core"
+	"app/actions/operations"
 	"app/features"
 	"app/guards"
 	"app/models"
@@ -202,6 +203,11 @@ func facilitiesNav(r *web.Request, base string) []navItemProp {
 	var items []navItemProp
 	if guards.HasPermission(r, models.PermEventsView) {
 		items = append(items, navItemProp{Label: "Non-room reservations", Area: "Calendar", Href: base + "/events"})
+	}
+	if guards.HasPermission(r, models.PermReservationsView) {
+		if has, err := operations.PropertyHasActivity(r, prop.ID); err == nil && has {
+			items = append(items, navItemProp{Label: "Activity calendar", Area: "Today", Href: base + "/activities"})
+		}
 	}
 	return items
 }

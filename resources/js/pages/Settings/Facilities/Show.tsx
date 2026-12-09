@@ -78,7 +78,7 @@ export default function FacilityShow({
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => router.put(`${basePath}/${facility.id}/kind`, {}, { preserveScroll: true })}
+                        onClick={() => router.post(`${basePath}/${facility.id}/kind`, {}, { preserveScroll: true })}
                     >
                         {isActivity ? 'Move to Facilities' : 'Move to Activities'}
                     </Button>

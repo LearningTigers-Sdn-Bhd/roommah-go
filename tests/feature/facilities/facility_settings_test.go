@@ -150,7 +150,7 @@ func TestFacilitySettingsBookedByLockKindMoveAndFeatureGate(t *testing.T) {
 	if _, err := ledger.CancelFacilityBooking(ctx, w.prop, w.owner, b.ID); err != nil {
 		t.Fatal(err)
 	}
-	w.client.ActingAs(w.owner).PutJSON(actBase+"/"+itoa(walk.ID)+"/kind", nil).AssertRedirect(facBase + "/" + itoa(walk.ID))
+	w.client.ActingAs(w.owner).PostJSON(actBase+"/"+itoa(walk.ID)+"/kind", nil).AssertRedirect(facBase + "/" + itoa(walk.ID))
 	moved, _ := model.Query[models.Facility]().WhereEq("id", walk.ID).First(ctx)
 	if moved.Kind != models.FacilityKindFacility {
 		t.Fatalf("kind = %s", moved.Kind)

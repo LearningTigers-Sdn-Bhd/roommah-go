@@ -10,8 +10,8 @@ import (
 	"app/models"
 )
 
-// Update moves a facility to the other settings page.
-func Update(r *web.Request) *web.Response {
+// Store moves a facility to the other settings page.
+func Store(r *web.Request) *web.Response {
 	id, err := r.PathInt("facility")
 	if err != nil {
 		return web.Fail(err)
