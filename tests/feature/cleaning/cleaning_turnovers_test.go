@@ -148,7 +148,15 @@ func TestCleaningBlocksRemarksAndPermissionsIsolation(t *testing.T) {
 	client.ActingAs(&cleanerA).Put(fmt.Sprintf("/p/%s/cleaning/tasks/%d/notes", propA.Code, taskA.ID), url.Values{
 		"remark": {"Leaking tap in shower"}, "needs_maintenance": {"true"},
 	}).AssertRedirect("/p/" + propA.Code + "/cleaning")
-	client.AssertDatabaseHas("cleaning_tasks", db.Values{"id": taskA.ID, "needs_maintenance": true})
+	client.AssertDatabaseHas("cleaning_tasks", db.Values{
+		"id": taskA.ID, "needs_maintenance": true, "remark": "Leaking tap in shower",
+	})
+	client.ActingAs(&ownerA).Put(fmt.Sprintf("/p/%s/cleaning/tasks/%d/assignment", propA.Code, taskA.ID), url.Values{
+		"is_priority": {"true"}, "clear_maintenance": {"true"},
+	}).AssertRedirect("/p/" + propA.Code + "/cleaning")
+	client.AssertDatabaseHas("cleaning_tasks", db.Values{
+		"id": taskA.ID, "needs_maintenance": false, "is_priority": true, "remark": "Leaking tap in shower",
+	})
 
 	// Blocked unit refuses start.
 	if _, err := inventory.CreateUnitBlock(client.Context(), &propA, &ownerA, inventory.UnitBlockInput{

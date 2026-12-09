@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 
 import type { CleaningTaskRowData } from '@/components/pms/cleaning/cleaning-task-row';
 import { CleaningTaskRow } from '@/components/pms/cleaning/cleaning-task-row';
+import { DoNotDisturb, type CleaningUnitOption } from '@/components/pms/cleaning/do-not-disturb';
 import type { CleaningDormUnitData } from '@/components/pms/cleaning/dorm-beds-card';
 import { DormBedsCard } from '@/components/pms/cleaning/dorm-beds-card';
 import { Badge } from '@/components/ui/badge';
@@ -31,7 +32,7 @@ type Props = {
         tasks: CleaningTaskRowData[];
         dormUnits?: CleaningDormUnitData[];
         cleaners: { id: number; name: string }[];
-        units: { id: number; name: string }[];
+        units: CleaningUnitOption[];
     };
     canUpdate: boolean;
     canAssign: boolean;
@@ -188,6 +189,13 @@ export default function CleaningIndex({ board, canUpdate, canAssign, baseUrl }: 
                     </SelectContent>
                 </Select>
             </div>
+
+            <DoNotDisturb
+                units={board.units}
+                baseUrl={baseUrl}
+                businessDate={board.businessDate}
+                canUpdate={canUpdate}
+            />
 
             <Card>
                 <CardHeader>

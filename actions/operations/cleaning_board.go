@@ -25,6 +25,12 @@ type CleaningStaffOption struct {
 	Name string `json:"name"`
 }
 
+type CleaningUnitOption struct {
+	ID           int64  `json:"id" db:"id"`
+	Name         string `json:"name" db:"name"`
+	DoNotDisturb bool   `json:"doNotDisturb" db:"do_not_disturb"`
+}
+
 type CleaningTaskRow struct {
 	ID               int64               `json:"id"`
 	UnitID           int64               `json:"unitId"`
@@ -37,6 +43,7 @@ type CleaningTaskRow struct {
 	Status           models.Badge        `json:"status"`
 	AllowedMoves     []models.EnumOption `json:"allowedMoves"`
 	IsPriority       bool                `json:"isPriority"`
+	DoNotDisturb     bool                `json:"doNotDisturb"`
 	NeedsMaintenance bool                `json:"needsMaintenance"`
 	IsBlocked        bool                `json:"isBlocked"`
 	AssignedTo       *int64              `json:"assignedTo"`
@@ -57,7 +64,7 @@ type CleaningBoardData struct {
 	Tasks        []CleaningTaskRow     `json:"tasks"`
 	DormUnits    []CleaningDormUnitRow `json:"dormUnits"`
 	Cleaners     []CleaningStaffOption `json:"cleaners"`
-	Units        []CalendarOption      `json:"units"`
+	Units        []CleaningUnitOption  `json:"units"`
 }
 
 type cleaningBoardDBRow struct {
@@ -71,6 +78,7 @@ type cleaningBoardDBRow struct {
 	NextArrival      *date.Date                   `db:"next_arrival"`
 	Status           models.CleaningTaskStatus    `db:"status"`
 	IsPriority       bool                         `db:"is_priority"`
+	DoNotDisturb     bool                         `db:"do_not_disturb"`
 	NeedsMaintenance bool                         `db:"needs_maintenance"`
 	IsBlocked        bool                         `db:"is_blocked"`
 	AssignedTo       *int64                       `db:"assigned_to"`
@@ -89,18 +97,17 @@ func BuildCleaningBoard(ctx context.Context, prop *models.Property, actor *model
 	if err != nil {
 		return CleaningBoardData{}, err
 	}
-	units, _, _, err := loadCalendarUnits(ctx, prop.ID)
+	units, err := db.Select[CleaningUnitOption](ctx, `
+		select id, name, coalesce(do_not_disturb_on = ?, false) as do_not_disturb
+		from units where property_id = ? and archived_at is null
+		order by position, name, id
+	`, prop.BusinessDate, prop.ID)
 	if err != nil {
 		return CleaningBoardData{}, err
 	}
 	dormUnits, err := loadCleaningDormUnits(ctx, prop, canUpdate, canInspect)
 	if err != nil {
 		return CleaningBoardData{}, err
-	}
-
-	unitOpts := make([]CalendarOption, len(units))
-	for i, u := range units {
-		unitOpts[i] = CalendarOption{ID: u.ID, Name: u.Name}
 	}
 
 	var summary CleaningSummary
@@ -120,7 +127,7 @@ func BuildCleaningBoard(ctx context.Context, prop *models.Property, actor *model
 		Tasks:        tasks,
 		DormUnits:    dormUnits,
 		Cleaners:     cleaners,
-		Units:        unitOpts,
+		Units:        units,
 	}, nil
 }
 
@@ -135,6 +142,7 @@ func queryCleaningBoardRows(ctx context.Context, propertyID int64, biz date.Date
 				  and ns.status = 'confirmed' and ns.arrival_date >= ?
 			) as next_arrival,
 			ct.status, ct.is_priority, ct.needs_maintenance,
+			coalesce(u.do_not_disturb_on = ?, false) as do_not_disturb,
 			exists(
 				select 1 from unit_blocks ub
 				where ub.property_id = ct.property_id and ub.unit_id = ct.unit_id
@@ -143,7 +151,7 @@ func queryCleaningBoardRows(ctx context.Context, propertyID int64, biz date.Date
 			ct.assigned_to, assignee.name as assignee_name,
 			ct.started_at, ct.finished_at, ct.remark
 		from cleaning_tasks ct
-		join units u on u.id = ct.unit_id
+		join units u on u.id = ct.unit_id and u.property_id = ct.property_id
 		join unit_types ut on ut.id = u.unit_type_id
 		left join stays s on s.id = ct.stay_id
 		left join users assignee on assignee.id = ct.assigned_to
@@ -151,7 +159,7 @@ func queryCleaningBoardRows(ctx context.Context, propertyID int64, biz date.Date
 		  and u.archived_at is null
 		  and (ct.scheduled_date = ? or ct.status in ('pending', 'in_progress'))
 		order by ct.is_priority desc, ct.scheduled_date asc, u.position asc, u.name asc, ct.id asc
-	`, biz, biz, biz, propertyID, biz)
+	`, biz, biz, biz, biz, propertyID, biz)
 }
 
 func loadPropertyCleaners(ctx context.Context, propertyID int64) ([]CleaningStaffOption, error) {
@@ -211,7 +219,7 @@ func mapCleaningTaskRow(code string, r cleaningBoardDBRow, canUpdate, canInspect
 		ScheduledDate: r.ScheduledDate.String(), TriggerLabel: r.TriggerSource.Label(),
 		StayReference: r.StayReference, NextArrival: nextArr,
 		Status: r.Status.Badge(), AllowedMoves: allowedCleaningMoves(r.Status, r.IsBlocked, canUpdate, canInspect),
-		IsPriority: r.IsPriority, NeedsMaintenance: r.NeedsMaintenance, IsBlocked: r.IsBlocked,
+		IsPriority: r.IsPriority, DoNotDisturb: r.DoNotDisturb, NeedsMaintenance: r.NeedsMaintenance, IsBlocked: r.IsBlocked,
 		AssignedTo: r.AssignedTo, AssigneeName: r.AssigneeName,
 		StartedAt: started, FinishedAt: finished, Remark: r.Remark,
 		StartURL: base + "/start", StatusURL: base + "/status",

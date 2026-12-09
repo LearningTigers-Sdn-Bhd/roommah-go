@@ -300,6 +300,7 @@ func UpdateCleaningTaskAssignment(ctx context.Context, prop *models.Property, ac
 }
 
 func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *models.User, taskID int64, remark *string, raiseMaintenance bool) (models.CleaningTask, error) {
+	var newFlag bool
 	task, err := db.TransactionValue(ctx, func(ctx context.Context) (models.CleaningTask, error) {
 		task, err := lockCleaningTask(ctx, prop.ID, taskID)
 		if err != nil {
@@ -312,7 +313,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 		} else {
 			task.Remark = &cleanRemark
 		}
-		newFlag := raiseMaintenance && !task.NeedsMaintenance
+		newFlag = raiseMaintenance && !task.NeedsMaintenance
 		if raiseMaintenance {
 			task.NeedsMaintenance = true
 		}
@@ -333,7 +334,7 @@ func UpdateCleaningTaskNotes(ctx context.Context, prop *models.Property, actor *
 	if err != nil {
 		return models.CleaningTask{}, err
 	}
-	if raiseMaintenance {
+	if newFlag {
 		_ = core.NotifyUnitNeedsMaintenance(ctx, prop, actor, task)
 	}
 	return task, nil

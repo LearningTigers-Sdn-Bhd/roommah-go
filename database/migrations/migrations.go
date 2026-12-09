@@ -121,4 +121,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_110000_create_kiosks", Run: createKiosks},
 	{Name: "2026_12_09_120000_create_facilities_and_events", Run: createFacilitiesAndEvents},
 	{Name: "2026_12_09_130000_create_transportation", Run: createTransportation},
+	{Name: "2026_12_09_140000_add_unit_do_not_disturb", Run: addUnitDoNotDisturb},
 }

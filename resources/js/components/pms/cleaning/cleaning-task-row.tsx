@@ -3,10 +3,10 @@ import { Form } from '@inertiajs/react';
 import { StatusBadge } from '@/components/pms/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TableCell, TableRow } from '@/components/ui/table';
 import type { BadgeData, EnumOption } from '@/types/pms';
+
+import { CleaningAssignment, CleaningNotes } from './task-details-dialogs';
 
 export type CleaningTaskRowData = {
     id: number;
@@ -20,6 +20,7 @@ export type CleaningTaskRowData = {
     status: BadgeData;
     allowedMoves: EnumOption[];
     isPriority: boolean;
+    doNotDisturb: boolean;
     needsMaintenance: boolean;
     isBlocked: boolean;
     assignedTo: number | null;
@@ -41,11 +42,6 @@ type Props = {
 };
 
 export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign }: Props) {
-    const cleanerItems = [
-        { value: 'unassigned', label: 'Unassigned' },
-        ...cleaners.map((c) => ({ value: String(c.id), label: c.name })),
-    ];
-
     return (
         <TableRow>
             <TableCell>
@@ -53,6 +49,7 @@ export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign }: Props)
                     <div className="flex items-center gap-1.5">
                         <span className="font-medium">{task.unitName}</span>
                         {task.isPriority && <Badge variant="destructive">Priority</Badge>}
+                        {task.doNotDisturb && <Badge variant="outline">Do not disturb</Badge>}
                         {task.needsMaintenance && <Badge variant="outline">Maintenance</Badge>}
                     </div>
                     <span className="text-xs text-muted-foreground">
@@ -75,61 +72,15 @@ export function CleaningTaskRow({ task, cleaners, canUpdate, canAssign }: Props)
                 )}
             </TableCell>
             <TableCell>
-                {canAssign ? (
-                    <Form action={task.assignmentUrl} method="put" className="flex items-center gap-2">
-                        {({ processing }) => (
-                            <>
-                                <Select
-                                    name="assigned_to"
-                                    items={cleanerItems}
-                                    defaultValue={task.assignedTo ? String(task.assignedTo) : 'unassigned'}
-                                >
-                                    <SelectTrigger className="w-36" aria-label={`Assign cleaner for ${task.unitName}`}>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {cleanerItems.map((item) => (
-                                            <SelectItem key={item.value} value={item.value}>
-                                                {item.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <input type="hidden" name="is_priority" value={task.isPriority ? 'true' : 'false'} />
-                                <Button type="submit" size="sm" variant="outline" loading={processing}>
-                                    Assign
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                ) : (
-                    <span className="text-sm">{task.assigneeName ?? 'Unassigned'}</span>
-                )}
+                <span className="text-sm">{task.assigneeName ?? 'Unassigned'}</span>
             </TableCell>
             <TableCell>
-                {canUpdate ? (
-                    <Form action={task.notesUrl} method="put" className="flex items-center gap-2">
-                        {({ processing }) => (
-                            <>
-                                <Input
-                                    name="remark"
-                                    defaultValue={task.remark ?? ''}
-                                    placeholder="Add remark"
-                                    aria-label={`Remark for ${task.unitName}`}
-                                    className="w-40"
-                                />
-                                <Button type="submit" size="sm" variant="ghost" loading={processing}>
-                                    Save
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                ) : (
-                    <span className="text-xs text-muted-foreground">{task.remark ?? ''}</span>
-                )}
+                <span className="text-xs text-muted-foreground">{task.remark}</span>
             </TableCell>
             <TableCell className="text-right">
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {canAssign && <CleaningAssignment task={task} cleaners={cleaners} />}
+                    {canUpdate && <CleaningNotes task={task} />}
                     {canUpdate && !task.isBlocked && task.status.value === 'pending' && (
                         <Form action={task.startUrl} method="post">
                             {({ processing }) => (

@@ -23,6 +23,7 @@ import (
 	"app/handlers/cleaning/cleaningtasks"
 	"app/handlers/cleaning/cleaningtaskstarts"
 	"app/handlers/cleaning/cleaningtaskstatuses"
+	"app/handlers/cleaning/unitdonotdisturb"
 	"app/handlers/folio/curlecorders"
 	"app/handlers/folio/discountremovals"
 	"app/handlers/folio/foliocharges"
@@ -234,6 +235,8 @@ func registerCleaningRoutes(route *routing.Router) {
 		route.Post("/cleaning/tasks/{task}/start", cleaningtaskstarts.Store).Name("cleaning.tasks.start")
 		route.Put("/cleaning/tasks/{task}/status", cleaningtaskstatuses.Update).Name("cleaning.tasks.status.update")
 		route.Put("/cleaning/tasks/{task}/notes", cleaningtasknotes.Update).Name("cleaning.tasks.notes.update")
+		route.Post("/cleaning/units/{unit}/do-not-disturb", unitdonotdisturb.Store).Name("cleaning.units.do-not-disturb.store")
+		route.Delete("/cleaning/units/{unit}/do-not-disturb", unitdonotdisturb.Destroy).Name("cleaning.units.do-not-disturb.destroy")
 		route.Put("/cleaning/units/{unit}/beds/{bed}/status", bedstatuses.Update).Name("cleaning.units.beds.status")
 	})
 }
