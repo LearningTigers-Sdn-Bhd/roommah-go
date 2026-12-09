@@ -63,7 +63,7 @@ func Destroy(r *web.Request) *web.Response {
 
 func flashKeyTestResult(r *web.Request, status *models.AIKeyStatus) {
 	if status == nil {
-		inertia.Flash(r, "toast", "We could not reach OpenAI. Try again in a minute.")
+		inertia.Flash(r, "toast", "The OpenAI key changed while we tested it. Test the saved key again.")
 		inertia.Flash(r, "toastTone", "error")
 		return
 	}

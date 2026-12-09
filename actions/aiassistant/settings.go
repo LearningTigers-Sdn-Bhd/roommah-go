@@ -39,8 +39,7 @@ func SaveHandoverMessage(ctx context.Context, actor *models.User, prop *models.P
 		if equalOptionalString(setting.AIHandoverMessage, next) {
 			return nil
 		}
-		setting.AIHandoverMessage = next
-		if err := model.Save(ctx, &setting); err != nil {
+		if err := model.Update(ctx, &setting, db.Values{"ai_handover_message": next}); err != nil {
 			return err
 		}
 		changed = true
@@ -94,8 +93,7 @@ func SetMonthlyCap(ctx context.Context, actor *models.User, prop *models.Propert
 			return nil
 		}
 		previous := setting.AIMonthlyCapMicros
-		setting.AIMonthlyCapMicros = capMicros
-		if err := model.Save(ctx, &setting); err != nil {
+		if err := model.Update(ctx, &setting, db.Values{"ai_monthly_cap_micros": capMicros}); err != nil {
 			return err
 		}
 		changed = true

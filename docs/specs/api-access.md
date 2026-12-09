@@ -15,7 +15,7 @@ Roommah issues property-owned tokens through staff settings and stores their dig
 
 ## Behaviour
 
-1. Verified staff with the property settings permission can list, create and revoke the property's tokens. Support sessions cannot access token management. Creation and revocation record the staff actor in the property activity log.
+1. Verified staff with the property settings permission can list, create and revoke the property's kiosk tokens. Support sessions cannot access token management. Creation and revocation record the staff actor in the property activity log.
 2. Create a named token with one explicit ability. The settings page shows the opaque bearer secret once. The redirect carries it in encrypted, property-specific session flash. A staff member can revoke a token immediately and see its revocation in the list.
 3. Each bearer route declares its required ability. The guard supplies the authenticated token and property ID in the request context. If the route has a `{code}` property parameter, it must match that property. Missing, invalid, expired, revoked or wrong-ability credentials and suspended properties return a JSON `401 unauthorized`.
 4. Successful authentication and rejected authentication have separate limits of 120 requests per minute, keyed by token and IP respectively. A throttled request returns `429 rate_limited` with `Retry-After`.
@@ -24,7 +24,7 @@ Roommah issues property-owned tokens through staff settings and stores their dig
 
 ## Rules
 
-- Staff choose `ai:chat` or `kiosk:*`. The kiosk scope covers only `kiosk:` abilities. There is no global wildcard. Bearer auth never uses or creates a staff session.
+- Staff settings issue `kiosk:*` tokens, which cover kiosk abilities. Platform admins issue `ai:chat` tokens through Chat API connections. There is no global wildcard. Bearer auth never uses or creates a staff session.
 - Roommah generates tokens with 32 cryptographically random bytes and an `rmh_live_` prefix. Only SHA-256 digests are stored. Staff-issued tokens remain valid until revoked. The guard also honors any expiry set by an issuing integration.
 - The idempotency middleware stores buffered JSON responses below HTTP 500 and empty HTTP 204 responses. Keyed multipart input returns `415`. A server failure or unsupported response rolls back the write. A PostgreSQL transaction lock serializes calls with the same key, so the operation and stored response commit together. Handlers pass the request context to database operations and defer external effects until commit. The replay contains the status, content type and body. The scheduler prunes expired responses daily.
 

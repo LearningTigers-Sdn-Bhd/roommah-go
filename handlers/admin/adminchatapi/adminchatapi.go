@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"go.laravel.com/config"
+	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -18,26 +18,15 @@ import (
 )
 
 type connectionRow struct {
-	ID         int64        `json:"id"`
-	Name       string       `json:"name"`
-	Status     models.Badge `json:"status"`
-	LastUsedAt *time.Time   `json:"lastUsedAt"`
-	RevokedAt  *time.Time   `json:"revokedAt"`
-	CreatedAt  time.Time    `json:"createdAt"`
-	RevokeURL  string       `json:"revokeUrl"`
+	ID        int64        `json:"id"`
+	Name      string       `json:"name"`
+	Status    models.Badge `json:"status"`
+	RevokedAt *time.Time   `json:"revokedAt"`
+	RevokeURL string       `json:"revokeUrl"`
 }
 
 func Index(r *web.Request) *web.Response {
-	code := strings.ToUpper(strings.TrimSpace(r.PathValue("code")))
-	prop, err := model.Query[models.Property]().WhereEq("code", code).First(r)
-	if db.IsNotFound(err) {
-		return web.Abort(http.StatusNotFound)
-	}
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	allowed, err := aiassistant.IsAllowed(r, &prop, models.AIScopeAPI)
+	prop, allowed, err := FindAllowedProperty(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -55,28 +44,50 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	base := "/admin/properties/" + prop.Code + "/chat-api"
-	rows := make([]connectionRow, 0, len(list))
-	for _, conn := range list {
-		rows = append(rows, connectionRow{
-			ID:         conn.ID,
-			Name:       conn.Name,
-			Status:     conn.StatusBadge(),
-			LastUsedAt: conn.LastUsedAt,
-			RevokedAt:  conn.RevokedAt,
-			CreatedAt:  conn.CreatedAt,
-			RevokeURL:  base + "/connections/" + strconv.FormatInt(conn.ID, 10),
-		})
-	}
 
-	hasKey := aiassistant.HasKey(&setting)
+	if encrypted, ok := r.Session().Pull[string](TokenFlashKey(&prop)); ok {
+		token, err := crypt.DecryptString(r, encrypted)
+		if err != nil {
+			return web.Fail(err)
+		}
+		inertia.Flash(r, "aiConnectionToken", token)
+	}
 	return inertia.Render("Admin/PropertyChatApi", inertia.Props{
-		"code":        prop.Code,
 		"name":        prop.Name,
-		"hasKey":      hasKey,
-		"keyStatus":   models.AIKeyBadge(hasKey, setting.AIKeyStatus),
-		"connections": rows,
+		"keyStatus":   models.AIKeyBadge(aiassistant.HasKey(&setting), setting.AIKeyStatus),
+		"connections": connectionRows(base, list),
 		"storeUrl":    base + "/connections",
 		"featuresUrl": "/admin/properties/" + prop.Code + "/features",
-		"apiUrl":      strings.TrimRight(config.From(r).App.URL, "/") + "/api/ai/v1/messages",
 	}).WithHeader("Cache-Control", "no-store")
+}
+
+func connectionRows(base string, connections []aiassistant.ConnectionSummary) []connectionRow {
+	rows := make([]connectionRow, 0, len(connections))
+	for _, conn := range connections {
+		rows = append(rows, connectionRow{
+			ID:        conn.ID,
+			Name:      conn.Name,
+			Status:    conn.StatusBadge(),
+			RevokedAt: conn.RevokedAt,
+			RevokeURL: base + "/connections/" + strconv.FormatInt(conn.ID, 10),
+		})
+	}
+	return rows
+}
+
+func TokenFlashKey(prop *models.Property) string {
+	return "ai-connection.secret." + prop.Code
+}
+
+func FindAllowedProperty(r *web.Request) (models.Property, bool, error) {
+	code := strings.ToUpper(strings.TrimSpace(r.PathValue("code")))
+	prop, err := model.Query[models.Property]().WhereEq("code", code).First(r)
+	if db.IsNotFound(err) {
+		return models.Property{}, false, nil
+	}
+	if err != nil {
+		return models.Property{}, false, err
+	}
+	allowed, err := aiassistant.IsAllowed(r, &prop, models.AIScopeAPI)
+	return prop, allowed, err
 }

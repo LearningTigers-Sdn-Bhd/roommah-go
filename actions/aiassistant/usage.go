@@ -3,7 +3,6 @@ package aiassistant
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -15,21 +14,18 @@ import (
 
 	"app/actions/core"
 	"app/models"
-	"app/notifications"
 )
-
-const NearCapWarningPercent int64 = 80
 
 var ErrInvalidMonth = errors.New("Enter a valid month in YYYY-MM format.")
 
-type ModelPrice struct {
+type modelPrice struct {
 	Input       numeric.Decimal
 	CachedInput numeric.Decimal
 	Output      numeric.Decimal
 }
 
 // Prices in US dollars per million tokens (equivalent to micros per token).
-var ModelPrices = map[string]ModelPrice{
+var modelPrices = map[string]modelPrice{
 	"gpt-6-luna": {
 		Input:       numeric.MustParse("0.10"),
 		CachedInput: numeric.MustParse("0.01"),
@@ -38,12 +34,13 @@ var ModelPrices = map[string]ModelPrice{
 }
 
 func TurnCostMicros(modelName string, inputTokens, cachedInputTokens, outputTokens int) int64 {
-	price, ok := ModelPrices[modelName]
+	price, ok := modelPrices[modelName]
 	if !ok {
 		return 0
 	}
-	cached := max(0, cachedInputTokens)
-	uncached := max(0, inputTokens-cached)
+	input := max(0, inputTokens)
+	cached := min(input, max(0, cachedInputTokens))
+	uncached := input - cached
 	output := max(0, outputTokens)
 
 	total := price.Input.Mul(numeric.FromInt(int64(uncached))).
@@ -77,49 +74,49 @@ type RecordTurnInput struct {
 }
 
 func RecordTurn(ctx context.Context, input RecordTurnInput) (models.AITurn, error) {
-	outcome := deriveTurnOutcome(input.Outcome, input.Tools)
-	cost := TurnCostMicros(input.Model, input.InputTokens, input.CachedInputTokens, input.OutputTokens)
 	now := date.Now(ctx)
-
-	turn, err := db.TransactionValue(ctx, func(ctx context.Context) (models.AITurn, error) {
-		row := models.AITurn{
-			PropertyID:        input.Thread.PropertyID,
-			AIThreadID:        input.Thread.ID,
-			Place:             input.Thread.Place,
-			Language:          input.Thread.Language,
-			Model:             input.Model,
-			InputTokens:       max(0, input.InputTokens),
-			OutputTokens:      max(0, input.OutputTokens),
-			CachedInputTokens: max(0, input.CachedInputTokens),
-			CostMicros:        cost,
-			Outcome:           outcome,
-			DurationMs:        max(0, input.DurationMs),
-			StayID:            input.StayID,
-			CreatedAt:         now,
-		}
-		if err := model.Create(ctx, &row); err != nil {
-			return models.AITurn{}, err
-		}
-		for _, t := range input.Tools {
-			toolRow := models.AITurnTool{AITurnID: row.ID, Tool: t.Tool, Succeeded: t.Succeeded}
-			if err := model.Create(ctx, &toolRow); err != nil {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.AITurn, error) {
+		propertyID := input.Thread.PropertyID
+		if input.StayID != nil {
+			_, err := model.Query[models.Stay]().WhereEq("property_id", propertyID).WhereEq("id", *input.StayID).First(ctx)
+			if err != nil {
 				return models.AITurn{}, err
 			}
 		}
-		return row, nil
+		row, err := insertTurn(ctx, input, now)
+		if err != nil || row.CostMicros == 0 {
+			return row, err
+		}
+		return row, warnCapNearlyReachedTx(ctx, propertyID, now)
 	})
-	if err != nil {
+}
+
+func insertTurn(ctx context.Context, input RecordTurnInput, now time.Time) (models.AITurn, error) {
+	inputTokens := max(0, input.InputTokens)
+	cachedTokens := min(inputTokens, max(0, input.CachedInputTokens))
+	row := models.AITurn{
+		PropertyID:        input.Thread.PropertyID,
+		AIThreadID:        input.Thread.ID,
+		Model:             input.Model,
+		InputTokens:       inputTokens,
+		OutputTokens:      max(0, input.OutputTokens),
+		CachedInputTokens: cachedTokens,
+		CostMicros:        TurnCostMicros(input.Model, inputTokens, cachedTokens, input.OutputTokens),
+		Outcome:           deriveTurnOutcome(input.Outcome, input.Tools),
+		DurationMs:        max(0, input.DurationMs),
+		StayID:            input.StayID,
+		CreatedAt:         now,
+	}
+	if err := model.Create(ctx, &row); err != nil {
 		return models.AITurn{}, err
 	}
-
-	if turn.CostMicros > 0 {
-		if prop, err := model.Find[models.Property](ctx, turn.PropertyID); err == nil {
-			if _, warnErr := WarnCapNearlyReached(ctx, &prop); warnErr != nil {
-				return turn, warnErr
-			}
+	for _, t := range input.Tools {
+		toolRow := models.AITurnTool{AITurnID: row.ID, Tool: t.Tool, Succeeded: t.Succeeded}
+		if err := model.Create(ctx, &toolRow); err != nil {
+			return models.AITurn{}, err
 		}
 	}
-	return turn, nil
+	return row, nil
 }
 
 func deriveTurnOutcome(explicit *models.AIOutcome, tools []ToolRunInput) models.AIOutcome {
@@ -148,6 +145,10 @@ func deriveTurnOutcome(explicit *models.AIOutcome, tools []ToolRunInput) models.
 }
 
 func MonthBounds(ctx context.Context, setting *models.PropertySetting, month string) (time.Time, time.Time, string, error) {
+	return monthBounds(date.Now(ctx), setting, month)
+}
+
+func monthBounds(now time.Time, setting *models.PropertySetting, month string) (time.Time, time.Time, string, error) {
 	loc := time.UTC
 	if setting != nil && setting.TimeZone != "" {
 		if loaded, err := time.LoadLocation(setting.TimeZone); err == nil {
@@ -158,7 +159,7 @@ func MonthBounds(ctx context.Context, setting *models.PropertySetting, month str
 	var start time.Time
 	trimmed := strings.TrimSpace(month)
 	if trimmed == "" {
-		nowLocal := date.Now(ctx).In(loc)
+		nowLocal := now.In(loc)
 		start = time.Date(nowLocal.Year(), nowLocal.Month(), 1, 0, 0, 0, 0, loc)
 	} else {
 		parsed, err := time.ParseInLocation("2006-01", trimmed, loc)
@@ -177,7 +178,11 @@ func MonthlyUsageMicros(ctx context.Context, prop *models.Property) (int64, erro
 	if err != nil {
 		return 0, err
 	}
-	startUTC, endUTC, _, err := MonthBounds(ctx, &setting, "")
+	return usageMicros(ctx, &setting, date.Now(ctx))
+}
+
+func usageMicros(ctx context.Context, setting *models.PropertySetting, now time.Time) (int64, error) {
+	startUTC, endUTC, _, err := monthBounds(now, setting, "")
 	if err != nil {
 		return 0, err
 	}
@@ -185,7 +190,7 @@ func MonthlyUsageMicros(ctx context.Context, prop *models.Property) (int64, erro
 		select coalesce(sum(cost_micros), 0)
 		from ai_turns
 		where property_id = ? and created_at >= ? and created_at < ?
-	`, prop.ID, startUTC, endUTC)
+	`, setting.PropertyID, startUTC, endUTC)
 }
 
 func CapReached(ctx context.Context, prop *models.Property) (bool, error) {
@@ -193,7 +198,7 @@ func CapReached(ctx context.Context, prop *models.Property) (bool, error) {
 	if err != nil || setting.AIMonthlyCapMicros == nil {
 		return false, err
 	}
-	spent, err := MonthlyUsageMicros(ctx, prop)
+	spent, err := usageMicros(ctx, &setting, date.Now(ctx))
 	if err != nil {
 		return false, err
 	}
@@ -216,58 +221,4 @@ func BlockedOutcome(ctx context.Context, prop *models.Property) (*models.AIOutco
 		return new(models.AIOutcomeFailed), nil
 	}
 	return nil, nil
-}
-
-func WarnCapNearlyReached(ctx context.Context, prop *models.Property) (bool, error) {
-	setting, err := core.EnsurePropertySettings(ctx, prop.ID)
-	if err != nil || setting.AIMonthlyCapMicros == nil {
-		return false, err
-	}
-	startUTC, _, _, err := MonthBounds(ctx, &setting, "")
-	if err != nil {
-		return false, err
-	}
-	if setting.AICapWarnedAt != nil && !setting.AICapWarnedAt.Before(startUTC) {
-		return false, nil
-	}
-	spent, err := MonthlyUsageMicros(ctx, prop)
-	if err != nil || spent*100 < *setting.AIMonthlyCapMicros*NearCapWarningPercent {
-		return false, err
-	}
-
-	now := date.Now(ctx)
-	res, err := db.Exec(ctx, `
-		update property_settings
-		set ai_cap_warned_at = ?, updated_at = ?
-		where id = ? and (ai_cap_warned_at is null or ai_cap_warned_at < ?)
-	`, now, now, setting.ID, startUTC)
-	if err != nil {
-		return false, err
-	}
-	claimed, err := res.RowsAffected()
-	if err != nil || claimed != 1 {
-		return false, err
-	}
-	return true, notifyNearCap(ctx, prop, spent, *setting.AIMonthlyCapMicros)
-}
-
-func notifyNearCap(ctx context.Context, prop *models.Property, spentMicros, capMicros int64) error {
-	recipients, err := core.ActiveStaffWithPermission(ctx, prop.ID, models.PermSettingsManage, nil)
-	if err != nil || len(recipients) == 0 {
-		return err
-	}
-	spentUSD := MicrosToUSD(spentMicros)
-	capUSD := MicrosToUSD(capMicros)
-	payload := notifications.StaffEventPayload{
-		PropertyName: prop.Name,
-		Title:        "AI assistant monthly cap nearly reached",
-		Body:         fmt.Sprintf("Estimated spend this month reached US$ %s of your US$ %s cap.", spentUSD, capUSD),
-		ActionLabel:  "View AI usage",
-		ActionURL:    "/p/" + prop.Code + "/settings/ai-assistant/usage",
-	}
-	return core.DispatchStaffNotification(ctx, prop.ID, nil, nil, models.NotifAICapNearlyReached, recipients, payload, notifications.AICapNearlyReached{
-		SpentUSD:          spentUSD,
-		CapUSD:            capUSD,
-		StaffEventPayload: payload,
-	})
 }

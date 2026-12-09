@@ -108,6 +108,16 @@ func buildAIAssistantProp(r *web.Request, prop *models.Property) (aiAssistantPro
 		}
 	}
 
+	return aiAssistantProp{
+		KeyStatus:          models.AIKeyBadge(aiassistant.HasKey(&setting), setting.AIKeyStatus),
+		Scopes:             buildAIScopeRows(prop.Code, released, scopeRows),
+		ChatAPIOn:          chatAPIOn,
+		ChatAPIConnections: activeConns,
+		ChatAPIURL:         "/admin/properties/" + prop.Code + "/chat-api",
+	}, nil
+}
+
+func buildAIScopeRows(code string, released []models.AIScope, scopeRows map[models.AIScope]models.PropertyAIScope) []aiScopeRow {
 	items := make([]aiScopeRow, 0, len(released))
 	for _, scope := range released {
 		row := scopeRows[scope]
@@ -119,16 +129,10 @@ func buildAIAssistantProp(r *web.Request, prop *models.Property) (aiAssistantPro
 			Allowed:     row.Allowed,
 			Enabled:     row.Enabled,
 			AdminOnly:   scope.IsAdminOnly(),
-			UpdateURL:   "/admin/properties/" + prop.Code + "/ai-scopes/" + string(scope),
+			UpdateURL:   "/admin/properties/" + code + "/ai-scopes/" + string(scope),
 		})
 	}
-	return aiAssistantProp{
-		KeyStatus:          models.AIKeyBadge(aiassistant.HasKey(&setting), setting.AIKeyStatus),
-		Scopes:             items,
-		ChatAPIOn:          chatAPIOn,
-		ChatAPIConnections: activeConns,
-		ChatAPIURL:         "/admin/properties/" + prop.Code + "/chat-api",
-	}, nil
+	return items
 }
 
 func Update(r *web.Request) *web.Response {

@@ -20,15 +20,11 @@ import (
 const apiTokenPrefix = "rmh_live_"
 
 func Issue(ctx context.Context, propertyID int64, actor *models.User, name string, ability models.APIAbility) (string, error) {
-	var secret [32]byte
-	rand.Read(secret[:])
-	plain := apiTokenPrefix + base64.RawURLEncoding.EncodeToString(secret[:])
-	row := models.APIToken{PropertyID: propertyID, Name: name, Ability: ability, TokenDigest: apiTokenDigest(plain)}
+	var plain string
 	err := db.Transaction(ctx, func(ctx context.Context) error {
-		if err := model.Create(ctx, &row); err != nil {
-			return fmt.Errorf("issue API token: %w", err)
-		}
-		return core.LogActivity(ctx, &propertyID, actor, "api_token.created", "api_token", row.ID, nil)
+		var err error
+		_, plain, err = IssueTx(ctx, propertyID, actor, name, ability)
+		return err
 	})
 	if err != nil {
 		return "", err
@@ -36,18 +32,38 @@ func Issue(ctx context.Context, propertyID int64, actor *models.User, name strin
 	return plain, nil
 }
 
+func IssueTx(ctx context.Context, propertyID int64, actor *models.User, name string, ability models.APIAbility) (models.APIToken, string, error) {
+	var secret [32]byte
+	rand.Read(secret[:])
+	plain := apiTokenPrefix + base64.RawURLEncoding.EncodeToString(secret[:])
+	row := models.APIToken{PropertyID: propertyID, Name: name, Ability: ability, TokenDigest: apiTokenDigest(plain)}
+	if err := model.Create(ctx, &row); err != nil {
+		return models.APIToken{}, "", fmt.Errorf("issue API token: %w", err)
+	}
+	if err := core.LogActivity(ctx, &propertyID, actor, "api_token.created", "api_token", row.ID, nil); err != nil {
+		return models.APIToken{}, "", err
+	}
+	return row, plain, nil
+}
+
 func Revoke(ctx context.Context, propertyID int64, actor *models.User, id int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		row, err := model.Query[models.APIToken]().WhereEq("property_id", propertyID).WhereEq("id", id).LockForUpdate().First(ctx)
-		if err != nil || row.RevokedAt != nil {
-			return err
-		}
-		row.RevokedAt = new(date.Now(ctx))
-		if err := model.Save(ctx, &row); err != nil {
-			return fmt.Errorf("revoke API token: %w", err)
-		}
-		return core.LogActivity(ctx, &propertyID, actor, "api_token.revoked", "api_token", row.ID, nil)
+		_, err := RevokeTx(ctx, propertyID, actor, id)
+		return err
 	})
+}
+
+func RevokeTx(ctx context.Context, propertyID int64, actor *models.User, id int64) (bool, error) {
+	row, err := model.Query[models.APIToken]().WhereEq("property_id", propertyID).WhereEq("id", id).LockForUpdate().First(ctx)
+	if err != nil || row.RevokedAt != nil {
+		return false, err
+	}
+	row.RevokedAt = new(date.Now(ctx))
+	if err := model.Save(ctx, &row); err != nil {
+		return false, fmt.Errorf("revoke API token: %w", err)
+	}
+	err = core.LogActivity(ctx, &propertyID, actor, "api_token.revoked", "api_token", row.ID, nil)
+	return err == nil, err
 }
 
 func Authenticate(ctx context.Context, plain, propertyCode string) (models.APIToken, error) {

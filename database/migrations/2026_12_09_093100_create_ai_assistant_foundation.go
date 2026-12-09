@@ -48,16 +48,10 @@ func createAIScopesAndConnectionsTables(ctx context.Context) error {
 		create table ai_connections (
 			id bigserial primary key,
 			property_id bigint not null references properties(id) on delete cascade,
-			name varchar(100) not null,
-			token_digest varchar(64),
-			last_used_at timestamptz,
-			revoked_at timestamptz,
-			created_at timestamptz not null default now(),
-			updated_at timestamptz not null default now()
+			api_token_id bigint not null,
+			unique (property_id, api_token_id),
+			foreign key (property_id, api_token_id) references api_tokens(property_id, id)
 		);
-		create unique index ai_connections_token_digest_unique on ai_connections (token_digest)
-			where token_digest is not null;
-		create index ai_connections_property_revoked_idx on ai_connections (property_id, revoked_at);
 	`)
 	return err
 }
@@ -68,33 +62,14 @@ func createAIUsageTables(ctx context.Context) error {
 			id varchar(36) primary key,
 			property_id bigint not null references properties(id) on delete cascade,
 			place varchar(32) not null,
-			status varchar(20) not null default 'open' check (status in ('open', 'escalated', 'closed')),
-			stay_id bigint references stays(id) on delete set null,
-			user_id bigint references users(id) on delete set null,
-			ai_connection_id bigint references ai_connections(id) on delete set null,
-			external_ref_hash varchar(64),
-			channel varchar(20),
-			guest_name varchar(100),
-			guest_phone_encrypted text,
 			language varchar(16),
-			escalated_at timestamptz,
-			handover_summary text,
-			resolved_at timestamptz,
-			resolved_by_user_id bigint references users(id) on delete set null,
-			last_message_at timestamptz not null default now(),
-			created_at timestamptz not null default now(),
-			updated_at timestamptz not null default now()
+			unique (property_id, id)
 		);
-		create index ai_threads_property_status_last_idx on ai_threads (property_id, status, last_message_at);
-		create index ai_threads_property_ref_idx on ai_threads (property_id, external_ref_hash)
-			where external_ref_hash is not null;
 
 		create table ai_turns (
 			id bigserial primary key,
 			property_id bigint not null references properties(id) on delete cascade,
-			ai_thread_id varchar(36) not null references ai_threads(id) on delete cascade,
-			place varchar(32) not null,
-			language varchar(16),
+			ai_thread_id varchar(36) not null,
 			model varchar(80) not null,
 			input_tokens integer not null default 0 check (input_tokens >= 0),
 			output_tokens integer not null default 0 check (output_tokens >= 0),
@@ -103,7 +78,8 @@ func createAIUsageTables(ctx context.Context) error {
 			outcome varchar(24) not null,
 			duration_ms integer not null default 0 check (duration_ms >= 0),
 			stay_id bigint references stays(id) on delete set null,
-			created_at timestamptz not null default now()
+			created_at timestamptz not null default now(),
+			foreign key (property_id, ai_thread_id) references ai_threads(property_id, id) on delete cascade
 		);
 		create index ai_turns_property_created_idx on ai_turns (property_id, created_at);
 		create index ai_turns_thread_idx on ai_turns (ai_thread_id);
@@ -129,7 +105,7 @@ func addAINotificationTypes(ctx context.Context) error {
 				'channel_booking_cancelled', 'channel_overbooking', 'channel_alert',
 				'door_lock_failed', 'onboarding_reminder', 'accounting_sync_failed',
 				'guest_request_opened', 'guest_request_assigned', 'online_refund_needs_attention',
-				'ai_key_failing', 'ai_cap_nearly_reached'
+				'webhook_endpoint_disabled', 'ai_key_failing', 'ai_cap_nearly_reached'
 			));
 	`)
 	return err

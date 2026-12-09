@@ -27,7 +27,6 @@ const (
 
 func APIAbilityOptions() []EnumOption {
 	return []EnumOption{
-		{Value: string(APIAbilityAIChat), Label: "AI chat"},
 		{Value: string(APIAbilityKiosk), Label: "Kiosk"},
 	}
 }

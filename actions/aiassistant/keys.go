@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 
 	"app/actions/core"
 	"app/integrations/openai"
@@ -28,18 +27,16 @@ func MaskKey(ctx context.Context, setting *models.PropertySetting) string {
 		return ""
 	}
 	plain, err := crypt.DecryptString(ctx, *setting.AIOpenAIKeyEncrypted)
-	if err != nil || plain == "" {
+	if err != nil || len(plain) <= len("sk-")+4 {
 		return "sk-…"
-	}
-	if len(plain) <= 4 {
-		return "sk-…" + plain
 	}
 	return "sk-…" + plain[len(plain)-4:]
 }
 
 func SaveKey(ctx context.Context, actor *models.User, prop *models.Property, rawKey string) (*models.AIKeyStatus, error) {
 	key := strings.TrimSpace(rawKey)
-	if !strings.HasPrefix(key, "sk-") {
+	if !strings.HasPrefix(key, "sk-") || len(key) == len("sk-") ||
+		strings.ContainsAny(key, " \t\r\n") {
 		return nil, ErrInvalidKeyPrefix
 	}
 	encrypted, err := crypt.EncryptString(ctx, key)
@@ -48,14 +45,14 @@ func SaveKey(ctx context.Context, actor *models.User, prop *models.Property, raw
 	}
 
 	if err := db.Transaction(ctx, func(ctx context.Context) error {
-		setting, err := core.EnsurePropertySettings(ctx, prop.ID)
-		if err != nil {
+		if _, err := core.EnsurePropertySettings(ctx, prop.ID); err != nil {
 			return err
 		}
-		setting.AIOpenAIKeyEncrypted = &encrypted
-		setting.AIKeyStatus = nil
-		setting.AIKeyCheckedAt = nil
-		if err := model.Save(ctx, &setting); err != nil {
+		if _, err := db.Exec(ctx, `
+			update property_settings
+			set ai_openai_key_encrypted = ?, ai_key_status = null, ai_key_checked_at = null, updated_at = ?
+			where property_id = ?
+		`, encrypted, date.Now(ctx), prop.ID); err != nil {
 			return err
 		}
 		return core.LogActivity(ctx, &prop.ID, actor, "ai-assistant.key-saved", "property", prop.ID, map[string]any{
@@ -92,53 +89,58 @@ func TestKey(ctx context.Context, prop *models.Property) (*models.AIKeyStatus, e
 	}
 
 	now := date.Now(ctx)
-	setting.AIKeyStatus = &status
-	setting.AIKeyCheckedAt = &now
-	if err := model.Save(ctx, &setting); err != nil {
+	result, err := db.Exec(ctx, `
+		update property_settings
+		set ai_key_status = ?, ai_key_checked_at = ?, updated_at = ?
+		where property_id = ? and ai_openai_key_encrypted = ?
+	`, status, now, now, prop.ID, *setting.AIOpenAIKeyEncrypted)
+	if err != nil {
+		return nil, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil || affected == 0 {
 		return nil, err
 	}
 	return &status, nil
 }
 
 func RemoveKey(ctx context.Context, actor *models.User, prop *models.Property) (bool, error) {
-	var removed bool
-	err := db.Transaction(ctx, func(ctx context.Context) error {
-		setting, err := core.EnsurePropertySettings(ctx, prop.ID)
-		if err != nil || !HasKey(&setting) {
-			return err
+	return db.TransactionValue(ctx, func(ctx context.Context) (bool, error) {
+		result, err := db.Exec(ctx, `
+			update property_settings
+			set ai_openai_key_encrypted = null, ai_key_status = null, ai_key_checked_at = null, updated_at = ?
+			where property_id = ? and ai_openai_key_encrypted is not null
+		`, date.Now(ctx), prop.ID)
+		if err != nil {
+			return false, err
 		}
-		setting.AIOpenAIKeyEncrypted = nil
-		setting.AIKeyStatus = nil
-		setting.AIKeyCheckedAt = nil
-		if err := model.Save(ctx, &setting); err != nil {
-			return err
+		affected, err := result.RowsAffected()
+		if err != nil || affected == 0 {
+			return false, err
 		}
-		removed = true
-		return core.LogActivity(ctx, &prop.ID, actor, "ai-assistant.key-removed", "property", prop.ID, map[string]any{
-			"property_id": prop.ID,
-		})
+		err = core.LogActivity(ctx, &prop.ID, actor, "ai-assistant.key-removed", "property", prop.ID, nil)
+		return err == nil, err
 	})
-	return removed, err
 }
 
 func MarkKeyFailing(ctx context.Context, prop *models.Property) (bool, error) {
-	if _, err := core.EnsurePropertySettings(ctx, prop.ID); err != nil {
-		return false, err
-	}
-	res, err := db.Exec(ctx, `
-		update property_settings
-		set ai_key_status = ?, ai_key_checked_at = ?, updated_at = ?
-		where property_id = ? and (ai_key_status is null or ai_key_status <> ?)
-	`, string(models.AIKeyFailing), date.Now(ctx), date.Now(ctx), prop.ID, string(models.AIKeyFailing))
-	if err != nil {
-		return false, err
-	}
-	affected, err := res.RowsAffected()
-	if err != nil || affected != 1 {
-		return false, err
-	}
-
-	return true, notifyKeyFailing(ctx, prop)
+	return db.TransactionValue(ctx, func(ctx context.Context) (bool, error) {
+		now := date.Now(ctx)
+		result, err := db.Exec(ctx, `
+			update property_settings
+			set ai_key_status = ?, ai_key_checked_at = ?, updated_at = ?
+			where property_id = ? and ai_openai_key_encrypted is not null and ai_key_status is distinct from ?
+		`, models.AIKeyFailing, now, now, prop.ID, models.AIKeyFailing)
+		if err != nil {
+			return false, err
+		}
+		affected, err := result.RowsAffected()
+		if err != nil || affected == 0 {
+			return false, err
+		}
+		err = notifyKeyFailing(ctx, prop)
+		return err == nil, err
+	})
 }
 
 func notifyKeyFailing(ctx context.Context, prop *models.Property) error {

@@ -82,7 +82,7 @@ func TestSaveAIKeyEncryptsTestsAndMasksKey(t *testing.T) {
 		AssertProp("settings.hasKey", true).
 		AssertProp("status.maskedKey", "sk-…a1b2").
 		AssertProp("status.keyStatus.value", "working")
-	resp.AssertDontSee("sk-proj-secret")
+	resp.AssertDontSee("sk-proj-secret").AssertDontSee(*setting.AIOpenAIKeyEncrypted)
 
 	activity, err := model.Query[models.ActivityLog]().WhereEq("event", "ai-assistant.key-saved").First(f.client.Context())
 	if err != nil {
@@ -177,6 +177,30 @@ func TestRetestingFailingKeyMarksWorking(t *testing.T) {
 	}
 }
 
+func TestKeyCheckCannotRestoreRemovedKey(t *testing.T) {
+	f := aiSetup(t, true)
+	ctx := f.client.Context()
+	seedKey(t, f.client, f.prop, "sk-old-test-1234", nil)
+	f.http.Respond("api.openai.com/v1/responses", httpclienttest.AnswerFunc(func(_ *httpclienttest.Request) httpclienttest.Answer {
+		if removed, err := aiassistant.RemoveKey(ctx, &f.owner, &f.prop); err != nil || !removed {
+			t.Fatalf("remove key during verification: %v", err)
+		}
+		return httpclienttest.JSON(map[string]any{"id": "resp_ok"})
+	}))
+
+	status, err := aiassistant.TestKey(ctx, &f.prop)
+	if err != nil || status != nil {
+		t.Fatalf("stale key verification returned %v (%v)", status, err)
+	}
+	setting, err := core.EnsurePropertySettings(ctx, f.prop.ID)
+	if err != nil || aiassistant.HasKey(&setting) || setting.AIKeyStatus != nil {
+		t.Fatal("verification restored the removed key", err)
+	}
+	if changed, err := aiassistant.MarkKeyFailing(ctx, &f.prop); err != nil || changed {
+		t.Fatal("a property with no OpenAI key cannot be marked failing", err)
+	}
+}
+
 func TestKeyValidationRequiresSkPrefix(t *testing.T) {
 	f := aiSetup(t, true)
 	base := "/p/" + f.prop.Code + "/settings/ai-assistant"
@@ -261,11 +285,11 @@ func TestStatusRailShowsPlacesAndMonthlySpendAcrossTabs(t *testing.T) {
 
 	thread := seedThread(t, f.client, f.prop, models.AIPlaceStaff, nil)
 	turn1 := models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: thread.ID, Place: models.AIPlaceStaff, Model: "gpt-6-luna",
+		PropertyID: f.prop.ID, AIThreadID: thread.ID, Model: "gpt-6-luna",
 		CostMicros: 12_400_000, Outcome: models.AIOutcomeAnswered, CreatedAt: time.Date(2026, 10, 5, 10, 0, 0, 0, time.UTC),
 	}
 	turnPrev := models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: thread.ID, Place: models.AIPlaceStaff, Model: "gpt-6-luna",
+		PropertyID: f.prop.ID, AIThreadID: thread.ID, Model: "gpt-6-luna",
 		CostMicros: 9_000_000, Outcome: models.AIOutcomeAnswered, CreatedAt: time.Date(2026, 9, 30, 12, 0, 0, 0, time.UTC),
 	}
 	if err := model.Create(f.client.Context(), &turn1); err != nil {

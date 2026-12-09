@@ -30,7 +30,7 @@ type Services struct {
 	SendOutgoingWebhook     func(*http.Request) (int, error)
 	Bukku                   bukku.Gateway
 	MyInvois                myinvois.Gateway
-	OpenAI                  openai.Gateway
+	OpenAI                  *openai.HTTPGateway
 	SupportRequireTwoFactor bool
 	CurlecAccount           string
 	CurlecBaseURL           string

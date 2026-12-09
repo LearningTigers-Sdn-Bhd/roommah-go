@@ -106,11 +106,9 @@ func seedKey(t *testing.T, client *laraveltest.Client, prop models.Property, raw
 func seedThread(t *testing.T, client *laraveltest.Client, prop models.Property, place models.AIPlace, lang *string) models.AIThread {
 	t.Helper()
 	thread := models.AIThread{
-		PropertyID:    prop.ID,
-		Place:         place,
-		Status:        models.AIThreadOpen,
-		Language:      lang,
-		LastMessageAt: date.Now(client.Context()),
+		PropertyID: prop.ID,
+		Place:      place,
+		Language:   lang,
 	}
 	if err := model.Create(client.Context(), &thread); err != nil {
 		t.Fatal(err)

@@ -103,13 +103,16 @@ func applyCountryChange(ctx context.Context, p *models.Property, s *models.Prope
 		if err := resetCountryBoundSetup(ctx, p.ID); err != nil {
 			return err
 		}
-		s.DefaultLocale = models.LocaleEnglish
 	}
-	p.CountryCode, p.Currency, s.TimeZone = input.Country, input.Currency, input.TimeZone
+	values := db.Values{"time_zone": input.TimeZone}
+	if countryChanged {
+		values["default_locale"] = models.LocaleEnglish
+	}
+	p.CountryCode, p.Currency = input.Country, input.Currency
 	if err := model.Save(ctx, p); err != nil {
 		return err
 	}
-	if err := model.Save(ctx, s); err != nil {
+	if err := model.Update(ctx, s, values); err != nil {
 		return err
 	}
 	if countryChanged {

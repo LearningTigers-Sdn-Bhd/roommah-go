@@ -64,6 +64,20 @@ func TestTurnCostAndOutcomeDerivation(t *testing.T) {
 	}
 }
 
+func TestUsageRejectsThreadFromAnotherProperty(t *testing.T) {
+	f := aiSetup(t, false)
+	other := f.client.Create(factories.Property)
+	thread := seedThread(t, f.client, other, models.AIPlaceConciergeLobby, nil)
+	thread.PropertyID = f.prop.ID
+	_, err := aiassistant.RecordTurn(f.client.Context(), aiassistant.RecordTurnInput{
+		Thread: thread, Model: "gpt-6-luna", InputTokens: 10_000,
+	})
+	if err == nil {
+		t.Fatal("a turn cannot reference another property's thread")
+	}
+	f.client.AssertDatabaseEmpty("ai_turns")
+}
+
 func TestUsageTabRequiresFeaturePermissionAndPropertyScope(t *testing.T) {
 	client := tests.New(t)
 	plain := client.Create(factories.Property)
@@ -122,7 +136,7 @@ func seedUsageBreakdownTurns(t *testing.T, f aiFixture) {
 
 	// 01:00 on 1 October in Kuala Lumpur (counts in October).
 	t1 := models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: lobby.ID, Place: models.AIPlaceConciergeLobby, Language: new("ms"),
+		PropertyID: f.prop.ID, AIThreadID: lobby.ID,
 		Model: "gpt-6-luna", CostMicros: 2_000, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 9, 30, 17, 0, 0, 0, time.UTC),
 	}
@@ -130,7 +144,7 @@ func seedUsageBreakdownTurns(t *testing.T, f aiFixture) {
 	_ = model.Create(ctx, &models.AITurnTool{AITurnID: t1.ID, Tool: models.AIToolPropertyFacts, Succeeded: true})
 
 	t2 := models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: lobby.ID, Place: models.AIPlaceConciergeLobby, Language: new("ms"),
+		PropertyID: f.prop.ID, AIThreadID: lobby.ID,
 		Model: "gpt-6-luna", CostMicros: 1_000, Outcome: models.AIOutcomeEscalated,
 		CreatedAt: time.Date(2026, 10, 5, 10, 0, 0, 0, time.UTC),
 	}
@@ -139,18 +153,18 @@ func seedUsageBreakdownTurns(t *testing.T, f aiFixture) {
 	_ = model.Create(ctx, &models.AITurnTool{AITurnID: t2.ID, Tool: models.AIToolHandOver, Succeeded: true})
 
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: stayThread.ID, Place: models.AIPlaceConciergeStay,
+		PropertyID: f.prop.ID, AIThreadID: stayThread.ID,
 		Model: "gpt-6-luna", CostMicros: 500, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 10, 6, 10, 0, 0, 0, time.UTC),
 	})
 	// 23:00 on 30 September MYT (excluded from Oct) and another property's turn (excluded).
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: lobby.ID, Place: models.AIPlaceConciergeLobby,
+		PropertyID: f.prop.ID, AIThreadID: lobby.ID,
 		Model: "gpt-6-luna", CostMicros: 9_000, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 9, 30, 15, 0, 0, 0, time.UTC),
 	})
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: otherProp.ID, AIThreadID: otherThread.ID, Place: models.AIPlaceConciergeLobby,
+		PropertyID: otherProp.ID, AIThreadID: otherThread.ID,
 		Model: "gpt-6-luna", CostMicros: 9_000, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 10, 5, 10, 0, 0, 0, time.UTC),
 	})
@@ -171,7 +185,7 @@ func TestUsageTabListsBookedQuotesAndSupportsMonthSelection(t *testing.T) {
 
 	thread := seedThread(t, client, fx.Prop, models.AIPlaceConciergeLobby, nil)
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: fx.Prop.ID, AIThreadID: thread.ID, Place: models.AIPlaceConciergeLobby, Model: "gpt-6-luna",
+		PropertyID: fx.Prop.ID, AIThreadID: thread.ID, Model: "gpt-6-luna",
 		CostMicros: 1_234_567, Outcome: models.AIOutcomeBooked, StayID: &stay.ID,
 		CreatedAt: time.Date(2026, 9, 10, 8, 0, 0, 0, time.UTC),
 	})
@@ -202,7 +216,7 @@ func TestNearCapWarningSentOncePerMonthAt80Percent(t *testing.T) {
 	}
 	thread := seedThread(t, f.client, f.prop, models.AIPlaceConciergeLobby, nil)
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: thread.ID, Place: models.AIPlaceConciergeLobby,
+		PropertyID: f.prop.ID, AIThreadID: thread.ID,
 		Model: "gpt-6-luna", CostMicros: 6_000, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 10, 10, 6, 0, 0, 0, time.UTC),
 	})
@@ -232,7 +246,7 @@ func TestNearCapWarningSentOncePerMonthAt80Percent(t *testing.T) {
 	// 1 November in Kuala Lumpur (2026-10-31 16:30 UTC): new month resets warning.
 	f.client.TravelTo(time.Date(2026, 10, 31, 16, 30, 0, 0, time.UTC))
 	_ = model.Create(ctx, &models.AITurn{
-		PropertyID: f.prop.ID, AIThreadID: thread.ID, Place: models.AIPlaceConciergeLobby,
+		PropertyID: f.prop.ID, AIThreadID: thread.ID,
 		Model: "gpt-6-luna", CostMicros: 7_000, Outcome: models.AIOutcomeAnswered,
 		CreatedAt: time.Date(2026, 10, 31, 16, 15, 0, 0, time.UTC),
 	})

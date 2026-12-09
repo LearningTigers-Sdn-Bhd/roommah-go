@@ -1,6 +1,8 @@
 package aiassistant_test
 
 import (
+	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/url"
 	"strings"
@@ -10,6 +12,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
+	"app/actions/access/apitokens"
 	"app/actions/aiassistant"
 	"app/database/factories"
 	"app/models"
@@ -23,10 +26,10 @@ func TestAdminCreatesAndRevokesAIConnections(t *testing.T) {
 
 	f.client.ActingAs(&f.admin).Get(chatAPIURL).AssertOK().
 		AssertInertia("Admin/PropertyChatApi").
-		AssertProp("hasKey", true).
+		AssertProp("keyStatus.value", "working").
 		AssertInertiaMatches(func(props *webtest.JSON) { props.Count("connections", 0) })
 
-	f.client.ActingAs(&f.admin).Post(chatAPIURL+"/connections", url.Values{"name": {"n8n – WhatsApp"}}).
+	f.client.ActingAs(&f.admin).WithoutRedirects().Post(chatAPIURL+"/connections", url.Values{"name": {"n8n – WhatsApp"}}).
 		AssertRedirect(chatAPIURL).
 		AssertHeaderContains("Cache-Control", "no-store")
 
@@ -34,8 +37,20 @@ func TestAdminCreatesAndRevokesAIConnections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if conn.Name != "n8n – WhatsApp" || !conn.IsActive() {
-		t.Fatalf("expected active connection, got %+v", conn)
+	page := f.client.ActingAs(&f.admin).Get(chatAPIURL).
+		AssertHeaderContains("Cache-Control", "no-store").
+		AssertProp("connections.0.name", "n8n – WhatsApp").
+		AssertProp("connections.0.status.value", "active")
+	secret := page.Flash[string]("aiConnectionToken")
+	token, err := apitokens.Authenticate(f.client.Context(), secret, f.prop.Code)
+	if err != nil || token.ID != conn.APITokenID || token.Ability != models.APIAbilityAIChat {
+		t.Fatal("the one-time secret must authenticate the connection's AI token", err)
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(secret)))
+	f.client.AssertDatabaseHas("api_tokens", db.Values{"id": token.ID, "token_digest": digest})
+	page = f.client.ActingAs(&f.admin).Get(chatAPIURL).AssertFlashMissing("aiConnectionToken")
+	if strings.Contains(page.Body, secret) || strings.Contains(page.Body, digest) {
+		t.Fatal("the secret or its digest reappeared after first view")
 	}
 	f.client.AssertDatabaseHas("activity_logs", db.Values{
 		"event":        "api-access.token-created",
@@ -48,14 +63,14 @@ func TestAdminCreatesAndRevokesAIConnections(t *testing.T) {
 		AssertProp("status.chatApiAllowed", true).
 		AssertProp("status.chatApiConnections", 1)
 
-	// Revoke connection clears digest and marks revoked_at.
 	revokeURL := fmt.Sprintf("%s/connections/%d", chatAPIURL, conn.ID)
 	f.client.ActingAs(&f.admin).From(chatAPIURL).Delete(revokeURL).AssertRedirectBack()
 
-	revoked, _ := model.Find[models.AIConnection](f.client.Context(), conn.ID)
-	if revoked.RevokedAt == nil || revoked.TokenDigest != nil || revoked.IsActive() {
-		t.Fatalf("expected revoked connection with cleared token digest, got %+v", revoked)
+	token, err = apitokens.Authenticate(f.client.Context(), secret, f.prop.Code)
+	if err != nil && !db.IsNotFound(err) || token.ID != 0 {
+		t.Fatal("the bearer credential must stop working after connection revocation", err)
 	}
+	f.client.ActingAs(&f.admin).Get(chatAPIURL).AssertProp("connections.0.status.value", "revoked")
 	f.client.AssertDatabaseHas("activity_logs", db.Values{
 		"event":        "api-access.token-revoked",
 		"subject_type": "ai_connection",
@@ -66,32 +81,28 @@ func TestAdminCreatesAndRevokesAIConnections(t *testing.T) {
 	f.client.ActingAs(&f.admin).From(chatAPIURL).Delete(revokeURL).AssertRedirectBack()
 }
 
-func TestAIConnectionTokenAuthenticatesUntilRevoked(t *testing.T) {
+func TestAIConnectionTokenIsRestrictedToItsPropertyAndAdminPage(t *testing.T) {
 	f := aiSetup(t, true)
 	ctx := f.client.Context()
-	conn, plainToken, err := aiassistant.CreateConnection(ctx, &f.admin, &f.prop, "WhatsApp bridge")
+	other := f.client.Create(factories.Property)
+	conn, secret, err := aiassistant.CreateConnection(ctx, &f.admin, &f.prop, "WhatsApp bridge")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(plainToken, "rm_ai_") {
-		t.Fatalf("expected rm_ai_ prefix, got %q", plainToken)
+	if token, err := apitokens.Authenticate(ctx, secret, other.Code); err != nil && !db.IsNotFound(err) || token.ID != 0 {
+		t.Fatal("the bearer credential must stay in its property", err)
 	}
-	if conn.TokenDigest == nil || strings.Contains(*conn.TokenDigest, plainToken) {
-		t.Fatal("stored digest must be hashed, not plain token")
-	}
-
-	authed, err := aiassistant.AuthenticateConnection(ctx, plainToken)
-	if err != nil || authed.ID != conn.ID {
-		t.Fatalf("expected token to authenticate connection %d, got %+v (%v)", conn.ID, authed, err)
+	if err := db.Transaction(ctx, func(ctx context.Context) error {
+		return model.Create(ctx, &models.AIConnection{PropertyID: other.ID, APITokenID: conn.APITokenID})
+	}); err == nil {
+		t.Fatal("a connection cannot reference another property's token")
 	}
 
-	ok, err := aiassistant.RevokeConnection(ctx, &f.admin, &f.prop, conn.ID)
-	if err != nil || !ok {
-		t.Fatalf("expected revoke to succeed, got %v (%v)", ok, err)
-	}
-	if _, err := aiassistant.AuthenticateConnection(ctx, plainToken); err == nil {
-		t.Fatal("expected revoked token to fail authentication")
-	}
+	staffURL := "/p/" + f.prop.Code + "/settings/api-tokens"
+	staff := f.client.ActingAs(&f.owner)
+	staff.Get(staffURL).AssertPropMissing("tokens.0")
+	staff.Delete(fmt.Sprintf("%s/%d", staffURL, conn.APITokenID)).AssertNotFound()
+	f.client.AssertDatabaseHas("api_tokens", db.Values{"id": conn.APITokenID, "revoked_at": nil})
 }
 
 func TestAdminCannotManageConnectionsWhenSwitchOffOrCrossProperty(t *testing.T) {
@@ -114,8 +125,5 @@ func TestAdminCannotManageConnectionsWhenSwitchOffOrCrossProperty(t *testing.T) 
 	}
 	f.client.ActingAs(&f.admin).Delete(fmt.Sprintf("%s/connections/%d", chatAPIURL, otherConn.ID)).AssertNotFound()
 
-	ref, _ := model.Find[models.AIConnection](f.client.Context(), otherConn.ID)
-	if ref.RevokedAt != nil {
-		t.Fatal("other property connection must remain active")
-	}
+	f.client.AssertDatabaseHas("api_tokens", db.Values{"id": otherConn.APITokenID, "revoked_at": nil})
 }

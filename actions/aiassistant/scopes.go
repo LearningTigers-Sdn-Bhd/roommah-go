@@ -2,9 +2,7 @@ package aiassistant
 
 import (
 	"context"
-	"slices"
 
-	"go.laravel.com/db"
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
 
@@ -131,11 +129,15 @@ func isOnWith(
 }
 
 func ForProperty(ctx context.Context, prop *models.Property) ([]models.AIScope, error) {
-	released, err := ReleasedScopes(ctx)
+	rows, err := ScopeRows(ctx, prop.ID)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := ScopeRows(ctx, prop.ID)
+	return allowedStaffScopes(ctx, prop, rows)
+}
+
+func allowedStaffScopes(ctx context.Context, prop *models.Property, rows map[models.AIScope]models.PropertyAIScope) ([]models.AIScope, error) {
+	released, err := ReleasedScopes(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -155,91 +157,31 @@ func ForProperty(ctx context.Context, prop *models.Property) ([]models.AIScope, 
 	return out, nil
 }
 
-func SetScopeAllowed(ctx context.Context, admin *models.User, prop *models.Property, scope models.AIScope, allowed bool) (bool, error) {
-	active, err := feature.For(prop).Active(ctx, features.AiAssistant)
-	if err != nil || !active {
-		return false, err
-	}
-	released, err := IsReleased(ctx, scope)
-	if err != nil || !released {
-		return false, err
-	}
-
-	var changed bool
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		row, err := model.Query[models.PropertyAIScope]().WhereEq("property_id", prop.ID).WhereEq("scope", scope).First(ctx)
-		if db.IsNotFound(err) {
-			if !allowed {
-				return nil
-			}
-			row = models.PropertyAIScope{PropertyID: prop.ID, Scope: scope, Allowed: true}
-			if err := model.Create(ctx, &row); err != nil {
-				return err
-			}
-		} else if err != nil {
-			return err
-		} else {
-			if row.Allowed == allowed {
-				return nil
-			}
-			row.Allowed = allowed
-			if err := model.Save(ctx, &row); err != nil {
-				return err
-			}
-		}
-
-		changed = true
-		event := "ai-assistant.scope-stopped"
-		if allowed {
-			event = "ai-assistant.scope-allowed"
-		}
-		return core.LogActivity(ctx, &prop.ID, admin, event, "property", prop.ID, map[string]any{
-			"property_id": prop.ID,
-			"scope":       string(scope),
-		})
-	})
-	return changed, err
+type ScopeChoice struct {
+	Scope       models.AIScope `json:"scope"`
+	Label       string         `json:"label"`
+	Description string         `json:"description"`
+	Note        string         `json:"note"`
+	Enabled     bool           `json:"enabled"`
 }
 
-func SetScopesEnabled(ctx context.Context, actor *models.User, prop *models.Property, enabled map[models.AIScope]bool) (bool, error) {
-	allowedScopes, err := ForProperty(ctx, prop)
+func ScopeChoices(ctx context.Context, prop *models.Property, kind models.AIScopeKind) ([]ScopeChoice, error) {
+	rows, err := ScopeRows(ctx, prop.ID)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	for scope := range enabled {
-		if !slices.Contains(allowedScopes, scope) {
-			return false, nil
+	allowed, err := allowedStaffScopes(ctx, prop, rows)
+	if err != nil {
+		return nil, err
+	}
+	choices := make([]ScopeChoice, 0, len(allowed))
+	for _, scope := range allowed {
+		if scope.Kind() == kind {
+			choices = append(choices, ScopeChoice{
+				Scope: scope, Label: scope.Label(), Description: scope.Description(),
+				Note: scope.Note(), Enabled: rows[scope].Enabled,
+			})
 		}
 	}
-
-	var changed []string
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		rows, err := ScopeRows(ctx, prop.ID)
-		if err != nil {
-			return err
-		}
-		for _, scope := range allowedScopes {
-			on, provided := enabled[scope]
-			if !provided {
-				continue
-			}
-			row, ok := rows[scope]
-			if !ok || row.Enabled == on {
-				continue
-			}
-			row.Enabled = on
-			if err := model.Save(ctx, &row); err != nil {
-				return err
-			}
-			changed = append(changed, string(scope))
-		}
-		if len(changed) == 0 {
-			return nil
-		}
-		return core.LogActivity(ctx, &prop.ID, actor, "ai-assistant.scopes-updated", "property", prop.ID, map[string]any{
-			"property_id": prop.ID,
-			"changed":     changed,
-		})
-	})
-	return true, err
+	return choices, nil
 }

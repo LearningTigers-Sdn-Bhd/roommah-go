@@ -14,7 +14,7 @@ import (
 )
 
 type UpdateScope struct {
-	Allowed bool `json:"allowed"`
+	Allowed *bool `json:"allowed"`
 }
 
 func Update(r *web.Request) *web.Response {
@@ -37,12 +37,15 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	changed, err := aiassistant.SetScopeAllowed(r, models.CurrentUser(r), &prop, scope, form.Allowed)
+	if form.Allowed == nil {
+		return web.Invalid("allowed", "Choose whether to allow this scope.")
+	}
+	changed, err := aiassistant.SetScopeAllowed(r, models.CurrentUser(r), &prop, scope, *form.Allowed)
 	if err != nil {
 		return web.Fail(err)
 	}
 	if changed {
-		if form.Allowed {
+		if *form.Allowed {
 			inertia.Flash(r, "toast", scope.Label()+" allowed.")
 		} else {
 			inertia.Flash(r, "toast", scope.Label()+" stopped.")

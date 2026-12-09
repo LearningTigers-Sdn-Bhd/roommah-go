@@ -29,7 +29,8 @@ func TestStaffIssueListAndRevokePropertyTokens(t *testing.T) {
 	path := "/p/" + property.Code + "/settings/api-tokens"
 	staffClient := client.ActingAs(&staff)
 	staffClient.From(path).Post(path, url.Values{"name": {" "}, "ability": {"*"}}).AssertInvalid("name", "ability")
-	created := staffClient.WithoutRedirects().Post(path, url.Values{"name": {"Assistant"}, "ability": {"ai:chat"}}).
+	staffClient.From(path).Post(path, url.Values{"name": {"Assistant"}, "ability": {"ai:chat"}}).AssertInvalid("ability")
+	created := staffClient.WithoutRedirects().Post(path, url.Values{"name": {"Lobby kiosk"}, "ability": {"kiosk:*"}}).
 		AssertRedirect(path).AssertHeader("Cache-Control", "no-store")
 	var issued string
 	created.AssertSessionWhere[string]("api-token.secret."+property.Code, func(encrypted string) bool {
@@ -38,7 +39,7 @@ func TestStaffIssueListAndRevokePropertyTokens(t *testing.T) {
 		return err == nil
 	})
 	page := staffClient.Get(path).AssertOK().AssertHeader("Cache-Control", "no-store").AssertInertia("Settings/ApiTokens").
-		AssertProp("tokens.0.name", "Assistant").AssertProp("tokens.0.ability", "ai:chat").AssertPropMissing("tokens.0.token_digest")
+		AssertProp("tokens.0.name", "Lobby kiosk").AssertProp("tokens.0.ability", "kiosk:*").AssertPropMissing("tokens.0.token_digest")
 	token := revealedToken(t, page)
 	if token != issued {
 		t.Fatal("the revealed token differs from the encrypted session flash")
@@ -51,7 +52,7 @@ func TestStaffIssueListAndRevokePropertyTokens(t *testing.T) {
 	if strings.Contains(page.Body, token) || strings.Contains(page.Body, row.TokenDigest) {
 		t.Fatal("the token or digest reappeared in the settings response")
 	}
-	apiPath := "/api/token-probe/" + property.Code + "/ai"
+	apiPath := "/api/token-probe/" + property.Code + "/kiosk"
 	client.WithToken(token).GetJSON(apiPath).AssertOK().AssertJSONPath("property_id", property.ID)
 	staffClient.Delete(path + "/" + fixtures.Itoa(row.ID)).AssertRedirect(path)
 	staffClient.Delete(path + "/" + fixtures.Itoa(row.ID)).AssertRedirect(path)

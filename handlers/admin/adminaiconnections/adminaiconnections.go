@@ -4,16 +4,15 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
-	"go.laravel.com/db"
+	"go.laravel.com/crypt"
 	"go.laravel.com/inertia"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
 	"app/actions/aiassistant"
+	"app/handlers/admin/adminchatapi"
 	"app/models"
 )
 
@@ -28,7 +27,7 @@ func (f *StoreConnectionForm) Rules() validation.Rules {
 }
 
 func Store(r *web.Request) *web.Response {
-	prop, ok, err := findAllowedProperty(r)
+	prop, ok, err := adminchatapi.FindAllowedProperty(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -41,21 +40,22 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	conn, plainToken, err := aiassistant.CreateConnection(r, models.CurrentUser(r), &prop, form.Name)
+	encrypter, err := crypt.From(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	_, plainToken, err := aiassistant.CreateConnection(r, models.CurrentUser(r), &prop, form.Name)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	inertia.Flash(r, "aiConnectionToken", map[string]string{
-		"name":  conn.Name,
-		"token": plainToken,
-	})
+	r.Session().Flash(adminchatapi.TokenFlashKey(&prop), encrypter.EncryptString(plainToken))
 	inertia.Flash(r, "toast", "Chat API connection created.")
 	return web.Redirect("/admin/properties/"+prop.Code+"/chat-api").WithHeader("Cache-Control", "no-store")
 }
 
 func Destroy(r *web.Request) *web.Response {
-	prop, ok, err := findAllowedProperty(r)
+	prop, ok, err := adminchatapi.FindAllowedProperty(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -82,17 +82,4 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	inertia.Flash(r, "toast", "Chat API connection revoked.")
 	return web.Back()
-}
-
-func findAllowedProperty(r *web.Request) (models.Property, bool, error) {
-	code := strings.ToUpper(strings.TrimSpace(r.PathValue("code")))
-	prop, err := model.Query[models.Property]().WhereEq("code", code).First(r)
-	if db.IsNotFound(err) {
-		return models.Property{}, false, nil
-	}
-	if err != nil {
-		return models.Property{}, false, err
-	}
-	allowed, err := aiassistant.IsAllowed(r, &prop, models.AIScopeAPI)
-	return prop, allowed, err
 }

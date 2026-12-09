@@ -2,11 +2,9 @@ package aiassistant
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/numeric"
 
 	"app/actions/core"
 	"app/models"
@@ -135,9 +133,11 @@ func usagePlaces(ctx context.Context, propertyID int64, startUTC, endUTC time.Ti
 		Spent int64          `db:"spent"`
 	}
 	rows, err := db.Select[row](ctx, `
-		select place, count(*) as turns, coalesce(sum(cost_micros), 0) as spent
-		from ai_turns where property_id = ? and created_at >= ? and created_at < ?
-		group by place order by turns desc, place asc
+		select thread.place, count(*) as turns, coalesce(sum(turn.cost_micros), 0) as spent
+		from ai_turns turn
+		join ai_threads thread on thread.property_id = turn.property_id and thread.id = turn.ai_thread_id
+		where turn.property_id = ? and turn.created_at >= ? and turn.created_at < ?
+		group by thread.place order by turns desc, thread.place asc
 	`, propertyID, startUTC, endUTC)
 	if err != nil {
 		return nil, err
@@ -157,9 +157,9 @@ func usageLanguages(ctx context.Context, propertyID int64, startUTC, endUTC time
 	rows, err := db.Select[row](ctx, `
 		select t.language, count(*) as threads
 		from ai_threads t
-		where t.id in (
-			select distinct ai_thread_id from ai_turns
-			where property_id = ? and created_at >= ? and created_at < ?
+		where t.property_id = ? and exists (
+			select 1 from ai_turns
+			where property_id = t.property_id and ai_thread_id = t.id and created_at >= ? and created_at < ?
 		)
 		group by t.language order by threads desc, t.language asc nulls first
 	`, propertyID, startUTC, endUTC)
@@ -219,43 +219,4 @@ func usageTools(ctx context.Context, propertyID int64, startUTC, endUTC time.Tim
 		out = append(out, UsageToolRow{Label: r.Tool.Label(), Runs: r.Runs, Failures: r.Failures})
 	}
 	return out, nil
-}
-
-func usageBookings(ctx context.Context, prop *models.Property, startUTC, endUTC time.Time) ([]UsageBookingRow, numeric.Decimal, error) {
-	type row struct {
-		ID        int64             `db:"id"`
-		Reference string            `db:"reference"`
-		Status    models.StayStatus `db:"status"`
-		CreatedAt time.Time         `db:"created_at"`
-		UnitTotal numeric.Decimal   `db:"unit_total"`
-	}
-	rows, err := db.Select[row](ctx, `
-		select s.id, s.reference, s.status, s.created_at,
-		       coalesce((select sum(sn.amount) from stay_nights sn where sn.stay_id = s.id), 0) as unit_total
-		from stays s
-		where s.property_id = ?
-		  and s.id in (
-			select distinct stay_id from ai_turns
-			where property_id = ? and stay_id is not null and created_at >= ? and created_at < ?
-		  )
-		order by s.created_at asc, s.id asc
-	`, prop.ID, prop.ID, startUTC, endUTC)
-	if err != nil {
-		return nil, numeric.Decimal{}, err
-	}
-	loc := core.PropertyLocation(ctx, prop.ID)
-	out := make([]UsageBookingRow, 0, len(rows))
-	var sum numeric.Decimal
-	for _, r := range rows {
-		sum = sum.Add(r.UnitTotal)
-		out = append(out, UsageBookingRow{
-			ID:        r.ID,
-			Reference: r.Reference,
-			Status:    r.Status.Badge(),
-			BookedAt:  r.CreatedAt.In(loc).Format("2006-01-02"),
-			UnitTotal: r.UnitTotal.Round(2).String(),
-			URL:       "/p/" + prop.Code + "/stays/" + strconv.FormatInt(r.ID, 10),
-		})
-	}
-	return out, sum, nil
 }

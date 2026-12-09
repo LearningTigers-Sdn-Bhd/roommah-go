@@ -21,14 +21,14 @@ type TokenForm struct {
 func (f *TokenForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(100)),
-		rule.Field(&f.Ability, rule.Required, rule.In(models.APIAbilityAIChat, models.APIAbilityKiosk)),
+		rule.Field(&f.Ability, rule.Required, rule.In(models.APIAbilityKiosk)),
 	)
 }
 
 func Index(r *web.Request) *web.Response {
 	property := guards.CurrentProperty(r)
 	tokens, err := model.Query[models.APIToken]().WhereEq("property_id", property.ID).
-		Latest("id").SimplePaginate(r, r.Page(25))
+		WhereEq("ability", models.APIAbilityKiosk).Latest("id").SimplePaginate(r, r.Page(25))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -72,6 +72,10 @@ func Destroy(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	property := guards.CurrentProperty(r)
+	if _, err := model.Query[models.APIToken]().WhereEq("property_id", property.ID).
+		WhereEq("ability", models.APIAbilityKiosk).WhereEq("id", id).First(r); err != nil {
+		return web.Fail(err)
+	}
 	if err := tokens.Revoke(r, property.ID, models.CurrentUser(r), id); err != nil {
 		return web.Fail(err)
 	}

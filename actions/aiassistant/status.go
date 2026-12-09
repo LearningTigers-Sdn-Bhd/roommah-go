@@ -2,7 +2,11 @@ package aiassistant
 
 import (
 	"context"
+	"math"
+	"strconv"
 	"time"
+
+	"go.laravel.com/numeric"
 
 	"app/actions/core"
 	"app/models"
@@ -91,6 +95,10 @@ func capPercent(spentMicros int64, capMicros *int64) *int {
 	if capMicros == nil || *capMicros <= 0 {
 		return nil
 	}
-	pct := int((spentMicros*100 + (*capMicros / 2)) / *capMicros)
+	p := numeric.FromInt(spentMicros).Mul(numeric.FromInt(100)).Div(numeric.FromInt(*capMicros), 0)
+	pct, err := strconv.Atoi(p.String())
+	if err != nil {
+		pct = math.MaxInt
+	}
 	return &pct
 }

@@ -48,7 +48,7 @@ export default function AiAssistantGeneral({ base, settings, status }: Props) {
                             {settings.hasKey && <RemoveKeyDialog url={`${base}/key`} />}
                         </CardHeader>
                         <CardContent>
-                            <Form action={`${base}/key`} method="put" className="flex flex-col gap-3">
+                            <Form action={`${base}/key`} method="put" resetOnSuccess className="flex flex-col gap-3">
                                 {({ errors, processing }) => (
                                     <>
                                         <div className="flex flex-col gap-1.5">

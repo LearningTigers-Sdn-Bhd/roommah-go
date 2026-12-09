@@ -340,7 +340,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| API tokens | `docs/28-api-access/01-api-tokens.md` | Port | Done — property token settings and scoped bearer middleware. See [api-access.md](specs/api-access.md) |
+| API tokens | `docs/28-api-access/01-api-tokens.md` | Port | Done — staff kiosk credentials, admin AI connection tokens and scoped bearer middleware. See [api-access.md](specs/api-access.md) |
 | Kiosks (pairing, settings, revoke) | `docs/28-api-access/02-kiosks.md` | Port | |
 | Kiosk check-in endpoints | `docs/28-api-access/03-kiosk-check-in-endpoints.md` | Port | |
 | Booking engine microsite client | `docs/28-api-access/04-booking-engine-microsite.md` | Port | Done — see [booking-engine.md](specs/booking-engine.md) |
@@ -438,10 +438,10 @@ the reference product rule that carries over: concierge pages never mention vend
 | --- | --- | --- | --- |
 | Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Slice 1 foundation done (flag, scopes, experimental switches, BYOK OpenAI key, AI connections, settings UI) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | Slice 2 planned — see [ai-assistant.md](specs/ai-assistant.md) |
-| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Slice 1 Chat API connections done; chat routes & inbox in Slices 2–3 — see [ai-assistant.md](specs/ai-assistant.md) |
+| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Slice 1 Chat API connections own property-scoped API tokens; messaging and inbox follow in Slices 2–3 — see [ai-assistant.md](specs/ai-assistant.md) |
 | Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | Slice 1 done (keys, usage recording, monthly cap, 80% warning, Usage tab) — see [ai-assistant.md](specs/ai-assistant.md) |
 | Eval | `docs/35-ai-assistant/05-eval.md` | Port | Slice 3 planned — see [ai-assistant.md](specs/ai-assistant.md) |
-| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | Slice 1 data model & handover message done; inbox & escalation in Slice 2 — see [ai-assistant.md](specs/ai-assistant.md) |
+| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | Slice 1 usage threads and handover message done; inbox and escalation fields follow in Slice 2 — see [ai-assistant.md](specs/ai-assistant.md) |
 
 ## 36 Unit owners
 
