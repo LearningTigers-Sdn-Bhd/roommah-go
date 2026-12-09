@@ -75,6 +75,14 @@ See [docs/overview.md](docs/overview.md) and the full [feature inventory](docs/f
 | Owners | Unit owners and shares, encrypted bank accounts, owner portal, property costs, monthly statements, payouts |
 | Legal reports | Guest register for police, non-national guests, tourism tax, logged CSV exports |
 | Direct bookings | Booking engine with Curlec checkout, holds, cancellation policies and refunds, property microsite, API-only mode for a property's own website |
+| Billing and accounting | Commission fees, LHDN MyInvois e-invoices, Bukku accounting journal push |
+| Reservation and folio depth | Group bookings, add-ons, payment schedules, derived rates, child prices, routing rules, moves and splits, folio discounts, tax waivers, opening balances, guest matching and merge |
+| City ledger | Companies, AR invoices and credit notes, AR payments and allocation, credit control, company portal, company billing sync |
+| Reports and operations | Reports with charts and CSV exports, guest requests, group mode, platform extras and partners |
+| Hotel extras | Dorm beds, meals and meal counts, packages, day use |
+| API and AI | API tokens, idempotent API writes, outgoing webhooks, AI assistant with threads, usage caps and evals |
+| Kiosks and hardware (server side) | Kiosk pairing, check-in and door PINs, MyKad reader ingest, eLock and Keyport card jobs |
+| Resort extras | Boat routes, sailings and the boat board, land transfers and van runs, boat and transfer manifests, facility and activity bookings, events with their own folios, guides and boats |
 
 ## Tech stack
 
@@ -410,11 +418,17 @@ From [docs/roadmap.md](docs/roadmap.md). Feature scope from [docs/features.md](d
 - [x] Short-term-rental core: Channex with Airbnb, owners and statements, TTLock, pre-check-in, concierge, stay calendar, cleaning, legal reports
 - [x] Onboarding and go-live review
 - [x] Direct booking engine and microsite
-- [ ] Commission fees, e-invoice (LHDN MyInvois) and accounting journal
-- [ ] Webhooks, API tokens and AI assistant
-- [ ] Reports, charts and exports, guest requests, group mode
-- [ ] Platform extras and partners
-- [ ] Beds, meals, packages, day use, city ledger, POS, kiosks and MyKad reading
+- [x] Commission fees, e-invoice (LHDN MyInvois) and accounting journal
+- [x] Reports, charts and exports, guest requests, group mode
+- [x] Platform extras and partners
+- [x] Reservation and folio depth
+- [x] City ledger and company portal
+- [x] Beds, meals, packages and day use
+- [x] Webhooks, API tokens and AI assistant
+- [x] Kiosks, MyKad reading and eLock, server side
+- [x] Transportation and boats, facilities and events
+- [ ] Finish the system: feature sweep, dependency alerts, staging with sandbox integrations, browser pass
+- [ ] Backlog: POS, and the kiosk, Keyport and MyKad client apps
 - [ ] New rental features: iCal sync, security deposits, cleaner app, automated guest messages, unified inbox, dynamic pricing, owner blocks, mid-term stays
 
 Open decisions are listed in [docs/decisions.md](docs/decisions.md#open).

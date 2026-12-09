@@ -84,7 +84,6 @@ Do these before Phase 11. Then Roommah is complete as a system without the new s
 2. **Dependency alerts.** Fix the Dependabot alerts on `main` (5 at last count: 4 high, 1 moderate).
 3. **Staging.** Choose hosting, deploy to staging, and test every live integration with sandbox credentials: Curlec, Channex, TTLock, Bukku, MyInvois and OpenAI.
 4. **Browser pass.** Check every staff, owner, guest and admin page in a browser.
-5. **README.** Update the feature table and roadmap in `README.md` to match.
 
 ## Backlog
 
