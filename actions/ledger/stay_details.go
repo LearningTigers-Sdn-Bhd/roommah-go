@@ -38,51 +38,66 @@ type StaySummary struct {
 	PaymentNotes    *string                      `json:"payment_notes"`
 }
 
+type ChangeStayGuestsResult struct {
+	Guests     []models.StayGuest
+	TaxWarning string
+}
+
 func ChangeStayGuests(ctx context.Context, prop *models.Property, actor *models.User, stayID, primaryGuestID int64, guestIDs []int64) ([]models.StayGuest, error) {
+	res, err := ChangeStayGuestsWithWarning(ctx, prop, actor, stayID, primaryGuestID, guestIDs)
+	return res.Guests, err
+}
+
+func ChangeStayGuestsWithWarning(ctx context.Context, prop *models.Property, actor *models.User, stayID, primaryGuestID int64, guestIDs []int64) (ChangeStayGuestsResult, error) {
 	if len(guestIDs) == 0 && primaryGuestID > 0 {
 		guestIDs = []int64{primaryGuestID}
 	}
 	if len(guestIDs) == 0 {
-		return nil, ErrStayGuestsEmpty
+		return ChangeStayGuestsResult{}, ErrStayGuestsEmpty
 	}
 
-	return db.TransactionValue(ctx, func(ctx context.Context) ([]models.StayGuest, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (ChangeStayGuestsResult, error) {
 		stay, err := LockStay(ctx, prop.ID, stayID)
 		if err != nil {
-			return nil, err
+			return ChangeStayGuestsResult{}, err
 		}
 
 		unique := dedupeIDs(guestIDs, primaryGuestID)
 		if ut, uErr := model.Find[models.UnitType](ctx, stay.UnitTypeID); uErr == nil && ut.IsBedType() && len(unique) > 1 {
-			return nil, ErrBedUnitFull
+			return ChangeStayGuestsResult{}, ErrBedUnitFull
 		}
 		for _, gid := range unique {
 			if _, err := model.Query[models.Guest]().WhereEq("id", gid).WhereEq("property_id", prop.ID).WhereNull("merged_into_id").First(ctx); err != nil {
-				return nil, err
+				return ChangeStayGuestsResult{}, err
 			}
 		}
 
 		if primaryGuestID == 0 {
 			primaryGuestID = unique[0]
 		}
+		prevPrimaryID := stay.GuestID
 		if _, err := db.Exec(ctx, "update stays set guest_id = ?, updated_at = ? where id = ?", primaryGuestID, date.Now(ctx), stay.ID); err != nil {
-			return nil, err
+			return ChangeStayGuestsResult{}, err
 		}
 		if _, err := db.Exec(ctx, "delete from stay_guests where stay_id = ?", stay.ID); err != nil {
-			return nil, err
+			return ChangeStayGuestsResult{}, err
 		}
 
 		saved := make([]models.StayGuest, 0, len(unique))
 		for _, gid := range unique {
 			sg := models.StayGuest{StayID: stay.ID, GuestID: gid, IsPrimary: gid == primaryGuestID}
 			if err := model.Create(ctx, &sg); err != nil {
-				return nil, err
+				return ChangeStayGuestsResult{}, err
 			}
 			saved = append(saved, sg)
 		}
 
+		warning, err := checkedOutGuestTaxWarningTx(ctx, prop, stay, prevPrimaryID, primaryGuestID)
+		if err != nil {
+			return ChangeStayGuestsResult{}, err
+		}
 		err = core.LogActivity(ctx, new(prop.ID), actor, "reservation.guests_updated", "stay", stay.ID, map[string]any{"primary_guest_id": primaryGuestID, "count": len(saved)})
-		return saved, err
+		return ChangeStayGuestsResult{Guests: saved, TaxWarning: warning}, err
 	})
 }
 
@@ -157,9 +172,14 @@ func transitionStayStatusTx(ctx context.Context, prop *models.Property, actor *m
 	if !stay.Status.CanTransitionTo(next) {
 		return models.Stay{}, ErrStayTransitionInvalid
 	}
-	if next == models.StayCheckedIn && stay.StayGroupID != nil {
-		if err := checkInCompanyCredit(ctx, prop, actor, *stay.StayGroupID, reasons); err != nil {
+	if next == models.StayCheckedIn {
+		if err := requireCheckInNationalityTx(ctx, prop, stay); err != nil {
 			return models.Stay{}, err
+		}
+		if stay.StayGroupID != nil {
+			if err := checkInCompanyCredit(ctx, prop, actor, *stay.StayGroupID, reasons); err != nil {
+				return models.Stay{}, err
+			}
 		}
 	}
 	stay, err = ensureUnitForTransitionTx(ctx, prop, actor, stay, next)

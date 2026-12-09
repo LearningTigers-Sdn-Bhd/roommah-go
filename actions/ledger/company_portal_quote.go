@@ -2,8 +2,6 @@ package ledger
 
 import (
 	"context"
-	"slices"
-	"strings"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -48,13 +46,6 @@ func quotePortalAddOns(ctx context.Context, prop *models.Property, input CreateS
 		}
 	}
 	return total, nil
-}
-
-func portalGuestTaxes(prop *models.Property, nationality *string, taxes []models.Tax) []models.Tax {
-	if nationality != nil && strings.EqualFold(*nationality, prop.CountryCode) {
-		return slices.DeleteFunc(taxes, func(tax models.Tax) bool { return tax.ForeignGuestsOnly })
-	}
-	return taxes
 }
 
 func routePortalAddOns(ctx context.Context, prop *models.Property, actor *models.User, group models.StayGroup) error {

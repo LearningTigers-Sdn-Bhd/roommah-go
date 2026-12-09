@@ -92,7 +92,7 @@ func postDayUse(ctx context.Context, prop *models.Property, actor *models.User, 
 	if err != nil {
 		return err
 	}
-	taxes, err := TaxesForStay(ctx, prop, stay)
+	taxes, err := PostingTaxesForStay(ctx, prop, stay)
 	if err != nil {
 		return err
 	}

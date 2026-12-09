@@ -53,6 +53,7 @@ func Store(r *web.Request) *web.Response {
 		}
 		if errors.Is(err, ledger.ErrStayTransitionInvalid) || errors.Is(err, inventory.ErrUnitNotAvailable) || errors.Is(err, ledger.ErrDayUseDate) ||
 			errors.Is(err, ledger.ErrDayUseCheckInDate) || errors.Is(err, ledger.ErrArrivalNotReached) ||
+			errors.Is(err, ledger.ErrNationalityRequired) ||
 			errors.Is(err, inventory.ErrDayUsePrice) || errors.Is(err, inventory.ErrDayUseWindow) {
 			return web.Invalid("status", err.Error())
 		}

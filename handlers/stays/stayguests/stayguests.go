@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"go.laravel.com/db"
+	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
@@ -33,7 +34,8 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	prop := guards.CurrentProperty(r)
-	if _, err := ledger.ChangeStayGuests(r, prop, models.CurrentUser(r), stayID, form.PrimaryGuestID, form.GuestIDs); err != nil {
+	res, err := ledger.ChangeStayGuestsWithWarning(r, prop, models.CurrentUser(r), stayID, form.PrimaryGuestID, form.GuestIDs)
+	if err != nil {
 		if db.IsNotFound(err) {
 			return web.Abort(http.StatusNotFound)
 		}
@@ -41,6 +43,9 @@ func Update(r *web.Request) *web.Response {
 			return web.Invalid("guest_ids", err.Error())
 		}
 		return web.Fail(err)
+	}
+	if res.TaxWarning != "" {
+		inertia.Flash(r, "toast", res.TaxWarning)
 	}
 
 	return web.Redirect("/p/" + prop.Code + "/stays/" + strconv.FormatInt(stayID, 10))

@@ -20,6 +20,7 @@ Paths are relative to `../estatell/estatell/`.
 - **Remove tax:** reverses one tax line of a posted charge. The charge and its other taxes stay.
 - **Collected-tax routing & moves:** when a room night posts to a company-paid folio (not the stay's own unit folio) and the company does not pay collected taxes (controlled by `stay_groups.collected_taxes_payer`, falling back to `companies.pays_collected_taxes`), any `collect_at_check_in` tax posts on the stay's unit folio as a child of the room charge. Staff with `folio.transfer` can move those posted taxes back under their room lines on the target folio (and only to their room line's folio) in one transfer group.
 - **Undo a collected-tax move:** staff with `folio.transfer` can undo any moved collected tax; every live tax of that transfer group on that folio is reversed and re-posted on its original guest folio under the same room line, ready to be moved again if needed.
+- **Foreign-only taxes by guest nationality:** a foreign-only tax applies only when the stay's guest nationality is known and differs from the property's country code (`IsForeignNationality`). Stays created from an online booking hold keep the hold's `foreign_guest` answer; every other stay (staff-created, company portal, channel, kiosk) checks the primary guest's `nationality_code` (falling back to `stays.guest_id`). Check-in and ledger charge postings refuse with `ErrNationalityRequired` when an enabled foreign-only tax applies and the guest has no known nationality. Changing the primary guest on a checked-out stay never edits posted folio lines; if the foreign status differs and enabled foreign-only taxes exist, the action returns a warning so staff can correct the folio with reversal lines.
 
 ## Rules
 
@@ -60,6 +61,12 @@ The stay folio shows a **Taxes paid elsewhere** card, plus **Add tax** and **Rem
 | `TestCollectedTaxRoutesToGuestAndMovesToRoomFolio` | `CollectedTaxPayerTest.php` | 2 nights × RM300 + RM10 tourism tax: master 600.00, guest 20.00; refuses wrong target; moves to master 620.00 / guest 0.00; repeat refused; reversing one room night drops master to 310.00 |
 | `TestUndoCollectedTaxMoveRestoresGuestFolioAndRefusesRegularTax` | `CollectedTaxPayerTest.php` | Undo move returns both taxes (master 600.00, guest 20.00), second undo refused, restored taxes can move again (master 620.00) |
 | `TestCompanyPayingCollectedTaxesKeepsTaxOnMasterAndRefusesUndo` | `CollectedTaxPayerTest.php` | Company with `pays_collected_taxes` keeps tax on master, creates no unit folio, and refuses undo |
+| `TestForeignOnlyTaxSkipsDomesticAndChargesForeignOnStaffStay` | `TaxCalculatorTest.php` | RM100 night + RM10 flat foreign-only tourism tax: domestic (`my`) posts `100.00` (0 tax lines), foreign (`sg`) posts `110.00` (1 tax line) |
+| `TestForeignOnlyTaxFollowsPropertyCountry` | `TaxCalculatorTest.php` | TH property: `th` guest exempt, `MY` guest charged |
+| `TestUnknownNationalityRefusesPostingAndCheckInUntilSet` | `PostRoomChargesTest.php`, `FrontDeskStayTest.php` | Unknown nationality refuses night posting (0 lines, 0 folios) and check-in until nationality is set |
+| `TestBookingHoldForeignGuestAnswerStillWinsOverGuestNationality` | — | Online booking hold `foreign_guest` overrides guest `nationality_code` in both directions |
+| `TestForeignOnlyTaxWaiverRefusesDomesticAndAllowsUnknownOrForeign` | `WaiveUnitTaxTest.php` | Foreign-only waiver refused for domestic guest, allowed when nationality is unknown |
+| `TestCheckedOutPrimaryGuestChangeWarnsWithoutMutatingLedger` | `AttachGuestTest.php` | Switching checked-out stay primary from `MY` to `SG` warns with tax names and writes 0 folio lines |
 
 ## Open questions
 

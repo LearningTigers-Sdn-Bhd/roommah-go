@@ -129,7 +129,7 @@ func resolveManualRowTaxes(ctx context.Context, prop *models.Property, stay mode
 	if len(taxes) != len(unique) {
 		return nil, ErrTaxNotAvailable
 	}
-	return guestTaxes(ctx, prop, stay, taxes, nil)
+	return guestTaxes(ctx, prop, stay, taxes, nil, true)
 }
 
 func postManualPaymentRowTx(

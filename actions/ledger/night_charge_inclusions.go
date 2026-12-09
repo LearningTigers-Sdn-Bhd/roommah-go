@@ -44,13 +44,14 @@ func writeNightWithInclusionsTx(
 	if err != nil {
 		return nil, err
 	}
-	taxes, err := TaxesForStay(ctx, prop, stay)
-	if err != nil {
-		return nil, err
-	}
+	var taxes []models.Tax
 	if stay.IsFree() {
 		roomAmt = numeric.FromInt(0).Round(2)
-		taxes = nil
+	} else {
+		taxes, err = PostingTaxesForStay(ctx, prop, stay)
+		if err != nil {
+			return nil, err
+		}
 	}
 	taxRes, err := access.CalculateTaxes(roomAmt, 1, taxes)
 	if err != nil {

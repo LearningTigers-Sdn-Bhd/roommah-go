@@ -103,7 +103,7 @@ func PostManualCharge(ctx context.Context, prop *models.Property, actor *models.
 
 		taxes := input.TaxOverride
 		if taxes == nil {
-			taxes, err = TaxesForStayItem(ctx, prop, stay, item)
+			taxes, err = PostingTaxesForStayItem(ctx, prop, stay, item)
 			if err != nil {
 				return ManualChargeResult{}, err
 			}

@@ -77,6 +77,7 @@ func mapChargeError(err error) *web.Response {
 		errors.Is(err, ledger.ErrChargeOverrideNotAllowed),
 		errors.Is(err, ledger.ErrChargeServiceDateInvalid),
 		errors.Is(err, ledger.ErrChargeIdempotencyMismatch),
+		errors.Is(err, ledger.ErrNationalityRequired),
 		errors.Is(err, ledger.ErrBusinessDateClosed),
 		errors.Is(err, ledger.ErrBusinessDateAuditing):
 		return web.Invalid("charge", err.Error())

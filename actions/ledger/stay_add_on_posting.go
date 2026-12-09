@@ -55,7 +55,7 @@ func postStayAddOnLocked(ctx context.Context, prop *models.Property, actor *mode
 	if err := requireChargeFolioOpen(ctx, prop.ID, folio); err != nil {
 		return err
 	}
-	taxes, err := TaxesForStayItem(ctx, prop, stay, &item)
+	taxes, err := PostingTaxesForStayItem(ctx, prop, stay, &item)
 	if err != nil {
 		return err
 	}

@@ -37,6 +37,7 @@ func Store(r *web.Request) *web.Response {
 			errors.Is(err, ledger.ErrNightAfterBusinessDate),
 			errors.Is(err, ledger.ErrFolioNotOpen),
 			errors.Is(err, ledger.ErrFolioSettledToCityLedger),
+			errors.Is(err, ledger.ErrNationalityRequired),
 			errors.Is(err, ledger.ErrBusinessDateClosed),
 			errors.Is(err, ledger.ErrBusinessDateAuditing):
 			return web.Invalid("night_charge", err.Error())

@@ -46,7 +46,7 @@ func WaiveGroupTax(ctx context.Context, prop *models.Property, actor *models.Use
 func waiveEachStay(ctx context.Context, prop *models.Property, actor *models.User, stays []models.Stay, taxes []models.Tax, input TaxWaiverInput) (int, error) {
 	reversed, waivedStays := 0, 0
 	for _, stay := range stays {
-		open, err := guestTaxes(ctx, prop, stay, slices.Clone(taxes), nil)
+		open, err := waivableGuestTaxes(ctx, prop, stay, slices.Clone(taxes))
 		if err == nil {
 			open, err = withoutWaivedTaxes(ctx, stay.ID, open)
 		}

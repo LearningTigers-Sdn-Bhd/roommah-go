@@ -100,7 +100,7 @@ func waivableTaxes(ctx context.Context, prop *models.Property, stay models.Stay,
 	if err != nil {
 		return nil, err
 	}
-	applicable, err := guestTaxes(ctx, prop, stay, slices.Clone(taxes), nil)
+	applicable, err := waivableGuestTaxes(ctx, prop, stay, slices.Clone(taxes))
 	if err != nil {
 		return nil, err
 	}
