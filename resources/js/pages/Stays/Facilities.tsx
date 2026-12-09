@@ -85,7 +85,10 @@ export default function StayFacilities({
         >
             <Head title={`Activities & facilities · ${stay.reference}`} />
             {actionError && (
-                <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+                >
                     {actionError}
                 </div>
             )}

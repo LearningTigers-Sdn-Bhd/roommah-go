@@ -40,8 +40,12 @@ export function EventEditDialog({ updateUrl, event, guests, companies, canCompan
         name: event.name,
         starts_on: event.starts_on,
         ends_on: event.ends_on,
-        payer_guest_id: event.payer_guest_id ? String(event.payer_guest_id) : (guests[0] ? String(guests[0].id) : ''),
-        payer_company_id: event.payer_company_id ? String(event.payer_company_id) : (companies[0] ? String(companies[0].id) : ''),
+        payer_guest_id: event.payer_guest_id ? String(event.payer_guest_id) : guests[0] ? String(guests[0].id) : '',
+        payer_company_id: event.payer_company_id
+            ? String(event.payer_company_id)
+            : companies[0]
+              ? String(companies[0].id)
+              : '',
         notes: event.notes ?? '',
     });
 

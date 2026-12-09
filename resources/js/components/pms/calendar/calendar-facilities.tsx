@@ -51,13 +51,11 @@ export function CalendarFacilitiesSection({ dates, facilities, cells, baseUrl }:
                                 {isCollapsed && <span className="tabular-nums">({group.rows.length})</span>}
                             </button>
                         </div>
-                        <div
-                            className="border-b bg-muted/20"
-                            style={{ gridColumn: `2 / span ${dates.length}` }}
-                        />
+                        <div className="border-b bg-muted/20" style={{ gridColumn: `2 / span ${dates.length}` }} />
                         {!isCollapsed &&
                             group.rows.map((row) => {
-                                const unit = row.bookedBy === 'person' ? 'people' : row.capacity === 1 ? 'item' : 'items';
+                                const unit =
+                                    row.bookedBy === 'person' ? 'people' : row.capacity === 1 ? 'item' : 'items';
                                 const Icon = row.bookedBy === 'person' ? Users : Package;
                                 return (
                                     <div key={`fac-${row.id}`} className="contents">
@@ -71,7 +69,10 @@ export function CalendarFacilitiesSection({ dates, facilities, cells, baseUrl }:
                                             const cell = cellMap.get(`${row.id}:${d}`);
                                             const href = `${baseUrl}/reports/facility-bookings?from=${d}&to=${d}&facilities=${row.id}`;
                                             return (
-                                                <div key={`${row.id}-${d}`} className="flex h-12 items-center border-r border-b p-1">
+                                                <div
+                                                    key={`${row.id}-${d}`}
+                                                    className="flex h-12 items-center border-r border-b p-1"
+                                                >
                                                     {cell && (
                                                         <Link
                                                             href={href}

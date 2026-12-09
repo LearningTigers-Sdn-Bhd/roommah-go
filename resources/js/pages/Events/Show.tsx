@@ -115,7 +115,10 @@ export default function EventShow(props: Props) {
         >
             <Head title={`${event.name} · ${event.number}`} />
             {actionError && (
-                <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+                >
                     {actionError}
                 </div>
             )}
@@ -126,7 +129,9 @@ export default function EventShow(props: Props) {
                         <StatusBadge badge={statusBadge} />
                     </div>
                     <CardDescription className="tabular-nums">
-                        {event.number} · {event.starts_on === event.ends_on ? event.starts_on : `${event.starts_on} – ${event.ends_on}`} · {payer.name}
+                        {event.number} ·{' '}
+                        {event.starts_on === event.ends_on ? event.starts_on : `${event.starts_on} – ${event.ends_on}`}{' '}
+                        · {payer.name}
                         {payer.phone ? ` (${payer.phone})` : ''}
                     </CardDescription>
                 </CardHeader>

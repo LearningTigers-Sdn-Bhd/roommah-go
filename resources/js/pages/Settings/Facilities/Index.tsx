@@ -76,16 +76,10 @@ export default function FacilitiesIndex({
                     >
                         Activities
                     </Link>
-                    <Link
-                        href={`${basePath}/guides`}
-                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                    >
+                    <Link href={`${basePath}/guides`} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
                         Guides
                     </Link>
-                    <Link
-                        href={`${basePath}/boats`}
-                        className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-                    >
+                    <Link href={`${basePath}/boats`} className={buttonVariants({ size: 'sm', variant: 'ghost' })}>
                         Boats
                     </Link>
                 </nav>
@@ -120,7 +114,8 @@ export default function FacilitiesIndex({
                             <TableBody>
                                 {facilities.map((f) => {
                                     const activeIdx = activeRows.findIndex((a) => a.id === f.id);
-                                    const unit = f.booked_by === 'person' ? 'people' : f.capacity === 1 ? 'item' : 'items';
+                                    const unit =
+                                        f.booked_by === 'person' ? 'people' : f.capacity === 1 ? 'item' : 'items';
                                     return (
                                         <TableRow key={f.id} className={!f.active ? 'opacity-60' : undefined}>
                                             <TableCell>
@@ -152,7 +147,11 @@ export default function FacilitiesIndex({
                                                     ) : (
                                                         <div className="flex flex-wrap gap-1">
                                                             {f.session_times.slice(0, 3).map((t) => (
-                                                                <Badge key={t} variant="outline" className="tabular-nums">
+                                                                <Badge
+                                                                    key={t}
+                                                                    variant="outline"
+                                                                    className="tabular-nums"
+                                                                >
                                                                     {t}
                                                                 </Badge>
                                                             ))}

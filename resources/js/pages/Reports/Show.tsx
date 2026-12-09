@@ -41,7 +41,16 @@ type Props = {
     facilityReport?: FacilityReportMeta;
 };
 
-export default function ReportPage({ result, baseUrl, propertyName, page, pages, print, presets, facilityReport }: Props) {
+export default function ReportPage({
+    result,
+    baseUrl,
+    propertyName,
+    page,
+    pages,
+    print,
+    presets,
+    facilityReport,
+}: Props) {
     const { report, filters, sections, charts } = result;
     const path = `${baseUrl}/${report.key}`;
     const search = new URLSearchParams({ from: filters.from, to: filters.to });
@@ -172,7 +181,17 @@ function RoomsOnBooksTabs({ path, filters }: { path: string; filters: Filters })
     );
 }
 
-function ReportFilters({ report, filters, path, facilityReport }: { report: Report; filters: Filters; path: string; facilityReport?: FacilityReportMeta }) {
+function ReportFilters({
+    report,
+    filters,
+    path,
+    facilityReport,
+}: {
+    report: Report;
+    filters: Filters;
+    path: string;
+    facilityReport?: FacilityReportMeta;
+}) {
     const payments = report.key === 'payments';
     const performance = report.key === 'booking-performance';
     const grouping = performance

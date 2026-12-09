@@ -216,7 +216,11 @@ export function FacilityBookingDialog({
                     </DialogPanel>
                     <DialogFooter>
                         <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
-                        <Button type="submit" loading={form.processing} disabled={quantity < 1 || Boolean(quote?.refusal)}>
+                        <Button
+                            type="submit"
+                            loading={form.processing}
+                            disabled={quantity < 1 || Boolean(quote?.refusal)}
+                        >
                             {editing ? 'Save booking' : 'Book'}
                         </Button>
                     </DialogFooter>

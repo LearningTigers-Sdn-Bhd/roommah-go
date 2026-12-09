@@ -112,7 +112,11 @@ export function ActivityParticipantsDialog({ slot, reportUrl, canReport, onClose
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>
-                                                        {p.isEvent ? <Badge variant="secondary">Non-room</Badge> : p.ref}
+                                                        {p.isEvent ? (
+                                                            <Badge variant="secondary">Non-room</Badge>
+                                                        ) : (
+                                                            p.ref
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="tabular-nums">
                                                         {p.adults}A{p.children > 0 ? ` ${p.children}C` : ''}
@@ -122,7 +126,9 @@ export function ActivityParticipantsDialog({ slot, reportUrl, canReport, onClose
                                                         <div className="flex flex-col gap-0.5 text-xs">
                                                             {p.notes && <span>{p.notes}</span>}
                                                             {p.dietary && (
-                                                                <span className="text-warning">Dietary: {p.dietary}</span>
+                                                                <span className="text-warning">
+                                                                    Dietary: {p.dietary}
+                                                                </span>
                                                             )}
                                                         </div>
                                                     </TableCell>

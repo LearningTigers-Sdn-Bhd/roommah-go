@@ -100,9 +100,7 @@ export default function FacilityCrewSettings({ tab, rows, basePath, activitiesPa
                     </DialogTrigger>
                     <DialogPopup>
                         <DialogHeader>
-                            <DialogTitle>
-                                {editing ? `Edit ${singular}` : `Add ${singular}`}
-                            </DialogTitle>
+                            <DialogTitle>{editing ? `Edit ${singular}` : `Add ${singular}`}</DialogTitle>
                         </DialogHeader>
                         <form onSubmit={submit} className="flex flex-col">
                             <DialogPanel className="flex flex-col gap-3">
@@ -219,7 +217,7 @@ export default function FacilityCrewSettings({ tab, rows, basePath, activitiesPa
                                         </TableCell>
                                         <TableCell className="font-medium">{r.name}</TableCell>
                                         <TableCell className="tabular-nums">
-                                            {isBoats ? (r.seats ?? '—') : (r.phone || '—')}
+                                            {isBoats ? (r.seats ?? '—') : r.phone || '—'}
                                         </TableCell>
                                         <TableCell className="text-right tabular-nums">{r.upcoming_sessions}</TableCell>
                                         <TableCell className="text-right">

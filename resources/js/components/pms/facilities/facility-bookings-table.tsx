@@ -53,7 +53,14 @@ export function FacilityBookingsTable({
                 <TableBody>
                     {rows.map((r) => {
                         const cancelled = r.status === 'cancelled';
-                        const unit = r.booked_by === 'person' ? (r.quantity === 1 ? 'person' : 'people') : r.quantity === 1 ? 'item' : 'items';
+                        const unit =
+                            r.booked_by === 'person'
+                                ? r.quantity === 1
+                                    ? 'person'
+                                    : 'people'
+                                : r.quantity === 1
+                                  ? 'item'
+                                  : 'items';
                         return (
                             <TableRow key={r.id} className={cancelled ? 'opacity-60' : undefined}>
                                 <TableCell>
@@ -91,22 +98,25 @@ export function FacilityBookingsTable({
                                             <Button type="button" size="sm" variant="ghost" onClick={() => onEdit(r)}>
                                                 Edit
                                             </Button>
-                                            {canPost && !r.posted && r.status === 'confirmed' && r.unit_amount != null && (
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            `${baseUrl}/facility-bookings/${r.id}/posting`,
-                                                            {},
-                                                            { preserveScroll: true },
-                                                        )
-                                                    }
-                                                >
-                                                    Post now
-                                                </Button>
-                                            )}
+                                            {canPost &&
+                                                !r.posted &&
+                                                r.status === 'confirmed' &&
+                                                r.unit_amount != null && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `${baseUrl}/facility-bookings/${r.id}/posting`,
+                                                                {},
+                                                                { preserveScroll: true },
+                                                            )
+                                                        }
+                                                    >
+                                                        Post now
+                                                    </Button>
+                                                )}
                                             <Button
                                                 type="button"
                                                 size="sm"

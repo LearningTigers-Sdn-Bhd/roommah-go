@@ -101,7 +101,10 @@ export default function ActivitiesRunSheet({ sheet, businessDate, canAssign, can
                 )}
             </div>
             {actionError && (
-                <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive"
+                >
                     {actionError}
                 </div>
             )}
@@ -176,7 +179,10 @@ export default function ActivitiesRunSheet({ sheet, businessDate, canAssign, can
                                                                 assign(slot, v ? Number(v) : null, slot.boatId)
                                                             }
                                                         >
-                                                            <SelectTrigger className="w-44" aria-label={`Guide for ${slot.facility}`}>
+                                                            <SelectTrigger
+                                                                className="w-44"
+                                                                aria-label={`Guide for ${slot.facility}`}
+                                                            >
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                             <SelectPopup>
@@ -204,7 +210,10 @@ export default function ActivitiesRunSheet({ sheet, businessDate, canAssign, can
                                                                 assign(slot, slot.guideId, v ? Number(v) : null)
                                                             }
                                                         >
-                                                            <SelectTrigger className="w-48" aria-label={`Boat for ${slot.facility}`}>
+                                                            <SelectTrigger
+                                                                className="w-48"
+                                                                aria-label={`Boat for ${slot.facility}`}
+                                                            >
                                                                 <SelectValue />
                                                             </SelectTrigger>
                                                             <SelectPopup>

@@ -37,7 +37,8 @@ function previewSlots(from: string, to: string, length: number): string[] {
     const end = parse(to);
     if (start < 0 || end <= start) return [];
     const step = length === 0 ? end - start : length;
-    const fmt = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    const fmt = (mins: number) =>
+        `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
     const out: string[] = [];
     for (let t = start; step > 0 && t + step <= end; t += step) {
         out.push(`${fmt(t)}–${fmt(t + step)}`);
@@ -158,7 +159,9 @@ export function FacilitySessionsCard({ facilityName, sessionsUrl, sessions, leng
                             <DialogFooter>
                                 <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
                                 <Button type="submit" loading={form.processing}>
-                                    {editing ? 'Save session' : `Add ${preview.length || 1} session${preview.length === 1 ? '' : 's'}`}
+                                    {editing
+                                        ? 'Save session'
+                                        : `Add ${preview.length || 1} session${preview.length === 1 ? '' : 's'}`}
                                 </Button>
                             </DialogFooter>
                         </form>
