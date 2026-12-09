@@ -1,7 +1,7 @@
 # Facilities and events
 
 **Scope:** Port (from [features.md](../features.md), section 33)
-**Status:** Building
+**Status:** Done
 
 ## Source in Estatell
 
@@ -80,12 +80,12 @@ All need the `facilities` feature (`guards.RequireFeature`).
 | Route | Permission | Page |
 | --- | --- | --- |
 | `GET/POST /p/{code}/settings/facilities`, `/settings/activities` | `settings.manage` | `Settings/Facilities/Index` |
-| `GET/PUT …/{facility}`, `PUT …/order`, `PUT …/{facility}/kind` | `settings.manage` | `Settings/Facilities/Show` |
+| `GET/PUT …/{facility}`, `PUT …/order`, `POST …/{facility}/kind` | `settings.manage` | `Settings/Facilities/Show` |
 | `POST/PUT/DELETE …/{facility}/sessions[/{session}]` | `settings.manage` | |
 | `GET/POST/PUT/DELETE /settings/activities/guides[/{guide}]`, `/boats[/{boat}]` | `settings.manage` | `Settings/Facilities/Crew` |
 | `GET /p/{code}/events`, `GET /events/{event}` | `events.view` | `Events/Index`, `Events/Show` |
 | `GET /events/new`, `POST /events`, `PUT /events/{event}`, `POST /events/{event}/confirmation`, `POST /events/{event}/cancellation` | `events.manage` | `Events/Create` |
-| `POST /events/{event}/charges`, `/payments`, `/lines/{line}/reversal`, `/closure`, `/reopening` | folio permissions | |
+| `POST /events/{event}/charges`, `/payments`, `/lines/{line}/reversal`, `/closure`, `/reopening`, `/city-ledger` | folio / city-ledger permissions | |
 | `GET /stays/{stay}/facilities` | `reservations.view` | `Stays/Facilities` |
 | `POST /facility-bookings`, `/facility-bookings/quote`, `PUT /facility-bookings/{booking}`, `POST …/{booking}/posting`, `POST …/{booking}/cancellation` | `facilities.book` (+ `folio.post-charge` to post) | |
 | `GET /activities?date=` | `reservations.view` | `Operations/Activities` |
@@ -104,16 +104,17 @@ All need the `facilities` feature (`guards.RequireFeature`).
 | `TestBookingRefusals` | `FacilityBookingTest` | inactive, outside, event not open, session |
 | `TestChangedPriceAndChargeByHand` | `FacilityBookingTest` | 1200.00 logged, null price |
 | `TestPrivateBookings` | `PrivateFacilityBookingTest` | 700.00 once, refusals, quote breakdown |
-| `TestStayFacilityBookingChargeTo` | `ReservationFacilityBookingTest` | Default routed folio, foreign folio refused |
+| `TestStayFacilityBookingChargeToAndScheduledRow` | `ReservationFacilityBookingTest` | Default routed folio, foreign folio refused, scheduled rows, stay cancel cleanup |
 | `TestPostNowAndReplay` | `PostFacilityChargesTest` | 500.00 + 40.00, description, replay refused |
 | `TestNightAuditPostsFacilityCharges` | `PostFacilityChargesTest` | Today posts, Tentative exception, catch-up date |
 | `TestPostedBookingLocksAndCancelReverses` | `PostFacilityChargesTest` | Notes only, -500.00 reversal, closed folio refused |
-| `TestEventLifecycle` | `EventActionsTest` | Number, folio, confirm, cancel, complete on close |
-| `TestEventFolioPayments` | `EventActionsTest` | Advance, Settlement, security deposit refused |
-| `TestFacilityRoutesScopeAndFeature` | `EventPagesTest` | 404 off feature, 404 cross-property, 403 permission |
-| `TestFacilityBookingsReport` | `FacilityBookingsReportTest` | Sections, subtotal, statuses |
+| `TestEventLifecycleAndPayerUpdate` | `EventActionsTest` | Number, folio, confirm, cancel, complete on close, reopen |
+| `TestEventFolioChargesReplayAndPayments` | `EventActionsTest` | Advance, Settlement, security deposit refused, foreign-only tax |
+| `TestEventCompanySettlesToCityLedgerAndFinanceReports` | `EventActionsTest` | City ledger settlement, finance reports include event folios |
+| `TestEventRoutesScopePermissionsAndFeatureFlag` | `EventPagesTest` | 404 off feature, 404 cross-property, 403 permission |
+| `TestFacilityBookingsReportSectionsAndFilters` | `FacilityBookingsReportTest` | Sections, subtotal, statuses, crew header |
 | `TestFacilityCalendarSection` | `FacilityTimelineTest` | Peak Confirmed per day, Tentative count |
-| `TestActivityRunSheetAndCrew` | `ActivityCrewTest` | Rows, no-change pick, Not set deletes, refusals |
+| `TestActivityRunSheetAndCrewAssignment`, `TestGuidesAndBoats*` | `ActivityCrewTest`, `ActivitySessionTest` | Rows, no-change pick, Not set deletes, crew-in-use refusals |
 
 ## Open questions
 

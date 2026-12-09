@@ -290,7 +290,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Activity log | `app/Services/Reports/ActivityLog.php` | Port | Done: Property events with date and event filters — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Night-audit history and packet | `app/Services/Reports/NightAudit*.php` | Port | Done: Run history and closed-date statistics and revenue — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Agent payments due | `app/Services/Reports/AgentPaymentsReport.php` | Port | Done. See [agent-payment-schedule.md](specs/agent-payment-schedule.md) |
-| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | [Meal counts](specs/meals.md) and [boat and transfer manifests](specs/transportation.md#manifests) done. Facility bookings follow their module |
+| Meal counts, facility bookings, boat and transfer manifests | `app/Services/Reports/` | Port | Done. See [meal counts](specs/meals.md), [facility bookings](specs/facilities-and-events.md) and [boat and transfer manifests](specs/transportation.md#manifests). |
 | Housekeeping log, tasks, items | `app/Services/Reports/Housekeeping*.php` | Port | Done: Cleaning task log and schedule — see [reports-requests-group.md](specs/reports-requests-group.md) |
 | Identity export log | `app/Actions/Reports/LogIdentityExport.php` | Core | Done (`report.exported` audit log with zero document numbers stored) — see [owners-and-reports.md](specs/owners-and-reports.md) |
 
@@ -399,13 +399,13 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Facilities overview (Flag `Facilities`) | `docs/33-facilities/01-overview.md` | Port | |
-| Facility settings | `docs/33-facilities/02-facility-settings.md` | Port | |
-| Events and event folios | `docs/33-facilities/03-events-and-event-folios.md` | Port | |
-| Facility bookings | `docs/33-facilities/04-facility-bookings.md` | Port | |
-| Timeline and report | `docs/33-facilities/05-timeline-and-report.md` | Port | |
-| Guides and boats | `docs/33-facilities/06-guides-and-boats.md` | Port | |
-| Activities and tours | `docs/33-facilities/07-activities.md` | Port | |
+| Facilities overview (Flag `Facilities`) | `docs/33-facilities/01-overview.md` | Port | Done (property feature flag, 404 gating, permissions) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Facility settings | `docs/33-facilities/02-facility-settings.md` | Port | Done (Settings › Facilities and Settings › Activities, linked charge item, taxes, sessions, reorder, kind move) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Events and event folios | `docs/33-facilities/03-events-and-event-folios.md` | Port | Done (events, event folios, City ledger settlement, finance report inclusion; booking summary print and event e-invoices deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Facility bookings | `docs/33-facilities/04-facility-bookings.md` | Port | Done (stay & event bookings, clash/capacity check, private bookings, quoting, posting, night audit, cancellation reversals) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Timeline and report | `docs/33-facilities/05-timeline-and-report.md` | Port | Done (Calendar Facilities section and Reports › Activities & facilities) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Guides and boats | `docs/33-facilities/06-guides-and-boats.md` | Port | Done (`facility_guides`, `facility_boats`, `facility_slot_crews` under Settings › Activities, independent of Transportation vessels) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Activities and tours | `docs/33-facilities/07-activities.md` | Port | Done (Activity Calendar day run sheet, participant breakdown and crew pickers; Week board and package-activity tour links deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 
 ## 33 POS (outlets)
 
