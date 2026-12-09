@@ -330,6 +330,7 @@ func registerPropertySettingsRoutes(route *routing.Router) {
 		route.Get("/settings/registration-card", registrationcardsettings.Edit).Name("settings.registration-card.edit")
 		route.Put("/settings/registration-card", registrationcardsettings.Update).Name("settings.registration-card.update")
 	})
+	registerAIAssistantRoutes(route)
 
 	route.Middleware(can(models.PermNotificationsView)).Group(func(route *routing.Router) {
 		route.Get("/notifications", staffnotifications.Index).Name("notifications.index")

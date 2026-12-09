@@ -5,6 +5,7 @@ import (
 	"app/integrations/channex"
 	"app/integrations/curlec"
 	"app/integrations/myinvois"
+	"app/integrations/openai"
 	"app/integrations/outgoingwebhooks"
 	"app/integrations/ttlock"
 	"context"
@@ -29,6 +30,7 @@ type Services struct {
 	SendOutgoingWebhook     func(*http.Request) (int, error)
 	Bukku                   bukku.Gateway
 	MyInvois                myinvois.Gateway
+	OpenAI                  openai.Gateway
 	SupportRequireTwoFactor bool
 	CurlecAccount           string
 	CurlecBaseURL           string
@@ -74,6 +76,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		SendOutgoingWebhook:     outgoingwebhooks.Send,
 		Bukku:                   buildBukku(env),
 		MyInvois:                buildMyInvois(env),
+		OpenAI:                  buildOpenAI(env),
 		SupportRequireTwoFactor: env.Bool("SUPPORT_REQUIRE_2FA", false),
 		CurlecAccount:           env.String("CURLEC_ACCOUNT", "primary"),
 		CurlecBaseURL:           baseURL,

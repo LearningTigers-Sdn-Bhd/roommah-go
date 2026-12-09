@@ -106,6 +106,7 @@ Each decision, when it was made, and why. Add new ones at the bottom. Change an 
 | 95 | 2026-12-09 | Encrypt signing secrets, the one-time reveal and frozen delivery bodies. Keep the exact JSON bytes for retries and hide signed guest links and door PINs in the settings log | Receivers can verify the original payload and sensitive values stay out of the history view |
 | 96 | 2026-12-09 | Staff turn endpoints off to keep their history. A pending or retried event can only go to its original URL. Recovery queues overdue records from the delivery log | Protects old guest data when a receiver changes and recovers from a failed queue push |
 | 97 | 2026-12-09 | Send a stay welcome once the door PIN is available or after 20 minutes. For direct booking baskets and staff groups, coalesce booking changes made in the same transaction | Keeps one booking-level event per operation and lets guest automations start when the welcome is ready |
+| 98 | 2026-12-09 | AI assistant calls OpenAI over `go.laravel.com/httpclient` (`net/http`) with no SDK module, uses Roommah domain terms (`unit-quotes`, "Ask Roommah", "our team"), treats Concierge as always enabled (Decision 36), and stores a SHA-256 `token_digest` (`rm_ai_` prefix) directly on `ai_connections` | Avoids unapproved SDK dependencies, keeps brand and short-term-rental vocabulary consistent, matches `booking_clients`, and keeps Slice 1 decoupled from the parallel API tokens branch |
 
 ## Open
 

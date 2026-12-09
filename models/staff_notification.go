@@ -27,6 +27,8 @@ const (
 	NotifGuestRequestAssigned        NotificationType = "guest_request_assigned"
 	NotifWebhookEndpointDisabled     NotificationType = "webhook_endpoint_disabled"
 	NotifOnlineRefundAttention       NotificationType = "online_refund_needs_attention"
+	NotifAIKeyFailing                NotificationType = "ai_key_failing"
+	NotifAICapNearlyReached          NotificationType = "ai_cap_nearly_reached"
 )
 
 func AllNotificationTypes() []NotificationType {
@@ -47,6 +49,8 @@ func AllNotificationTypes() []NotificationType {
 		NotifGuestRequestAssigned,
 		NotifOnlineRefundAttention,
 		NotifWebhookEndpointDisabled,
+		NotifAIKeyFailing,
+		NotifAICapNearlyReached,
 	}
 }
 
@@ -103,6 +107,10 @@ func (t NotificationType) Label() string {
 		return "Webhook endpoint disabled"
 	case NotifOnlineRefundAttention:
 		return "Online refund needs attention"
+	case NotifAIKeyFailing:
+		return "AI key stopped working"
+	case NotifAICapNearlyReached:
+		return "AI monthly cap nearly reached"
 	default:
 		return string(t)
 	}
@@ -144,6 +152,10 @@ func (t NotificationType) Description() string {
 		return "Sent to property owners when an outgoing webhook endpoint is turned off automatically."
 	case NotifOnlineRefundAttention:
 		return "Sent to staff who can refund when Curlec refuses an online refund."
+	case NotifAIKeyFailing:
+		return "Sent to settings managers when OpenAI refuses the property's API key."
+	case NotifAICapNearlyReached:
+		return "Sent once a month to settings managers when AI spend reaches 80% of the monthly cap."
 	default:
 		return ""
 	}

@@ -19,6 +19,7 @@ var (
 	EInvoicing            = feature.Define("e-invoicing", defaultOff)
 	AccountingIntegration = feature.Define("accounting-integration", defaultOff)
 	BedRoomTypes          = feature.Define("bed-room-types", defaultOff)
+	AiAssistant           = feature.Define("ai-assistant", defaultOff)
 )
 
 var All = []feature.Definition{
@@ -28,6 +29,7 @@ var All = []feature.Definition{
 	EInvoicing,
 	AccountingIntegration,
 	BedRoomTypes,
+	AiAssistant,
 }
 
 type Info struct {
@@ -45,6 +47,7 @@ func Catalog() []Info {
 		{Name: "e-invoicing", Label: "E-invoicing", Description: "LHDN MyInvois submission for closed folios.", Flag: EInvoicing},
 		{Name: "accounting-integration", Label: "Accounting sync", Description: "Daily journal export to accounting providers.", Flag: AccountingIntegration},
 		{Name: "bed-room-types", Label: "Dorm beds", Description: "Sell shared dorm units per bed with bed-level housekeeping and channel sync.", Flag: BedRoomTypes},
+		{Name: "ai-assistant", Label: "AI assistant", Description: "Guest and staff AI assistant using the property's own OpenAI key.", Flag: AiAssistant},
 	}
 }
 

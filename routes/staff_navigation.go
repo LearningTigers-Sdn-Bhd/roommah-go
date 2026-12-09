@@ -105,7 +105,11 @@ func propertySettingsNav(r *web.Request, base string) []navItemProp {
 	if !guards.HasPermission(r, models.PermSettingsManage) {
 		return nil
 	}
-	items := []navItemProp{{Label: "Settings", Area: "Settings", Href: base + "/settings/property"}}
+	var items []navItemProp
+	if item := aiAssistantNavItem(r, base); item != nil {
+		items = append(items, *item)
+	}
+	items = append(items, navItemProp{Label: "Settings", Area: "Settings", Href: base + "/settings/property"})
 	if core.CurrentSupportSession(r) == nil {
 		items = append(items, navItemProp{Label: "API tokens", Area: "Settings", Href: base + "/settings/api-tokens"})
 	}
@@ -160,6 +164,17 @@ func bookingNavItem(r *web.Request, base string) *navItemProp {
 	}
 	if guards.HasPermission(r, models.PermBookingWebsiteAPI) {
 		return &navItemProp{Label: "Booking API", Area: "Settings", Href: base + "/settings/booking-website/client"}
+	}
+	return nil
+}
+
+func aiAssistantNavItem(r *web.Request, base string) *navItemProp {
+	prop := guards.CurrentProperty(r)
+	if prop == nil {
+		return nil
+	}
+	if active, err := feature.For(prop).Active(r, features.AiAssistant); err == nil && active {
+		return &navItemProp{Label: "AI assistant", Area: "Settings", Href: base + "/settings/ai-assistant"}
 	}
 	return nil
 }

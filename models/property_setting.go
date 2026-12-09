@@ -97,6 +97,12 @@ type PropertySetting struct {
 	UnitOwnerShowAmounts             bool                   `json:"unit_owner_show_amounts" db:",default"`
 	OwnerRevenueBase                 OwnerRevenueBase       `json:"owner_revenue_base" db:",default"`
 	OwnerDefaultManagementFeePercent numeric.Decimal        `json:"owner_default_management_fee_percent" db:",default"`
+	AIOpenAIKeyEncrypted             *string                `json:"-" db:"ai_openai_key_encrypted"`
+	AIKeyStatus                      *AIKeyStatus           `json:"ai_key_status" db:"ai_key_status"`
+	AIKeyCheckedAt                   *time.Time             `json:"ai_key_checked_at" db:"ai_key_checked_at"`
+	AIMonthlyCapMicros               *int64                 `json:"ai_monthly_cap_micros" db:"ai_monthly_cap_micros"`
+	AICapWarnedAt                    *time.Time             `json:"ai_cap_warned_at" db:"ai_cap_warned_at"`
+	AIHandoverMessage                *string                `json:"ai_handover_message" db:"ai_handover_message"`
 	CreatedAt                        time.Time              `json:"created_at"`
 	UpdatedAt                        time.Time              `json:"updated_at"`
 }

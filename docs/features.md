@@ -436,12 +436,12 @@ the reference product rule that carries over: concierge pages never mention vend
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Guest messaging matters for rentals |
-| Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | |
-| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | |
-| Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | |
-| Eval | `docs/35-ai-assistant/05-eval.md` | Port | |
-| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | |
+| Overview (Flag `AiAssistant`) | `docs/35-ai-assistant/01-overview.md` | Port | Slice 1 foundation done (flag, scopes, experimental switches, BYOK OpenAI key, AI connections, settings UI) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Agent and tools | `docs/35-ai-assistant/02-agent-and-tools.md` | Port | Slice 2 planned — see [ai-assistant.md](specs/ai-assistant.md) |
+| Places and routes | `docs/35-ai-assistant/03-places-and-routes.md` | Port | Slice 1 Chat API connections done; chat routes & inbox in Slices 2–3 — see [ai-assistant.md](specs/ai-assistant.md) |
+| Usage and cost (keys, monthly cap, warnings) | `docs/35-ai-assistant/04-usage-and-cost.md` | Port | Slice 1 done (keys, usage recording, monthly cap, 80% warning, Usage tab) — see [ai-assistant.md](specs/ai-assistant.md) |
+| Eval | `docs/35-ai-assistant/05-eval.md` | Port | Slice 3 planned — see [ai-assistant.md](specs/ai-assistant.md) |
+| Threads, handover to staff, escalation | `app/Actions/AiAssistant/` | Port | Slice 1 data model & handover message done; inbox & escalation in Slice 2 — see [ai-assistant.md](specs/ai-assistant.md) |
 
 ## 36 Unit owners
 

@@ -23,6 +23,8 @@ type Props = {
 
 export default function Settings({ settings, mediaDiskOptions, updateUrl }: Props) {
     const [mediaDisk, setMediaDisk] = useState(settings.media_disk);
+    const [bookingChat, setBookingChat] = useState(settings.ai_booking_website_enabled);
+    const [staffHelper, setStaffHelper] = useState(settings.ai_staff_helper_enabled);
 
     return (
         <AppLayout title="Platform settings">
@@ -35,7 +37,16 @@ export default function Settings({ settings, mediaDiskOptions, updateUrl }: Prop
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Form action={updateUrl} method="put" className="flex flex-col gap-5">
+                    <Form
+                        action={updateUrl}
+                        method="put"
+                        transform={() => ({
+                            media_disk: mediaDisk,
+                            ai_booking_website_enabled: bookingChat,
+                            ai_staff_helper_enabled: staffHelper,
+                        })}
+                        className="flex flex-col gap-5"
+                    >
                         {({ errors, processing }) => (
                             <>
                                 <div className="flex flex-col gap-1.5">
@@ -61,6 +72,44 @@ export default function Settings({ settings, mediaDiskOptions, updateUrl }: Prop
                                         <p className="text-sm text-destructive-foreground">{errors.media_disk}</p>
                                     )}
                                 </div>
+
+                                <div className="flex flex-col gap-3 border-t pt-4">
+                                    <div className="flex flex-col gap-0.5">
+                                        <p className="text-sm font-medium">AI assistant experimental places</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            While off, these scopes stay hidden from property features and settings.
+                                        </p>
+                                    </div>
+                                    <label className="flex items-start justify-between gap-4 rounded-lg border p-3">
+                                        <div className="flex flex-col gap-0.5">
+                                            <span className="text-sm font-medium">Booking website chat</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                Releases the booking website scope across properties.
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            className="mt-1 size-4 shrink-0 accent-primary"
+                                            checked={bookingChat}
+                                            onChange={(e) => setBookingChat(e.target.checked)}
+                                        />
+                                    </label>
+                                    <label className="flex items-start justify-between gap-4 rounded-lg border p-3">
+                                        <div className="flex flex-col gap-0.5">
+                                            <span className="text-sm font-medium">Staff helper (Ask Roommah)</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                Releases the staff helper, daily numbers and how-to scopes.
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            className="mt-1 size-4 shrink-0 accent-primary"
+                                            checked={staffHelper}
+                                            onChange={(e) => setStaffHelper(e.target.checked)}
+                                        />
+                                    </label>
+                                </div>
+
                                 <div className="flex justify-end">
                                     <Button type="submit" loading={processing}>
                                         Save changes
