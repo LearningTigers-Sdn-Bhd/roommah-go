@@ -1,28 +1,15 @@
-import { Form, Head, Link } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Form, Head } from '@inertiajs/react';
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
-import { FixPackagePrice } from '@/components/pms/night-audit/fix-package-price';
+import { ReadinessList, type ReadinessItem } from '@/components/pms/night-audit/readiness-list';
 import { Badge } from '@/components/ui/badge';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
-
-type ReadinessItem = {
-    check: string;
-    label: string;
-    blocker: boolean;
-    stayId: number | null;
-    stayRef: string;
-    guestName: string;
-    detail: string;
-    advice: string;
-    stayUrl: string;
-    folioUrl: string;
-};
 
 type ReadinessReport = {
     businessDate: string;
@@ -47,8 +34,6 @@ type AuditExceptionRow = {
     stayId: number | null;
     type: string;
     message: string;
-    fixPriceUrl?: string;
-    fixPricePreviewUrl?: string;
 };
 
 type AuditHistoryRow = {
@@ -98,15 +83,23 @@ export default function NightAuditIndex({ businessDate, currency, canForce, read
                             Readiness checks ({readiness.blockerCount} blockers, {readiness.warningCount} warnings)
                         </CardTitle>
                         <CardDescription>
-                            Open blockers stop a normal run. Warnings are handled automatically by property policy.
+                            Open blockers stop a normal run. Review warnings before closing the business date.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-4">
                         {readiness.blockers.length > 0 && (
-                            <ReadinessList title="Fix before running (blockers)" items={readiness.blockers} />
+                            <ReadinessList
+                                title="Fix before running (blockers)"
+                                items={readiness.blockers}
+                                currency={currency}
+                            />
                         )}
                         {readiness.warnings.length > 0 && (
-                            <ReadinessList title="Needs a look (warnings)" items={readiness.warnings} />
+                            <ReadinessList
+                                title="Needs a look (warnings)"
+                                items={readiness.warnings}
+                                currency={currency}
+                            />
                         )}
                         {readiness.blockers.length === 0 && readiness.warnings.length === 0 && (
                             <p className="text-sm text-muted-foreground">Everything is ready for {businessDate}.</p>
@@ -215,13 +208,6 @@ export default function NightAuditIndex({ businessDate, currency, canForce, read
                                                             <p>
                                                                 {ex.type}: {ex.message}
                                                             </p>
-                                                            {ex.fixPriceUrl && ex.fixPricePreviewUrl && (
-                                                                <FixPackagePrice
-                                                                    url={ex.fixPriceUrl}
-                                                                    previewUrl={ex.fixPricePreviewUrl}
-                                                                    currency={currency}
-                                                                />
-                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>
@@ -245,38 +231,5 @@ export default function NightAuditIndex({ businessDate, currency, canForce, read
                 </Card>
             </div>
         </AppLayout>
-    );
-}
-
-function ReadinessList({ title, items }: { title: string; items: ReadinessItem[] }) {
-    return (
-        <div className="flex flex-col gap-2">
-            <h2 className="flex items-center gap-1.5 text-sm font-medium">
-                <AlertTriangle className="size-4 text-warning" />
-                {title}
-            </h2>
-            <div className="flex flex-col gap-2">
-                {items.map((item, idx) => (
-                    <div
-                        key={`${item.check}-${item.stayId ?? idx}`}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                    >
-                        <div className="flex flex-col gap-0.5">
-                            <div className="font-medium">
-                                {item.label} · {item.stayRef} ({item.guestName})
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                                {item.detail} {item.advice}
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Link href={item.folioUrl} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                                Open folio
-                            </Link>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
     );
 }

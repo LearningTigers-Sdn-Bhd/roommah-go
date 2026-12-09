@@ -13,16 +13,19 @@ import (
 )
 
 type AuditReadinessItem struct {
-	Check     string `json:"check"`
-	Label     string `json:"label"`
-	Blocker   bool   `json:"blocker"`
-	StayID    *int64 `json:"stayId"`
-	StayRef   string `json:"stayRef"`
-	GuestName string `json:"guestName"`
-	Detail    string `json:"detail"`
-	Advice    string `json:"advice"`
-	StayURL   string `json:"stayUrl"`
-	FolioURL  string `json:"folioUrl"`
+	Check           string               `json:"check"`
+	Label           string               `json:"label"`
+	Blocker         bool                 `json:"blocker"`
+	StayID          *int64               `json:"stayId"`
+	StayRef         string               `json:"stayRef"`
+	GuestName       string               `json:"guestName"`
+	Detail          string               `json:"detail"`
+	Advice          string               `json:"advice"`
+	StayURL         string               `json:"stayUrl"`
+	FolioURL        string               `json:"folioUrl"`
+	Fix             AuditReadinessFix    `json:"-"`
+	ExceptionID     int64                `json:"-"`
+	ExceptionAction AuditExceptionAction `json:"-"`
 }
 
 type AuditReadinessReport struct {
@@ -98,6 +101,7 @@ type stayReadinessRow struct {
 	Reference     string    `db:"reference"`
 	GuestName     string    `db:"guest_name"`
 	UnitName      string    `db:"unit_name"`
+	Unassigned    bool      `db:"unassigned"`
 	ArrivalDate   date.Date `db:"arrival_date"`
 	DepartureDate date.Date `db:"departure_date"`
 }
@@ -109,9 +113,13 @@ func collectAuditBlockers(ctx context.Context, prop *models.Property, d date.Dat
 		return nil, err
 	}
 	for _, r := range unavailRows {
-		items = append(items, makeReadinessItem(prop.Code, r, "in_house_unit_unavailable", "Unit unavailable tonight", true,
-			fmt.Sprintf("%s is archived or blocked on %s.", r.UnitName, d.String()),
-			"Reassign or unblock the unit before running the audit."))
+		item := makeReadinessItem(prop.Code, r, "in_house_unit_unavailable", "Unit unavailable tonight", true,
+			fmt.Sprintf("%s is archived or blocked on %s.", r.UnitName, d.String()), "Reassign or unblock the unit before running the audit.")
+		if r.Unassigned {
+			item.Label, item.Detail, item.Advice = "No unit or bed tonight", "This stay has no assignment for "+d.String()+".", "Assign a unit or bed before running the audit."
+			item.Fix = AuditFixAssign
+		}
+		items = append(items, item)
 	}
 	closedFolioRows, err := queryClosedInHouseFolioRows(ctx, prop.ID, d)
 	if err != nil {
@@ -129,7 +137,7 @@ func queryUnavailableInHouseRows(ctx context.Context, propertyID int64, d date.D
 	return db.Select[stayReadinessRow](ctx, `
 		select distinct s.id, s.reference, g.name as guest_name,
 			coalesce(u.name, bu.name || ' · ' || b.label, 'Unassigned') as unit_name,
-			s.arrival_date, s.departure_date
+			s.arrival_date, s.departure_date, sn.unit_id is null and sn.bed_id is null as unassigned
 		from stays s
 		join stay_nights sn on sn.stay_id = s.id and sn.date = ?
 		join guests g on g.id = s.guest_id
@@ -139,7 +147,7 @@ func queryUnavailableInHouseRows(ctx context.Context, propertyID int64, d date.D
 		where s.property_id = ?
 		  and s.status = 'checked_in'
 		  and (
-			(u.id is not null and (
+			(sn.unit_id is null and sn.bed_id is null) or (u.id is not null and (
 				u.archived_at is not null
 				or exists (
 					select 1 from unit_blocks ub
@@ -200,9 +208,10 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 		return nil, err
 	}
 	for _, r := range arrivals {
-		items = append(items, makeReadinessItem(prop.Code, r, "arrival_not_checked_in", "Not checked in", false,
-			r.arrivalDetail(),
-			"Handled by the property's missed-arrival policy."))
+		item := makeReadinessItem(prop.Code, r, "arrival_not_checked_in", "Not checked in", false,
+			r.arrivalDetail(), "The missed-arrival policy applies during audit.")
+		item.Fix = AuditFixNoShow
+		items = append(items, item)
 	}
 
 	// Warning 2: CheckedIn departures on or before D.
@@ -222,19 +231,23 @@ func collectAuditWarnings(ctx context.Context, prop *models.Property, d date.Dat
 		return nil, err
 	}
 	for _, r := range departures {
-		items = append(items, makeReadinessItem(prop.Code, r, "departure_not_checked_out", "Not checked out", false,
-			r.departureDetail(),
-			"Handled by the property's overdue-departure policy."))
+		item := makeReadinessItem(prop.Code, r, "departure_not_checked_out", "Not checked out", false,
+			r.departureDetail(), "The overdue-departure policy applies during audit.")
+		if r.DepartureDate == d && r.DayUseStart == nil {
+			item.Fix = AuditFixExtend
+		}
+		items = append(items, item)
 	}
 
-	folioWarnings, err := collectFolioAndExceptionWarnings(ctx, prop)
+	folioWarnings, err := collectFolioWarnings(ctx, prop)
 	if err != nil {
 		return nil, err
 	}
-	return append(items, folioWarnings...), nil
+	exceptions, err := collectCarriedExceptions(ctx, prop, d)
+	return append(append(items, folioWarnings...), exceptions...), err
 }
 
-func collectFolioAndExceptionWarnings(ctx context.Context, prop *models.Property) ([]AuditReadinessItem, error) {
+func collectFolioWarnings(ctx context.Context, prop *models.Property) ([]AuditReadinessItem, error) {
 	items := []AuditReadinessItem{}
 
 	type folioWarnRow struct {

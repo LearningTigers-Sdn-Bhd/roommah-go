@@ -48,7 +48,9 @@ func mapFixPriceErr(err error) *web.Response {
 		errors.Is(err, ledger.ErrNotPackageNight),
 		errors.Is(err, ledger.ErrFixPricePermission),
 		errors.Is(err, ledger.ErrFixPriceBelowInclusions),
-		errors.Is(err, ledger.ErrFolioNotOpen):
+		errors.Is(err, ledger.ErrFolioNotOpen), errors.Is(err, ledger.ErrFolioSettledToCityLedger), errors.Is(err, ledger.ErrAuditExceptionStay),
+		errors.Is(err, ledger.ErrNightNotFound), errors.Is(err, ledger.ErrNightBeforeGoLive),
+		errors.Is(err, ledger.ErrBusinessDateClosed), errors.Is(err, ledger.ErrBusinessDateAuditing), errors.Is(err, ledger.ErrStaleAuditFix):
 		return web.JSON(map[string]string{"message": err.Error()}).WithStatus(http.StatusUnprocessableEntity)
 	default:
 		return web.Fail(err)

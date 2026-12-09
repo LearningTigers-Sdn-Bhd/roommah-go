@@ -250,7 +250,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Business dates | `docs/20-night-audit/01-business-dates.md` | Adapt | Done (business dates + closed & auditing immutability) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Port | Blockers & warnings built in `NightAudit/Index.tsx` — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Readiness panel | `docs/20-night-audit/02-readiness-panel.md` | Port | Done. In-place stay fixes, carried exception retry and dismissal, and package repricing. See [night-audit-readiness.md](specs/night-audit-readiness.md). |
 | Audit run (post room charges, add-ons, missed nights, statuses) | `docs/20-night-audit/03-audit-run.md` | Adapt | Done (resumable steps: missed arrivals, overdue departures, nightly posting, dirty status, statistics, close) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Scheduling | `docs/20-night-audit/04-scheduling.md` | Core | Done (`night-audit:run` scheduled hourly) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Statistics snapshot | `docs/20-night-audit/05-statistics.md` | Port | Done (`daily_statistics` + `daily_revenue`) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |

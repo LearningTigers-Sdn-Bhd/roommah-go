@@ -58,8 +58,11 @@ func writeNightWithInclusionsTx(
 		return nil, err
 	}
 	desc := fmt.Sprintf("Nightly charge · %s", plan.Name)
+	if corrected || night.Date != prop.BusinessDate {
+		desc += " · night of " + night.Date.Format("2 Jan")
+	}
 	if corrected {
-		desc = fmt.Sprintf("Nightly charge · %s · night of %s, corrected", plan.Name, night.Date.Format("2 Jan"))
+		desc += ", corrected"
 	}
 	userID := actorID(actor)
 	sourceType := "stay_night"

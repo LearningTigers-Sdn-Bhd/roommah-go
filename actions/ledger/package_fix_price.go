@@ -89,16 +89,17 @@ func PreviewFixPackageNightPrice(ctx context.Context, prop *models.Property, exc
 
 func FixPackageNightPrice(ctx context.Context, prop *models.Property, actor *models.User, exceptionID int64, canChangePrice bool) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		ex, err := db.SelectOne[models.NightAuditException](ctx, `
-			select * from night_audit_exceptions where property_id = ? and id = ? for update
-		`, prop.ID, exceptionID)
+		if err := lockReadinessDate(ctx, prop); err != nil {
+			return err
+		}
+		ex, err := lockAuditException(ctx, prop.ID, exceptionID)
 		if err != nil {
 			return err
 		}
 		if ex.ResolvedAt != nil || ex.StayID == nil {
 			return ErrExceptionNotRetried
 		}
-		if _, err := LockStay(ctx, prop.ID, *ex.StayID); err != nil {
+		if _, err := lockPostableAuditStay(ctx, prop.ID, *ex.StayID); err != nil {
 			return err
 		}
 		fp, err := buildFixPackagePlan(ctx, prop, exceptionID)
@@ -112,12 +113,7 @@ func FixPackageNightPrice(ctx context.Context, prop *models.Property, actor *mod
 		if err != nil {
 			return err
 		}
-		if err := postFixedNightTx(ctx, prop, actor, fp.stay, fp.auditDate); err != nil {
-			return err
-		}
-		now := date.Now(ctx)
-		if _, err := db.Exec(ctx, "update night_audit_exceptions set resolved_at = ?, resolved_by = ?, updated_at = ? where id = ? and property_id = ?",
-			now, actorID(actor), now, fp.exception.ID, prop.ID); err != nil {
+		if err := retryAuditRoomChargeTx(ctx, prop, actor, fp.stay, fp.exception.ID, fp.auditDate); err != nil {
 			return err
 		}
 		return core.LogActivity(ctx, new(prop.ID), actor, "reservation.package_nights_respread", "stay", fp.stay.ID, map[string]any{
@@ -148,9 +144,7 @@ func buildFixPackagePlan(ctx context.Context, prop *models.Property, exceptionID
 	if !plan.IsPackage() || plan.IsDayPackage() {
 		return fixPackagePlan{}, ErrNotPackageNight
 	}
-	auditDate, err := db.SelectOne[date.Date](ctx, `
-		select bd.date from night_audits na join business_dates bd on bd.id = na.business_date_id where na.property_id = ? and na.id = ?
-	`, prop.ID, ex.NightAuditID)
+	auditDate, err := carriedExceptionDate(ctx, prop, ex.NightAuditID)
 	if err != nil {
 		return fixPackagePlan{}, err
 	}
@@ -282,34 +276,8 @@ func applyFixPackageUpdatesTx(ctx context.Context, prop *models.Property, actor 
 		}
 		logNights = append(logNights, map[string]any{
 			"night_id": u.night.ID, "date": u.night.Date.String(),
-			"old_amount": u.night.Amount.Round(2).String(), "new_amount": u.newAmount.Round(2).String(),
+			"old_amount": u.night.Amount.Round(2).String(), "new_amount": u.newAmount.Round(2).String(), "charged": u.charged,
 		})
 	}
 	return logNights, nil
-}
-
-func postFixedNightTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, nightDate date.Date) error {
-	if err := EnsureBusinessDateOpen(ctx, prop.ID, prop.BusinessDate); err != nil {
-		return err
-	}
-	night, err := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).WhereEq("date", nightDate).First(ctx)
-	if err != nil {
-		return err
-	}
-	if _, ok, err := findPostedNight(ctx, prop.ID, stay.ID, night.ID); err != nil || ok {
-		return err
-	}
-	target, err := nightlyChargeRoutingKey(ctx, prop.ID)
-	if err != nil {
-		return err
-	}
-	folio, err := targetFolioForCharge(ctx, prop, stay, target)
-	if err != nil {
-		return err
-	}
-	if err := requireChargeFolioOpen(ctx, prop.ID, folio); err != nil {
-		return err
-	}
-	_, err = writeNightChargeLines(ctx, prop, actor, folio.ID, stay, night)
-	return err
 }

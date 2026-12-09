@@ -54,8 +54,8 @@ func AssignStayBed(ctx context.Context, prop *models.Property, actor *models.Use
 	return updated, nil
 }
 
-func autoAssignBedLockedStayTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) (models.Stay, error) {
-	free, err := inventory.FreeBedsInAutoAssignOrder(ctx, prop.ID, stay.UnitTypeID, stay.ID, stay.ArrivalDate, stay.DepartureDate)
+func autoAssignBedLockedStayTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, from date.Date) (models.Stay, error) {
+	free, err := inventory.FreeBedsInAutoAssignOrder(ctx, prop.ID, stay.UnitTypeID, stay.ID, from, stay.DepartureDate)
 	if err != nil {
 		return models.Stay{}, err
 	}
@@ -63,7 +63,7 @@ func autoAssignBedLockedStayTx(ctx context.Context, prop *models.Property, actor
 		return models.Stay{}, ErrNoFreeUnit
 	}
 	chosen := free[0]
-	if _, err := db.Exec(ctx, "update stay_nights set bed_id = ?, unit_id = null where stay_id = ?", chosen.ID, stay.ID); err != nil {
+	if _, err := db.Exec(ctx, "update stay_nights set bed_id = ?, unit_id = null where stay_id = ? and date >= ?", chosen.ID, stay.ID, from); err != nil {
 		return models.Stay{}, err
 	}
 	stay.BedID, stay.UnitID, stay.Overbooked = new(chosen.ID), nil, false

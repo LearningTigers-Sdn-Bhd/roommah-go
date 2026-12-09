@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"go.laravel.com/date"
@@ -14,6 +15,8 @@ import (
 	"app/events"
 	"app/models"
 )
+
+var ErrAuditExtensionUnavailable = errors.New("cannot extend the stay")
 
 func runResolveOverdueDeparturesStep(ctx context.Context, prop *models.Property, auditID int64, bizDate date.Date) (int, int, error) {
 	if done, p, f, err := auditStepCompleted(ctx, auditID, "resolve_overdue_departures"); err != nil || done {
@@ -67,14 +70,14 @@ func runResolveOverdueDeparturesStep(ctx context.Context, prop *models.Property,
 }
 
 func extendOverdueStayOneNight(ctx context.Context, prop *models.Property, stay models.Stay, bizDate date.Date) error {
-	if err := extendOverdueStayOneNightTx(ctx, prop, stay, bizDate); err != nil {
+	if err := extendOverdueStayOneNightTx(ctx, prop, nil, stay, bizDate); err != nil {
 		return err
 	}
 	// The door code must cover the extra night, or the guest is locked out the next morning.
 	return event.Dispatch(ctx, events.StayPasscodeSyncNeeded{PropertyID: prop.ID, StayID: stay.ID})
 }
 
-func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, stay models.Stay, bizDate date.Date) error {
+func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, bizDate date.Date) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := LockStay(ctx, prop.ID, stay.ID)
 		if err != nil {
@@ -115,7 +118,11 @@ func extendOverdueStayOneNightTx(ctx context.Context, prop *models.Property, sta
 		if err := RecordBookingWebhook(ctx, prop, locked, models.WebhookBookingUpdated); err != nil {
 			return err
 		}
-		return core.LogActivity(ctx, new(prop.ID), nil, "reservation.extended_by_audit", "stay", locked.ID, map[string]any{
+		activity := "reservation.extended_by_audit"
+		if actor != nil {
+			activity = "reservation.extended_from_readiness"
+		}
+		return core.LogActivity(ctx, new(prop.ID), actor, activity, "stay", locked.ID, map[string]any{
 			"reference": locked.Reference, "new_departure_date": nextDep.String(),
 		})
 	})
@@ -126,7 +133,7 @@ func ensureStayFreeToExtend(ctx context.Context, propertyID int64, locked models
 		return err
 	}
 	if locked.UnitID == nil && locked.BedID == nil {
-		return fmt.Errorf("stay has no assigned unit or bed to extend for night %s", bizDate.String())
+		return fmt.Errorf("%w: assign a unit or bed for %s first", ErrAuditExtensionUnavailable, bizDate.String())
 	}
 	var free bool
 	var err error
@@ -139,7 +146,7 @@ func ensureStayFreeToExtend(ctx context.Context, propertyID int64, locked models
 		return err
 	}
 	if !free {
-		return fmt.Errorf("unit or bed is not free to extend for night %s", bizDate.String())
+		return fmt.Errorf("%w: the unit or bed is unavailable on %s", ErrAuditExtensionUnavailable, bizDate.String())
 	}
 	return nil
 }
@@ -168,7 +175,7 @@ func overdueNightQuote(ctx context.Context, prop *models.Property, locked models
 		return inventory.QuotedNight{}, err
 	}
 	if len(quote.Nights) == 0 {
-		return inventory.QuotedNight{}, fmt.Errorf("no rate available to extend night %s", bizDate.String())
+		return inventory.QuotedNight{}, fmt.Errorf("%w: no rate is available for %s", ErrAuditExtensionUnavailable, bizDate.String())
 	}
 	return quote.Nights[0], nil
 }

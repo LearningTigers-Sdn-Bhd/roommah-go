@@ -99,6 +99,49 @@ func TestNightChargesPostInclusionsAndCorrect(t *testing.T) {
 
 func TestFixPackageNightPriceUnchargedRespread(t *testing.T) {
 	client := tests.New(t)
+	prop, owner, stay, nights, ex := packageRepairFixture(t, client, 1)
+	base := "/p/" + prop.Code + "/night-audit"
+	url := fmt.Sprintf("%s/exceptions/%d/fix-price", base, ex.ID)
+	client.ActingAs(&owner).Get(base).AssertInertia("NightAudit/Index").
+		AssertProp("readiness.warnings.0.fixPriceUrl", url)
+	client.ActingAs(&owner).PostJSON(url+"/preview", nil).AssertOK().
+		AssertJSONPath("wholeStay", false).AssertJSONPath("total", "1760.00").
+		AssertJSONPath("nights.0.newAmount", "946.67").AssertJSONPath("nights.1.newAmount", "226.66")
+	client.ActingAs(&owner).PostJSON(url, nil).AssertOK()
+	client.AssertDatabaseHas("folio_lines", db.Values{"source_type": "stay_night", "source_id": nights[0].ID, "amount": "26.67"})
+	client.AssertDatabaseHas("activity_logs", db.Values{"event": "reservation.package_nights_respread", "subject_id": stay.ID})
+}
+
+func TestFixPackageNightPriceWholeStayUsesReversalsAndRequiresPermission(t *testing.T) {
+	client := tests.New(t)
+	ctx := client.Context()
+	prop, owner, stay, nights, ex := packageRepairFixture(t, client, 1, 2)
+	preview, err := ledger.PreviewFixPackageNightPrice(ctx, &prop, ex.ID, false)
+	if err != nil || !preview.WholeStay || preview.BlockedReason == nil || preview.Total != "1760.00" {
+		t.Fatalf("whole-stay preview: %+v, %v", preview, err)
+	}
+	if err := ledger.FixPackageNightPrice(ctx, &prop, &owner, ex.ID, false); !errors.Is(err, ledger.ErrFixPricePermission) {
+		t.Fatalf("expected change-price permission refusal, got %v", err)
+	}
+	client.AssertDatabaseHas("stay_nights", db.Values{"id": nights[0].ID, "amount": "586.67"})
+	if err := ledger.FixPackageNightPrice(ctx, &prop, &owner, ex.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	for i, amount := range []string{"1066.67", "346.67", "346.66"} {
+		client.AssertDatabaseHas("stay_nights", db.Values{"id": nights[i].ID, "amount": amount})
+	}
+	client.AssertDatabaseHas("folio_lines", db.Values{"source_type": "stay_night", "source_id": nights[0].ID, "amount": "146.67"})
+	for _, night := range nights[1:] {
+		count, err := db.SelectOne[int](ctx, "select count(*) from folio_lines where source_id = ? and idempotency_key like ?", night.ID, fmt.Sprintf("night:%d:fix:%%", night.ID))
+		if err != nil || count == 0 {
+			t.Fatalf("missing correction for night %d: %v", night.ID, err)
+		}
+	}
+	client.AssertDatabaseHas("activity_logs", db.Values{"event": "reservation.night_price_changed", "subject_id": stay.ID})
+}
+
+func packageRepairFixture(t *testing.T, client *laraveltest.Client, charged ...int) (models.Property, models.User, models.Stay, []models.StayNight, models.NightAuditException) {
+	t.Helper()
 	ctx := client.Context()
 	prop, owner, ut, unit, plan := setupPackageLedgerWorld(t, client, 3, models.PackageUnitPerUnit)
 	_ = inventory.SavePackagePricing(ctx, &prop, &owner, plan.ID, []inventory.PackagePriceInput{
@@ -115,8 +158,16 @@ func TestFixPackageNightPriceUnchargedRespread(t *testing.T) {
 	prop.BusinessDate = pkgDate(2026, 6, 11)
 	_, _ = db.Exec(ctx, "update properties set business_date = ? where id = ?", prop.BusinessDate, prop.ID)
 	nights, _ := model.Query[models.StayNight]().WhereEq("stay_id", stay.ID).OrderBy("date").Get(ctx)
-	if _, err := ledger.PostNightCharge(ctx, &prop, &owner, stay.ID, &nights[1].Date); err != nil {
-		t.Fatal(err)
+	if len(charged) > 1 {
+		prop.BusinessDate = nights[charged[len(charged)-1]].Date
+		if _, err := db.Exec(ctx, "update properties set business_date = ? where id = ?", prop.BusinessDate, prop.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, index := range charged {
+		if _, err := ledger.PostNightCharge(ctx, &prop, &owner, stay.ID, &nights[index].Date); err != nil {
+			t.Fatal(err)
+		}
 	}
 	meals, _ := access.CreateChargeItem(ctx, &prop, &owner, access.ChargeItemInput{Name: "Meals", Code: "MEAL", Category: models.CatFee, ChargingUnit: models.ChargingPerGuestNight, Active: true})
 	boat, _ := access.CreateChargeItem(ctx, &prop, &owner, access.ChargeItemInput{Name: "Boat", Code: "BOAT", Category: models.CatFee, ChargingUnit: models.ChargingPerGuest, Active: true})
@@ -126,22 +177,12 @@ func TestFixPackageNightPriceUnchargedRespread(t *testing.T) {
 		{ChargeItemID: boat.ID, ChargingUnit: models.ChargingPerGuest, Quantity: 1, AllocatedAmount: numeric.MustParse("160.00"), StartsOn: models.InclusionStartArrivalDay, EndsOn: models.InclusionEndDepartureDay},
 		{ChargeItemID: dive.ID, ChargingUnit: models.ChargingPerGuest, Quantity: 1, AllocatedAmount: numeric.MustParse("200.00"), StartsOn: models.InclusionStartArrivalDay, EndsOn: models.InclusionEndDepartureDay},
 	})
-	bd := models.BusinessDate{PropertyID: prop.ID, Date: pkgDate(2026, 6, 10), Status: models.BusinessDateOpen}
-	_ = model.Create(ctx, &bd)
-	audit := models.NightAudit{PropertyID: prop.ID, BusinessDateID: bd.ID, Trigger: models.AuditTriggerManual, Status: models.AuditStatusCompleted}
-	_ = model.Create(ctx, &audit)
-	ex := models.NightAuditException{PropertyID: prop.ID, NightAuditID: audit.ID, Step: "post_room_charges", StayID: new(stay.ID), Type: "room_charge", Message: inventory.ErrInclusionExceedsNightAmount.Error()}
-	_ = model.Create(ctx, &ex)
-
-	prev, err := ledger.PreviewFixPackageNightPrice(ctx, &prop, ex.ID, false)
-	if err != nil || prev.WholeStay || len(prev.Nights) != 2 || prev.Nights[0].NewAmount != "946.67" || prev.Nights[1].NewAmount != "226.66" {
-		t.Fatalf("unexpected fix-price preview: %+v, err=%v", prev, err)
-	}
-	if err := ledger.FixPackageNightPrice(ctx, &prop, &owner, ex.ID, false); err != nil {
+	audit := carriedAudit(t, client, prop, nights[0].Date)
+	ex := models.NightAuditException{PropertyID: prop.ID, NightAuditID: audit.ID, Step: "post_room_charges", StayID: &stay.ID, Type: "room_charge", Message: inventory.ErrInclusionExceedsNightAmount.Error()}
+	if err := model.Create(ctx, &ex); err != nil {
 		t.Fatal(err)
 	}
-	client.AssertDatabaseHas("folio_lines", db.Values{"source_type": "stay_night", "source_id": nights[0].ID, "amount": "26.67"})
-	client.AssertDatabaseHas("activity_logs", db.Values{"event": "reservation.package_nights_respread", "subject_id": stay.ID})
+	return prop, owner, stay, nights, ex
 }
 
 func TestPackageTimelineDatesAndPartyChange(t *testing.T) {

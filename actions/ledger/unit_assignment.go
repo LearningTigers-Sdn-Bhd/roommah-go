@@ -90,7 +90,7 @@ func AutoAssignStayUnit(ctx context.Context, prop *models.Property, actor *model
 			return models.Stay{}, err
 		}
 		oldTypeID = stay.UnitTypeID
-		return autoAssignLockedStayTx(ctx, prop, actor, stay)
+		return autoAssignLockedStayTx(ctx, prop, actor, stay, stay.ArrivalDate)
 	})
 	if err != nil {
 		return models.Stay{}, err
@@ -99,7 +99,7 @@ func AutoAssignStayUnit(ctx context.Context, prop *models.Property, actor *model
 	return updated, nil
 }
 
-func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay) (models.Stay, error) {
+func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *models.User, stay models.Stay, from date.Date) (models.Stay, error) {
 	if stay.IsDayUse() {
 		return stay, ErrDayUseAction
 	}
@@ -111,9 +111,9 @@ func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *m
 		return models.Stay{}, err
 	}
 	if ut.IsBedType() {
-		return autoAssignBedLockedStayTx(ctx, prop, actor, stay)
+		return autoAssignBedLockedStayTx(ctx, prop, actor, stay, from)
 	}
-	free, err := inventory.FreeUnitsInAutoAssignOrder(ctx, prop.ID, stay.UnitTypeID, stay.ID, stay.ArrivalDate, stay.DepartureDate)
+	free, err := inventory.FreeUnitsInAutoAssignOrder(ctx, prop.ID, stay.UnitTypeID, stay.ID, from, stay.DepartureDate)
 	if err != nil {
 		return models.Stay{}, err
 	}
@@ -121,7 +121,7 @@ func autoAssignLockedStayTx(ctx context.Context, prop *models.Property, actor *m
 		return models.Stay{}, ErrNoFreeUnit
 	}
 	chosen := free[0]
-	if _, err := db.Exec(ctx, "update stay_nights set unit_id = ? where stay_id = ?", chosen.ID, stay.ID); err != nil {
+	if _, err := db.Exec(ctx, "update stay_nights set unit_id = ? where stay_id = ? and date >= ?", chosen.ID, stay.ID, from); err != nil {
 		return models.Stay{}, err
 	}
 	stay.UnitID, stay.Overbooked = new(chosen.ID), false

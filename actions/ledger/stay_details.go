@@ -223,7 +223,7 @@ func ensureUnitForTransitionTx(ctx context.Context, prop *models.Property, actor
 			return stay, err
 		}
 		if autoOn {
-			assigned, err := autoAssignLockedStayTx(ctx, prop, actor, stay)
+			assigned, err := autoAssignLockedStayTx(ctx, prop, actor, stay, stay.ArrivalDate)
 			if err == nil {
 				stay = assigned
 			} else if !errors.Is(err, ErrNoFreeUnit) {

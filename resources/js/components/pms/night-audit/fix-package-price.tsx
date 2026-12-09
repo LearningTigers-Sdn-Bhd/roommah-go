@@ -2,12 +2,27 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogFooter,
+    DialogHeader,
+    DialogPanel,
+    DialogPopup,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { jsonRequest } from '@/lib/json-request';
 
 type Night = { nightId: number; date: string; oldAmount: string; newAmount: string; charged: boolean };
-type Preview = { title: string; total: string; blockedReason?: string; nights: Night[]; chargedNights: Night[] };
+type Preview = {
+    title: string;
+    total: string;
+    wholeStay: boolean;
+    blockedReason?: string;
+    nights: Night[];
+    chargedNights: Night[];
+};
 
 export function FixPackagePrice({ previewUrl, url, currency }: { previewUrl: string; url: string; currency: string }) {
     const [open, setOpen] = useState(false);
@@ -22,7 +37,7 @@ export function FixPackagePrice({ previewUrl, url, currency }: { previewUrl: str
             if (apply) {
                 await jsonRequest(url, 'POST', {});
                 setOpen(false);
-                router.reload({ only: ['audits'] });
+                router.reload({ only: ['audits', 'readiness'] });
             } else {
                 setPreview(await jsonRequest<Preview>(previewUrl, 'POST', {}));
             }
@@ -35,17 +50,15 @@ export function FixPackagePrice({ previewUrl, url, currency }: { previewUrl: str
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <Button
-                size="sm"
-                variant="outline"
+            <DialogTrigger
+                render={<Button size="sm" variant="outline" />}
                 onClick={() => {
                     setPreview(undefined);
-                    setOpen(true);
                     void request(false);
                 }}
             >
                 Fix package price
-            </Button>
+            </DialogTrigger>
             <DialogPopup>
                 <DialogHeader>
                     <DialogTitle>{preview?.title ?? 'Fix package price'}</DialogTitle>
@@ -57,6 +70,11 @@ export function FixPackagePrice({ previewUrl, url, currency }: { previewUrl: str
                             <p className="tabular-nums">
                                 Package total {currency} {preview.total}
                             </p>
+                            {preview.wholeStay && (
+                                <p className="text-sm">
+                                    Changed posted nights are reversed and posted again at their new amounts.
+                                </p>
+                            )}
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -70,7 +88,10 @@ export function FixPackagePrice({ previewUrl, url, currency }: { previewUrl: str
                                         <TableRow key={night.nightId} className="tabular-nums">
                                             <TableCell>
                                                 {night.date}
-                                                {night.charged ? ' · Posted' : ''}
+                                                {night.charged &&
+                                                    (night.oldAmount === night.newAmount
+                                                        ? ' · Posted'
+                                                        : ' · Corrected on apply')}
                                             </TableCell>
                                             <TableCell>{night.oldAmount}</TableCell>
                                             <TableCell>{night.newAmount}</TableCell>

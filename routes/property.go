@@ -65,7 +65,6 @@ import (
 	"app/handlers/inventory/unittypes"
 	"app/handlers/operations/calendar"
 	"app/handlers/operations/dashboard"
-	"app/handlers/operations/nightaudits"
 	"app/handlers/operations/notificationreadalls"
 	"app/handlers/operations/notificationreads"
 	"app/handlers/operations/operations"
@@ -247,8 +246,7 @@ func registerOperationsRoutes(route *routing.Router) {
 		route.Get("/calendar", calendar.Index).Name("calendar.index")
 		route.Get("/operations", operations.Index).Name("operations.index")
 	})
-	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Get("/night-audit", nightaudits.Index).Name("night-audit.index")
-	route.Middleware(can(models.PermNightAuditRun), guards.EnsurePropertyIsLive{}).Post("/night-audit", nightaudits.Store).Name("night-audit.store")
+	registerNightAuditRoutes(route)
 	route.Middleware(can(models.PermReservationsView)).Get("/stays", stays.Index).Name("stays.index")
 	route.Middleware(can(models.PermReservationsView)).Post("/stays/quote", stayquotes.Store).Name("stays.quote")
 	registerArrivalImportRoutes(route)
