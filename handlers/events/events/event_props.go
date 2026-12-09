@@ -40,11 +40,14 @@ func monthBounds(today date.Date, key string) (*date.Date, *date.Date) {
 }
 
 func payerOptions(r *web.Request, propertyID int64) ([]optionItem, []optionItem, error) {
-	guests, err := db.Select[optionItem](r, "select id, name from guests where property_id = ? and merged_into_id is null order by name limit 200", propertyID)
-	if err != nil {
-		return nil, nil, err
+	guests, companies := []optionItem{}, []optionItem{}
+	var err error
+	if guards.HasPermission(r, models.PermGuestsView) {
+		guests, err = db.Select[optionItem](r, "select id, name from guests where property_id = ? and merged_into_id is null order by name limit 200", propertyID)
+		if err != nil {
+			return nil, nil, err
+		}
 	}
-	companies := []optionItem{}
 	if guards.HasPermission(r, models.PermCompanyView) {
 		companies, err = db.Select[optionItem](r, "select id, name from companies where property_id = ? and status = 'active' order by name", propertyID)
 		if err != nil {
