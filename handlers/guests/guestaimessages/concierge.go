@@ -41,6 +41,13 @@ func Lobby(r *web.Request) *web.Response {
 	if on {
 		props["chatUrl"] = "/stay/" + prop.Code + "/ai/messages"
 	}
+	settings, err := guestapp.LoadConciergeSettings(r, &prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if settings.WalkInEnabled {
+		props["walkInUrl"] = "/stay/" + prop.Code + "/walk-in"
+	}
 	return inertia.Render("Guest/Lobby", props)
 }
 

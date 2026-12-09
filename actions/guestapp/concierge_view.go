@@ -55,6 +55,10 @@ func BuildGuestConciergeView(ctx context.Context, prop *models.Property, stay mo
 		return GuestConciergeView{}, err
 	}
 
+	if stay.IsDayUse() && stay.DayUseStart != nil && stay.DayUseEnd != nil {
+		guide.CheckInTime = models.ClockLabel(*stay.DayUseStart)
+		guide.CheckOutTime = models.ClockLabel(*stay.DayUseEnd)
+	}
 	isActive := stay.Status == models.StayConfirmed || stay.Status == models.StayCheckedIn
 	isCheckedOut := stay.Status == models.StayCheckedOut
 

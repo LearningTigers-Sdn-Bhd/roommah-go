@@ -99,7 +99,11 @@ func releaseOneExpiredWalkInHold(ctx context.Context, propertyID, stayID int64) 
 		if err := model.Save(ctx, &stay); err != nil {
 			return nil, err
 		}
-		if err := core.LogActivity(ctx, new(propertyID), nil, "kiosk.hold_expired", "stay", stay.ID, map[string]any{
+		eventName := "kiosk.hold_expired"
+		if stay.ConciergeWalkInKey != nil {
+			eventName = "concierge.hold_expired"
+		}
+		if err := core.LogActivity(ctx, new(propertyID), nil, eventName, "stay", stay.ID, map[string]any{
 			"kiosk_id": stay.KioskWalkInKioskID,
 		}); err != nil {
 			return nil, err

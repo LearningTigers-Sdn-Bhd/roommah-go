@@ -258,5 +258,15 @@ func SettleCurlecOrderPaidTx(ctx context.Context, gp *models.GatewayPayment, gat
 	gp.Status = models.GatewayPaymentPaid
 	gp.GatewayPaymentID = core.TrimOptional(&gatewayPaymentID)
 	gp.GatewayPayload = &rawPayload
-	return model.Save(ctx, gp)
+	if err := model.Save(ctx, gp); err != nil {
+		return err
+	}
+	if stay.ConciergeWalkInKey != nil && stay.KioskWalkInExpiresAt != nil && stay.Status == models.StayConfirmed {
+		stay.KioskWalkInExpiresAt = nil
+		if err := model.Save(ctx, &stay); err != nil {
+			return err
+		}
+		return AnnounceGuestWalkInTx(ctx, &prop, stay)
+	}
+	return nil
 }

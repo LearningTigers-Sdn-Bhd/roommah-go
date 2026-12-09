@@ -87,8 +87,20 @@ func ConciergeBookingSettings(ctx context.Context, prop *models.Property) (model
 		return models.BookingWebsiteSetting{}, ErrBookingOffline
 	}
 	settings, err := LoadBookingWebsite(ctx, prop.ID)
+	if err != nil {
+		return settings, err
+	}
+	concierge, err := model.Query[models.PropertyConciergeSetting]().WhereEq("property_id", prop.ID).First(ctx)
+	if err != nil && !db.IsNotFound(err) {
+		return settings, err
+	}
 	settings.DepositPercent = numeric.FromInt(100)
-	return settings, err
+	settings.ConciergeSecurityDeposit = &concierge.SecurityDepositAmount
+	settings.PaymentMode = models.GatewayLive
+	if concierge.TestPaymentsEnabled {
+		settings.PaymentMode = models.GatewayTest
+	}
+	return settings, nil
 }
 
 func settingsForBookingHold(ctx context.Context, prop *models.Property, hold models.BookingHold) (models.BookingWebsiteSetting, error) {

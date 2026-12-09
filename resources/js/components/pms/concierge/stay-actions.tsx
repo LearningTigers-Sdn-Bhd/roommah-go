@@ -11,6 +11,7 @@ type RequestAction = { url?: string; status?: string; resolution?: string };
 
 export type StayActions = {
     amountDue?: string;
+    holdEndsAt?: string;
     paymentUrl?: string;
     testPayment?: boolean;
     checkInUrl?: string;
@@ -29,7 +30,8 @@ export function ConciergeStayActions({
     currency: string;
     propertyName: string;
 }) {
-    const { amountDue, paymentUrl, testPayment, checkInUrl, checkout, refund, invoiceUrl, invoice } = actions;
+    const { amountDue, holdEndsAt, paymentUrl, testPayment, checkInUrl, checkout, refund, invoiceUrl, invoice } =
+        actions;
 
     return (
         <>
@@ -40,6 +42,11 @@ export function ConciergeStayActions({
                     </CardHeader>
                     <CardContent className="flex flex-col items-start gap-3">
                         <p className="tabular-nums">{bookingMoney(currency, amountDue)}</p>
+                        {holdEndsAt && (
+                            <p className="text-sm text-muted-foreground">
+                                Pay by {holdEndsAt} local time to keep your unit.
+                            </p>
+                        )}
                         {paymentUrl ? (
                             <StayPayment url={paymentUrl} propertyName={propertyName} testPayment={testPayment} />
                         ) : (

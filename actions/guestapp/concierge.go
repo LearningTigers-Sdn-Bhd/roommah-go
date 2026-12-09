@@ -14,6 +14,7 @@ import (
 )
 
 type ConciergeSettingsInput struct {
+	WalkInEnabled         *bool
 	RefundRequestsEnabled *bool
 	TestPaymentsEnabled   *bool
 	SecurityDepositAmount *numeric.Decimal
@@ -56,6 +57,9 @@ func SaveConciergeSettings(ctx context.Context, prop *models.Property, actor *mo
 	row.HouseRules = core.TrimOptional(input.HouseRules)
 	row.EmergencyContact = core.TrimOptional(input.EmergencyContact)
 
+	if input.WalkInEnabled != nil {
+		row.WalkInEnabled = *input.WalkInEnabled
+	}
 	if input.RefundRequestsEnabled != nil {
 		row.RefundRequestsEnabled = *input.RefundRequestsEnabled
 	}

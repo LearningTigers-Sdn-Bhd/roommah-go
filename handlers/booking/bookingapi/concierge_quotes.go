@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	"app/actions/aiassistant"
 	"app/actions/booking"
 	"app/models"
 )
@@ -28,6 +29,13 @@ func (ConciergeQuoteAccess) Handle(r *web.Request, next web.Next) *web.Response 
 	}
 	if prop.Status != models.PropertyLive {
 		return bookingError(booking.ErrBookingOffline)
+	}
+	on, err := aiassistant.IsOn(r, &prop, models.AIScopeUnitQuotes)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if !on {
+		return apiError(http.StatusNotFound, "quote_not_found", "This quote link is unavailable. Ask your host for a new quote.")
 	}
 	quote, err := booking.FindConciergeQuote(r, prop.ID, r.PathValue("quote"))
 	if db.IsNotFound(err) {
@@ -77,7 +85,7 @@ func renderConciergeQuote(r *web.Request, prop *models.Property, quote models.Co
 		}
 		return inertia.Render("Guest/ConciergeQuote", props).WithStatus(http.StatusGone)
 	}
-	settings, err := booking.LoadBookingWebsite(r, prop.ID)
+	settings, err := booking.ConciergeBookingSettings(r, prop)
 	if err != nil {
 		return web.Fail(err)
 	}

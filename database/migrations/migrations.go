@@ -125,4 +125,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_150100_create_cleaning_layouts", Run: createCleaningLayouts},
 	{Name: "2026_12_09_150200_archive_transport_and_facilities", Run: archiveTransportAndFacilities},
 	{Name: "2026_12_09_180000_add_concierge_stay_actions", Run: addConciergeStayActions},
+	{Name: "2026_12_09_180100_add_concierge_walk_in", Run: addConciergeWalkIn},
 }

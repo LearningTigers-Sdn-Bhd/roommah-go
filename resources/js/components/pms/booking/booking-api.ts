@@ -27,6 +27,7 @@ export type Offer = {
     currency: string;
     total: string;
     due_now: string;
+    security_deposit?: string;
     tax_at_property: string;
     quote_version: string;
     cancellation_days: number;

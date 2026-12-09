@@ -108,6 +108,7 @@ type Stay struct {
 	CheckedInAt               *time.Time       `json:"checked_in_at"`
 	KioskCheckedInByID        *int64           `json:"-"`
 	KioskCheckedInAt          *time.Time       `json:"-"`
+	ConciergeWalkInKey        *string          `json:"-"`
 	KioskWalkInKioskID        *int64           `json:"-"`
 	KioskWalkInExpiresAt      *time.Time       `json:"-"`
 	KioskWalkInReleasedAt     *time.Time       `json:"-"`

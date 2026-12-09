@@ -4,9 +4,11 @@ import (
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+	"time"
 
 	"app/guards"
 	"app/handlers/booking/bookingapi"
+	"app/handlers/guests/conciergewalkins"
 	"app/handlers/guests/guestaimessages"
 	"app/handlers/operations/staffaimessages"
 )
@@ -18,6 +20,10 @@ var aiMessageLimits = web.Limits{Body: 32 << 10}
 func registerPublicAIRoutes(route *routing.Router) {
 	route.Prefix("/stay/{code}").Middleware(middleware.ThrottlePerMinute(40).WithBucket("concierge-lobby")).Group(func(route *routing.Router) {
 		route.Get("", guestaimessages.Lobby).Name("concierge.lobby")
+		route.Get("/walk-in", conciergewalkins.Index).Name("concierge.walk-in.index")
+		route.Get("/walk-in/details", conciergewalkins.Create).Name("concierge.walk-in.create")
+		route.Middleware(middleware.ThrottlePer(6, 10*time.Minute).WithBucket("concierge-walk-in")).
+			Post("/walk-in", conciergewalkins.Store).Limits(aiMessageLimits).Name("concierge.walk-in.store")
 		route.Get("/ai/messages", guestaimessages.LobbyHistory).Name("concierge.messages.show")
 		route.Post("/ai/messages", guestaimessages.LobbyStore).Limits(aiMessageLimits).Name("concierge.messages.store")
 		route.Get("/quote/{quote}", bookingapi.ShowConciergeQuote).Middleware(bookingapi.ConciergeQuoteAccess{}).

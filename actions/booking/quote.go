@@ -37,19 +37,20 @@ type BookingSearch struct {
 type BookingQuote struct {
 	Cancellation        *BookingPolicy `json:"cancellation_policy,omitempty"`
 	nightPrices         inventory.StayQuote
-	UnitTypeID          int64           `json:"unit_type_id"`
-	RatePlanID          int64           `json:"rate_plan_id"`
-	UnitType            string          `json:"unit_type"`
-	RatePlan            string          `json:"rate_plan"`
-	Currency            string          `json:"currency"`
-	Subtotal            numeric.Decimal `json:"subtotal"`
-	Total               numeric.Decimal `json:"total"`
-	Deposit             numeric.Decimal `json:"due_now"`
-	AtProperty          numeric.Decimal `json:"tax_at_property"`
-	Digest              string          `json:"quote_version"`
-	CancellationDays    int             `json:"cancellation_days"`
-	CancellationPercent numeric.Decimal `json:"cancellation_percent"`
-	Lines               []BookingQuote  `json:"lines,omitempty"`
+	UnitTypeID          int64            `json:"unit_type_id"`
+	RatePlanID          int64            `json:"rate_plan_id"`
+	UnitType            string           `json:"unit_type"`
+	RatePlan            string           `json:"rate_plan"`
+	Currency            string           `json:"currency"`
+	Subtotal            numeric.Decimal  `json:"subtotal"`
+	Total               numeric.Decimal  `json:"total"`
+	Deposit             numeric.Decimal  `json:"due_now"`
+	SecurityDeposit     *numeric.Decimal `json:"security_deposit,omitempty"`
+	AtProperty          numeric.Decimal  `json:"tax_at_property"`
+	Digest              string           `json:"quote_version"`
+	CancellationDays    int              `json:"cancellation_days"`
+	CancellationPercent numeric.Decimal  `json:"cancellation_percent"`
+	Lines               []BookingQuote   `json:"lines,omitempty"`
 }
 
 func bookingDigest(value string) string {
@@ -118,11 +119,18 @@ func priceBooking(ctx context.Context, prop *models.Property, settings models.Bo
 	if err != nil {
 		return BookingQuote{}, err
 	}
+	if settings.ConciergeSecurityDeposit != nil {
+		total, atProperty = total.Add(atProperty), numeric.FromInt(0).Round(2)
+	}
 	out := BookingQuote{
 		UnitTypeID: kind.ID, RatePlanID: plan.ID, UnitType: kind.Name, RatePlan: plan.Name, Currency: prop.Currency,
 		Subtotal: price.Total, Total: total, AtProperty: atProperty, nightPrices: price,
 		CancellationDays: settings.CancellationDays, CancellationPercent: settings.CancellationPercent,
 		Deposit: bookingDepositAmount(total, settings.DepositPercent),
+	}
+	if deposit := settings.ConciergeSecurityDeposit; deposit != nil && deposit.Sign() > 0 && total.Sign() > 0 {
+		out.SecurityDeposit = deposit
+		out.Deposit = out.Deposit.Add(*deposit).Round(2)
 	}
 	out.Digest = bookingDigest(fmt.Sprintf("%s|%s|%s|%s|%d|%s|%s",
 		out.Subtotal, out.Total, out.Deposit, out.AtProperty, settings.CancellationDays, settings.CancellationPercent, settings.PaymentMode))

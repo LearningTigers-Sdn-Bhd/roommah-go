@@ -158,6 +158,12 @@ export function BookingCheckout({ api, property, search, initialOffer, selection
                                 <dt>Stay total</dt>
                                 <dd>{bookingMoney(offer.currency, offer.total)}</dd>
                             </div>
+                            {offer.security_deposit && (
+                                <div className="flex justify-between gap-3">
+                                    <dt>Security deposit</dt>
+                                    <dd>{bookingMoney(offer.currency, offer.security_deposit)}</dd>
+                                </div>
+                            )}
                             <div className="flex justify-between gap-3 font-medium">
                                 <dt>Pay now</dt>
                                 <dd>{bookingMoney(offer.currency, offer.due_now)}</dd>

@@ -379,7 +379,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Concierge (Flag `Concierge`): stay link, welcome, Wi-Fi, getting here, guidelines, FAQ, info topics, contacts, hero image | `docs/30-concierge/01-overview.md` | Core | Done (Phase 3b signed guest stay page at `/guest/{code}/stays/{stay}`: stay details, door code, encrypted Wi-Fi, house rules, check-out time, folio balance, Concierge settings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | In-stay payment, check-in, check-out request, refund request, e-invoice request | `app/Actions/Concierge/` | Done | [Spec](specs/channels-locks-concierge.md) |
-| Walk-in booking and quotes | `app/Actions/Concierge/*WalkIn*`, `*Quote*` | Port | |
+| Walk-in booking and quotes | `app/Actions/Concierge/*WalkIn*`, `*Quote*` | Done | [Spec](specs/concierge-booking.md) |
 
 Concierge keeps vendor offers and marketplace copy off guest pages. The optional assistant follows section 35. Eligible checked-out guests may request a MyInvois e-invoice.
 

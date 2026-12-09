@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions/core"
 	"app/actions/einvoice"
 	"app/actions/guestapp"
 	"app/actions/guestrequests"
@@ -46,6 +47,9 @@ func addStayActions(r *web.Request, props inertia.Props, view guestapp.GuestConc
 			}
 		}
 		actions["amountDue"] = due.String()
+		if gs.Stay.ConciergeWalkInKey != nil && gs.Stay.KioskWalkInExpiresAt != nil {
+			actions["holdEndsAt"] = gs.Stay.KioskWalkInExpiresAt.In(core.PropertyLocation(r, gs.Property.ID)).Format("15:04")
+		}
 		actions["testPayment"] = settings.TestPaymentsEnabled || gs.Stay.TestBooking
 	}
 	if gs.Stay.Status == models.StayCheckedIn {

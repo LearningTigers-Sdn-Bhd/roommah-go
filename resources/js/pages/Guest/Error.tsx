@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GuestLayout } from '@/layouts/guest-layout';
 
 type Props = {
@@ -15,7 +15,6 @@ export default function GuestError({ heading, message }: Props) {
             <Card>
                 <CardHeader>
                     <CardTitle>{heading}</CardTitle>
-                    <CardDescription>Pre-check-in link could not be opened.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <p className="text-sm text-foreground">{message}</p>

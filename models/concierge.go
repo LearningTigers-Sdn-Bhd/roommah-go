@@ -13,6 +13,7 @@ type PropertyConciergeSetting struct {
 	DepartureInstructions *string         `json:"departure_instructions"`
 	HouseRules            *string         `json:"house_rules"`
 	EmergencyContact      *string         `json:"emergency_contact"`
+	WalkInEnabled         bool            `json:"walk_in_enabled"`
 	RefundRequestsEnabled bool            `json:"refund_requests_enabled"`
 	TestPaymentsEnabled   bool            `json:"test_payments_enabled"`
 	SecurityDepositAmount numeric.Decimal `json:"security_deposit_amount"`

@@ -9,6 +9,7 @@ import { AppLayout } from '@/layouts/app-layout';
 
 type ConciergeSettingsProps = {
     settings: {
+        walkInEnabled: boolean;
         refundRequestsEnabled: boolean;
         testPaymentsEnabled: boolean;
         securityDepositAmount: string;
@@ -45,6 +46,7 @@ export default function ConciergeSettings({ settings, wifiNetworks, urls }: Conc
                             className="flex flex-col gap-4"
                             transform={(data) => ({
                                 ...data,
+                                walk_in_enabled: data.walk_in_enabled === 'true',
                                 refund_requests_enabled: data.refund_requests_enabled === 'true',
                                 test_payments_enabled: data.test_payments_enabled === 'true',
                             })}
@@ -107,6 +109,15 @@ export default function ConciergeSettings({ settings, wifiNetworks, urls }: Conc
                                         />
                                     </div>
                                     <div className="flex flex-col gap-2 border-t pt-4">
+                                        <Label className="flex items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                name="walk_in_enabled"
+                                                value="true"
+                                                defaultChecked={settings.walkInEnabled}
+                                            />
+                                            Offer walk-in bookings on the property guide
+                                        </Label>
                                         <Label htmlFor="security_deposit_amount">
                                             Security deposit for guest check-in
                                         </Label>

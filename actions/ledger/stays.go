@@ -22,14 +22,15 @@ import (
 const shortCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 type CreateStayInput struct {
-	DayUseWalkIn      *DayUseWalkIn
-	StayType          models.StayType
-	StartTime         string
-	Hours             int
-	dayUse            *dayUseBooking
-	packageParty      *inventory.QuoteParty
-	packageLeg        bool
-	PackageActivities []StayPackageActivityInput
+	deferBookingAnnouncement bool
+	DayUseWalkIn             *DayUseWalkIn
+	StayType                 models.StayType
+	StartTime                string
+	Hours                    int
+	dayUse                   *dayUseBooking
+	packageParty             *inventory.QuoteParty
+	packageLeg               bool
+	PackageActivities        []StayPackageActivityInput
 
 	FreeStayKind              models.FreeStayKind
 	OwnerUseOwnerID           *int64
@@ -143,8 +144,10 @@ func createStayTx(ctx context.Context, prop *models.Property, actor *models.User
 			return stay, err
 		}
 	}
-	if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCreated); err != nil {
-		return stay, err
+	if !input.deferBookingAnnouncement {
+		if err := RecordBookingWebhook(ctx, prop, stay, models.WebhookBookingCreated); err != nil {
+			return stay, err
+		}
 	}
 	if input.DayUseWalkIn != nil {
 		return completeDayUseWalkInTx(ctx, prop, actor, stay, *input.DayUseWalkIn)

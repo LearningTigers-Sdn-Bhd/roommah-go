@@ -35,21 +35,22 @@ func BookingTemplateOptions() []EnumOption {
 }
 
 type BookingWebsiteSetting struct {
-	HeroImageMIME       string             `json:"-"`
-	ID                  int64              `json:"-"`
-	PropertyID          int64              `json:"-"`
-	Mode                BookingWebsiteMode `json:"mode"`
-	Published           bool               `json:"published"`
-	PaymentMode         GatewayMode        `json:"payment_mode"`
-	DepositPercent      numeric.Decimal    `json:"deposit_percent"`
-	CancellationDays    int                `json:"cancellation_days"`
-	CancellationPercent numeric.Decimal    `json:"cancellation_percent"`
-	Title               string             `json:"title"`
-	Description         string             `json:"description"`
-	Template            BookingTemplate    `json:"template"`
-	HeroURL             string             `json:"hero_url"`
-	SEOTitle            string             `json:"seo_title"`
-	SEODescription      string             `json:"seo_description"`
-	CreatedAt           time.Time          `json:"-"`
-	UpdatedAt           time.Time          `json:"-"`
+	ConciergeSecurityDeposit *numeric.Decimal   `db:"-" json:"-"`
+	HeroImageMIME            string             `json:"-"`
+	ID                       int64              `json:"-"`
+	PropertyID               int64              `json:"-"`
+	Mode                     BookingWebsiteMode `json:"mode"`
+	Published                bool               `json:"published"`
+	PaymentMode              GatewayMode        `json:"payment_mode"`
+	DepositPercent           numeric.Decimal    `json:"deposit_percent"`
+	CancellationDays         int                `json:"cancellation_days"`
+	CancellationPercent      numeric.Decimal    `json:"cancellation_percent"`
+	Title                    string             `json:"title"`
+	Description              string             `json:"description"`
+	Template                 BookingTemplate    `json:"template"`
+	HeroURL                  string             `json:"hero_url"`
+	SEOTitle                 string             `json:"seo_title"`
+	SEODescription           string             `json:"seo_description"`
+	CreatedAt                time.Time          `json:"-"`
+	UpdatedAt                time.Time          `json:"-"`
 }

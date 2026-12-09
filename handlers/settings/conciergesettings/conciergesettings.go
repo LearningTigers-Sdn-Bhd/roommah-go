@@ -16,6 +16,7 @@ import (
 )
 
 type SettingsForm struct {
+	WalkInEnabled         *bool            `json:"walk_in_enabled"`
 	RefundRequestsEnabled *bool            `json:"refund_requests_enabled"`
 	TestPaymentsEnabled   *bool            `json:"test_payments_enabled"`
 	SecurityDepositAmount *numeric.Decimal `json:"security_deposit_amount"`
@@ -65,6 +66,7 @@ func Edit(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Settings/Concierge", inertia.Props{
 		"settings": map[string]any{
+			"walkInEnabled":         settings.WalkInEnabled,
 			"refundRequestsEnabled": settings.RefundRequestsEnabled,
 			"testPaymentsEnabled":   settings.TestPaymentsEnabled,
 			"securityDepositAmount": settings.SecurityDepositAmount.String(),
@@ -89,6 +91,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if _, err := guestapp.SaveConciergeSettings(r, prop, models.CurrentUser(r), guestapp.ConciergeSettingsInput{
+		WalkInEnabled:         form.WalkInEnabled,
 		RefundRequestsEnabled: form.RefundRequestsEnabled,
 		TestPaymentsEnabled:   form.TestPaymentsEnabled,
 		SecurityDepositAmount: form.SecurityDepositAmount,

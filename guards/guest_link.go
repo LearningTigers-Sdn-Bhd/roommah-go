@@ -81,8 +81,25 @@ func (v VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response
 		return renderGuestError(http.StatusForbidden, "Guest access is unavailable",
 			"This property cannot accept guest check-ins right now. Contact your host for arrival instructions.")
 	}
+	if failure := v.stayStatusError(stay); failure != nil {
+		return failure
+	}
+
+	ctx := context.WithValue(r, guestStayContextKey{}, &GuestStayContext{
+		Property:  prop,
+		Stay:      stay,
+		ExpiresAt: time.Unix(expSec, 0),
+	})
+	return next(r.WithContext(ctx))
+}
+
+func (v VerifyGuestStayLink) stayStatusError(stay models.Stay) *web.Response {
 	switch stay.Status {
 	case models.StayCancelled, models.StayNoShow:
+		if stay.ConciergeWalkInKey != nil && stay.KioskWalkInReleasedAt != nil {
+			return renderGuestError(http.StatusGone, "Walk-in hold expired",
+				"Your payment window ended and the unit was released. Return to the property guide to search again.")
+		}
 		return renderGuestError(http.StatusGone, "Booking inactive",
 			"This booking is no longer active. Contact your host if you think this is a mistake.")
 	case models.StayCheckedOut:
@@ -92,12 +109,7 @@ func (v VerifyGuestStayLink) Handle(r *web.Request, next web.Next) *web.Response
 		}
 	}
 
-	ctx := context.WithValue(r, guestStayContextKey{}, &GuestStayContext{
-		Property:  prop,
-		Stay:      stay,
-		ExpiresAt: time.Unix(expSec, 0),
-	})
-	return next(r.WithContext(ctx))
+	return nil
 }
 
 func CurrentGuestStay(ctx context.Context) *GuestStayContext {

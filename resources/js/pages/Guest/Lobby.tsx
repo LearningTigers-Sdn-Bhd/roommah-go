@@ -1,6 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
 import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { GuestLayout } from '@/layouts/guest-layout';
 
@@ -16,7 +17,7 @@ type Guide = {
     houseRuleItems?: string[];
 };
 
-export default function Lobby({ guide, chatUrl }: { guide: Guide; chatUrl?: string }) {
+export default function Lobby({ guide, chatUrl, walkInUrl }: { guide: Guide; chatUrl?: string; walkInUrl?: string }) {
     const contact = guide.contactEmail
         ? 'mailto:' + guide.contactEmail
         : guide.contactPhone
@@ -36,6 +37,11 @@ export default function Lobby({ guide, chatUrl }: { guide: Guide; chatUrl?: stri
                     <p>
                         Check-in {guide.checkInTime} · Check-out {guide.checkOutTime}
                     </p>
+                    {walkInUrl && (
+                        <Link href={walkInUrl} className={buttonVariants({ className: 'self-start' })}>
+                            Book a walk-in stay
+                        </Link>
+                    )}
                     {contact && (
                         <a className="underline" href={contact}>
                             Contact the property
