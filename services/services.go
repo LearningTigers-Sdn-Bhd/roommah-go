@@ -50,6 +50,8 @@ type Services struct {
 	ChannexWebhookSecret string
 	Channex              channex.Gateway
 
+	ResendWebhookSecret string
+
 	TTLockBaseURL      string
 	TTLockClientID     string
 	TTLockClientSecret string
@@ -102,6 +104,8 @@ func New(env *config.Env, app *laravel.App) Services {
 		ChannexGroupID:       chGroupID,
 		ChannexWebhookSecret: chWebhookSecret,
 		Channex:              channex.NewHTTPGateway(chBaseURL, chAPIKey),
+
+		ResendWebhookSecret: strings.TrimSpace(env.String("RESEND_WEBHOOK_SECRET", "")),
 
 		TTLockBaseURL:      ttBaseURL,
 		TTLockClientID:     ttClientID,

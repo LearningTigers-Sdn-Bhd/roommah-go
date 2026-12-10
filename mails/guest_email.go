@@ -22,6 +22,7 @@ type GuestEmailPayload struct {
 	ActionURL      string
 	StayURL        string
 	ReplyToEmail   string
+	DeliveryRef    string
 }
 
 func (p GuestEmailPayload) Paragraphs() []string {
@@ -40,6 +41,7 @@ func (p GuestEmailPayload) buildMessage() mail.Message {
 		Subject: p.Subject,
 		View:    "mails.guest-email",
 		Data:    p,
+		Tags:    deliveryTags(p.DeliveryRef),
 	}
 	if p.ReplyToEmail != "" {
 		msg.ReplyTo = []mail.Address{mail.Addr(p.ReplyToEmail, p.PropertyName)}

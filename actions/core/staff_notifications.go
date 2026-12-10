@@ -144,10 +144,14 @@ func DispatchStaffNotification[N notification.Notification[*models.User]](
 			}
 		}
 		if mailOn && u.Email != "" {
-			if err := notification.Queue(ctx, notif, &u); err != nil {
+			ref, err := RecordMailLog(ctx, propertyID, stayID, models.RecipientStaff, new(u.ID), string(notifType), nil, actor)
+			if err != nil {
 				return err
 			}
-			if err := RecordMailLog(ctx, propertyID, stayID, models.RecipientStaff, new(u.ID), string(notifType), nil, actor); err != nil {
+			if tracked, ok := any(&notif).(interface{ SetDeliveryRef(string) }); ok {
+				tracked.SetDeliveryRef(ref)
+			}
+			if err := notification.Queue(ctx, notif, &u); err != nil {
 				return err
 			}
 		}

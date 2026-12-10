@@ -13,7 +13,11 @@ type StaffEventPayload struct {
 	Body         string
 	ActionLabel  string
 	ActionURL    string
+	DeliveryRef  string
 }
+
+// SetDeliveryRef links one recipient's email to its mail log row.
+func (p *StaffEventPayload) SetDeliveryRef(ref string) { p.DeliveryRef = ref }
 
 func (p StaffEventPayload) mailMessage() notification.Messages {
 	return notification.Messages{
@@ -23,6 +27,7 @@ func (p StaffEventPayload) mailMessage() notification.Messages {
 			Body:         p.Body,
 			ActionLabel:  p.ActionLabel,
 			ActionURL:    p.ActionURL,
+			DeliveryRef:  p.DeliveryRef,
 		},
 	}
 }

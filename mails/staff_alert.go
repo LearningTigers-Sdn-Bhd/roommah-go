@@ -8,6 +8,7 @@ type StaffAlert struct {
 	Body         string
 	ActionLabel  string
 	ActionURL    string
+	DeliveryRef  string
 }
 
 func (m StaffAlert) Build() mail.Message {
@@ -15,5 +16,6 @@ func (m StaffAlert) Build() mail.Message {
 		Subject: m.Title,
 		View:    "mails.staff-alert",
 		Data:    m,
+		Tags:    deliveryTags(m.DeliveryRef),
 	}
 }

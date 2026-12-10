@@ -62,7 +62,7 @@ func DashboardTasks(ctx context.Context) ([]DashboardTodo, error) {
 			union all select 'Stuck in onboarding','/admin/onboarding',count(*) from properties
 				where status='onboarding' and coalesce(onboarding_last_activity_at,created_at) <= ?
 			union all select 'Failed emails','/admin/properties',count(*) from mail_logs
-				where status='failed' and created_at >= ?
+				where status in ('failed','bounced','complained','suppressed') and created_at >= ?
 			union all select 'Sign-in lockouts','/admin/sign-in-log?result=locked_out',count(*) from sign_in_events
 				where result='locked_out' and occurred_at >= ?
 		) tasks where count > 0

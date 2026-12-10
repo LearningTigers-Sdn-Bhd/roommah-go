@@ -27,13 +27,13 @@ type GuestEmailTemplateRow struct {
 }
 
 type MailLogRow struct {
-	ID            int64   `json:"id"`
-	StayID        *int64  `json:"stayId"`
-	StayReference *string `json:"stayReference"`
-	RecipientKind string  `json:"recipientKind"`
-	EmailType     string  `json:"emailType"`
-	Status        string  `json:"status"`
-	QueuedAt      string  `json:"queuedAt"`
+	ID            int64        `json:"id"`
+	StayID        *int64       `json:"stayId"`
+	StayReference *string      `json:"stayReference"`
+	RecipientKind string       `json:"recipientKind"`
+	EmailType     string       `json:"emailType"`
+	Status        models.Badge `json:"status"`
+	QueuedAt      string       `json:"queuedAt"`
 }
 
 func ListGuestEmailTemplates(ctx context.Context, prop *models.Property) ([]GuestEmailTemplateRow, error) {
@@ -134,7 +134,7 @@ func ListPropertyMailLogs(ctx context.Context, prop *models.Property) ([]MailLog
 	for i, r := range rows {
 		out[i] = MailLogRow{
 			ID: r.ID, StayID: r.StayID, StayReference: r.StayReference,
-			RecipientKind: r.RecipientKind, EmailType: r.EmailType, Status: r.Status, QueuedAt: r.QueuedAt,
+			RecipientKind: r.RecipientKind, EmailType: r.EmailType, Status: models.MailLogStatus(r.Status).Badge(), QueuedAt: r.QueuedAt,
 		}
 	}
 	return out, nil

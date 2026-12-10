@@ -82,27 +82,33 @@ func QueueGuestEmail(ctx context.Context, prop *models.Property, actor *models.U
 	}
 
 	payload := buildGuestEmailPayload(prop, stay, subject, body, doorCode, doorWindow, opts)
-	mailable := mailableForKind(kind, payload)
 	recipient := mail.Addr(strings.TrimSpace(*stay.Guest.Email), stay.Guest.Name)
 
-	// The mail log row is written first and the mail queued in the same transaction (database queue), so the
-	// unique idempotency key stops a second send and a failed log insert never leaves a queued mail behind.
-	err = db.Transaction(ctx, func(ctx context.Context) error {
-		if err := core.RecordMailLog(ctx, prop.ID, new(stay.ID), models.RecipientGuest, nil, string(kind), opts.IdempotencyKey, actor); err != nil {
-			return err
-		}
-		if err := mail.To(recipient).Queue(ctx, mailable); err != nil {
-			return err
-		}
-		// Never log guest email, guest name, phone, or document number.
-		return core.LogActivity(ctx, new(prop.ID), actor, "guest_email.queued", "stay", stay.ID, map[string]any{
-			"email_type": string(kind), "recipient_kind": string(models.RecipientGuest),
-		})
-	})
+	err = queueLoggedGuestEmail(ctx, prop.ID, stay.ID, recipient, kind, payload, opts.IdempotencyKey, actor)
 	if opts.IdempotencyKey != nil && db.IsUniqueViolation(err) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// queueLoggedGuestEmail writes the mail log row first and queues the mail in the same transaction (database queue), so
+// the unique idempotency key stops a second send and a failed log insert never leaves a queued mail behind.
+func queueLoggedGuestEmail(ctx context.Context, propertyID, stayID int64, recipient mail.Address, kind models.GuestEmailKind,
+	payload mails.GuestEmailPayload, key *string, actor *models.User) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		ref, err := core.RecordMailLog(ctx, propertyID, &stayID, models.RecipientGuest, nil, string(kind), key, actor)
+		if err != nil {
+			return err
+		}
+		payload.DeliveryRef = ref
+		if err := mail.To(recipient).Queue(ctx, mailableForKind(kind, payload)); err != nil {
+			return err
+		}
+		// Never log guest email, guest name, phone, or document number.
+		return core.LogActivity(ctx, &propertyID, actor, "guest_email.queued", "stay", stayID, map[string]any{
+			"email_type": string(kind), "recipient_kind": string(models.RecipientGuest),
+		})
+	})
 }
 
 func QueuePreArrivalEmails(ctx context.Context) (int, error) {

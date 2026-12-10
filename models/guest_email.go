@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 type GuestEmailKind string
 
@@ -125,10 +128,39 @@ type PropertyGuestEmail struct {
 type MailLogStatus string
 
 const (
-	MailLogQueued MailLogStatus = "queued"
-	MailLogSent   MailLogStatus = "sent"
-	MailLogFailed MailLogStatus = "failed"
+	MailLogQueued     MailLogStatus = "queued"
+	MailLogSent       MailLogStatus = "sent"
+	MailLogDelivered  MailLogStatus = "delivered"
+	MailLogBounced    MailLogStatus = "bounced"
+	MailLogComplained MailLogStatus = "complained"
+	MailLogFailed     MailLogStatus = "failed"
+	MailLogSuppressed MailLogStatus = "suppressed"
 )
+
+// CanTransitionTo lets a late or repeated provider event change nothing.
+func (s MailLogStatus) CanTransitionTo(next MailLogStatus) bool {
+	switch s {
+	case MailLogQueued:
+		return next != MailLogQueued
+	case MailLogSent:
+		return next != MailLogQueued && next != MailLogSent
+	case MailLogDelivered:
+		return next == MailLogBounced || next == MailLogComplained
+	default:
+		return false
+	}
+}
+
+func (s MailLogStatus) Badge() Badge {
+	tone := ToneNeutral
+	switch s {
+	case MailLogDelivered:
+		tone = ToneSuccess
+	case MailLogBounced, MailLogComplained, MailLogFailed, MailLogSuppressed:
+		tone = ToneDanger
+	}
+	return Badge{Value: string(s), Label: strings.ToUpper(string(s[:1])) + string(s[1:]), Tone: tone}
+}
 
 type MailRecipientKind string
 
@@ -147,6 +179,7 @@ type MailLog struct {
 	EmailType       string            `json:"email_type"`
 	Status          MailLogStatus     `json:"status" db:",default"`
 	IdempotencyKey  *string           `json:"idempotency_key"`
+	DeliveryRef     string            `json:"-" db:",default"`
 	TriggeredBy     *int64            `json:"triggered_by"`
 	QueuedAt        time.Time         `json:"queued_at"`
 	CreatedAt       time.Time         `json:"created_at"`

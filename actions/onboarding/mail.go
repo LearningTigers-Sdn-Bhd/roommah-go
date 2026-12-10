@@ -59,10 +59,12 @@ func queueGoLiveDecisionMail(ctx context.Context, prop *models.Property, review 
 		return err
 	}
 	for _, user := range owners {
-		if err := mail.To(user.MailAddress()).Queue(ctx, message); err != nil {
+		ref, err := core.RecordMailLog(ctx, prop.ID, nil, models.RecipientStaff, new(user.ID), string(notifType), nil, nil)
+		if err != nil {
 			return err
 		}
-		if err := core.RecordMailLog(ctx, prop.ID, nil, models.RecipientStaff, new(user.ID), string(notifType), nil, nil); err != nil {
+		message.DeliveryRef = ref
+		if err := mail.To(user.MailAddress()).Queue(ctx, message); err != nil {
 			return err
 		}
 	}

@@ -28,6 +28,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Graceful shutdown.** On deploy, stop taking new requests and jobs, finish the current ones, then exit. Postings must not be cut halfway (they are idempotent, but a half-done sync is still noise).
 - **Timeouts on every outbound call** (OTA APIs, payment gateways, email). A slow partner must not hold workers forever.
 - **AI chat.** The per-thread cache lock covers the whole reply. PostgreSQL connections are released between writes while the OpenAI request is in flight. The framework takes atomic locks on the primary cache store when cache failover is configured.
+- **Email delivery status.** In Resend, add a webhook to `https://<host>/api/webhooks/resend` for the sent, delivered, bounced, complained, failed and suppressed events. Set its signing secret as `RESEND_WEBHOOK_SECRET`. Without it, the endpoint answers 401 and statuses stay at queued.
 - **Outgoing webhooks.** The worker allows 10 seconds for each HTTPS request. The scheduler requeues overdue deliveries every five minutes and prunes delivery bodies and attempts after 30 days.
 
 ## Redis

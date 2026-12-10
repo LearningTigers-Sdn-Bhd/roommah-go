@@ -103,6 +103,7 @@ Paths are relative to `../estatell/estatell/`.
    - Manual send endpoint: `POST /p/{code}/stays/{stay}/emails` (`reservations.manage`).
    - Every queued send writes a row to `mail_logs` and `LogActivity` with **no guest personal data** (no email address, guest name, phone, or document number).
    - Mail log viewer: `GET /p/{code}/settings/mail-log` (`settings.manage`).
+   - Delivery status: `POST /api/webhooks/resend` verifies the Svix signature with `RESEND_WEBHOOK_SECRET`. Each logged email carries its `mail_logs.delivery_ref` as the `mail_log` tag. A status only moves forward (queued, sent, delivered, then bounced or complained), so late or repeated events change nothing. The bounce message is not stored.
 2. **Staff Notifications (queued via `go.laravel.com/notification` + in-app inbox):**
    - Five core notification types (`models.NotificationType`):
      - `booking_created` → active property staff with `reservations.manage` (excluding actor)

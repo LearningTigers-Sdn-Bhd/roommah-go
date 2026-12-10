@@ -11,6 +11,7 @@ import (
 	"app/handlers/channels/channexwebhooks"
 	"app/handlers/folio/curlecwebhooks"
 	"app/handlers/operations/aiapimessages"
+	"app/handlers/operations/resendwebhooks"
 	"app/models"
 )
 
@@ -28,6 +29,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/webhooks/curlec", curlecwebhooks.StoreLive).Name("webhooks.curlec.live").
 		Middleware(middleware.ThrottlePerMinute(120).WithBucket("curlec-live"))
 	route.Post("/webhooks/channex", channexwebhooks.Store).Name("webhooks.channex")
+	route.Post("/webhooks/resend", resendwebhooks.Store).Name("webhooks.resend")
 }
 
 func version(*web.Request) *web.Response {

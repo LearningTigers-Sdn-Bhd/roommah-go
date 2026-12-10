@@ -8,6 +8,7 @@ type OnboardingMail struct {
 	Body         string
 	ActionLabel  string
 	ActionURL    string
+	DeliveryRef  string
 }
 
 func (m OnboardingMail) Build() mail.Message {
@@ -15,5 +16,6 @@ func (m OnboardingMail) Build() mail.Message {
 		Subject: m.Title,
 		View:    "mails.owner-portal",
 		Data:    m,
+		Tags:    deliveryTags(m.DeliveryRef),
 	}
 }

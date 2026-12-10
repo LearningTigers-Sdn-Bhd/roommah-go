@@ -1,10 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/pms/status-badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
+import type { BadgeData } from '@/types/pms';
 
 type MailLogRow = {
     id: number;
@@ -12,7 +13,7 @@ type MailLogRow = {
     stayReference: string | null;
     recipientKind: string;
     emailType: string;
-    status: string;
+    status: BadgeData;
     queuedAt: string;
 };
 
@@ -69,9 +70,7 @@ export default function SettingsMailLog({ logs, baseUrl }: Props) {
                                             {row.stayReference ?? 'N/A'}
                                         </TableCell>
                                         <TableCell>
-                                            <Badge variant="outline" className="capitalize">
-                                                {row.status}
-                                            </Badge>
+                                            <StatusBadge badge={row.status} />
                                         </TableCell>
                                     </TableRow>
                                 ))}

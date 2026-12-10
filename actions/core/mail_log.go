@@ -9,6 +9,7 @@ import (
 	"app/models"
 )
 
+// RecordMailLog returns the delivery reference that the email carries as its mails.DeliveryTag.
 func RecordMailLog(
 	ctx context.Context,
 	propertyID int64,
@@ -18,7 +19,7 @@ func RecordMailLog(
 	emailType string,
 	idempotencyKey *string,
 	actor *models.User,
-) error {
+) (string, error) {
 	var triggeredBy *int64
 	if actor != nil {
 		triggeredBy = new(actor.ID)
@@ -35,5 +36,6 @@ func RecordMailLog(
 		TriggeredBy:     triggeredBy,
 		QueuedAt:        now,
 	}
-	return model.Create(ctx, &entry)
+	err := model.Create(ctx, &entry)
+	return entry.DeliveryRef, err
 }
