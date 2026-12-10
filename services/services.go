@@ -9,21 +9,13 @@ import (
 	"app/integrations/outgoingwebhooks"
 	"app/integrations/ttlock"
 	"context"
-	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
 
 	"app/models"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
-)
-
-var (
-	curlecWarnOnce  sync.Once
-	channexWarnOnce sync.Once
-	ttlockWarnOnce  sync.Once
 )
 
 type Services struct {
@@ -82,7 +74,7 @@ func New(env *config.Env, app *laravel.App) Services {
 	ttClientID := strings.TrimSpace(env.String("TTLOCK_CLIENT_ID", ""))
 	ttClientSecret := strings.TrimSpace(env.String("TTLOCK_CLIENT_SECRET", ""))
 
-	svc := Services{
+	return Services{
 		SendOutgoingWebhook:     outgoingwebhooks.Send,
 		Bukku:                   buildBukku(env),
 		MyInvois:                buildMyInvois(env),
@@ -118,28 +110,6 @@ func New(env *config.Env, app *laravel.App) Services {
 		KeyportLeaseSeconds:       max(10, env.Int("KEYPORT_LEASE_SECONDS", 120)),
 		MyKadReaderVersion:        strings.TrimSpace(env.String("MYKAD_READER_VERSION", "2.0.0")),
 		MyKadReaderReleaseBaseURL: strings.TrimRight(strings.TrimSpace(env.String("MYKAD_READER_RELEASE_BASE_URL", "https://github.com/roommah/mykad-reader/releases/download")), "/"),
-	}
-	if env.String("APP_ENV", "local") != "testing" {
-		warnUnconfiguredIntegrations(&svc)
-	}
-	return svc
-}
-
-func warnUnconfiguredIntegrations(svc *Services) {
-	if !svc.CurlecConfigured() {
-		curlecWarnOnce.Do(func() {
-			slog.Warn("Online payments are off: Curlec keys are not set.")
-		})
-	}
-	if !svc.ChannexConfigured() {
-		channexWarnOnce.Do(func() {
-			slog.Warn("Channel manager is off: Channex keys are not set.")
-		})
-	}
-	if !svc.TTLockConfigured() {
-		ttlockWarnOnce.Do(func() {
-			slog.Warn("Door locks are off: TTLock keys are not set.")
-		})
 	}
 }
 

@@ -182,7 +182,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
 | Payments, refunds, voids | `docs/14-payments/01-payments-and-refunds.md` | Core | Done — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
-| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, graceful off when keys missing) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
+| Online payments and refunds (Curlec gateway, webhooks, retries, alerts) | `app/Actions/Payments/*Online*`, `ProcessCurlecEvent.php` | Core | Done (HTTP gateway interface, queued webhook processing, online refunds via `gateway_refunds`, missing keys shown in property settings) — see [inventory-and-bookings.md](specs/inventory-and-bookings.md) |
 | Payment proof upload, accept, reject | `app/Actions/Payments/*PaymentProof*` | Port | Done. Portal upload and staff review for booking proofs and account slips. See [spec](specs/company-portal.md). |
 | Held payments and folio credit refunds | `app/Actions/Payments/RefundHeldPayment.php`, `RefundFolioCredit.php` | Port | Done ([spec](specs/folio-credit-refunds.md)) |
 | Security deposits | — | New (new suggested, phase 11) | Damage deposit hold and release |
@@ -259,7 +259,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, graceful off when keys missing) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| Connections and feature gate (Flag `ChannelManager`) | `docs/21-channels/01-connections-and-feature-gate.md` | Core | Done (Channex gateway interface, feature flag, OTA connections including Airbnb, missing keys shown in channel settings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Mappings and capability | `docs/21-channels/02-mappings-and-capability.md` | Core | Done (queued structure sync + unit type/rate plan/OTA mappings) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Dorm strategies | `docs/21-channels/03-dorm-strategies.md` | Port | Done (`BedAsUnit`; `NativeDorm` gated pending staging verification) — see [dorm-beds.md](specs/dorm-beds.md) |
 | ARI sync (availability, rates, restrictions) | `docs/21-channels/04-ari-sync.md` | Core | Done (outbox, coalesced debounced flush, 500-day full sync, 429/5xx backoff) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
@@ -324,7 +324,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Daily journal push (Bukku, Flag `AccountingIntegration`) | `docs/26-accounting/01-daily-journal.md` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
+| Daily journal push (Bukku, Flag `AccountingIntegration`) | `docs/26-accounting/01-daily-journal.md` | Port | Done. Missing configuration is shown in accounting settings. See [spec](specs/commissions-einvoice-accounting.md) |
 | Company billing sync and reconcile | `docs/26-accounting/02-company-billing.md` | Port | Done. See [spec](specs/company-billing-sync.md) |
 | Account mappings, connection test | `app/Actions/Accounting/` | Port | Done. See [spec](specs/commissions-einvoice-accounting.md) |
 
@@ -332,7 +332,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, graceful off when keys missing; IC cards deferred) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
+| TTLock integration: passcodes, cards, unlock, health, clock (Flag `DoorLocks`) | `docs/27-door-locks/01-ttlock-integration.md` | Core | Done (TTLock HTTP gateway, per-unit locks, timed encrypted passcodes at check-in or pre-arrival, revoke on checkout/cancel/move, audited staff reveal, check-in email & guest page delivery, missing keys shown in door lock settings; IC cards deferred) — see [channels-locks-concierge.md](specs/channels-locks-concierge.md) |
 | Keyport (eLock card encoder agent) | `docs/27-door-locks/02-keyport.md`, `../estatell-keyport/` | Port | Done (server half only: pairing codes, `keyport:agent` API tokens, `/api/keyport/v1/*` claim/result/unpair endpoints, leases and sweeping; Keyport agent app deferred per Decision 106) — see [elock-keyport.md](specs/elock-keyport.md) |
 | eLock locks | `app/Actions/DoorLocks/*ElockLock*` | Port | Done (server side: `door_locks.provider`, RF57 lock numbers, unit links, check-in card queueing, stay card jobs and per-provider gating) — see [elock-keyport.md](specs/elock-keyport.md) |
 
@@ -387,7 +387,7 @@ Concierge keeps vendor offers and marketplace copy off guest pages. The optional
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| LHDN MyInvois (Flag `EInvoicing`): submit, cancel, credit note, monthly consolidation, status refresh, email | `docs/31-einvoice/01-lhdn-myinvois.md` | Port | Done. Sandbox verification pending. See [spec](specs/commissions-einvoice-accounting.md) |
+| LHDN MyInvois (Flag `EInvoicing`): submit, cancel, credit note, monthly consolidation, status refresh, email | `docs/31-einvoice/01-lhdn-myinvois.md` | Port | Done. Missing configuration is shown in e-invoicing settings. Sandbox verification pending. See [spec](specs/commissions-einvoice-accounting.md) |
 
 ## 32 Webhooks
 

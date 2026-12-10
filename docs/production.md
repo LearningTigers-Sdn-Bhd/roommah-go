@@ -7,6 +7,7 @@ Nothing here is deployed yet. Hosting is not decided.
 ## Build
 
 - **Build once, in CI.** Compile the Go binary and the Vite assets in CI, then ship the artifacts. Never run `go build`, `go run` or `npm run build` on a production server: compiling takes far more memory than serving.
+- **Reuse the binary for repeated local commands.** `laravel <command>` invokes a Go build before running the command. With unchanged Go code, run the existing binary directly, such as `./app list` or `.\app.exe list` on Windows.
 - **Small static binary.** Build with `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w"`. Smaller image, faster start, no C toolchain on the server.
 - **No dev tools in the image.** No `air`, Node, Vite dev server or Go toolchain at runtime. Use a multi-stage Docker build or ship only the binary and `public/build`.
 - **One build in development too.** `npm run dev` runs a single `air` that compiles once with `go build -p 4` and starts the web server and the queue worker from that binary (`scripts/dev-processes`). The framework default ran two `air` watchers that each compiled the whole app on every save, which overloaded an 8-core, 8 GB laptop.
@@ -20,6 +21,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Parallel agents share one build lock.** With three agents each running `go test` at once on the 8-CPU laptop (idle load about 8 from desktop apps), the one-minute load reached 20 to 26. `scripts/heavy` now queues every heavy command across all worktrees, so only one compile runs at a time.
 - **Keep the Go build cache warm during a phase.** `laravel dev` runs two air watchers (server and queue), and each rebuilds the app on every Go change, outside the lock. That is the framework's standard setup, so leave it as is. With a warm cache those rebuilds are incremental and cheap. After `go clean -cache`, landing a large branch made both watchers compile from scratch next to the test suite, and the load reached 52 to 135. Clear the cache only at the end of a phase. `scripts/heavy` runs at `nice 10` and sets `GOFLAGS=-p=4` unless the caller sets `-p`, so queued commands leave cores for the desktop.
 - **Measure compile and test time separately.** The company billing full check took over two minutes for `go test -p 2 ./...` with an isolated Postgres database. Each package reported under 30 seconds of test time.
+- **Profile the ledger tests first on Windows.** The full `go test -p 4 ./...` run passed but exceeded two minutes. The ledger test binary reported 57 seconds. Measure database fixture setup separately from the tests that use it.
 
 ## Web, queue and scheduler
 

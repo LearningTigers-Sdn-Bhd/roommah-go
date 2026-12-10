@@ -61,7 +61,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ### 1. Channel manager (Channex)
 1. Platform admin turns on the `channel-manager` feature flag for a property. When off, every property channel route returns `404`.
-2. Platform credentials (`CHANNEX_BASE_URL`, `CHANNEX_API_KEY`, `CHANNEX_GROUP_ID`, `CHANNEX_WEBHOOK_SECRET`) come from `.env`. When any is missing, one warning is logged at startup, Settings → Channels shows a warning banner, and outbound actions are disabled with the reason.
+2. Platform credentials (`CHANNEX_BASE_URL`, `CHANNEX_API_KEY`, `CHANNEX_GROUP_ID`, `CHANNEX_WEBHOOK_SECRET`) come from `.env`. When the integration is unconfigured, Settings → Channels shows a warning banner and outbound actions are disabled with the reason.
 3. Staff with `channels.view` open `/p/{code}/settings/channels` to inspect property sync status, connected OTAs (including Airbnb), mappings, alerts, recent ingested bookings, and the certification checklist (`/p/{code}/settings/channels/certification`).
 4. Staff with `channels.manage` trigger **Sync structure** (queued `jobs.SyncChannelStructure`), connect an OTA (`BookingCom`, `Agoda`, `Expedia`, `Hostelworld`, `AirBNB`), save room/rate/listing mappings (`channel_ota_mappings`), activate/pause connections, trigger **Full refresh** (queued 500-day ARI push, guarded to once per 24h), retry failed booking revisions, and resolve alerts.
 5. Every change to units, unit blocks, daily rates, restrictions, rate plans, or stays records a range in `channel_ari_changes` and queues `jobs.FlushChannelAri`. The job coalesces unsent rows per property, computes live availability (`UnitTypeAvailability`) and rates/restrictions, compresses consecutive equal days into `date_from`/`date_to` spans, and sends at most 1 `POST /availability` and 1 `POST /restrictions` call per flush.
@@ -77,7 +77,7 @@ Paths are relative to `../estatell/estatell/`.
 
 ### 2. Door locks (TTLock)
 1. Platform admin turns on `door-locks` for a property. When off, every door lock route returns `404`.
-2. Platform credentials (`TTLOCK_BASE_URL`, `TTLOCK_CLIENT_ID`, `TTLOCK_CLIENT_SECRET`) come from `.env`. Missing keys log one warning at startup, show a warning on Settings → Door locks, and disable lock actions.
+2. Platform credentials (`TTLOCK_BASE_URL`, `TTLOCK_CLIENT_ID`, `TTLOCK_CLIENT_SECRET`) come from `.env`. Missing keys show a warning on Settings → Door locks and disable lock actions.
 3. Staff with `locks.manage` sign in with the property's TTLock account (password hashed MD5 once to obtain OAuth tokens; password never stored; tokens encrypted via `go.laravel.com/crypt`), choose passcode mode (`generated` or `custom`), passcode length (4–9), and issue timing (`at_check_in` or `pre_arrival`), sync locks (`jobs.SyncDoorLocks`), link one lock per unit, issue/revoke/retry passcodes, and remote-unlock (gateway required).
 4. Staff with `locks.view` view masked passcodes on Settings → Door locks and on `Stays/Show`, and reveal a passcode via a POST endpoint that logs `door_passcode.viewed` to `activity_logs` (never logging the code).
 5. Automatic lifecycle via queued `jobs.SyncStayPasscodes`:
