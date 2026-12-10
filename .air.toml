@@ -1,10 +1,12 @@
 tmp_dir = "storage/framework/air"
 
 [build]
-# One build serves both processes; -p 4 keeps the machine responsive while it compiles.
-cmd = "go build -p 4 -o ./storage/framework/air/main ."
-bin = "storage/framework/air/main"
-full_bin = "scripts/dev-processes storage/framework/air/main"
+# One build serves both processes; -p 4 keeps the machine responsive while it
+# compiles. With -o <dir>, Go names each binary after its package and adds
+# .exe on Windows. Leave .exe out and use forward slashes below: that runs on
+# Windows, macOS and Linux.
+cmd = "go build -p 4 -o ./storage/framework/air/ . ./scripts/devprocs"
+entrypoint = ["storage/framework/air/devprocs", "storage/framework/air/app"]
 include_ext = ["go"]
 include_file = ["go.mod", "go.sum", ".env"]
 exclude_dir = ["bootstrap/ssr", "node_modules", "public", "resources", "storage"]

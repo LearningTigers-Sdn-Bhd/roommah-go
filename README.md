@@ -184,12 +184,12 @@ Run these once, in order, from the project folder.
 laravel dev
 ```
 
-`laravel dev` runs three processes together:
+`laravel dev` runs the app and Vite together. It works the same on Windows, Linux and macOS. The app side compiles once and starts the server and the queue worker from that binary:
 
 | Process | What it does | Run it alone |
 | --- | --- | --- |
-| Server | Go web server on port 8000. Rebuilds and restarts when a `.go` file, `go.mod`, `go.sum` or `.env` changes | `npm run dev:server` |
-| Queue | Runs queued jobs. Restarts with the server | `npm run dev:queue` |
+| Server | Go web server on port 8000. Rebuilds and restarts when a `.go` file, `go.mod`, `go.sum` or `.env` changes | `npm run dev:app` (also starts the queue) |
+| Queue | Runs queued jobs. Restarts with the server | `npm run dev:app` |
 | Vite | Serves frontend assets with hot reload | `npm run dev:vite` |
 
 After you change `.env`, the server restarts by itself. After you add a migration, run `laravel migrate`.
@@ -269,10 +269,10 @@ Laravel for Go does **not** auto-discover files. Every job, listener, workflow, 
 The `go.laravel.com` module ships the full docs for the exact installed version. Read these before guessing an API:
 
 ```bash
-open "$(.agents/skills/writing-laravel-go-apps/scripts/docs-path.sh)"
+go list -m -f "{{.Dir}}" go.laravel.com
 ```
 
-Start with `documentation.md` in that folder.
+Start with `docs/documentation.md` in the folder it prints.
 
 ## Checks before you push
 

@@ -10,7 +10,7 @@ Nothing here is deployed yet. Hosting is not decided.
 - **Reuse the binary for repeated local commands.** `laravel <command>` invokes a Go build before running the command. With unchanged Go code, run the existing binary directly, such as `./app list` or `.\app.exe list` on Windows.
 - **Small static binary.** Build with `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w"`. Smaller image, faster start, no C toolchain on the server.
 - **No dev tools in the image.** No `air`, Node, Vite dev server or Go toolchain at runtime. Use a multi-stage Docker build or ship only the binary and `public/build`.
-- **One build in development too.** `npm run dev` runs a single `air` that compiles once with `go build -p 4` and starts the web server and the queue worker from that binary (`scripts/dev-processes`). The framework default ran two `air` watchers that each compiled the whole app on every save, which overloaded an 8-core, 8 GB laptop.
+- **One build in development too.** `npm run dev` runs a single `air` that compiles once with `go build -p 4` and starts the web server and the queue worker from that binary (`scripts/devprocs`, a small Go launcher that runs on Windows, Linux and macOS). The framework default ran two `air` watchers that each compiled the whole app on every save, which overloaded an 8-core, 8 GB laptop.
 
 ## Memory and CPU
 
