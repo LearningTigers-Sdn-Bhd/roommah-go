@@ -1,25 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
 
-import { StatusBadge } from '@/components/pms/status-badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ArrowRight, Building2, CheckCheck, ChevronRight, ClipboardList, Hourglass } from 'lucide-react';
+import { FinanceSummary, type DashboardFinanceData } from '@/components/pms/admin/dashboard-finance';
+import { DashboardCardHeader } from '@/components/pms/admin/dashboard-card-header';
+import { PropertyGrowth } from '@/components/pms/admin/property-growth';
+import { PropertyStatusChart, propertyStatuses, toneDots } from '@/components/pms/admin/property-status-chart';
+import { buttonVariants } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
-import type { BadgeData } from '@/types/pms';
 
-const statuses: Record<string, BadgeData> = {
-    onboarding: { value: 'onboarding', label: 'Onboarding', tone: 'info' },
-    pending_approval: { value: 'pending_approval', label: 'Pending approval', tone: 'warning' },
-    live: { value: 'live', label: 'Live', tone: 'success' },
-    rejected: { value: 'rejected', label: 'Sent back', tone: 'danger' },
-    suspended: { value: 'suspended', label: 'Suspended', tone: 'danger' },
-};
-
-type Summary = {
+type Summary = DashboardFinanceData & {
     statuses: { status: string; count: number }[];
     recent: { code: string; name: string; status: string; changed_at: string }[];
     growth: { month: string; signups: number; live: number }[];
-    commissions: { month: string; service: string; currency: string; total: string }[];
-    payouts: { currency: string; due_on: string; amount: string }[];
 };
 
 type Props = {
@@ -27,102 +21,150 @@ type Props = {
     summary?: Summary;
 };
 
-export default function Dashboard({ todo, summary }: Props) {
+function PropertyStatus({ status }: { status: string }) {
+    const badge = propertyStatuses[status];
     return (
-        <AppLayout title="Dashboard">
+        <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden className={'size-2 rounded-full ' + toneDots[badge?.tone ?? 'neutral']} />
+            {badge?.label ?? status}
+        </span>
+    );
+}
+
+export default function Dashboard({ todo, summary }: Props) {
+    const latest = summary?.growth.at(-1);
+    const total = summary?.statuses.reduce((sum, row) => sum + row.count, 0);
+    const count = (status: string) =>
+        summary?.statuses.find((row) => row.status === status)?.count ?? (summary ? 0 : undefined);
+    const metrics = [
+        {
+            label: 'Total properties',
+            note: 'Across the platform',
+            href: '/admin/properties',
+            value: total,
+            icon: Building2,
+        },
+        {
+            label: 'Live properties',
+            note: 'Approved and operating',
+            href: '/admin/properties?status=live',
+            value: count('live'),
+            icon: CheckCheck,
+        },
+        {
+            label: 'Awaiting approval',
+            note: 'Sent for review',
+            href: '/admin/properties?status=pending_approval',
+            value: count('pending_approval'),
+            icon: Hourglass,
+        },
+        {
+            label: 'Sign-ups this month',
+            note: 'New properties added',
+            href: '/admin/onboarding',
+            value: latest?.signups,
+            icon: ClipboardList,
+        },
+    ];
+    return (
+        <AppLayout
+            title="Platform overview"
+            description="Portfolio health, onboarding progress and commissions at a glance."
+            actions={
+                <Link href="/admin/properties" className={buttonVariants({ size: 'lg' }) + ' sm:h-10'}>
+                    Browse properties <ArrowRight />
+                </Link>
+            }
+        >
             <Head title="Platform dashboard" />
-            <div className="grid items-start gap-4 lg:grid-cols-3">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Properties</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-2">
-                        {!summary && <p role="status">Loading properties…</p>}
-                        {summary?.statuses.map(({ status, count }) => (
-                            <Link
-                                key={status}
-                                href={`/admin/properties?status=${status}`}
-                                className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 tabular-nums"
-                            >
-                                <StatusBadge badge={statuses[status]} />
-                                <span>{count}</span>
-                            </Link>
-                        ))}
-                        {summary?.statuses.length === 0 && <p>No properties yet.</p>}
-                    </CardContent>
-                </Card>
-                <Card className="lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle>Needs attention</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-2">
-                        {!todo && <p role="status">Loading tasks…</p>}
-                        {todo?.length === 0 && <p>Nothing needs you right now.</p>}
-                        {todo?.map(({ label, href, count }) => (
+            {todo && todo.length > 0 && (
+                <Card className="min-w-0 rounded-xl border-warning/40 bg-warning/5">
+                    <DashboardCardHeader title="Needs attention" description="Work waiting for you" />
+                    <CardContent className="flex flex-wrap gap-2 px-4 pb-4 sm:px-5 sm:pb-5">
+                        {todo.map(({ label, href, count }) => (
                             <Link
                                 key={label}
                                 href={href}
-                                className="flex justify-between gap-3 rounded-md border px-3 py-2 tabular-nums"
+                                className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm hover:bg-muted"
                             >
                                 <span>{label}</span>
-                                <span>{count}</span>
+                                <strong className="tabular-nums">{count}</strong>
+                                <ChevronRight aria-hidden className="size-4" />
                             </Link>
                         ))}
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Growth</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {!summary && <p role="status">Loading growth…</p>}
-                        {summary && (
+            )}
+            <Card className="min-w-0 rounded-xl">
+                <div className="grid grid-cols-2 xl:grid-cols-4 [&>*]:border-b xl:[&>*]:border-b-0 xl:[&>*:not(:first-child)]:border-l [&>*:nth-child(even)]:border-l [&>*:nth-last-child(-n+2)]:border-b-0">
+                    {metrics.map(({ label, note, href, value, icon: Icon }) => (
+                        <Link
+                            key={label}
+                            href={href}
+                            className="grid gap-4 p-4 transition-colors hover:bg-muted/40 focus-visible:outline-ring sm:p-5"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="grid gap-0.5">
+                                    <h2 className="text-sm font-medium">{label}</h2>
+                                    <p className="text-xs text-muted-foreground">{note}</p>
+                                </div>
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                                    <Icon aria-hidden className="size-5" />
+                                </span>
+                            </div>
+                            <p className="text-3xl font-semibold tracking-tight tabular-nums">{value ?? '—'}</p>
+                        </Link>
+                    ))}
+                </div>
+            </Card>
+            <div className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="grid min-w-0">
+                    <PropertyGrowth months={summary?.growth} />
+                </div>
+                <PropertyStatusChart counts={summary?.statuses} />
+            </div>
+            <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <Card className="min-w-0 rounded-xl">
+                    <DashboardCardHeader
+                        title="Recent properties"
+                        description="Latest changes across the platform"
+                        href="/admin/properties"
+                    />
+                    <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
+                        {!summary && <p role="status">Loading recent properties…</p>}
+                        {summary?.recent.length === 0 && <p>No properties yet.</p>}
+                        {summary && summary.recent.length > 0 && (
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Month</TableHead>
-                                        <TableHead>Sign-ups</TableHead>
-                                        <TableHead>Go-lives</TableHead>
+                                        <TableHead className="hidden sm:table-cell">Code</TableHead>
+                                        <TableHead>Property</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>Updated</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {summary.growth.map((row) => (
-                                        <TableRow key={row.month}>
-                                            <TableCell>{row.month}</TableCell>
-                                            <TableCell className="tabular-nums">{row.signups}</TableCell>
-                                            <TableCell className="tabular-nums">{row.live}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        )}
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            <Link href="/admin/commissions">Commission revenue</Link>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {!summary && <p role="status">Loading revenue…</p>}
-                        {summary?.commissions.length === 0 && <p>No commission revenue in the last six months.</p>}
-                        {summary && summary.commissions.length > 0 && (
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Month</TableHead>
-                                        <TableHead>Service</TableHead>
-                                        <TableHead>Amount</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {summary.commissions.map((row) => (
-                                        <TableRow key={`${row.month}-${row.service}-${row.currency}`}>
-                                            <TableCell>{row.month}</TableCell>
-                                            <TableCell>{row.service.replaceAll('_', ' ')}</TableCell>
+                                    {summary.recent.map((row) => (
+                                        <TableRow key={row.code}>
+                                            <TableCell className="hidden font-mono sm:table-cell">{row.code}</TableCell>
+                                            <TableCell>
+                                                <Link
+                                                    href={`/admin/properties?search=${row.code}`}
+                                                    className="font-medium text-primary hover:underline"
+                                                >
+                                                    {row.name}
+                                                </Link>
+                                                <span className="block font-mono text-xs text-muted-foreground sm:hidden">
+                                                    {row.code}
+                                                </span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <PropertyStatus status={row.status} />
+                                            </TableCell>
                                             <TableCell className="tabular-nums">
-                                                {row.currency} {row.total}
+                                                {new Date(row.changed_at).toLocaleDateString('en-MY', {
+                                                    timeZone: 'Asia/Kuala_Lumpur',
+                                                })}
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -131,67 +173,8 @@ export default function Dashboard({ todo, summary }: Props) {
                         )}
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>
-                            <Link href="/admin/commissions/vouchers">Next payout</Link>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {!summary && <p role="status">Loading payouts…</p>}
-                        {summary?.payouts.length === 0 && <p>No pending payout vouchers.</p>}
-                        {summary?.payouts.map((row) => (
-                            <p key={row.currency} className="tabular-nums">
-                                {row.currency} {row.amount} · {row.due_on}
-                            </p>
-                        ))}
-                    </CardContent>
-                </Card>
+                <FinanceSummary commissions={summary?.commissions} payouts={summary?.payouts} />
             </div>
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>Recent properties</CardTitle>
-                    <Link href="/admin/properties" className="text-sm underline">
-                        View all
-                    </Link>
-                </CardHeader>
-                <CardContent>
-                    {!summary && <p role="status">Loading recent properties…</p>}
-                    {summary?.recent.length === 0 && <p>No properties yet.</p>}
-                    {summary && summary.recent.length > 0 && (
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Code</TableHead>
-                                    <TableHead>Property</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Updated</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {summary.recent.map((row) => (
-                                    <TableRow key={row.code}>
-                                        <TableCell className="font-mono">{row.code}</TableCell>
-                                        <TableCell>
-                                            <Link href={`/admin/properties?search=${row.code}`} className="underline">
-                                                {row.name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            <StatusBadge badge={statuses[row.status]} />
-                                        </TableCell>
-                                        <TableCell className="tabular-nums">
-                                            {new Date(row.changed_at).toLocaleDateString('en-MY', {
-                                                timeZone: 'Asia/Kuala_Lumpur',
-                                            })}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    )}
-                </CardContent>
-            </Card>
         </AppLayout>
     );
 }

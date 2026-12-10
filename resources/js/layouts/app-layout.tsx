@@ -7,6 +7,7 @@ import { SupportSessionBanner } from '@/components/pms/support-session-banner';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AdminLayout } from '@/layouts/admin-layout';
 import { StaffMenu, StaffSidebar } from '@/layouts/staff-sidebar';
 import type { AuthShared, NavItem } from '@/types/pms';
 
@@ -21,11 +22,13 @@ type GroupScope = { name: string; href: string; navigation: NavItem[]; propertie
 
 export function AppLayout({
     title,
+    description,
     actions,
     children,
     group,
 }: {
     title: string;
+    description?: string;
     actions?: ReactNode;
     children: ReactNode;
     group?: GroupScope;
@@ -39,6 +42,21 @@ export function AppLayout({
     const from = group?.href ?? (property ? `/p/${property.code}` : '/');
     const name = group?.name ?? property?.name ?? 'Roommah';
     const switcher = group?.properties ?? auth?.switcher ?? [];
+
+    if (!staff && items.some((item) => item.href === '/admin')) {
+        return (
+            <AdminLayout
+                title={title}
+                description={description}
+                actions={actions}
+                items={items}
+                current={page.url}
+                flash={flashToast}
+            >
+                {children}
+            </AdminLayout>
+        );
+    }
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
