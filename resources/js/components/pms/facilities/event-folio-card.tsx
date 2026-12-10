@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Lock, LockOpen } from 'lucide-react';
 
+import { FolioEInvoice, type FolioEInvoiceProps } from '@/components/pms/einvoice/folio-einvoice';
 import { FolioRowsTable } from '@/components/pms/folio/folio-rows-table';
 import { PostChargeDialog } from '@/components/pms/folio/post-charge-dialog';
 import { RecordPaymentDialog } from '@/components/pms/folio/record-payment-dialog';
@@ -11,6 +12,7 @@ import type { ChargeItemOption, EnumOption, FolioStatement, PaymentMethodOption 
 
 type Props = {
     folio: FolioStatement;
+    einvoice: FolioEInvoiceProps | null;
     businessDate: string;
     chargeItems: ChargeItemOption[];
     paymentMethods: PaymentMethodOption[];
@@ -33,6 +35,7 @@ type Props = {
 
 export function EventFolioCard({
     folio,
+    einvoice,
     businessDate,
     chargeItems,
     paymentMethods,
@@ -83,6 +86,7 @@ export function EventFolioCard({
                             )}
                         </Form>
                     )}
+                    {einvoice && <FolioEInvoice {...einvoice} />}
                     {can.close && folio.canClose && (
                         <Form action={urls.close} method="post">
                             {({ processing }) => (

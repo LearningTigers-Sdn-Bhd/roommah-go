@@ -61,11 +61,7 @@ func prepareFolioTx(ctx context.Context, p *models.Property, actor *models.User,
 	if guestBuyer != nil {
 		buyer = *guestBuyer
 	} else {
-		guest, err := guestForFolio(ctx, p.ID, folio.ID)
-		if err != nil {
-			return models.EInvoiceSubmission{}, err
-		}
-		buyer, err = Buyer(ctx, p, guest)
+		buyer, err = folioBuyer(ctx, p, folio)
 		if err != nil {
 			return models.EInvoiceSubmission{}, err
 		}
@@ -162,12 +158,4 @@ func getSnapshot(ctx context.Context, row models.EInvoiceSubmission) (invoiceSna
 	}
 	err = json.Unmarshal([]byte(payload), &snap)
 	return snap, err
-}
-
-func guestForFolio(ctx context.Context, propertyID, folioID int64) (models.Guest, error) {
-	return db.SelectOne[models.Guest](ctx, `
-        select g.* from folios f join stays s on s.id = f.stay_id and s.property_id = f.property_id
-        join guests g on g.id = s.guest_id and g.property_id = s.property_id
-        where f.property_id = ? and f.id = ?
-    `, propertyID, folioID)
 }

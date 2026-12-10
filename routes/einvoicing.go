@@ -11,6 +11,7 @@ import (
 	"app/handlers/folio/einvoicemonths"
 	"app/handlers/folio/einvoicerefreshes"
 	"app/handlers/folio/einvoices"
+	"app/handlers/folio/eventeinvoices"
 	"app/handlers/folio/folioeinvoices"
 	"app/handlers/guests/guesttaxdetails"
 	"app/handlers/settings/einvoiceconnectiontests"
@@ -34,6 +35,8 @@ func registerEInvoiceWrites(r *routing.Router) {
 	r.Post("/settings/e-invoicing/connection-tests", einvoiceconnectiontests.Store).Name("settings.einvoices.tests.store")
 	r.Put("/guests/{guest}/tax-details", guesttaxdetails.Update).Name("guests.tax-details.update")
 	r.Post("/stays/{stay}/folio/e-invoices", folioeinvoices.Store).Name("folios.einvoices.store")
+	r.Middleware(guards.RequireFeature{Flag: features.Facilities}, can(models.PermEventsView)).
+		Post("/events/{event}/e-invoices", eventeinvoices.Store).Name("events.einvoices.store")
 	r.Post("/finance/e-invoices/months", einvoicemonths.Store).Name("einvoices.months.store")
 	r.Post("/finance/e-invoices/{einvoice}/cancellations", einvoicecancellations.Store).Name("einvoices.cancellations.store")
 	r.Post("/finance/e-invoices/{einvoice}/credit-notes", einvoicecreditnotes.Store).Name("einvoices.notes.store")

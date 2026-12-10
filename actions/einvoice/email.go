@@ -12,7 +12,7 @@ import (
 	"app/models"
 )
 
-var ErrEmail = errors.New("A validated stay e-invoice and a guest email address are required.")
+var ErrEmail = errors.New("A validated stay or event e-invoice and the buyer's email address are required.")
 
 func Email(ctx context.Context, p *models.Property, actor *models.User, id int64) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
@@ -24,14 +24,14 @@ func Email(ctx context.Context, p *models.Property, actor *models.User, id int64
 		if link == "" || row.FolioID == nil {
 			return ErrEmail
 		}
-		guest, err := guestForFolio(ctx, p.ID, *row.FolioID)
+		name, email, err := recipientForFolio(ctx, p.ID, *row.FolioID)
 		if err != nil {
 			return err
 		}
-		if guest.IsAnonymized() || deref(guest.Email) == "" {
+		if email == "" {
 			return ErrEmail
 		}
-		if err := mail.To(mail.Addr(*guest.Email, guest.Name)).Queue(ctx, mails.ValidatedEInvoice{
+		if err := mail.To(mail.Addr(email, name)).Queue(ctx, mails.ValidatedEInvoice{
 			GuestEmailPayload: mails.GuestEmailPayload{
 				PropertyName: p.Name, Subject: "Your validated e-invoice · " + row.Number,
 				Body:      "MyInvois has validated your e-invoice. Open the link below to view or verify it.",

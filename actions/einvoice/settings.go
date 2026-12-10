@@ -22,6 +22,7 @@ import (
 var ErrUnavailable = errors.New("Complete the MyInvois connection and supplier details in E-invoicing settings.")
 var ErrLiveConfirmation = errors.New("Confirm that new documents should be filed with the live MyInvois service.")
 var ErrDocument = errors.New("This folio has no eligible closed sale to report.")
+var ErrCompanyBuyer = errors.New("Save the company's TIN, business registration number and billing address before submitting.")
 var ErrBuyer = errors.New("Save the guest's statutory tax details and identity document before submitting.")
 var ErrOperationPending = errors.New("MyInvois is still checking this document.")
 var ErrNothingToCancel = errors.New("Only a validated document within the 72-hour window and without an active note can be cancelled.")

@@ -82,12 +82,16 @@ func buildEventShowProps(r *web.Request, prop *models.Property, event models.Eve
 	if err != nil {
 		return nil, err
 	}
+	invoice, err := einvoiceProps(r, prop, event, &statement)
+	if err != nil {
+		return nil, err
+	}
 	purpose := models.EnumOption{Value: string(models.PurposeSettlement), Label: models.PurposeSettlement.Label()}
 	if prop.BusinessDate.Before(event.StartsOn) {
 		purpose = models.EnumOption{Value: string(models.PurposeAdvance), Label: models.PurposeAdvance.Label()}
 	}
 	return inertia.Props{
-		"event": event, "statusBadge": event.Status.Badge(), "payer": payer, "folio": statement,
+		"event": event, "statusBadge": event.Status.Badge(), "payer": payer, "folio": statement, "einvoice": invoice,
 		"bookings": bookings, "facilities": facilities, "chargeItems": chargeItems, "paymentMethods": methods,
 		"paymentPurposes": []models.EnumOption{purpose}, "guests": guests, "companies": companies,
 		"businessDate": prop.BusinessDate.String(), "currency": prop.Currency,

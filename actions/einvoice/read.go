@@ -39,7 +39,8 @@ func VerificationURL(row models.EInvoiceSubmission) string {
 
 type ConsolidatedFolio struct {
 	ID         int64  `json:"id"`
-	StayID     int64  `json:"stay_id"`
+	StayID     *int64 `json:"stay_id"`
+	EventID    *int64 `json:"event_id"`
 	Number     string `json:"number"`
 	LineNumber int    `json:"line_number"`
 	Amount     string `json:"amount"`
@@ -52,7 +53,7 @@ func ConsolidatedFolios(ctx context.Context, row models.EInvoiceSubmission) ([]C
 		return nil, nil
 	}
 	folios, err := db.Select[ConsolidatedFolio](ctx, `
-        select f.id, f.stay_id, f.number, m.line_number
+        select f.id, f.stay_id, f.event_id, f.number, m.line_number
         from e_invoice_submission_folios m join folios f on f.id = m.folio_id and f.property_id = m.property_id
         where m.property_id = ? and m.submission_id = ? order by m.line_number
     `, row.PropertyID, row.ID)

@@ -12,7 +12,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 
-type Folio = { id: number; stay_id: number; number: string; amount: string; tax: string; total: string };
+type Folio = {
+    id: number;
+    stay_id: number | null;
+    event_id: number | null;
+    number: string;
+    amount: string;
+    tax: string;
+    total: string;
+};
 type Props = {
     document: EInvoiceDocument;
     notes: EInvoiceDocument[] | null;
@@ -161,7 +169,11 @@ export default function Show(props: Props) {
                                         <TableCell>
                                             <Link
                                                 className="underline"
-                                                href={`/p/${propertyCode}/stays/${folio.stay_id}/folio`}
+                                                href={
+                                                    folio.event_id
+                                                        ? `/p/${propertyCode}/events/${folio.event_id}`
+                                                        : `/p/${propertyCode}/stays/${folio.stay_id}/folio`
+                                                }
                                             >
                                                 {folio.number}
                                             </Link>

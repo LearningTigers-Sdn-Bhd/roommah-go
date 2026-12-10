@@ -6,7 +6,14 @@ import { type EInvoiceDocument, einvoiceStatuses } from './einvoice-labels';
 
 export type FolioEInvoiceProps =
     | { document: EInvoiceDocument; href: string }
-    | { ready: boolean; settingsUrl: string; guestUrl: string; action: string; requestKey: string };
+    | {
+          ready: boolean;
+          settingsUrl: string;
+          guestUrl: string;
+          buyerLabel?: string;
+          action: string;
+          requestKey: string;
+      };
 
 export function FolioEInvoice(props: FolioEInvoiceProps) {
     if ('document' in props) {
@@ -30,7 +37,7 @@ export function FolioEInvoice(props: FolioEInvoiceProps) {
                             Issue e-invoice
                         </Button>
                         <Link className="text-sm underline" href={props.ready ? props.guestUrl : props.settingsUrl}>
-                            {props.ready ? 'Guest tax details' : 'Complete e-invoice setup'}
+                            {props.ready ? (props.buyerLabel ?? 'Guest tax details') : 'Complete e-invoice setup'}
                         </Link>
                     </div>
                     <FinanceFormErrors errors={errors} />

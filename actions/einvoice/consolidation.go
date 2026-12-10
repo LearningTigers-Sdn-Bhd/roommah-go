@@ -48,8 +48,9 @@ func PreviousMonth(ctx context.Context, propertyID int64) date.Date {
 
 func monthlyFoliosTx(ctx context.Context, propertyID int64, start time.Time, enabledAt *time.Time) ([]models.Folio, error) {
 	return db.Select[models.Folio](ctx, `
-        select f.* from folios f join stays s on s.id = f.stay_id and s.property_id = f.property_id
-        where f.property_id = ? and f.status = 'closed' and not s.test_booking
+        select f.* from folios f left join stays s on s.id = f.stay_id and s.property_id = f.property_id
+        where f.property_id = ? and f.status = 'closed'
+        and (f.event_id is not null or (s.id is not null and not s.test_booking))
         and f.closed_at >= ? and f.closed_at < ? and f.closed_at >= coalesce(?::timestamptz, f.closed_at)
         and not exists (
             select 1 from e_invoice_submissions e
@@ -83,7 +84,11 @@ func prepareMonthlyTx(ctx context.Context, p *models.Property, settings models.E
 		case total.Cmp(numeric.FromInt(10000)) > 0:
 			result.AboveLimit++
 		case total.Sign() > 0:
-			eligible = append(eligible, monthlySale{folio.ID, consolidateLine("Accommodation "+folio.Number, lines)})
+			name := "Accommodation "
+			if folio.EventID != nil {
+				name = "Event "
+			}
+			eligible = append(eligible, monthlySale{folio.ID, consolidateLine(name+folio.Number, lines)})
 		}
 	}
 	for batch := range slices.Chunk(eligible, 100) {

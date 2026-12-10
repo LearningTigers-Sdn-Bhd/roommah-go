@@ -2,6 +2,7 @@ import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import type { FolioEInvoiceProps } from '@/components/pms/einvoice/folio-einvoice';
 import { EventEditDialog } from '@/components/pms/facilities/event-edit-dialog';
 import { EventFolioCard } from '@/components/pms/facilities/event-folio-card';
 import { FacilityBookingDialog } from '@/components/pms/facilities/facility-booking-dialog';
@@ -30,6 +31,7 @@ type Props = {
     statusBadge: BadgeData;
     payer: { name: string; phone: string | null; kind: string };
     folio: FolioStatement;
+    einvoice: FolioEInvoiceProps | null;
     bookings: FacilityBookingRow[];
     facilities: FacilityOption[];
     chargeItems: ChargeItemOption[];
@@ -143,6 +145,7 @@ export default function EventShow(props: Props) {
             </Card>
             <EventFolioCard
                 folio={folio}
+                einvoice={props.einvoice}
                 businessDate={props.businessDate}
                 chargeItems={props.chargeItems}
                 paymentMethods={props.paymentMethods}

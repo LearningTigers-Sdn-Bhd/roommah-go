@@ -16,11 +16,11 @@ import (
 	"app/models"
 )
 
-type submitForm struct {
+type SubmitForm struct {
 	Key string `json:"idempotency_key"`
 }
 
-func (f *submitForm) Rules() validation.Rules {
+func (f *SubmitForm) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.Key, rule.Required, rule.Max(100)))
 }
 
@@ -30,7 +30,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	form, err := r.Validate[submitForm]()
+	form, err := r.Validate[SubmitForm]()
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -59,6 +59,7 @@ func Failure(err error) *web.Response {
 	var providerError *myinvois.APIError
 	switch {
 	case errors.As(err, &providerError), errors.Is(err, einvoice.ErrUnavailable), errors.Is(err, einvoice.ErrBuyer),
+		errors.Is(err, einvoice.ErrCompanyBuyer),
 		errors.Is(err, einvoice.ErrDocument), errors.Is(err, einvoice.ErrNothingToCancel),
 		errors.Is(err, einvoice.ErrNothingToCredit), errors.Is(err, einvoice.ErrEmail),
 		errors.Is(err, einvoice.ErrMonth), errors.Is(err, einvoice.ErrLiveConfirmation),
