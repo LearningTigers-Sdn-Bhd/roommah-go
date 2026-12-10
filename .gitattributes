@@ -1,0 +1,2 @@
+# LF everywhere: gofmt, vp check and the shell scripts fail on Windows' CRLF checkouts.
+* text=auto eol=lf
