@@ -48,5 +48,5 @@ func Update(r *web.Request) *web.Response {
 		Date: form.Date, StartsAt: form.StartsAt, EndsAt: form.EndsAt,
 		GuideID: form.FacilityGuideID, BoatID: form.FacilityBoatID,
 	})
-	return facilityresponses.Respond(r, err, facilityresponses.Base(r)+"/activities?date="+form.Date.String(), "")
+	return facilityresponses.Respond(r, err, facilityresponses.Base(r)+"/activities?view=day&date="+form.Date.String(), "")
 }

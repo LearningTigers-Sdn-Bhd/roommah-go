@@ -63,7 +63,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | --- | --- | --- | --- |
 | Notification types (about 48 in `app/Notifications/`) | `docs/04-notifications/01-notification-types.md` | Port | Done for all built modules (34 staff types with channel & mandatory opt-out rules, plus guest/auth/partner mails; POS, concierge checkout/refund, channel removal, and dorm strategy notifications deferred until their modules exist) — see [notification-types.md](specs/notification-types.md) |
 | Notification preferences (user and property) | `docs/04-notifications/02-notification-preferences.md` | Port | Done (per-user mail & in-app preferences + staff inbox) — see [operations.md](specs/operations.md) |
-| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks deferred) — see [operations.md](specs/operations.md) |
+| Mail log and delivery events (Resend) | `docs/04-notifications/03-mail-log.md` | Port | Done (PII-free mail log viewer; Resend delivery webhooks update each status) — see [operations.md](specs/operations.md) |
 | Guest emails | `docs/04-notifications/04-guest-emails.md` | Core | Done (queued confirmation, pre-arrival, check-in details, receipt + property template overrides) — see [operations.md](specs/operations.md) |
 
 ## 05 Rooms → Units
@@ -401,11 +401,11 @@ Concierge keeps vendor offers and marketplace copy off guest pages. The optional
 | --- | --- | --- | --- |
 | Facilities overview (Flag `Facilities`) | `docs/33-facilities/01-overview.md` | Port | Done (property feature flag, 404 gating, permissions) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 | Facility settings | `docs/33-facilities/02-facility-settings.md` | Port | Done (Settings › Facilities and Settings › Activities, linked charge item, taxes, sessions, reorder, kind move) — see [facilities-and-events.md](specs/facilities-and-events.md) |
-| Events and event folios | `docs/33-facilities/03-events-and-event-folios.md` | Port | Done (events, event folios, City ledger settlement, finance report inclusion; booking summary print and event e-invoices deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Events and event folios | `docs/33-facilities/03-events-and-event-folios.md` | Port | Done (events, event folios, City ledger settlement, finance report inclusion; event e-invoices; booking summary print deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 | Facility bookings | `docs/33-facilities/04-facility-bookings.md` | Port | Done (stay & event bookings, clash/capacity check, private bookings, quoting, posting, night audit, cancellation reversals) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 | Timeline and report | `docs/33-facilities/05-timeline-and-report.md` | Port | Done (Calendar Facilities section and Reports › Activities & facilities) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 | Guides and boats | `docs/33-facilities/06-guides-and-boats.md` | Port | Done (`facility_guides`, `facility_boats`, `facility_slot_crews` under Settings › Activities, independent of Transportation vessels) — see [facilities-and-events.md](specs/facilities-and-events.md) |
-| Activities and tours | `docs/33-facilities/07-activities.md` | Port | Done (Activity Calendar day run sheet, participant breakdown and crew pickers; Week board and package-activity tour links deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
+| Activities and tours | `docs/33-facilities/07-activities.md` | Port | Done (Activity Calendar run sheet, participant breakdown and crew pickers; Monday to Sunday week board; package-activity tour links deferred) — see [facilities-and-events.md](specs/facilities-and-events.md) |
 
 ## 33 POS (outlets)
 

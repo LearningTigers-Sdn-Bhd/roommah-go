@@ -30,9 +30,10 @@ Paths are relative to `../estatell/estatell/`.
 - **Event numbers** are `EV-{property code}-{00001}` from `document_sequences` kind `events`. Event folios take the normal folio number.
 - **New event page** creates the event and its folio only. Facility lines are booked on the event page with the same Sheet. The payer is an existing guest, a new guest (name and phone), or a company.
 - **Timeline** is Roommah's Calendar. Facilities show in their own section under the room grid, with the same date columns. Cells show the most Confirmed booked at one time over How many, or a Tentative count.
-- **Activity Calendar** ships the Day view (the run sheet with guide and boat picks and each session's participants). The Week board is deferred.
+- **Activity Calendar** opens on the Week board (Monday to Sunday, rows by start time, with a "No guide" or "No boat" warning on booked sessions). `?view=day` shows the run sheet with guide and boat picks. Both list each session's participants.
 - **Boats** are the Facilities module's own `facility_boats` (Estatell decision 4 in `07-activities.md`). They do not use Transportation's vessels.
-- **Not ported:** tours booked from day packages (`BookTour`) and package activities on facilities (`BookPackageActivities`), since Roommah's package activities live in `stay_package_activities` without a facility; the event booking summary print; event e-invoices; the owner search of the Timeline For step (staff book from the stay or event page).
+- **E-invoices:** staff issue one from a closed event folio. The buyer is the paying guest, or the paying company with its TIN, registration number and billing address. Closed event folios without one join the monthly summary. An active e-invoice blocks reopening the folio.
+- **Not ported:** tours booked from day packages (`BookTour`) and package activities on facilities (`BookPackageActivities`), since Roommah's package activities live in `stay_package_activities` without a facility; the event booking summary print; the owner search of the Timeline For step (staff book from the stay or event page).
 
 ## Behaviour
 

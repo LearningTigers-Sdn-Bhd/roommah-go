@@ -59,6 +59,8 @@ type CrewOption struct {
 
 type ActivityRunSheetData struct {
 	Date   string         `json:"date"`
+	From   string         `json:"from"`
+	To     string         `json:"to"`
 	Slots  []ActivitySlot `json:"slots"`
 	Guides []CrewOption   `json:"guides"`
 	Boats  []CrewOption   `json:"boats"`
@@ -72,6 +74,7 @@ func PropertyHasActivity(ctx context.Context, propertyID int64) (bool, error) {
 type activityBookingRow struct {
 	ID         int64                        `db:"id"`
 	FacilityID int64                        `db:"facility_id"`
+	Date       date.Date                    `db:"booking_date"`
 	EventID    *int64                       `db:"event_id"`
 	StayID     *int64                       `db:"stay_id"`
 	StartsAt   string                       `db:"starts_at"`
@@ -88,20 +91,31 @@ type activityBookingRow struct {
 }
 
 type slotCrewRow struct {
-	FacilityID  int64  `db:"facility_id"`
-	StartsAt    string `db:"starts_at"`
-	EndsAt      string `db:"ends_at"`
-	GuideID     *int64 `db:"facility_guide_id"`
-	GuideName   string `db:"guide_name"`
-	GuideActive bool   `db:"guide_active"`
-	BoatID      *int64 `db:"facility_boat_id"`
-	BoatName    string `db:"boat_name"`
-	BoatSeats   *int   `db:"boat_seats"`
-	BoatActive  bool   `db:"boat_active"`
+	FacilityID  int64     `db:"facility_id"`
+	Date        date.Date `db:"slot_date"`
+	StartsAt    string    `db:"starts_at"`
+	EndsAt      string    `db:"ends_at"`
+	GuideID     *int64    `db:"facility_guide_id"`
+	GuideName   string    `db:"guide_name"`
+	GuideActive bool      `db:"guide_active"`
+	BoatID      *int64    `db:"facility_boat_id"`
+	BoatName    string    `db:"boat_name"`
+	BoatSeats   *int      `db:"boat_seats"`
+	BoatActive  bool      `db:"boat_active"`
 }
 
 // BuildActivityRunSheet builds the Day view run sheet for one date in a constant number of queries.
 func BuildActivityRunSheet(ctx context.Context, prop *models.Property, day date.Date) (ActivityRunSheetData, error) {
+	return buildActivitySheet(ctx, prop, day, day, day)
+}
+
+// BuildActivityWeek builds the Monday to Sunday week that holds the date, with the same number of queries as one day.
+func BuildActivityWeek(ctx context.Context, prop *models.Property, day date.Date) (ActivityRunSheetData, error) {
+	monday := day.AddDays(-(int(day.Weekday()+6) % 7))
+	return buildActivitySheet(ctx, prop, day, monday, monday.AddDays(6))
+}
+
+func buildActivitySheet(ctx context.Context, prop *models.Property, day, from, to date.Date) (ActivityRunSheetData, error) {
 	activities, err := model.Query[models.Facility]().WhereEq("property_id", prop.ID).WhereEq("kind", models.FacilityKindActivity).OrderBy("position").OrderBy("id").Get(ctx)
 	if err != nil {
 		return ActivityRunSheetData{}, err
@@ -112,11 +126,11 @@ func BuildActivityRunSheet(ctx context.Context, prop *models.Property, day date.
 	if err != nil {
 		return ActivityRunSheetData{}, err
 	}
-	bookings, err := loadDayActivityBookings(ctx, prop.ID, day)
+	bookings, err := loadActivityBookings(ctx, prop.ID, from, to)
 	if err != nil {
 		return ActivityRunSheetData{}, err
 	}
-	crews, err := loadDaySlotCrews(ctx, prop.ID, day)
+	crews, err := loadSlotCrews(ctx, prop.ID, from, to)
 	if err != nil {
 		return ActivityRunSheetData{}, err
 	}
@@ -126,15 +140,17 @@ func BuildActivityRunSheet(ctx context.Context, prop *models.Property, day date.
 	}
 	return ActivityRunSheetData{
 		Date:   day.String(),
-		Slots:  assembleActivitySlots(prop.Code, day, activities, sessions, bookings, crews),
+		From:   from.String(),
+		To:     to.String(),
+		Slots:  assembleActivitySlots(prop.Code, from, to, activities, sessions, bookings, crews),
 		Guides: guides,
 		Boats:  boats,
 	}, nil
 }
 
-func loadDayActivityBookings(ctx context.Context, propertyID int64, day date.Date) ([]activityBookingRow, error) {
+func loadActivityBookings(ctx context.Context, propertyID int64, from, to date.Date) ([]activityBookingRow, error) {
 	return db.Select[activityBookingRow](ctx, `
-		select b.id, b.facility_id, b.event_id, b.stay_id, b.starts_at, b.ends_at, b.quantity, b.children, b.private, b.status,
+		select b.id, b.facility_id, b.booking_date, b.event_id, b.stay_id, b.starts_at, b.ends_at, b.quantity, b.children, b.private, b.status,
 			coalesce(b.notes, '') as notes,
 			coalesce(e.name, sg.name, '') as owner,
 			coalesce(e.number, u.name, s.reference, '') as ref,
@@ -148,19 +164,19 @@ func loadDayActivityBookings(ctx context.Context, propertyID int64, day date.Dat
 		left join stays s on s.id = b.stay_id and s.property_id = b.property_id
 		left join guests sg on sg.id = s.guest_id and sg.property_id = b.property_id
 		left join units u on u.id = s.unit_id and u.property_id = b.property_id
-		where b.property_id = ? and f.kind = 'activity' and b.booking_date = ? and b.status <> 'cancelled'
-		order by b.starts_at, b.ends_at, b.id`, propertyID, day)
+		where b.property_id = ? and f.kind = 'activity' and b.booking_date between ? and ? and b.status <> 'cancelled'
+		order by b.starts_at, b.ends_at, b.id`, propertyID, from, to)
 }
 
-func loadDaySlotCrews(ctx context.Context, propertyID int64, day date.Date) ([]slotCrewRow, error) {
+func loadSlotCrews(ctx context.Context, propertyID int64, from, to date.Date) ([]slotCrewRow, error) {
 	return db.Select[slotCrewRow](ctx, `
-		select sc.facility_id, sc.starts_at, sc.ends_at,
+		select sc.facility_id, sc.slot_date, sc.starts_at, sc.ends_at,
 			sc.facility_guide_id, coalesce(fg.name, '') as guide_name, coalesce(fg.active and fg.deleted_at is null, false) as guide_active,
 			sc.facility_boat_id, coalesce(fb.name, '') as boat_name, fb.seats as boat_seats, coalesce(fb.active and fb.deleted_at is null, false) as boat_active
 		from facility_slot_crews sc
 		left join facility_guides fg on fg.id = sc.facility_guide_id
 		left join facility_boats fb on fb.id = sc.facility_boat_id
-		where sc.property_id = ? and sc.slot_date = ?`, propertyID, day)
+		where sc.property_id = ? and sc.slot_date between ? and ?`, propertyID, from, to)
 }
 
 func loadActiveCrewOptions(ctx context.Context, propertyID int64) ([]CrewOption, []CrewOption, error) {
@@ -173,6 +189,7 @@ func loadActiveCrewOptions(ctx context.Context, propertyID int64) ([]CrewOption,
 }
 
 type slotKey struct {
+	day        date.Date
 	facilityID int64
 	startsAt   string
 	endsAt     string
@@ -180,7 +197,7 @@ type slotKey struct {
 
 func assembleActivitySlots(
 	propCode string,
-	day date.Date,
+	from, to date.Date,
 	activities []models.Facility,
 	sessions []models.FacilitySession,
 	bookings []activityBookingRow,
@@ -193,27 +210,29 @@ func assembleActivitySlots(
 	}
 	crewMap := map[slotKey]slotCrewRow{}
 	for _, c := range crews {
-		crewMap[slotKey{c.FacilityID, c.StartsAt, c.EndsAt}] = c
+		crewMap[slotKey{c.Date, c.FacilityID, c.StartsAt, c.EndsAt}] = c
 	}
 	slotMap := map[slotKey]*ActivitySlot{}
 	ensure := func(k slotKey, isSession bool) *ActivitySlot {
 		if s, ok := slotMap[k]; ok {
 			return s
 		}
-		s := newActivitySlot(byAct[k.facilityID], day, k, isSession, crewMap[k])
+		s := newActivitySlot(byAct[k.facilityID], k, isSession, crewMap[k])
 		slotMap[k] = s
 		return s
 	}
 	for _, s := range sessions {
 		if _, ok := byAct[s.FacilityID]; ok {
-			ensure(slotKey{s.FacilityID, s.StartsAt, s.EndsAt}, true)
+			for day := from; !day.After(to); day = day.AddDays(1) {
+				ensure(slotKey{day, s.FacilityID, s.StartsAt, s.EndsAt}, true)
+			}
 		}
 	}
 	for _, b := range bookings {
 		if _, ok := byAct[b.FacilityID]; !ok {
 			continue
 		}
-		s := ensure(slotKey{b.FacilityID, b.StartsAt, b.EndsAt}, false)
+		s := ensure(slotKey{b.Date, b.FacilityID, b.StartsAt, b.EndsAt}, false)
 		s.Booked += b.Quantity
 		s.Bookings++
 		s.Participants = append(s.Participants, makeParticipant(propCode, b))
@@ -221,9 +240,9 @@ func assembleActivitySlots(
 	return sortActivitySlots(slotMap, order)
 }
 
-func newActivitySlot(a models.Facility, day date.Date, k slotKey, isSession bool, c slotCrewRow) *ActivitySlot {
+func newActivitySlot(a models.Facility, k slotKey, isSession bool, c slotCrewRow) *ActivitySlot {
 	return &ActivitySlot{
-		FacilityID: a.ID, Facility: a.Name, Date: day.String(), StartsAt: k.startsAt, EndsAt: k.endsAt,
+		FacilityID: a.ID, Facility: a.Name, Date: k.day.String(), StartsAt: k.startsAt, EndsAt: k.endsAt,
 		Capacity: a.Capacity, Unit: a.BookedBy.Unit(2), IsSession: isSession,
 		NeedsGuide: a.NeedsGuide, NeedsBoat: a.NeedsBoat,
 		GuideID: c.GuideID, GuideName: c.GuideName, GuideActive: c.GuideActive,
@@ -250,6 +269,9 @@ func sortActivitySlots(slotMap map[slotKey]*ActivitySlot, order map[int64]int) [
 		out = append(out, *s)
 	}
 	sort.Slice(out, func(i, j int) bool {
+		if out[i].Date != out[j].Date {
+			return out[i].Date < out[j].Date
+		}
 		if order[out[i].FacilityID] != order[out[j].FacilityID] {
 			return order[out[i].FacilityID] < order[out[j].FacilityID]
 		}

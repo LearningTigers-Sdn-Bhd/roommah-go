@@ -116,8 +116,8 @@ func TestActivityRunSheetAndCrewAssignment(t *testing.T) {
 
 	crewURL := "/p/" + w.prop.Code + "/activities/" + itoa(safari.ID) + "/crew"
 	payload := map[string]any{"date": "2026-10-15", "starts_at": "06:00", "ends_at": "08:00", "facility_guide_id": guideID, "facility_boat_id": boatID}
-	w.client.ActingAs(w.owner).PutJSON(crewURL, payload).AssertRedirect("/p/" + w.prop.Code + "/activities?date=2026-10-15")
-	w.client.ActingAs(w.owner).PutJSON(crewURL, payload).AssertRedirect("/p/" + w.prop.Code + "/activities?date=2026-10-15")
+	w.client.ActingAs(w.owner).PutJSON(crewURL, payload).AssertRedirect("/p/" + w.prop.Code + "/activities?view=day&date=2026-10-15")
+	w.client.ActingAs(w.owner).PutJSON(crewURL, payload).AssertRedirect("/p/" + w.prop.Code + "/activities?view=day&date=2026-10-15")
 	if n := w.count("select count(*) from activity_logs where property_id = ? and event = 'facility.slot_crew_assigned'", w.prop.ID); n != 1 {
 		t.Fatalf("crew assign logs = %d, want 1", n)
 	}
@@ -128,7 +128,7 @@ func TestActivityRunSheetAndCrewAssignment(t *testing.T) {
 		t.Fatalf("report section title = %q %v", res.Sections[0].Title, err)
 	}
 
-	w.client.ActingAs(w.owner).PutJSON(crewURL, map[string]any{"date": "2026-10-15", "starts_at": "06:00", "ends_at": "08:00"}).AssertRedirect("/p/" + w.prop.Code + "/activities?date=2026-10-15")
+	w.client.ActingAs(w.owner).PutJSON(crewURL, map[string]any{"date": "2026-10-15", "starts_at": "06:00", "ends_at": "08:00"}).AssertRedirect("/p/" + w.prop.Code + "/activities?view=day&date=2026-10-15")
 	if n := w.count("select count(*) from facility_slot_crews where property_id = ?", w.prop.ID); n != 0 {
 		t.Fatalf("crew row not deleted: %d", n)
 	}
@@ -143,4 +143,38 @@ func TestActivityRunSheetAndCrewAssignment(t *testing.T) {
 		Date: day("2026-10-15"), StartsAt: "17:00", EndsAt: "18:00", GuideID: &guideID,
 	}), "no_slot")
 	w.client.ActingAs(w.owner).Get("/p/" + w.prop.Code + "/activities?date=2026-10-15").AssertOK()
+}
+
+func TestActivityWeekBoardRunsMondayToSunday(t *testing.T) {
+	w := newWorld(t)
+	ctx := w.client.Context()
+	walk := w.facility("Night Walk", models.FacilityByPerson, 20, models.RateBasisEach, "80.00", func(in *ledger.FacilityInput) {
+		in.Kind, in.NeedsGuide = models.FacilityKindActivity, true
+	})
+	if _, err := ledger.AddFacilitySessions(ctx, w.prop, w.owner, walk.ID, "20:00", "22:00", 0); err != nil {
+		t.Fatal(err)
+	}
+	ev := w.event("Borneo Trails", models.EventConfirmed, "2026-10-15", "2026-10-19")
+	w.mustBookEvent(ev, input(walk, on("2026-10-18", at("20:00", "22:00", 4))))
+	w.mustBookEvent(ev, input(walk, on("2026-10-19", at("20:00", "22:00", 3))))
+	guideID, err := ledger.SaveFacilityCrew(ctx, w.prop, w.owner, ledger.GuidesTable, 0, ledger.CrewInput{Name: "Jamil", Active: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ledger.AssignFacilitySlotCrew(ctx, w.prop, w.owner, walk.ID, ledger.SlotCrewInput{
+		Date: day("2026-10-18"), StartsAt: "20:00", EndsAt: "22:00", GuideID: &guideID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// 18 October 2026 is a Sunday, the last day of its week.
+	week, err := operations.BuildActivityWeek(ctx, w.prop, day("2026-10-18"))
+	if err != nil || week.From != "2026-10-12" || week.To != "2026-10-18" || len(week.Slots) != 7 {
+		t.Fatalf("week = %+v %v", week, err)
+	}
+	if last := week.Slots[6]; last.Date != "2026-10-18" || last.Booked != 4 || last.GuideName != "Jamil" || week.Slots[5].Booked != 0 || week.Slots[5].GuideID != nil {
+		t.Fatalf("slots = %+v", week.Slots)
+	}
+	url := "/p/" + w.prop.Code + "/activities"
+	w.client.ActingAs(w.owner).Get(url+"?date=2026-10-18").AssertInertia("Operations/Activities").AssertProp("view", "week")
+	w.client.ActingAs(w.owner).Get(url+"?view=day&date=2026-10-18").AssertInertia("Operations/Activities").AssertProp("view", "day")
 }
