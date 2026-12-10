@@ -256,13 +256,16 @@ Laravel for Go does **not** auto-discover files. Every job, listener, workflow, 
 
 | Task | Command |
 | --- | --- |
-| Run all tests | `go test -p 4 ./...` |
-| Run one domain's tests | `go test -p 4 ./tests/feature/booking` |
-| Run one test | `go test -p 4 ./tests/feature/platform -run TestTheWelcomePageRenders` |
+| Run every test | `laravel test` |
+| Test only what you changed (fast) | `laravel test simple` |
+| Run every check, then every test | `laravel test full` |
+| Run one domain's tests | `laravel test booking` |
+| Run one test | `laravel test platform --run TestTheWelcomePageRenders` |
+| Test when the app does not compile | `go run ./scripts/test` |
 | Run tests without the cache (after changing `.env`) | `go test -p 4 -count=1 ./...` |
 | Vet | `go vet ./...` |
 | Format | `gofmt -w .` |
-| Size limits | `npm run check:size` |
+| Size limits (optional) | `npm run check:size` |
 
 ### Framework docs (offline)
 
@@ -276,41 +279,21 @@ Start with `docs/documentation.md` in the folder it prints.
 
 ## Checks before you push
 
-CI runs all of these. Run them locally first, so CI never goes red after a push.
+Run everything locally first, so CI never goes red after a push.
 
 ```bash
-gofmt -l .
+laravel test full
 ```
 
-```bash
-go vet ./...
-```
+It runs the same checks as CI: Go format, `go vet`, frontend lint, TypeScript, the frontend build, then every test. It stops at the first failed check.
 
-```bash
-go test -p 4 ./...
-```
+While you work, `laravel test simple` is faster. It compares your code with `origin/main` and runs only the test domains your changes are likely to break. It can miss a test that reaches your change indirectly, so do a full run before you push. Changes to migrations, `bootstrap/`, `guards/` or `go.mod` run every test.
 
-```bash
-npm run check:size
-```
-
-```bash
-npm run check
-```
-
-```bash
-npm run types:check
-```
-
-```bash
-npm run build
-```
-
-`gofmt -l .` must print nothing. Tests use their own database copies (`db_dev_roommah_test_1`, `_2`, ...), never your dev data.
+Tests use their own database copies (`db_dev_roommah_test_1`, `_2`, ...), never your dev data.
 
 ### Size limits
 
-No god files and no god functions. `npm run check:size` fails on a hard limit:
+No god files and no god functions. `npm run check:size` reports what is over a limit. It is optional: `laravel test` and CI do not run it.
 
 | Thing | Soft | Hard |
 | --- | --- | --- |
@@ -346,7 +329,9 @@ roommah/
 ├── tests/feature/          HTTP feature tests, one package per domain
 ├── tests/fixtures/         Helpers shared by several test packages
 ├── tests/architecture/     Layout rules checked by tests
-├── scripts/sizecheck/      The size-limit check
+├── scripts/test/           The `laravel test` runner
+├── scripts/heavy/          Runs one heavy command at a time
+├── scripts/sizecheck/      The optional size-limit check
 ├── docs/                   Overview, features, roadmap, decisions, specs
 ├── .agents/skills/         Framework skills for AI agents
 ├── AGENTS.md               Rules for agents and people (CLAUDE.md points here)

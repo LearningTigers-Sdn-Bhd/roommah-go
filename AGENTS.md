@@ -58,7 +58,7 @@ These rules carry over from Estatell. They are product rules, not framework rule
 | TypeScript or TSX file | 200 lines | 300 lines | Split into components in `components/pms/{feature}/` |
 | Handler package | 7 CRUD actions | — | Add a sub-resource package, not a custom verb |
 
-- `npm run check:size` (`go run ./scripts/sizecheck`) fails on a hard limit and warns on a soft one. CI runs it.
+- `npm run check:size` (`go run ./scripts/sizecheck`) reports files and functions over a limit. It is optional: neither `laravel test` nor CI runs it.
 - A real exception needs a `// why: <reason>` comment: on the line above the function, or in the first 5 lines of the file. Say so in your report.
 - `resources/js/components/ui/` is exempt. Those files come from shadcn and coss ui, and you update them with the CLI, not by hand.
 - One model, one enum set, one policy per file. No `utils.go` or `helpers.ts` dumping grounds: name files by what they do.
@@ -75,19 +75,17 @@ Ask before you:
 
 ## Definition of done
 
-1. Tests for the changed behaviour pass: `go test -p 4 ./...`.
-2. `go vet ./...` and `gofmt -l .` are clean, and `npm run check:size` passes.
-3. `npm run types:check` and `npm run check` pass. Run `npm run build` after frontend changes.
-4. The matching spec in `docs/specs/` and the row in `docs/features.md` are updated in the same change.
-5. Run all checks locally before you push. CI must not go red after a push.
+1. `laravel test full` passes. It runs `gofmt`, `go vet`, `npm run check`, `npm run types:check`, `npm run build` and every Go test, and stops at the first failed check.
+2. The matching spec in `docs/specs/` and the row in `docs/features.md` are updated in the same change.
+3. Run all checks locally before you push. CI must not go red after a push.
 
 ## Protect the developer machine
 
 Go builds use a lot of memory and CPU. These rules keep the developer machine responsive.
 
 - **Never start `laravel dev`, `go run .` (the server) or `npm run dev`.** The user runs one `laravel dev` on port 8000. Use it. If it is not running, ask the user to start it.
-- **Cap Go build parallelism.** Run tests with `go test -p 4 ./...`. Prefer one package or one test while working (`go test -p 4 ./tests/feature/booking -run Hold`), and run the whole suite once before a commit.
-- **One heavy command at a time, through the lock.** Run every `go test`, `go build`, `npm run build` and `vp check` through `scripts/heavy` (for example `scripts/heavy go test -p 2 ./tests/feature/ledger`). It lets one command run at a time across every checkout and worktree on the machine; the others wait in line. Never run them in the background or in parallel.
+- **Cap Go build parallelism.** `laravel test` runs tests with `-p 4`. While working, prefer `laravel test simple`, or one domain or test (`laravel test booking --run Hold`), and run `laravel test full` once before a commit.
+- **One heavy command at a time, through the lock.** Run every `go test`, `go build`, `npm run build` and `vp check` through `go run ./scripts/heavy` (for example `go run ./scripts/heavy go test -p 2 ./tests/feature/ledger`). `laravel test` already does. It lets one command run at a time across every checkout and worktree on the machine; the others wait in line. Never run them in the background or in parallel.
 - **Parallel agents.** At most 3 agents work at once. Each runs only its own package tests (`-p 2`). The full suite runs once, at merge, in the main checkout.
 - **No watchers.** Do not start `air`, `vite`, `go test` in watch mode, `nodemon` or a loop that re-runs commands. The user's `laravel dev` already watches files.
 - **Local email.** To read sign-in codes or open invitation and reset links, run Mailpit locally and set `MAIL_MAILER=smtp` and `MAIL_SMTP_ADDRESS=127.0.0.1:1025` in `.env`. Open Mailpit's inbox at `http://127.0.0.1:8025`. The log mailer records delivery metadata only. Tests read messages with `mailtest.New(client)`.
@@ -167,7 +165,7 @@ Rules:
 
 ## Commands
 
-- Run tests: `go test -p 4 ./...` (one domain: `go test -p 4 ./tests/feature/ledger`; one test: add `-run TestName`). Never start the dev server; see "Protect the developer machine"
+- Run every test: `laravel test`. Only the tests your changes need: `laravel test simple`. Every check, then every test: `laravel test full`. One domain: `laravel test ledger` (one test: add `--run TestName`). If the app does not compile: `go run ./scripts/test`. `laravel test simple` is a quick check, not proof: it can miss tests that reach your change indirectly. Never start the dev server; see "Protect the developer machine"
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `go run . <command>` if the `laravel` CLI is not installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -w .`
