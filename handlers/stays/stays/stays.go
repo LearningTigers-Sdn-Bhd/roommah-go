@@ -170,6 +170,9 @@ func Show(r *web.Request) *web.Response {
 		"registrationCardUrl":     fmt.Sprintf("/p/%s/stays/%d/registration-card", prop.Code, stayID),
 		"conciergeLinkUrl":        fmt.Sprintf("/p/%s/stays/%d/concierge-link", prop.Code, stayID),
 	}
+	if err := attachReturningGuest(r, prop, summary.Stay, props); err != nil {
+		return web.Fail(err)
+	}
 	if err := attachStayLinks(r, prop, summary.Stay, props); err != nil {
 		return web.Fail(err)
 	}

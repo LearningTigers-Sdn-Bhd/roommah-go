@@ -61,6 +61,7 @@ interface StaySummaryProps {
     folioUrl: string;
     transportUrl?: string;
     facilitiesUrl?: string;
+    returningGuestUrl?: string;
     groupUrl?: string;
     companies?: BookingCompanyOption[];
     companyId?: number | null;
@@ -93,6 +94,7 @@ export default function StayShow({
     folioUrl,
     transportUrl,
     facilitiesUrl,
+    returningGuestUrl,
     groupUrl,
     companies = [],
     companyId,
@@ -117,6 +119,14 @@ export default function StayShow({
         <AppLayout title={stay.reference}>
             <Head title={stay.reference} />
             <div className="flex flex-col gap-6">
+                {returningGuestUrl && (
+                    <p role="status" className="rounded-lg border bg-muted/40 px-4 py-2 text-sm">
+                        This guest may have stayed here before.{' '}
+                        <Link href={returningGuestUrl} className="font-medium underline">
+                            Compare and merge profiles
+                        </Link>
+                    </p>
+                )}
                 <Card>
                     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                         <div>
