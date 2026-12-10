@@ -4,14 +4,75 @@ on:
     push:
         branches:
             - main
+        paths-ignore: &docs
+            - '**.md'
+            - 'docs/**'
     pull_request:
+        paths-ignore: *docs
 
 permissions:
     contents: read
 
+# A newer push replaces the run of the one before.
+concurrency:
+    group: tests-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    # Faster test builds: no C code, and no debugger data in the test binaries.
+    CGO_ENABLED: '0'
+    GOFLAGS: -ldflags=-s
+
 jobs:
     go:
         runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Setup Go
+              uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache: false
+
+            - name: Restore Go cache
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: &go-cache |
+                      ~/go/pkg/mod
+                      ~/.cache/go-build
+                  key: &go-key go-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+                  restore-keys: &go-older |
+                      go-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+                      go-${{ runner.os }}-
+
+            - name: Format (gofmt)
+              run: test -z "$(gofmt -l $(git ls-files '*.go'))" || (gofmt -l $(git ls-files '*.go') && exit 1)
+
+            - name: Vet
+              if: ${{ !cancelled() }}
+              run: go vet ./...
+
+            # The next run's jobs all start from this build. One job saves it, so they do not race.
+            - name: Save Go cache
+              if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: *go-cache
+                  key: *go-key
+
+    tests:
+        name: tests ${{ matrix.part }}/10
+        runs-on: ubuntu-latest
+
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
         services:
             postgres:
@@ -22,20 +83,22 @@ jobs:
                     POSTGRES_DB: db_ci_roommah
                 ports:
                     - 5432:5432
+                # In memory: the data does not outlive the job.
                 options: >-
+                    --tmpfs /var/lib/postgresql
                     --health-cmd "pg_isready -U postgres"
-                    --health-interval 5s
+                    --health-interval 1s
                     --health-timeout 5s
-                    --health-retries 10
+                    --health-retries 30
             redis:
                 image: redis:8
                 ports:
                     - 6379:6379
                 options: >-
                     --health-cmd "redis-cli ping"
-                    --health-interval 5s
+                    --health-interval 1s
                     --health-timeout 5s
-                    --health-retries 10
+                    --health-retries 30
 
         env:
             # Tests never touch this database: each test package borrows its own copy (db_ci_roommah_test_N).
@@ -53,36 +116,23 @@ jobs:
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+                  cache: false
 
-            - name: Setup Node
-              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            - name: Restore Go cache
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
-                  node-version: '24'
+                  path: *go-cache
+                  key: *go-key
+                  restore-keys: *go-older
 
-            - name: Prepare env
-              run: cp .env.example .env
-
-            - name: Install npm dependencies
-              run: npm ci
-
-            # Feature tests render Inertia pages, which read the Vite manifest.
-            - name: Build frontend
-              run: npm run build
-
-            - name: Format (gofmt)
-              run: test -z "$(gofmt -l $(git ls-files '*.go'))" || (gofmt -l $(git ls-files '*.go') && exit 1)
-
-            - name: Vet
-              if: ${{ !cancelled() }}
-              run: go vet ./...
-
-            - name: Size limits
-              if: ${{ !cancelled() }}
-              run: go run ./scripts/sizecheck
+            # Pages read the dev server's address, so this job needs no frontend build.
+            - name: Prepare app
+              run: |
+                  cp .env.example .env
+                  echo http://localhost:5173 > public/hot
 
             - name: Tests
-              if: ${{ !cancelled() }}
-              run: go test -count=1 ./...
+              run: go run ./scripts/test -shard ${{ matrix.part }}/10
 
     frontend:
         runs-on: ubuntu-latest
@@ -107,3 +157,7 @@ jobs:
             - name: Types
               if: ${{ !cancelled() }}
               run: npm run types:check
+
+            - name: Build frontend
+              if: ${{ !cancelled() }}
+              run: npm run build

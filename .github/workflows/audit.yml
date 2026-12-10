@@ -1,12 +1,19 @@
 name: audit
 
-# Checks dependencies for known vulnerabilities. Runs daily as well, because new advisories appear without a code change.
+# Checks dependencies for known vulnerabilities. Runs when they change, and daily, because new advisories appear without a code change.
 
 on:
     push:
         branches:
             - main
+        paths: &dependencies
+            - go.mod
+            - go.sum
+            - package.json
+            - package-lock.json
+            - .github/workflows/audit.yml
     pull_request:
+        paths: *dependencies
     schedule:
         # 09:00 Malaysia time.
         - cron: '0 1 * * *'
@@ -29,6 +36,8 @@ jobs:
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+                  # A cache saved here would lack the app, and the tests would get it.
+                  cache: false
 
             - name: Setup Node
               uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
