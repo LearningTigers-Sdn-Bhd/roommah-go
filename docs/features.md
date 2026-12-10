@@ -35,7 +35,7 @@ Reference paths below are relative to `../estatell/estatell/`. "Flag" is the sou
 | Partners (resellers): invite, bulk create, temp passwords, signup codes, can-create-properties | `app/Actions/Platform/*Partner*`, `docs/17-onboarding/05-partners.md` | Port | Done — see [platform and partners](specs/platform-and-partners.md) |
 | OTA connection checklist | `app/Actions/Platform/*OtaCredential*` | Adapt | Done — hosts record connection progress and admins verify it — see [platform and partners](specs/platform-and-partners.md) |
 | Support money-correction notice | `app/Actions/Platform/NotifySupportMoneyCorrection.php` | Port | Done — immediate owner inbox notice and session summary — see [platform and partners](specs/platform-and-partners.md) |
-| Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Done — Roommah home, features, pricing and contact pages — see [platform and partners](specs/platform-and-partners.md) |
+| Public landing and service pages | `app/Services/Landing/ServicePages.php` | Adapt | Done — One homepage with a custom Roommah wordmark, sticky navigation, feature showcase, product tour, pricing and an enquiry form — see [platform and partners](specs/platform-and-partners.md) |
 
 ## 02 Property
 
@@ -471,7 +471,7 @@ Concierge keeps vendor offers and marketplace copy off guest pages. The optional
 
 | Feature | Reference | Scope | Note |
 | --- | --- | --- | --- |
-| Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (login, reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
+| Login, register, password reset, two-factor | `app/Actions/Fortify/` | Core | Done (fixed-brand authentication pages, password reset, TOTP 2FA) — see [account-security.md](specs/account-security.md) |
 | Sign-in sessions, log out other devices, trust device | `app/Actions/Account/` | Port | Done (sessions, sign out other devices, trusted device list and forget) — see [spec](specs/sign-in-sessions.md) |
 | Set own password | `app/Actions/Account/SetOwnPassword.php` | Core | Done. Account password form replaces the current password and clears temporary credentials. See [password tests](../tests/feature/access/passwords_test.go) and [partner credential tests](../tests/feature/partners/partner_management_test.go). |
 

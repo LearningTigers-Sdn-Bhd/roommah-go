@@ -35,7 +35,7 @@ func (f *enquiryForm) Rules() validation.Rules {
 }
 
 func Show(r *web.Request) *web.Response {
-	return inertia.Render("Public/Contact")
+	return web.Redirect("/#contact")
 }
 
 func Store(r *web.Request) *web.Response {
@@ -57,5 +57,5 @@ func Store(r *web.Request) *web.Response {
 		r.Report(err)
 	}
 	inertia.Flash(r, "contactSent", true)
-	return web.Redirect("/contact")
+	return web.Redirect("/#contact")
 }

@@ -41,6 +41,8 @@ Paths are relative to `../estatell/estatell/`.
 
 ## Behaviour
 
+Sign-in and owner registration share a desktop photo panel and a single-column form on phones. All authentication pages use the fixed Roommah brand palette shared with the homepage. Sign-in and registration use full-width primary actions and field-level errors. Sign-in provides a password visibility toggle and a password recovery link.
+
 1. **TOTP two-factor setup & management (`/account/security`):**
    - Optional per user by default.
    - **Enable:** User enters current password (`POST /account/two-factor`). Server generates a TOTP secret (issuer `Roommah`, 6 digits, 30s period, SHA-1), encrypts it with `go.laravel.com/crypt`, stores it on `users.two_factor_secret` with `two_factor_confirmed_at = NULL`, and displays the QR code PNG data URL and base32 setup key. 2FA is **not active** until confirmed.

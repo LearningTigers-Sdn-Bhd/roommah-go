@@ -22,7 +22,9 @@ Users pick **light, dark or system** mode, and one **colour theme**. The default
 - For now the choice is saved in the browser (`localStorage`). Move it to the user record once accounts exist, so it follows the user across devices.
 - `/design` previews every theme. It is registered only when `APP_ENV=local`.
 
-Each theme sets the accent only: `primary`, `primary-foreground`, `ring` and the decorative gradient. Neutrals, status colours and category colours stay the same across themes.
+The public homepage and authentication pages use fixed Roommah brand colours. Saved appearance applies to the app.
+
+Each app theme sets the accent only: `primary`, `primary-foreground`, `ring` and the decorative gradient. Neutrals, status colours and category colours stay the same across themes.
 
 | Theme | Light accent | Dark accent | Gradient (decoration only) |
 | --- | --- | --- | --- |
@@ -75,14 +77,15 @@ Imports: `pages` → `pms/{feature}`, `pms/`, `ui/`. `pms/{feature}` → `pms/`,
 
 ## 4. Styling
 
+- Use Tailwind utilities for layout, spacing, responsive behavior, focus states, and transitions. Keep custom CSS for shared theme tokens or effects that cannot be expressed clearly with utilities.
 - Semantic tokens only (`bg-background`, `text-muted-foreground`, `bg-primary`) plus status tokens `success`, `warning`, `info`.
 - Category tokens `category-1` to `category-12` fill items told apart by position (units on a calendar). Never used for status.
-- No palette classes, no manual `dark:` overrides, no arbitrary values, no manual `z-index` on overlays.
+- Use named tokens and standard utilities first. Use arbitrary Tailwind values only for design-specific geometry or fluid typography that the default scale cannot express. Avoid manual `dark:` overrides and manual `z-index` on overlays.
 - `flex`/`grid` with `gap-*`, never `space-y-*`. `size-*` for equal sizes. `truncate` for overflow.
 - `className` on components is for layout, never for recolouring.
 - Money, dates and tables use `tabular-nums`.
 - A money column puts the currency in its header (`ADR (MYR)`) and shows plain amounts.
-- Motion is short (150–250 ms) and respects `prefers-reduced-motion`. No motion on data that updates live.
+- Motion is short (150–250 ms) and respects `prefers-reduced-motion`. Use the shared reveal for landing-page sections and keep content readable before it animates. No motion on data that updates live.
 
 ## 5. Pages
 
@@ -102,6 +105,8 @@ Staff navigation uses a left sidebar with Today, Calendar, Units, Guests, Financ
 | Full page | 13+ |
 
 Always a full page for repeating rows, uploads, multiple steps, needing a URL, or long editing. One overlay level only.
+
+- Align actions with the content they belong to. Right-align form submits when they close a form. Place a section call to action on either side according to the layout and reading flow.
 
 ## 7. Base UI rules
 
@@ -123,7 +128,8 @@ Always a full page for repeating rows, uploads, multiple steps, needing a URL, o
 ## 9. Before merging
 
 - [ ] Components first; no near-duplicates.
-- [ ] Semantic tokens only; no colour tied to one theme.
+- [ ] Tailwind utilities first, with semantic colour tokens.
+- [ ] Actions align with their content and follow the reading flow.
 - [ ] Select/Combobox have `items` (+ `name` in forms).
 - [ ] No `asChild`, no `sonner`, no `Button render={<a />}` for navigation.
 - [ ] Form container matches the field-count rules.

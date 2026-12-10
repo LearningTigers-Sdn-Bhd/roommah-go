@@ -1,85 +1,150 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, CalendarDays, ClipboardCheck, ReceiptText } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
 
+import { ContactSection } from '@/components/public/contact-section';
+import { FeaturesSection } from '@/components/public/features-section';
+import { PricingSection } from '@/components/public/pricing-section';
+import { FeatureShowcase } from '@/components/public/feature-showcase';
+import { ProductTour } from '@/components/public/product-tour';
+import { editorialHeading, publicWidth } from '@/components/public/public-styles';
+import { Reveal } from '@/components/public/reveal';
 import { buttonVariants } from '@/components/ui/button';
 import { PublicLayout } from '@/layouts/public-layout';
+import { cn } from '@/lib/utils';
 
-const work = [
-    { Icon: CalendarDays, label: 'Arrival today', detail: 'Riverfront Studio · Check-in 3:00 pm' },
-    { Icon: ClipboardCheck, label: 'Turnover to assign', detail: 'Family Suite · Ready by 2:30 pm' },
-    { Icon: ReceiptText, label: 'Owner statement due', detail: 'Courtyard Loft · Review last month' },
+import apartment from '../../images/roommah-apartment.webp';
+import courtyard from '../../images/roommah-courtyard.webp';
+import terrace from '../../images/roommah-terrace.webp';
+
+const audiences = [
+    {
+        title: 'Homestay hosts',
+        copy: 'Keep your bookings, guest instructions and cleaning assignments together.',
+    },
+    {
+        title: 'Serviced apartments',
+        copy: 'See availability and arrivals across units, and coordinate handoffs with your team.',
+    },
+    {
+        title: 'Property managers',
+        copy: 'Run day-to-day operations across properties and give each owner a clear breakdown.',
+    },
 ];
 
 export default function Welcome() {
     return (
         <PublicLayout>
-            <Head title="Roommah · Short-term rental management">
+            <Head title="Roommah · Short-stay property management">
                 <meta
                     name="description"
-                    content="Manage stays, turnovers and owner statements for short-term rentals in Malaysia and Southeast Asia."
+                    content="Run short-stay bookings, guest arrivals, cleaning and owner statements in Roommah. Built for hosts and property management teams in Malaysia and Southeast Asia."
                 />
             </Head>
-            <section className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-                <div className="flex max-w-2xl flex-col gap-5">
-                    <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">
-                        From guest arrival to owner payout.
-                    </h1>
-                    <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-                        Manage bookings, cleaning, guest arrivals and owner statements for homestays, serviced
-                        apartments and vacation rentals across Malaysia and Southeast Asia.
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                        <Link href="/contact" className={buttonVariants({ size: 'lg' })}>
-                            Talk to us <ArrowRight className="size-4" aria-hidden="true" />
-                        </Link>
-                        <Link href="/features" className={buttonVariants({ size: 'lg', variant: 'outline' })}>
-                            Explore features
-                        </Link>
+
+            <section className="relative isolate grid min-h-dvh items-end" aria-labelledby="welcome-title">
+                <img
+                    src={courtyard}
+                    alt=""
+                    width={1920}
+                    height={1280}
+                    fetchPriority="high"
+                    className="absolute inset-0 -z-10 size-full object-cover object-[66%_center] max-sm:object-[73%_center]"
+                />
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -z-10 bg-(image:--hero-scrim) max-sm:bg-(image:--hero-mobile-scrim)"
+                />
+                <Reveal
+                    className={cn(
+                        publicWidth,
+                        'grid gap-5 pt-32 pb-[max(2rem,env(safe-area-inset-bottom))] [@media(orientation:landscape)_and_(max-height:500px)]:pt-24 [@media(orientation:landscape)_and_(max-height:500px)]:pb-4 lg:grid-cols-[2fr_1fr] lg:items-end lg:gap-12 lg:[@media(min-height:501px)]:pb-[max(3rem,7dvh)]',
+                    )}
+                >
+                    <div className="flex flex-col gap-3 sm:gap-4">
+                        <p className="text-xs font-medium tracking-wide text-primary sm:text-sm">
+                            Short-stay management · Malaysia &amp; Southeast Asia
+                        </p>
+                        <h1
+                            id="welcome-title"
+                            className={cn(
+                                editorialHeading,
+                                'text-wrap text-[clamp(2.65rem,5.65vw,5.5rem)] uppercase max-sm:text-[clamp(2.15rem,10.7vw,2.65rem)] leading-[0.98]',
+                            )}
+                        >
+                            From booking
+                            <br className="hidden sm:block" /> to owner payout.
+                        </h1>
                     </div>
-                </div>
-                <div className="rounded-2xl border bg-muted/40 p-5 sm:p-8">
-                    <section
-                        aria-label="Sample daily operations"
-                        className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm"
-                    >
-                        <div>
-                            <h2 className="font-semibold">Today at Quay Suites</h2>
-                            <p className="text-sm text-muted-foreground">Arrivals, departures and team tasks</p>
+                    <div className="flex max-w-sm flex-col items-start gap-4 border-t border-foreground/35 pt-4 lg:gap-5 lg:pb-1">
+                        <p className="text-sm leading-relaxed text-foreground sm:text-base">
+                            Give guests an easy arrival, give your team a clear handoff, and show owners what they
+                            earned.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <a href="#product-tour" className={cn(buttonVariants({ size: 'lg' }), 'rounded-full')}>
+                                Explore Roommah <ArrowDown aria-hidden="true" />
+                            </a>
+                            <a
+                                href="#contact"
+                                className="inline-flex min-h-10 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+                            >
+                                Get in touch <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                            </a>
                         </div>
-                        {work.map(({ Icon, label, detail }) => (
-                            <div key={label} className="flex items-center gap-3 rounded-lg border p-3">
-                                <div className="rounded-lg bg-primary/10 p-2 text-primary">
-                                    <Icon className="size-5" aria-hidden="true" />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium">{label}</p>
-                                    <p className="text-sm text-muted-foreground">{detail}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </section>
-                </div>
+                    </div>
+                </Reveal>
             </section>
-            <section className="grid gap-5 border-t pt-8 md:grid-cols-3">
-                <div className="flex flex-col gap-2">
-                    <h2 className="font-semibold">Find the next arrival</h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                        See bookings and availability across apartments or homes in one calendar.
-                    </p>
-                </div>
-                <div className="flex flex-col gap-2">
-                    <h2 className="font-semibold">Hand off turnovers</h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                        Assign cleaning after checkout and share arrival details with the next guest.
-                    </p>
-                </div>
-                <div className="flex flex-col gap-2">
-                    <h2 className="font-semibold">Show owners their share</h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                        Issue statements from recorded stays, fees and costs for each unit.
-                    </p>
-                </div>
+
+            <section className="brand-paper bg-background py-14 text-foreground sm:py-24" aria-labelledby="host-types">
+                <Reveal className={cn(publicWidth, 'grid gap-x-12 gap-y-7 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-12')}>
+                    <div className="flex max-w-xl flex-col items-start gap-5 lg:col-span-7">
+                        <h2 id="host-types" className={cn(editorialHeading, 'uppercase')}>
+                            <span className="text-primary">More room</span> to host well.
+                        </h2>
+                        <p className="max-w-sm text-base leading-relaxed text-muted-foreground lg:ml-auto">
+                            Run the work behind a great stay, whether you manage a neighbourhood homestay, serviced
+                            apartments or homes on behalf of owners.
+                        </p>
+                    </div>
+                    <img
+                        src={terrace}
+                        alt="A homestay terrace laid for two overlooking tropical hills"
+                        width={940}
+                        height={1410}
+                        loading="lazy"
+                        className="aspect-4/5 h-full max-h-155 w-full object-cover sm:row-span-2 lg:col-span-4 lg:col-start-9"
+                    />
+                    <div className="grid gap-5 lg:col-span-7 lg:grid-cols-2 lg:items-start lg:gap-6">
+                        <img
+                            src={apartment}
+                            alt="Sunlit serviced apartment with tropical greenery beyond the windows"
+                            width={1440}
+                            height={960}
+                            loading="lazy"
+                            className="aspect-4/3 w-full object-cover"
+                        />
+                        <div className="flex flex-col items-start gap-5">
+                            <ul className="grid w-full divide-y divide-border border-y border-border">
+                                {audiences.map(({ title, copy }) => (
+                                    <li key={title} className="flex flex-col gap-1 py-3">
+                                        <h3 className="text-sm font-semibold">{title}</h3>
+                                        <p className="text-sm leading-relaxed text-muted-foreground">{copy}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                            <a href="#features" className={cn(buttonVariants({ size: 'lg' }), 'rounded-full')}>
+                                See all features <ArrowRight aria-hidden="true" />
+                            </a>
+                        </div>
+                    </div>
+                </Reveal>
             </section>
+
+            <FeatureShowcase />
+            <FeaturesSection />
+            <ProductTour />
+            <PricingSection />
+            <ContactSection />
         </PublicLayout>
     );
 }

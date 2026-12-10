@@ -16,7 +16,7 @@
     --font-mono: 'Geist Mono', ui-monospace, monospace;
 }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(:where(.brand-paper, .brand-paper *)));
 
 @theme inline {
     --radius-sm: calc(var(--radius) - 4px);

@@ -6,8 +6,10 @@ import (
 	"app/tests"
 )
 
-func TestFeaturesAndPricingArePublic(t *testing.T) {
+func TestPublicPagesRedirectToHomepageSections(t *testing.T) {
 	client := tests.New(t)
-	client.Get("/features").AssertOK().AssertInertia("Public/Features")
-	client.Get("/pricing").AssertOK().AssertInertia("Public/Pricing")
+	client.Get("/").AssertOK().AssertInertia("Welcome")
+	client.Get("/features").AssertRedirect("/#features")
+	client.Get("/pricing").AssertRedirect("/#pricing")
+	client.Get("/contact").AssertRedirect("/#contact")
 }

@@ -1,10 +1,7 @@
 package marketing
 
-import (
-	"go.laravel.com/inertia"
-	"go.laravel.com/web"
-)
+import "go.laravel.com/web"
 
-func Features(r *web.Request) *web.Response { return inertia.Render("Public/Features") }
+func Features(r *web.Request) *web.Response { return web.Redirect("/#features") }
 
-func Pricing(r *web.Request) *web.Response { return inertia.Render("Public/Pricing") }
+func Pricing(r *web.Request) *web.Response { return web.Redirect("/#pricing") }

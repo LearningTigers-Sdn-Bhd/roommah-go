@@ -1,0 +1,87 @@
+/* The public site and authentication pages share fixed Roommah brand colours. */
+.marketing,
+.brand-paper {
+    --home-shade: #101b31;
+    --home-light: #faf6ee;
+    --home-cobalt: #2549d8;
+}
+
+.marketing {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    --background: #14213c;
+    --foreground: var(--home-light);
+    --card: #1d2d52;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --primary: #bfceff;
+    --primary-foreground: var(--home-shade);
+    --secondary: #293e69;
+    --secondary-foreground: var(--home-light);
+    --muted: #192746;
+    --muted-foreground: #c5d0e5;
+    --accent: #354d7c;
+    --accent-foreground: var(--foreground);
+    --border: #465d87;
+    --input: #6278a0;
+    --ring: var(--primary);
+    --nav-border: #d8dce7;
+    --nav-scrim: linear-gradient(
+        color-mix(in srgb, var(--home-shade) 88%, transparent),
+        color-mix(in srgb, var(--home-shade) 68%, transparent) 50%,
+        transparent
+    );
+    --hero-scrim: linear-gradient(
+        0deg,
+        var(--home-shade),
+        color-mix(in srgb, var(--home-shade) 68%, transparent) 29%,
+        transparent 66%
+    );
+    --hero-mobile-scrim: linear-gradient(
+        0deg,
+        var(--home-shade),
+        color-mix(in srgb, var(--home-shade) 90%, transparent) 28%,
+        color-mix(in srgb, var(--home-shade) 20%, transparent) 72%
+    );
+    --feature-scrim: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--home-shade) 70%, transparent),
+        color-mix(in srgb, var(--home-shade) 38%, transparent) 42%,
+        var(--home-shade)
+    );
+    --tour-surface: radial-gradient(ellipse at 72% 14%, #365bc780, transparent 62%);
+}
+
+.brand-paper {
+    --background: var(--home-light);
+    --foreground: var(--home-shade);
+    --card: #fffcf7;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --secondary: #eaf0ff;
+    --secondary-foreground: var(--foreground);
+    --muted: #f0ede5;
+    --muted-foreground: #4e596e;
+    --accent: #eaf0ff;
+    --accent-foreground: var(--foreground);
+    --primary: var(--home-cobalt);
+    --primary-foreground: var(--home-light);
+    --border: #d5dceb;
+    --input: #798eb6;
+    --destructive: #9d263c;
+    --destructive-foreground: var(--destructive);
+    --success: #216447;
+    --ring: var(--primary);
+    color-scheme: light;
+}
+
+.marketing-home-blue {
+    --background: #eaf0ff;
+    --card: #f9fbff;
+    --border: #c9d7f6;
+}
+
+.roommah-wordmark-mask {
+    mask-image: url('../images/roommah-wordmark.png');
+}
