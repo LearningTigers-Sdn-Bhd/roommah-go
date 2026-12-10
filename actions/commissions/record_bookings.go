@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -29,15 +30,42 @@ func RecordDue(ctx context.Context, propertyID int64) error {
 		if err != nil {
 			return err
 		}
-		return errors.Join(recordDirectTx(ctx, property), recordChannelTx(ctx, property))
+		started := date.Now(ctx)
+		changed, err := changedSince(ctx, property, started)
+		if err != nil {
+			return err
+		}
+		if err := errors.Join(recordDirectTx(ctx, property, changed), recordChannelTx(ctx, property, changed)); err != nil {
+			return err
+		}
+		_, err = db.Exec(ctx, "update properties set commissions_scanned_at = ? where id = ?", started, propertyID)
+		return err
 	})
+}
+
+// rescanOverlap covers a transaction that started before the last run and committed after it.
+const rescanOverlap = 24 * time.Hour
+
+// changedFolioStays takes (property, since, property, since). Ledger lines are append-only, so a new line is the change.
+const changedFolioStays = `
+    select f.stay_id from folio_lines l join folios f on f.id = l.folio_id
+    where f.property_id = ? and l.created_at >= ? and f.stay_id is not null
+    union select f.stay_id from folios f where f.property_id = ? and f.updated_at >= ? and f.stay_id is not null`
+
+// changedSince is nil for a full scan: the first run, and the first run of each month as a safety net.
+func changedSince(ctx context.Context, property models.Property, now time.Time) (*time.Time, error) {
+	last, err := db.SelectOne[*time.Time](ctx, "select commissions_scanned_at from properties where id = ?", property.ID)
+	if err != nil || last == nil || malaysiaDate(*last).Format("200601") != malaysiaDate(now).Format("200601") {
+		return nil, err
+	}
+	return new(last.Add(-rescanOverlap)), nil
 }
 
 func lockPropertyTx(ctx context.Context, propertyID int64) (models.Property, error) {
 	return db.SelectOne[models.Property](ctx, "select * from properties where id = ? for update", propertyID)
 }
 
-func recordChannelTx(ctx context.Context, property models.Property) error {
+func recordChannelTx(ctx context.Context, property models.Property, changed *time.Time) error {
 	stays, err := db.Select[models.Stay](ctx, `
         select s.* from stays s
         where s.property_id = ? and not s.test_booking
@@ -47,8 +75,9 @@ func recordChannelTx(ctx context.Context, property models.Property) error {
         and not exists (select 1 from booking_hold_units u where u.property_id = s.property_id and u.stay_id = s.id)
         and (s.departure_date >= ? or exists (
             select 1 from commission_entries e where e.property_id = s.property_id and e.stay_id = s.id and e.kind = 'commission'
-        )) order by s.id
-    `, property.ID, property.BusinessDate.AddDays(-90))
+        ) and (?::timestamptz is null or s.updated_at >= ? or s.id in (`+changedFolioStays+`)))
+        order by s.id
+    `, property.ID, property.BusinessDate.AddDays(-90), changed, changed, property.ID, changed, property.ID, changed)
 	if err != nil {
 		return err
 	}

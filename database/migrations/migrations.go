@@ -129,4 +129,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_160200_add_id_document_retention_days", Run: addIDDocumentRetentionDays},
 	{Name: "2026_12_09_180000_add_concierge_stay_actions", Run: addConciergeStayActions},
 	{Name: "2026_12_09_180100_add_concierge_walk_in", Run: addConciergeWalkIn},
+	{Name: "2026_12_10_000010_add_commission_cursor", Run: addCommissionCursor},
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/numeric"
@@ -11,7 +12,7 @@ import (
 	"app/models"
 )
 
-func recordDirectTx(ctx context.Context, property models.Property) error {
+func recordDirectTx(ctx context.Context, property models.Property, changed *time.Time) error {
 	holds, err := db.Select[models.BookingHold](ctx, `
         select h.* from booking_holds h join stays s on s.id = h.stay_id and s.property_id = h.property_id
         where h.property_id = ? and h.status = 'confirmed' and not s.test_booking
@@ -24,12 +25,20 @@ func recordDirectTx(ctx context.Context, property models.Property) error {
         )
         and (s.departure_date >= ? or exists (
             select 1 from commission_entries e where e.property_id = h.property_id and e.booking_hold_id = h.id
+        ) and (?::timestamptz is null or h.updated_at >= ?
+            or exists (select 1 from stays x where x.property_id = h.property_id and x.updated_at >= ?
+                and (x.id = h.stay_id or x.id in (select u.stay_id from booking_hold_units u where u.booking_hold_id = h.id)))
+            or h.stay_id in (`+changedFolioStays+`)
+            or exists (select 1 from booking_hold_units u where u.booking_hold_id = h.id and u.stay_id in (`+changedFolioStays+`))
+            or exists (select 1 from gateway_payments g where g.booking_hold_id = h.id and (g.updated_at >= ? or exists (
+                select 1 from gateway_refunds r where r.gateway_payment_id = g.id and r.updated_at >= ?)))
         ))
         and exists (
             select 1 from gateway_payments g where g.property_id = h.property_id and g.booking_hold_id = h.id
             and g.status = 'paid' and g.mode = 'live'
         ) order by h.id
-    `, property.ID, property.BusinessDate.AddDays(-90))
+    `, property.ID, property.BusinessDate.AddDays(-90), changed, changed, changed,
+		property.ID, changed, property.ID, changed, property.ID, changed, property.ID, changed, changed, changed)
 	if err != nil {
 		return err
 	}

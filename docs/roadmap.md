@@ -105,4 +105,4 @@ Known items to fix. Do not drop any of these.
 
 **Performance**
 
-- Commission runs re-scan every stay that has a commission entry, so they slow down as data grows. Track a cursor or a dirty flag instead.
+- [x] Commission runs re-scan every stay that has a commission entry. Each run now reads only bookings changed since the last run, plus a full pass once a month.
