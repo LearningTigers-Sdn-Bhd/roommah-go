@@ -1,12 +1,14 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { Building2 } from 'lucide-react';
 
-import { PropertyDirectoryFilters, PropertyDirectoryPages } from '@/components/pms/admin/property-directory-filters';
-import { AdminBookingControls } from '@/components/pms/booking/admin-booking-controls';
-import { StatusBadge } from '@/components/pms/status-badge';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { CreatePropertySheet } from '@/components/pms/admin/create-property-sheet';
+import { PropertyDirectoryFilters, type DirectoryFilters } from '@/components/pms/admin/property-directory-filters';
+import { PropertyPagination, SortHead } from '@/components/pms/admin/property-directory-table';
+import { EmptyState } from '@/components/pms/empty-state';
+import { PropertyStatusDot } from '@/components/pms/admin/property-status-dot';
+import { formatDate } from '@/components/pms/admin/property/types';
+import { PropertyStatusTabs } from '@/components/pms/admin/property-status-tabs';
+
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppLayout } from '@/layouts/app-layout';
 import type { BadgeData } from '@/types/pms';
@@ -15,195 +17,110 @@ type PropertyRow = {
     id: number;
     code: string;
     name: string;
+    type: string;
     city: string | null;
+    owner: string | null;
     partner_id: number | null;
     currency: string;
     status: BadgeData;
-    can_invite_owner: boolean;
     go_live_review_url?: string;
-    features: Record<string, boolean>;
-    booking_mode?: 'api' | 'microsite';
+    created_at: string;
 };
 
 type Props = {
     properties: PropertyRow[];
     storeUrl: string;
-    filters: { search: string; status: string; type: string; partner: string; page: number };
+    filters: DirectoryFilters;
     types: { value: string; label: string }[];
     partners: { id: number; name: string }[];
-    more: boolean;
+    counts: { status: string; count: number }[];
+    total: number;
+    pageSize: number;
 };
 
-export default function Properties({ properties, storeUrl, filters, types, partners, more }: Props) {
+export default function Properties({ properties, storeUrl, filters, types, partners, counts, total, pageSize }: Props) {
     return (
-        <AppLayout title="Properties">
+        <AppLayout
+            title="Properties"
+            description="Every property on the platform. Open one to manage its settings, team and status."
+            actions={<CreatePropertySheet storeUrl={storeUrl} types={types} />}
+        >
             <Head title="Admin · Properties" />
-            <Card>
-                <CardHeader>
-                    <CardTitle>Create property</CardTitle>
-                    <CardDescription>Issues the next sequential RM code and seeds default settings.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form action={storeUrl} method="post" className="grid gap-4 sm:grid-cols-4 sm:items-end">
-                        {({ errors, processing }) => (
-                            <>
-                                <div className="flex flex-col gap-1.5 sm:col-span-2">
-                                    <Label htmlFor="prop-name">Property name</Label>
-                                    <Input id="prop-name" name="name" required placeholder="Bukit Bintang Suites" />
-                                    {errors.name && (
-                                        <p className="text-sm text-destructive-foreground">{errors.name}</p>
-                                    )}
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="prop-country">Country</Label>
-                                    <Input id="prop-country" name="country_code" defaultValue="MY" maxLength={2} />
-                                </div>
-                                <Button type="submit" loading={processing}>
-                                    Create property
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>All properties</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <PropertyDirectoryFilters
-                        key={JSON.stringify(filters)}
-                        filters={filters}
-                        types={types}
-                        partners={partners.map((partner) => ({ value: String(partner.id), label: partner.name }))}
-                    />
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Code</TableHead>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Currency</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Online booking</TableHead>
-                                <TableHead className="text-right">Action</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {properties.map((p) => (
-                                <TableRow key={p.id}>
-                                    <TableCell className="font-mono text-xs">{p.code}</TableCell>
-                                    <TableCell className="font-medium">
+            <PropertyStatusTabs filters={filters} counts={counts} />
+            <PropertyDirectoryFilters
+                filters={filters}
+                types={types}
+                partners={partners.map((partner) => ({ value: String(partner.id), label: partner.name }))}
+            />
+            <div
+                className="overflow-hidden rounded-xl border bg-card shadow-xs/5 empty:hidden"
+                hidden={properties.length === 0}
+            >
+                <Table>
+                    <TableHeader className="bg-muted/40">
+                        <TableRow>
+                            <SortHead label="Code" field="code" filters={filters} className="w-28" />
+                            <SortHead label="Property" field="name" filters={filters} />
+                            <TableHead className="hidden xl:table-cell">Type</TableHead>
+                            <TableHead className="hidden lg:table-cell">City</TableHead>
+                            <TableHead className="hidden md:table-cell">Owner</TableHead>
+                            <TableHead className="hidden lg:table-cell">Partner</TableHead>
+                            <TableHead>Status</TableHead>
+                            <SortHead
+                                label="Created"
+                                field="created"
+                                filters={filters}
+                                className="hidden sm:table-cell"
+                            />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {properties.map((p) => (
+                            <TableRow key={p.id}>
+                                <TableCell className="font-mono text-xs">{p.code}</TableCell>
+                                <TableCell>
+                                    <Link
+                                        href={`/admin/properties/${p.code}`}
+                                        className="font-medium text-primary hover:underline"
+                                    >
                                         {p.name}
-                                        {p.city && <p className="text-sm text-muted-foreground">{p.city}</p>}
-                                        <p className="text-sm text-muted-foreground">
-                                            {partners.find((partner) => partner.id === p.partner_id)?.name ?? 'Direct'}
-                                        </p>
-                                    </TableCell>
-                                    <TableCell>{p.currency}</TableCell>
-                                    <TableCell>
-                                        <StatusBadge badge={p.status} />
-                                    </TableCell>
-                                    <TableCell>
-                                        <AdminBookingControls
-                                            code={p.code}
-                                            enabled={p.features['booking-engine']}
-                                            mode={p.booking_mode}
-                                        />
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
+                                    </Link>
+                                </TableCell>
+                                <TableCell className="hidden xl:table-cell">{p.type || '—'}</TableCell>
+                                <TableCell className="hidden lg:table-cell">{p.city ?? '—'}</TableCell>
+                                <TableCell className="hidden md:table-cell">{p.owner ?? 'No owner yet'}</TableCell>
+                                <TableCell className="hidden lg:table-cell">
+                                    {partners.find((partner) => partner.id === p.partner_id)?.name ?? 'Direct'}
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <PropertyStatusDot badge={p.status} />
+                                        {p.go_live_review_url && (
                                             <Link
-                                                href={`/admin/properties/${p.code}/ota-checklist`}
-                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                                                href={p.go_live_review_url}
+                                                className="text-sm font-medium text-primary hover:underline"
                                             >
-                                                OTA checklist
+                                                Review
                                             </Link>
-                                            <Link
-                                                href={`/admin/properties/${p.code}/partner`}
-                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                            >
-                                                Move to partner
-                                            </Link>
-                                            {p.status.value !== 'suspended' && (
-                                                <Link
-                                                    href={`/admin/properties/${p.code}/support-access`}
-                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                                >
-                                                    Support access
-                                                </Link>
-                                            )}
-                                            <Link
-                                                href={`/admin/properties/${p.code}/features`}
-                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                            >
-                                                Features
-                                            </Link>
-                                            <Link
-                                                href={`/admin/properties/${p.code}/commissions`}
-                                                className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                            >
-                                                Commissions
-                                            </Link>
-                                            {p.go_live_review_url && (
-                                                <Link
-                                                    href={p.go_live_review_url}
-                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                                >
-                                                    Review
-                                                </Link>
-                                            )}
-                                            {p.can_invite_owner && (
-                                                <Link
-                                                    href={`/admin/properties/${p.code}/owner-invitations`}
-                                                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
-                                                >
-                                                    Invite owner
-                                                </Link>
-                                            )}
-                                            {p.status.value === 'suspended' ? (
-                                                <Form
-                                                    action={`/admin/properties/${p.code}/suspensions`}
-                                                    method="delete"
-                                                >
-                                                    {({ processing }) => (
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            loading={processing}
-                                                        >
-                                                            Reactivate
-                                                        </Button>
-                                                    )}
-                                                </Form>
-                                            ) : (
-                                                <Form action={`/admin/properties/${p.code}/suspensions`} method="post">
-                                                    {({ processing }) => (
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            variant="destructive"
-                                                            loading={processing}
-                                                        >
-                                                            Suspend
-                                                        </Button>
-                                                    )}
-                                                </Form>
-                                            )}
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {properties.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6}>No properties match these filters.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                    <PropertyDirectoryPages filters={filters} more={more} />
-                </CardContent>
-            </Card>
+                                        )}
+                                    </div>
+                                </TableCell>
+                                <TableCell className="hidden tabular-nums sm:table-cell">
+                                    {formatDate(p.created_at)}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+            {properties.length === 0 && (
+                <EmptyState
+                    icon={Building2}
+                    title="No properties match"
+                    description="Try a different search, or clear the status, type and partner filters."
+                />
+            )}
+            <PropertyPagination filters={filters} total={total} pageSize={pageSize} />
         </AppLayout>
     );
 }

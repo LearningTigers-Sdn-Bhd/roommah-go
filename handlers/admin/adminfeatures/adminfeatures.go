@@ -1,6 +1,7 @@
 package adminfeatures
 
 import (
+	"app/handlers/admin/adminproperties"
 	"errors"
 	"net/http"
 	"strings"
@@ -58,11 +59,13 @@ func Edit(r *web.Request) *web.Response {
 
 	rows := make([]featureRow, 0, len(features.All))
 	var aiActive, channelsActive bool
+	activeByName := make(map[string]bool, len(features.All))
 	for _, item := range features.Catalog() {
 		active, err := feature.For(&prop).Active(r, item.Flag)
 		if err != nil {
 			return web.Fail(err)
 		}
+		activeByName[item.Name] = active
 		if item.Name == "channel-manager" {
 			channelsActive = active
 		}
@@ -81,8 +84,17 @@ func Edit(r *web.Request) *web.Response {
 		aiProp = &built
 	}
 
+	shell, err := adminproperties.BuildShell(r, &prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+	providers, bookingMode, err := childSettings(r, &prop, activeByName)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Admin/PropertyFeatures", inertia.Props{
-		"code": prop.Code, "name": prop.Name, "features": rows, "aiAssistant": aiProp, "channelsActive": channelsActive,
+		"doorLocks": providers, "bookingMode": bookingMode,
+		"shell": shell, "code": prop.Code, "name": prop.Name, "features": rows, "aiAssistant": aiProp, "channelsActive": channelsActive,
 	})
 }
 

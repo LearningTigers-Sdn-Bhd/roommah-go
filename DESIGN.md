@@ -62,6 +62,8 @@ Rejected palettes from the same set, and why, so nobody re-adds them by accident
 
 Never build basic components (select, dialog, date picker, table) ourselves.
 
+Shared Roommah components worth knowing: `empty-state.tsx` is the one empty state (icon on soft rings, what is missing, what to do next, optional action); `page-section.tsx` is a titled block without a card around it. `toaster.tsx` shows the server's flash message as a toast at the top centre (mounted once in the admin and staff layouts; call `toast('Saved.')` for a client-side message). `modal-frame.tsx` is the centred modal chrome (icon, title, description, then your content); `confirm-dialog.tsx` builds on it and is the one confirmation for any action that is hard to undo (centred, icon, short message, optional detail, Cancel and the confirming button). It submits an Inertia form, so a page passes the URL, method and data and writes no handler code.
+
 ## 3. Where code lives
 
 | Folder | Holds |

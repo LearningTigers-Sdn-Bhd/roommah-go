@@ -1,6 +1,7 @@
 package admincommissionperiods
 
 import (
+	"app/handlers/admin/adminproperties"
 	"errors"
 	"strings"
 	"time"
@@ -46,7 +47,11 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Commissions/Periods", inertia.Props{"property": p.Name, "periods": periods, "action": action(p), "today": date.TodayIn(r, time.FixedZone("Malaysia", 8*60*60))})
+	shell, err := adminproperties.BuildShell(r, &p)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Commissions/Periods", inertia.Props{"shell": shell, "property": p.Name, "periods": periods, "action": action(p), "today": date.TodayIn(r, time.FixedZone("Malaysia", 8*60*60))})
 }
 
 func Store(r *web.Request) *web.Response {

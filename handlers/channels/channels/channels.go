@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"app/handlers/admin/adminproperties"
 	"fmt"
 
 	"go.laravel.com/inertia"
@@ -89,7 +90,11 @@ func renderAdminChannels(r *web.Request, prop *models.Property, channelPropertyI
 	if err != nil {
 		return web.Fail(err)
 	}
-	props["adminCode"], props["propertyName"], props["roomMappings"] = prop.Code, prop.Name, mappings
+	shell, err := adminproperties.BuildShell(r, prop)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["adminCode"], props["propertyName"], props["roomMappings"], props["shell"] = prop.Code, prop.Name, mappings, shell
 	return inertia.Render("Settings/Channels", props)
 }
 

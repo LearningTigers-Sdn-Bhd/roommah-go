@@ -1,99 +1,67 @@
 package adminproperties
 
 import (
-	"fmt"
+	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/feature"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"app/actions/booking"
-	"app/actions/onboarding"
-	"app/features"
 	"app/models"
 )
 
-type StoreProperty struct {
-	Name        string  `json:"name"`
-	CountryCode *string `json:"country_code" transform:"uppercase"`
-	Currency    *string `json:"currency" transform:"uppercase"`
-}
-
-func (f *StoreProperty) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Name, rule.Required, rule.Max(200)),
-		rule.Field(&f.CountryCode, rule.Size(2)),
-		rule.Field(&f.Currency, rule.Size(3)),
-	)
+type statusCount struct {
+	Status string `json:"status"`
+	Count  int64  `json:"count"`
 }
 
 type propertyRow struct {
-	BookingMode     models.BookingWebsiteMode `json:"booking_mode,omitempty"`
-	ID              int64                     `json:"id"`
-	Code            string                    `json:"code"`
-	Name            string                    `json:"name"`
-	City            *string                   `json:"city"`
-	PartnerID       *int64                    `json:"partner_id"`
-	Currency        string                    `json:"currency"`
-	Status          models.Badge              `json:"status"`
-	Features        map[string]bool           `json:"features"`
-	GoLiveReviewURL string                    `json:"go_live_review_url,omitempty"`
-	CanInviteOwner  bool                      `json:"can_invite_owner"`
+	ID              int64        `json:"id"`
+	Code            string       `json:"code"`
+	Name            string       `json:"name"`
+	Type            string       `json:"type"`
+	City            *string      `json:"city"`
+	Owner           *string      `json:"owner"`
+	PartnerID       *int64       `json:"partner_id"`
+	Currency        string       `json:"currency"`
+	Status          models.Badge `json:"status"`
+	GoLiveReviewURL string       `json:"go_live_review_url,omitempty"`
+	CreatedAt       time.Time    `json:"created_at"`
 }
 
 func Index(r *web.Request) *web.Response {
-	props, filters, more, err := directory(r)
+	props, filters, total, err := directory(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	owned, err := ownedProperties(r)
+	owners, err := ownerNames(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	catalog := features.Catalog()
 	rows := make([]propertyRow, 0, len(props))
 	for i := range props {
 		p := &props[i]
-		flags := make(map[string]bool, len(catalog))
-		for _, info := range catalog {
-			active, err := feature.For(p).Active(r, info.Flag)
-			if err != nil {
-				return web.Fail(err)
-			}
-			flags[info.Name] = active
-		}
 		reviewURL := ""
 		if p.Status == models.PropertyPendingApproval {
 			reviewURL = "/admin/properties/" + p.Code + "/go-live"
 		}
-		var bookingMode models.BookingWebsiteMode
-		if flags["booking-engine"] {
-			settings, err := booking.LoadBookingWebsite(r, p.ID)
-			if err != nil {
-				return web.Fail(err)
-			}
-			bookingMode = settings.Mode
+		var owner *string
+		if name, ok := owners[p.ID]; ok {
+			owner = &name
 		}
 		rows = append(rows, propertyRow{
-			BookingMode:     bookingMode,
-			ID:              p.ID,
-			Code:            p.Code,
-			Name:            p.Name,
-			City:            p.City,
-			PartnerID:       p.PartnerID,
-			Currency:        p.Currency,
-			Status:          p.Status.Badge(),
-			Features:        flags,
-			GoLiveReviewURL: reviewURL,
-			CanInviteOwner:  !owned[p.ID] && p.Status != models.PropertySuspended,
+			ID: p.ID, Code: p.Code, Name: p.Name, Type: typeLabel(p), City: p.City, Owner: owner,
+			PartnerID: p.PartnerID, Currency: p.Currency, Status: p.Status.Badge(),
+			GoLiveReviewURL: reviewURL, CreatedAt: p.CreatedAt,
 		})
 	}
 
+	counts, err := statusCounts(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	partners, err := model.Query[models.Partner]().OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -102,49 +70,34 @@ func Index(r *web.Request) *web.Response {
 		"properties": rows,
 		"storeUrl":   "/admin/properties",
 		"filters":    filters,
-		"more":       more,
+		"total":      total,
+		"pageSize":   pageSize,
 		"types":      models.PropertyTypeOptions(),
 		"partners":   partners,
+		"counts":     counts,
 	})
 }
 
-func ownedProperties(r *web.Request) (map[int64]bool, error) {
-	ids, err := db.Select[int64](r, `
-		select distinct m.property_id from property_memberships m
-		join roles r on r.id = m.role_id and r.property_id = m.property_id
-		where m.deactivated_at is null and r.default_role = ?
+func statusCounts(r *web.Request) ([]statusCount, error) {
+	return db.Select[statusCount](r, `select status, count(*) as count from properties group by status`)
+}
+
+// ownerNames maps each property to the name of its first active owner.
+func ownerNames(r *web.Request) (map[int64]string, error) {
+	rows, err := db.Select[struct {
+		PropertyID int64  `db:"property_id"`
+		Name       string `db:"name"`
+	}](r, `
+		select distinct on (m.property_id) m.property_id, u.name
+		from property_memberships m
+		join roles ro on ro.id = m.role_id and ro.property_id = m.property_id
+		join users u on u.id = m.user_id
+		where m.deactivated_at is null and ro.default_role = ?
+		order by m.property_id, m.id
 	`, models.RoleOwner)
-	result := make(map[int64]bool, len(ids))
-	for _, id := range ids {
-		result[id] = true
+	result := make(map[int64]string, len(rows))
+	for _, row := range rows {
+		result[row.PropertyID] = row.Name
 	}
 	return result, err
-}
-
-func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[StoreProperty]()
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	country, currency := "MY", "MYR"
-	if form.CountryCode != nil {
-		country = *form.CountryCode
-	}
-	if form.Currency != nil {
-		currency = *form.Currency
-	}
-
-	prop, err := onboarding.CreateProperty(r, models.CurrentUser(r), onboarding.CreatePropertyInput{
-		Name:        form.Name,
-		CountryCode: country,
-		Currency:    currency,
-		Prefix:      "RM",
-	})
-	if err != nil {
-		return web.Fail(err)
-	}
-
-	inertia.Flash(r, "toast", fmt.Sprintf("Property %s (%s) created.", prop.Name, prop.Code))
-	return web.RedirectRoute("admin.properties.index")
 }

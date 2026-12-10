@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 
 import { AdminSearch } from '@/components/pms/admin/admin-search';
 import { DisplayModeButton } from '@/components/pms/display-mode-button';
+import { Toaster } from '@/components/pms/toaster';
 import { SupportSessionBanner } from '@/components/pms/support-session-banner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -32,15 +33,17 @@ export function AdminLayout({
     title,
     description,
     actions,
+    titleLeading,
+    titleTrailing,
     children,
-    flash,
     ...navigation
 }: Navigation & {
     title: string;
     description?: string;
+    titleLeading?: ReactNode;
+    titleTrailing?: ReactNode;
     actions?: ReactNode;
     children: ReactNode;
-    flash: string | null;
 }) {
     const [open, setOpen] = useState(false);
     // shortcut: remembered per browser in localStorage, like the display mode.
@@ -57,6 +60,7 @@ export function AdminLayout({
     const pageLabel = navigation.current.split('?')[0] === section?.href ? section.label : title;
     return (
         <div className="min-h-dvh bg-[color-mix(in_oklab,var(--primary)_7%,var(--background))] text-foreground">
+            <Toaster />
             <SupportSessionBanner />
             <a href="#admin-content" className="sr-only focus:not-sr-only focus:bg-card">
                 Skip to content
@@ -164,15 +168,16 @@ export function AdminLayout({
                         </div>
                     </header>
                     <main id="admin-content" tabIndex={-1} className="flex min-w-0 flex-col gap-4 p-3 sm:p-5">
-                        {flash && (
-                            <div role="status" className="rounded-lg border bg-card p-3 text-sm">
-                                {flash}
-                            </div>
-                        )}
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="grid gap-1">
-                                <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                                {description && <p className="text-sm text-muted-foreground">{description}</p>}
+                            <div className="flex min-w-0 items-start gap-3">
+                                {titleLeading}
+                                <div className="grid min-w-0 gap-1">
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                                        {titleTrailing}
+                                    </div>
+                                    {description && <p className="text-sm text-muted-foreground">{description}</p>}
+                                </div>
                             </div>
                             {actions}
                         </div>

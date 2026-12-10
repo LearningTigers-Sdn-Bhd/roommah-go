@@ -18,7 +18,7 @@ func TestAdminInvitesFirstOwnerThroughStaffInvitation(t *testing.T) {
 	client := tests.New(t)
 	emails := mailtest.New(client)
 	admin := client.Create(factories.User.State(factories.Admin))
-	client.ActingAs(&admin).Post("/admin/properties", url.Values{"name": {"Bay Suites"}}).AssertRedirect("/admin/properties")
+	client.ActingAs(&admin).Post("/admin/properties", url.Values{"name": {"Bay Suites"}}).AssertRedirect("/admin/properties/RM1101")
 	prop, err := model.Query[models.Property]().WhereEq("name", "Bay Suites").First(client.Context())
 	if err != nil {
 		t.Fatal(err)

@@ -40,6 +40,7 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Auth/AcceptInvitation", inertia.Props{
 		"valid":     true,
 		"email":     inv.Email,
+		"name":      inv.Name,
 		"acceptUrl": "/invitations/" + token,
 	})
 }

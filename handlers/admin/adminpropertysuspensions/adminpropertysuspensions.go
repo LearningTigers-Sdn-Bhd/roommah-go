@@ -30,7 +30,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "toast", fmt.Sprintf("Property %s suspended.", updated.Code))
-	return web.RedirectRoute("admin.properties.index")
+	return web.Redirect("/admin/properties/" + updated.Code)
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -48,7 +48,7 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	inertia.Flash(r, "toast", fmt.Sprintf("Property %s reactivated.", updated.Code))
-	return web.RedirectRoute("admin.properties.index")
+	return web.Redirect("/admin/properties/" + updated.Code)
 }
 
 func findPropertyByCode(r *web.Request) (models.Property, *web.Response) {

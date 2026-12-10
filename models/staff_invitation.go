@@ -6,6 +6,7 @@ type StaffInvitation struct {
 	ID         int64      `json:"id"`
 	PropertyID int64      `json:"property_id"`
 	Email      string     `json:"email"`
+	Name       *string    `json:"name"`
 	RoleID     int64      `json:"role_id"`
 	TokenHash  string     `json:"-"`
 	ExpiresAt  time.Time  `json:"expires_at"`

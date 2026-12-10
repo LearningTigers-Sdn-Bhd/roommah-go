@@ -56,3 +56,19 @@ func TestAdminTogglesFeatureFlagsPerPropertyAndLogsActivity(t *testing.T) {
 	// Unknown feature returns 404.
 	client.ActingAs(&admin).Put(fmt.Sprintf("/admin/properties/%s/features/does-not-exist", propA.Code), url.Values{"active": {"true"}}).AssertNotFound()
 }
+
+func TestFeaturesPageSendsDoorLockProvidersAndBookingModeOnlyForFeaturesThatAreOn(t *testing.T) {
+	client := tests.New(t)
+	admin := client.Create(factories.User.State(factories.Admin))
+	prop := client.Create(factories.Property)
+	page := "/admin/properties/" + prop.Code + "/features"
+	as := client.ActingAs(&admin)
+
+	as.Get(page).AssertOK().AssertInertia("Admin/PropertyFeatures").AssertProp("doorLocks", nil).AssertProp("bookingMode", "")
+
+	if err := feature.For(&prop).Activate(client.Context(), features.DoorLocks); err != nil {
+		t.Fatal(err)
+	}
+	as.From(page).Put("/admin/properties/"+prop.Code+"/door-lock-providers", url.Values{"ttlock": {"false"}, "elock": {"true"}}).AssertRedirect(page)
+	as.Get(page).AssertProp("doorLocks.ttlock", false).AssertProp("doorLocks.elock", true)
+}

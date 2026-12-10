@@ -19,10 +19,11 @@ import (
 
 type OwnerInvitation struct {
 	Email string `json:"email" transform:"lowercase"`
+	Name  string `json:"name"`
 }
 
 func (f *OwnerInvitation) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)), rule.Field(&f.Name, rule.Max(200)))
 }
 
 func Create(r *web.Request) *web.Response {
@@ -47,7 +48,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	err = onboarding.InviteFirstOwner(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.Email)
+	err = onboarding.InviteFirstOwner(r, strings.ToUpper(r.PathValue("code")), models.CurrentUser(r), form.Email, strings.TrimSpace(form.Name))
 	switch {
 	case db.IsNotFound(err):
 		return web.Abort(http.StatusNotFound)

@@ -4,6 +4,7 @@ import "go.laravel.com/mail"
 
 type FirstOwnerInvitation struct {
 	PropertyName string
+	OwnerName    string
 	AcceptURL    string `json:"-"`
 }
 
@@ -14,9 +15,16 @@ func (m FirstOwnerInvitation) Build() mail.Message {
 		Data: map[string]any{
 			"PropertyName": m.PropertyName,
 			"Title":        "Set up your property",
-			"Body":         "You have been invited to own and configure " + m.PropertyName + " in Roommah. Accept the invitation and choose a password within seven days.",
+			"Body":         m.greeting() + "You have been invited to own and configure " + m.PropertyName + " in Roommah. Accept the invitation and choose a password within seven days.",
 			"ActionLabel":  "Accept invitation",
 			"ActionURL":    m.AcceptURL,
 		},
 	}
+}
+
+func (m FirstOwnerInvitation) greeting() string {
+	if m.OwnerName == "" {
+		return ""
+	}
+	return "Hi " + m.OwnerName + ". "
 }

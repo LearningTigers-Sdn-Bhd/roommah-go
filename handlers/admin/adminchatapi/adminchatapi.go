@@ -1,6 +1,7 @@
 package adminchatapi
 
 import (
+	"app/handlers/admin/adminproperties"
 	"net/http"
 	"strconv"
 	"strings"
@@ -53,7 +54,12 @@ func Index(r *web.Request) *web.Response {
 		}
 		inertia.Flash(r, "aiConnectionToken", token)
 	}
+	shell, err := adminproperties.BuildShell(r, &prop)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Admin/PropertyChatApi", inertia.Props{
+		"shell":       shell,
 		"name":        prop.Name,
 		"keyStatus":   models.AIKeyBadge(aiassistant.HasKey(&setting), setting.AIKeyStatus),
 		"connections": connectionRows(base, list),

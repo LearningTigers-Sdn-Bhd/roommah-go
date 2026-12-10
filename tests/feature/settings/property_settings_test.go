@@ -44,7 +44,7 @@ func TestAdminCreatesSuspendsAndReactivatesProperty(t *testing.T) {
 		"name":         {"Mont Kiara Loft"},
 		"country_code": {"MY"},
 		"currency":     {"MYR"},
-	}).AssertRedirect("/admin/properties")
+	}).AssertRedirect("/admin/properties/RM1101")
 
 	prop, err := model.Query[models.Property]().WhereEq("name", "Mont Kiara Loft").First(client.Context())
 	if err != nil {
@@ -61,10 +61,10 @@ func TestAdminCreatesSuspendsAndReactivatesProperty(t *testing.T) {
 	})
 
 	// Suspend remembers previous status and reactivate restores it.
-	client.ActingAs(&admin).Post("/admin/properties/"+prop.Code+"/suspensions", nil).AssertRedirect("/admin/properties")
+	client.ActingAs(&admin).Post("/admin/properties/"+prop.Code+"/suspensions", nil).AssertRedirect("/admin/properties/" + prop.Code)
 	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "status": "suspended", "suspended_from_status": "onboarding"})
 
-	client.ActingAs(&admin).Delete("/admin/properties/" + prop.Code + "/suspensions").AssertRedirect("/admin/properties")
+	client.ActingAs(&admin).Delete("/admin/properties/" + prop.Code + "/suspensions").AssertRedirect("/admin/properties/" + prop.Code)
 	client.AssertDatabaseHas("properties", db.Values{"id": prop.ID, "status": "onboarding"})
 }
 

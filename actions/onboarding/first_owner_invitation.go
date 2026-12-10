@@ -21,7 +21,7 @@ var (
 	ErrPropertyInviteSuspended = errors.New("Reactivate this property before inviting an owner.")
 )
 
-func InviteFirstOwner(ctx context.Context, code string, actor *models.User, email string) error {
+func InviteFirstOwner(ctx context.Context, code string, actor *models.User, email, name string) error {
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		prop, err := db.SelectOne[models.Property](ctx, "select * from properties where code = ? for update", code)
 		if err != nil {
@@ -42,12 +42,18 @@ func InviteFirstOwner(ctx context.Context, code string, actor *models.User, emai
 		if err != nil {
 			return err
 		}
+		if name != "" {
+			if _, err := db.Exec(ctx, "update staff_invitations set name = ? where id = ?", name, invite.Invitation.ID); err != nil {
+				return err
+			}
+		}
 		link, err := urls.Route(ctx, "invitations.show", "token", invite.PlainToken)
 		if err != nil {
 			return err
 		}
 		return mail.To(mail.Addr(invite.Invitation.Email)).Queue(ctx, mails.FirstOwnerInvitation{
 			PropertyName: prop.Name,
+			OwnerName:    name,
 			AcceptURL:    link,
 		})
 	})
@@ -82,4 +88,27 @@ func checkFirstOwnerInvitation(ctx context.Context, propertyID, roleID int64) er
 			and accepted_at is null and revoked_at is null and expires_at <= ?
 	`, now, now, propertyID, roleID, now)
 	return err
+}
+
+// CreateFirstOwner makes the first owner's account straight away with a password the admin chose, instead of
+// emailing a setup link. The owner must change the password at first sign-in. Unless the admin confirmed the
+// address, the owner is sent the normal verification link afterwards.
+func CreateFirstOwner(ctx context.Context, code string, actor *models.User, name, email, password string, verified bool) (models.User, error) {
+	return db.TransactionValue(ctx, func(ctx context.Context) (models.User, error) {
+		prop, err := db.SelectOne[models.Property](ctx, "select * from properties where code = ? for update", code)
+		if err != nil {
+			return models.User{}, err
+		}
+		if prop.Status == models.PropertySuspended {
+			return models.User{}, ErrPropertyInviteSuspended
+		}
+		role, err := model.Query[models.Role]().WhereEq("property_id", prop.ID).WhereEq("default_role", models.RoleOwner).First(ctx)
+		if err != nil {
+			return models.User{}, err
+		}
+		if err := checkFirstOwnerInvitation(ctx, prop.ID, role.ID); err != nil {
+			return models.User{}, err
+		}
+		return access.CreateOwnerAccount(ctx, &prop, actor, role.ID, name, email, password, verified)
+	})
 }

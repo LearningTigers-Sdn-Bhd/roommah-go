@@ -149,7 +149,7 @@ export default function Dashboard({ todo, summary }: Props) {
                                             <TableCell className="hidden font-mono sm:table-cell">{row.code}</TableCell>
                                             <TableCell>
                                                 <Link
-                                                    href={`/admin/properties?search=${row.code}`}
+                                                    href={`/admin/properties/${row.code}`}
                                                     className="font-medium text-primary hover:underline"
                                                 >
                                                     {row.name}

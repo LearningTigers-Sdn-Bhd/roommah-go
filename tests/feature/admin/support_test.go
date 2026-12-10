@@ -32,9 +32,9 @@ func TestSupportAccessScopesStaffAndImmediatelyNotifiesOwnerForRefund(t *testing
 	}
 	admin := client.Create(factories.User.State(factories.Admin))
 	path := "/admin/properties/" + prop.Code + "/support-access"
-	client.ActingAs(&owner).Get(path).AssertNotFound()
+	client.ActingAs(&owner).Get("/admin/properties/" + prop.Code).AssertNotFound()
 	client.Post("/login", url.Values{"email": {admin.Email}, "password": {"password"}}).AssertRedirect("/admin")
-	client.Get(path).AssertOK().AssertInertia("Admin/SupportAccess")
+	client.Get("/admin/properties/"+prop.Code).AssertOK().AssertProp("shell.support_staff.0.email", owner.Email)
 	client.From(path).Post(path, url.Values{"staff_id": {fixtures.Itoa(owner.ID)}}).AssertInvalid("reason")
 	client.Post(path, url.Values{"staff_id": {fixtures.Itoa(admin.ID)}, "reason": {"Fix a duplicated deposit"}}).AssertNotFound()
 	client.Post(path, url.Values{"staff_id": {fixtures.Itoa(owner.ID)}, "reason": {"Fix a duplicated deposit"}}).

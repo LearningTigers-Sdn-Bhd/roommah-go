@@ -8,10 +8,11 @@ import { Label } from '@/components/ui/label';
 type Props = {
     valid: boolean;
     email?: string;
+    name?: string | null;
     acceptUrl?: string;
 };
 
-export default function AcceptInvitation({ valid, email, acceptUrl }: Props) {
+export default function AcceptInvitation({ valid, email, name, acceptUrl }: Props) {
     return (
         <>
             <Head title="Accept invitation" />
@@ -32,7 +33,7 @@ export default function AcceptInvitation({ valid, email, acceptUrl }: Props) {
                                     <>
                                         <div className="flex flex-col gap-1.5">
                                             <Label htmlFor="name">Full name</Label>
-                                            <Input id="name" name="name" required />
+                                            <Input id="name" name="name" defaultValue={name ?? ''} required />
                                             {errors.name && (
                                                 <p className="text-sm text-destructive-foreground">{errors.name}</p>
                                             )}

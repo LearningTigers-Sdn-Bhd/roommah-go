@@ -11,42 +11,72 @@ import (
 	"app/models"
 )
 
+const pageSize = 25
+
 var propertyCode = regexp.MustCompile(`^[A-Z]{2}[0-9]{4,}$`)
+
+// sortColumns lists the only ORDER BY expressions a request can pick.
+var sortColumns = map[string]string{"code": "code", "name": "lower(name)", "created": "created_at"}
 
 type directoryFilters struct {
 	Search  string `json:"search"`
 	Status  string `json:"status"`
 	Type    string `json:"type"`
 	Partner string `json:"partner"`
+	Sort    string `json:"sort"`
+	Dir     string `json:"dir"`
 	Page    int    `json:"page"`
 }
 
-func directory(r *web.Request) ([]models.Property, directoryFilters, bool, error) {
+func parseFilters(r *web.Request) directoryFilters {
 	params := r.URL.Query()
 	page, _ := strconv.Atoi(params.Get("page"))
-	filters := directoryFilters{
+	f := directoryFilters{
 		Search: strings.TrimSpace(params.Get("search")),
-		Status: params.Get("status"), Type: params.Get("type"), Partner: params.Get("partner"), Page: max(1, min(page, 100000)),
+		Status: params.Get("status"), Type: params.Get("type"), Partner: params.Get("partner"),
+		Sort: params.Get("sort"), Dir: params.Get("dir"), Page: max(1, min(page, 100000)),
 	}
-	query := model.Query[models.Property]().OrderByDesc("id")
-	if code := strings.ToUpper(filters.Search); propertyCode.MatchString(code) {
+	if _, ok := sortColumns[f.Sort]; !ok {
+		f.Sort = "created"
+	}
+	if f.Dir != "asc" {
+		f.Dir = "desc"
+	}
+	return f
+}
+
+func (f directoryFilters) query() *model.Builder[models.Property] {
+	query := model.Query[models.Property]()
+	if code := strings.ToUpper(f.Search); propertyCode.MatchString(code) {
 		query = query.WhereEq("code", code)
-	} else if filters.Search != "" {
-		needle := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(filters.Search) + "%"
+	} else if f.Search != "" {
+		needle := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(f.Search) + "%"
 		query = query.WhereRaw("(name ilike ? or city ilike ?)", needle, needle)
 	}
-	if filters.Status != "" {
-		query = query.WhereEq("status", filters.Status)
+	if f.Status != "" {
+		query = query.WhereEq("status", f.Status)
 	}
-	if filters.Type != "" {
-		query = query.WhereEq("property_type", filters.Type)
+	if f.Type != "" {
+		query = query.WhereEq("property_type", f.Type)
 	}
-	if filters.Partner == "direct" {
+	if f.Partner == "direct" {
 		query = query.WhereNull("partner_id")
-	} else if filters.Partner != "" {
-		id, _ := strconv.ParseInt(filters.Partner, 10, 64)
+	} else if f.Partner != "" {
+		id, _ := strconv.ParseInt(f.Partner, 10, 64)
 		query = query.WhereEq("partner_id", id)
 	}
-	rows, err := query.Limit(26).Offset((filters.Page - 1) * 25).Get(r)
-	return rows[:min(25, len(rows))], filters, len(rows) > 25, err
+	return query
+}
+
+// directory returns one page of properties and how many match all the filters.
+func directory(r *web.Request) ([]models.Property, directoryFilters, int, error) {
+	filters := parseFilters(r)
+	total, err := filters.query().Count(r)
+	if err != nil {
+		return nil, filters, 0, err
+	}
+	rows, err := filters.query().
+		OrderByRaw(sortColumns[filters.Sort] + " " + filters.Dir + ", id " + filters.Dir).
+		Limit(pageSize).Offset((filters.Page - 1) * pageSize).Get(r)
+	return rows, filters, total, err
 }

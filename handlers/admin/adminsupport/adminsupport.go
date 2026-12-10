@@ -24,18 +24,6 @@ func (f *StartSession) Rules() validation.Rules {
 	return validation.For(f, rule.Field(&f.StaffID, rule.Required, rule.Min(1)), rule.Field(&f.Reason, rule.Required, rule.Max(240)))
 }
 
-func Create(r *web.Request) *web.Response {
-	prop, err := findProperty(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	staff, err := platform.SupportTargets(r, prop.ID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("Admin/SupportAccess", inertia.Props{"property": prop, "staff": staff})
-}
-
 func Store(r *web.Request) *web.Response {
 	prop, err := findProperty(r)
 	if err != nil {

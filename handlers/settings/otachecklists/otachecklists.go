@@ -1,6 +1,7 @@
 package otachecklists
 
 import (
+	"app/handlers/admin/adminproperties"
 	"errors"
 
 	"go.laravel.com/inertia"
@@ -36,7 +37,15 @@ func Render(r *web.Request, prop *models.Property, admin bool) *web.Response {
 	for _, ota := range models.SupportedChannelOTAs() {
 		options = append(options, models.EnumOption{Value: ota.Code, Label: ota.Name})
 	}
-	return inertia.Render("Settings/OTAChecklist", inertia.Props{"property": prop, "items": items, "options": options, "admin": admin})
+	props := inertia.Props{"property": prop, "items": items, "options": options, "admin": admin}
+	if admin {
+		shell, err := adminproperties.BuildShell(r, prop)
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["shell"] = shell
+	}
+	return inertia.Render("Settings/OTAChecklist", props)
 }
 
 func Update(r *web.Request) *web.Response {

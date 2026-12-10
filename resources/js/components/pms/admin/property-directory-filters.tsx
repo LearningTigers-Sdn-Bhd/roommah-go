@@ -1,97 +1,113 @@
-import { Form, Link } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
-import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Option = { value: string; label: string };
-type Filters = { search: string; status: string; type: string; partner: string; page: number };
+export type DirectoryFilters = {
+    search: string;
+    status: string;
+    type: string;
+    partner: string;
+    sort: string;
+    dir: string;
+    page: number;
+};
 
-const statuses = [
-    { value: '', label: 'All statuses' },
-    { value: 'onboarding', label: 'Onboarding' },
-    { value: 'pending_approval', label: 'Pending approval' },
-    { value: 'live', label: 'Live' },
-    { value: 'rejected', label: 'Sent back' },
-    { value: 'suspended', label: 'Suspended' },
-];
+export function directoryUrl(filters: DirectoryFilters, changes: Partial<DirectoryFilters> = {}) {
+    const { page, ...params } = { ...filters, ...changes };
+    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== '') as [string, string][]);
+    if (page > 1) query.set('page', String(page));
+    return '/admin/properties?' + query;
+}
 
 export function PropertyDirectoryFilters({
     filters,
     types,
     partners,
 }: {
-    filters: Filters;
+    filters: DirectoryFilters;
     types: Option[];
     partners: Option[];
 }) {
+    const [search, setSearch] = useState(filters.search);
+    const timer = useRef<number>(undefined);
+
+    // Keep the box in step when the filters change from elsewhere, such as the status tabs.
+    useEffect(() => setSearch(filters.search), [filters.search]);
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    const apply = (changes: Partial<DirectoryFilters>) =>
+        router.get(
+            directoryUrl(filters, { ...changes, page: 1 }),
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+
     return (
-        <Form action="/admin/properties" method="get" className="flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5">
-                <Label htmlFor="property-search">Search properties</Label>
+        <div
+            role="search"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]"
+        >
+            <div className="relative w-full">
+                <Search
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-3 z-10 size-4.5 -translate-y-1/2 text-muted-foreground"
+                />
                 <Input
-                    id="property-search"
-                    name="search"
-                    defaultValue={filters.search}
-                    placeholder="Code, name or city"
+                    aria-label="Search properties"
+                    value={search}
+                    onChange={(event) => {
+                        const next = event.target.value;
+                        setSearch(next);
+                        window.clearTimeout(timer.current);
+                        timer.current = window.setTimeout(() => apply({ search: next.trim() }), 300);
+                    }}
+                    placeholder="Search code, name or city"
+                    className="[&_input]:ps-9 sm:[&_input]:h-10 sm:[&_input]:leading-10"
                 />
             </div>
-            <FilterSelect name="status" label="Status" value={filters.status} items={statuses} />
             <FilterSelect
-                name="type"
                 label="Type"
                 value={filters.type}
+                onChange={(type) => apply({ type })}
                 items={[{ value: '', label: 'All types' }, ...types]}
             />
             <FilterSelect
-                name="partner"
                 label="Partner"
                 value={filters.partner}
+                onChange={(partner) => apply({ partner })}
                 items={[{ value: '', label: 'All partners' }, { value: 'direct', label: 'Direct' }, ...partners]}
             />
-            <Button type="submit" variant="outline">
-                Filter
-            </Button>
-        </Form>
-    );
-}
-
-function FilterSelect({ name, label, value, items }: { name: string; label: string; value: string; items: Option[] }) {
-    return (
-        <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`directory-${name}`}>{label}</Label>
-            <Select name={name} items={items} defaultValue={value}>
-                <SelectTrigger id={`directory-${name}`}>
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectPopup>
-                    {items.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                        </SelectItem>
-                    ))}
-                </SelectPopup>
-            </Select>
         </div>
     );
 }
 
-export function PropertyDirectoryPages({ filters, more }: { filters: Filters; more: boolean }) {
-    const { page, ...params } = filters;
-    const url = (next: number) => `/admin/properties?${new URLSearchParams({ ...params, page: String(next) })}`;
+function FilterSelect({
+    label,
+    value,
+    items,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    items: Option[];
+    onChange: (value: string) => void;
+}) {
     return (
-        <div className="flex gap-2">
-            {page > 1 && (
-                <Link href={url(page - 1)} className={buttonVariants({ variant: 'outline' })}>
-                    Previous
-                </Link>
-            )}
-            {more && (
-                <Link href={url(page + 1)} className={buttonVariants({ variant: 'outline' })}>
-                    Next
-                </Link>
-            )}
-        </div>
+        <Select items={items} value={value} onValueChange={(next) => onChange(next ?? '')}>
+            <SelectTrigger aria-label={label} size="lg" className="sm:min-h-10">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
+                {items.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                    </SelectItem>
+                ))}
+            </SelectPopup>
+        </Select>
     );
 }

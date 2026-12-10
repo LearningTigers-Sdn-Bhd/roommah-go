@@ -3,6 +3,7 @@ import { Building2, ChevronsUpDown, LogOut } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
 import { AssistantChat } from '@/components/pms/ai-assistant/assistant-chat';
+import { Toaster } from '@/components/pms/toaster';
 import { SupportSessionBanner } from '@/components/pms/support-session-banner';
 
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -24,19 +25,22 @@ export function AppLayout({
     title,
     description,
     actions,
+    titleLeading,
+    titleTrailing,
     children,
     group,
 }: {
     title: string;
     description?: string;
     actions?: ReactNode;
+    titleLeading?: ReactNode;
+    titleTrailing?: ReactNode;
     children: ReactNode;
     group?: GroupScope;
 }) {
     const page = usePage<PageProps>();
     const auth = page.props.auth;
     const property = auth?.property;
-    const flashToast = typeof page.flash?.toast === 'string' ? page.flash.toast : null;
     const staff = Boolean(property || group);
     const items = group?.navigation ?? auth?.nav ?? [];
     const from = group?.href ?? (property ? `/p/${property.code}` : '/');
@@ -49,9 +53,10 @@ export function AppLayout({
                 title={title}
                 description={description}
                 actions={actions}
+                titleLeading={titleLeading}
+                titleTrailing={titleTrailing}
                 items={items}
                 current={page.url}
-                flash={flashToast}
             >
                 {children}
             </AdminLayout>
@@ -60,6 +65,7 @@ export function AppLayout({
 
     return (
         <div className="flex min-h-screen flex-col bg-background text-foreground">
+            <Toaster />
             <SupportSessionBanner />
             <header className="border-b bg-card text-card-foreground">
                 <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6">
@@ -109,14 +115,6 @@ export function AppLayout({
             <div className="flex flex-1">
                 {staff && items.length > 0 && <StaffSidebar items={items} current={page.url} />}
                 <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col gap-5 px-3 py-5 sm:px-6 sm:py-6">
-                    {flashToast && (
-                        <div
-                            role="status"
-                            className="rounded-lg border border-success/30 bg-success/10 px-4 py-2.5 text-sm text-foreground"
-                        >
-                            {flashToast}
-                        </div>
-                    )}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

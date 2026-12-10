@@ -76,11 +76,11 @@ func TestSuspensionBlocksDirectChannelUpdatesAndPreservesTenantIsolation(t *test
 	property := client.Create(factories.Property)
 	unrelated := client.Create(factories.User)
 
-	client.ActingAs(&admin).Post("/admin/properties/"+property.Code+"/suspensions", nil).AssertRedirect("/admin/properties")
+	client.ActingAs(&admin).Post("/admin/properties/"+property.Code+"/suspensions", nil).AssertRedirect("/admin/properties/" + property.Code)
 	if _, err := channels.SyncChannelStructure(client.Context(), &property, &admin); !errors.Is(err, channels.ErrChannelSuspended) {
 		t.Fatalf("sync using a previously loaded property returned %v", err)
 	}
 	client.ActingAs(&unrelated).Get("/p/" + property.Code + "/stays").AssertNotFound()
-	client.ActingAs(&admin).Delete("/admin/properties/" + property.Code + "/suspensions").AssertRedirect("/admin/properties")
+	client.ActingAs(&admin).Delete("/admin/properties/" + property.Code + "/suspensions").AssertRedirect("/admin/properties/" + property.Code)
 	client.AssertDatabaseHas("properties", db.Values{"id": property.ID, "status": property.Status})
 }

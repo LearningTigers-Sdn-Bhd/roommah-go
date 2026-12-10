@@ -31,6 +31,7 @@ import (
 	"app/handlers/admin/adminfeatures"
 	"app/handlers/admin/adminproperties"
 	"app/handlers/admin/adminpropertygroups"
+	"app/handlers/admin/adminpropertystaff"
 	"app/handlers/admin/adminpropertysuspensions"
 	"app/handlers/admin/adminsettings"
 	"app/handlers/admin/adminsignins"
@@ -149,8 +150,9 @@ func registerAdminRoutes(route *routing.Router) {
 		route.Get("/settings", adminsettings.Edit).Name("admin.settings.edit")
 		route.Get("/sign-in-log", adminsignins.Index).Name("admin.sign-ins.index")
 		route.Get("/properties", adminproperties.Index).Name("admin.properties.index")
+		route.Get("/properties/{code}", adminproperties.Show).Name("admin.properties.show")
+		route.Get("/properties/{code}/staff", adminpropertystaff.Index).Name("admin.properties.staff.index")
 		route.Get("/properties/{code}/features", adminfeatures.Edit).Name("admin.properties.features.edit")
-		route.Get("/properties/{code}/support-access", adminsupport.Create).Name("admin.support.create")
 		route.Get("/booking-registry", adminbookingregistry.Index).Name("admin.booking-registry.index")
 
 		route.Middleware(guards.RequireSupportTwoFactor{}).Group(func(route *routing.Router) {
